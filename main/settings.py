@@ -38,7 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
-    'headquater.apps.HeadquaterConfig'
+    'headquater.apps.HeadquaterConfig',
     'branch.apps.BranchConfig'
 ]
 
