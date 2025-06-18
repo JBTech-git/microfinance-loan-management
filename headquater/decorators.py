@@ -1,0 +1,173 @@
+from functools import wraps
+from django.shortcuts import redirect
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from .models import Headquarters
+
+def require_permission(permission):
+    def decorator(view_func):
+        @wraps(view_func)
+        def _wrapped_view(request, *args, **kwargs):
+            if not request.user.is_authenticated:
+                return redirect('login')
+            
+            if request.user.is_headquater_admin:
+                return view_func(request, *args, **kwargs)
+            
+            if permission not in request.user_permissions:
+                messages.error(request, 'You do not have permission to access this page.')
+                return redirect('dashboard')
+            
+            return view_func(request, *args, **kwargs)
+        return _wrapped_view
+    return decorator
+
+def require_role(role_name):
+    def decorator(view_func):
+        @wraps(view_func)
+        def _wrapped_view(request, *args, **kwargs):
+            if not request.user.is_authenticated:
+                return redirect('login')
+            
+            if request.user.is_headquater_admin:
+                return view_func(request, *args, **kwargs)
+            
+            if not request.user.role or request.user.role.name != role_name:
+                messages.error(request, 'You do not have the required role to access this page.')
+                return redirect('dashboard')
+            
+            return view_func(request, *args, **kwargs)
+        return _wrapped_view
+    return decorator
+
+def require_super_admin(view_func):
+    """Decorator to require super admin access"""
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('hq:login')
+        
+        # Django superuser has all permissions
+        if request.user.is_superuser:
+            return view_func(request, *args, **kwargs)
+        
+        if not isinstance(request.user, Headquarters):
+            messages.error(request, "You must be a headquarters user to access this page.")
+            return redirect('hq:dashboard')
+        
+        if not request.user.is_super_admin():
+            messages.error(request, "You must be a super admin to access this page.")
+            return redirect('hq:dashboard')
+        
+        return view_func(request, *args, **kwargs)
+    return wrapper
+
+def require_user_management_access(view_func):
+    """Decorator to require user management access"""
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('hq:login')
+        
+        # Django superuser has all permissions
+        if request.user.is_superuser:
+            return view_func(request, *args, **kwargs)
+        
+        if not isinstance(request.user, Headquarters):
+            messages.error(request, "You must be a headquarters user to access this page.")
+            return redirect('hq:dashboard')
+        
+        if not request.user.can_access_user_management():
+            messages.error(request, "You don't have permission to access user management.")
+            return redirect('hq:dashboard')
+        
+        return view_func(request, *args, **kwargs)
+    return wrapper
+
+def require_role_management_access(view_func):
+    """Decorator to require role management access"""
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('hq:login')
+        
+        # Django superuser has all permissions
+        if request.user.is_superuser:
+            return view_func(request, *args, **kwargs)
+        
+        if not isinstance(request.user, Headquarters):
+            messages.error(request, "You must be a headquarters user to access this page.")
+            return redirect('hq:dashboard')
+        
+        if not request.user.can_access_role_management():
+            messages.error(request, "You don't have permission to access role management.")
+            return redirect('hq:dashboard')
+        
+        return view_func(request, *args, **kwargs)
+    return wrapper
+
+def require_create_user_permission(view_func):
+    """Decorator to require create user permission"""
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('hq:login')
+        
+        # Django superuser has all permissions
+        if request.user.is_superuser:
+            return view_func(request, *args, **kwargs)
+        
+        if not isinstance(request.user, Headquarters):
+            messages.error(request, "You must be a headquarters user to access this page.")
+            return redirect('hq:dashboard')
+        
+        if not request.user.can_create_users():
+            messages.error(request, "You don't have permission to create users.")
+            return redirect('hq:user_management')
+        
+        return view_func(request, *args, **kwargs)
+    return wrapper
+
+def require_edit_user_permission(view_func):
+    """Decorator to require edit user permission"""
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('hq:login')
+        
+        # Django superuser has all permissions
+        if request.user.is_superuser:
+            return view_func(request, *args, **kwargs)
+        
+        if not isinstance(request.user, Headquarters):
+            messages.error(request, "You must be a headquarters user to access this page.")
+            return redirect('hq:dashboard')
+        
+        if not request.user.can_edit_users():
+            messages.error(request, "You don't have permission to edit users.")
+            return redirect('hq:user_management')
+        
+        return view_func(request, *args, **kwargs)
+    return wrapper
+
+def require_delete_user_permission(view_func):
+    """Decorator to require delete user permission"""
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('hq:login')
+        
+        # Django superuser has all permissions
+        if request.user.is_superuser:
+            return view_func(request, *args, **kwargs)
+        
+        if not isinstance(request.user, Headquarters):
+            messages.error(request, "You must be a headquarters user to access this page.")
+            return redirect('hq:dashboard')
+        
+        if not request.user.can_delete_users():
+            messages.error(request, "You don't have permission to delete users.")
+            return redirect('hq:user_management')
+        
+        return view_func(request, *args, **kwargs)
+    return wrapper 

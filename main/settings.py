@@ -91,6 +91,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
     }
+
 }
 
 
@@ -155,3 +156,4 @@ LOGIN_REDIRECT_URL = '/hq/dashboard/'
 LOGOUT_REDIRECT_URL = '/hq/login/'
 PASSWORD_CHANGE_URL = '/hq/password_change/'
 PASSWORD_CHANGE_REDIRECT_URL = '/hq/login/'
+
