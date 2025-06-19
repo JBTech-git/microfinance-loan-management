@@ -1,0 +1,13 @@
+{
+  "css/tailwind.css": {
+    "file": "css/tailwind.css",
+    "src": "css/tailwind.css",
+    "isEntry": true
+  },
+  "js/app.js": {
+    "file": "js/main.js",
+    "name": "main",
+    "src": "js/app.js",
+    "isEntry": true
+  }
+}

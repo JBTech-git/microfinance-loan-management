@@ -6,7 +6,6 @@ __pycache__/
 .Python
 build/
 develop-eggs/
-dist/
 downloads/
 eggs/
 .eggs/
@@ -64,7 +63,6 @@ package-lock.json
 yarn.lock
 
 # Build and Distribution
-/dist
 /build
 /out
 /.next
