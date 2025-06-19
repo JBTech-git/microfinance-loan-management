@@ -1,45 +1,50 @@
 from django.contrib import admin
-from .models import Role, HeadquarterEmployee
+from django.contrib.auth.admin import UserAdmin
+from django.utils.translation import gettext_lazy as _
+from .models import HeadquarterEmployee, Role
+
+class RoleTypeFilter(admin.SimpleListFilter):
+    title = _('role type')
+    parameter_name = 'role_type'
+
+    def lookups(self, request, model_admin):
+        return Role.ROLE_TYPES
+
+    def queryset(self, request, queryset):
+        if self.value():
+            return queryset.filter(role__role_type=self.value())
+        return queryset
+
+@admin.register(HeadquarterEmployee)
+class HeadquarterEmployeesAdmin(UserAdmin):
+    list_display = ('username', 'email', 'get_role_name', 'first_name', 'last_name', 'is_headquater_admin', 'is_active')
+    list_filter = ('is_headquater_admin', 'is_active', RoleTypeFilter)
+    fieldsets = (
+        (None, {'fields': ('username', 'password')}),
+        ('Personal info', {'fields': ('first_name', 'last_name', 'email', 'phone_number', 'address')}),
+        ('Permissions', {'fields': ('is_active', 'is_headquater_admin', 'role', 'groups', 'user_permissions')}),
+        ('Important dates', {'fields': ('last_login', 'date_joined')}),
+    )
+    add_fieldsets = (
+        (None, {
+            'classes': ('wide',),
+            'fields': ('username', 'email', 'password1', 'password2'),
+        }),
+    )
+    search_fields = ('username', 'email', 'first_name', 'last_name')
+    ordering = ('username',)
+
+    def get_role_name(self, obj):
+        return obj.role.name if obj.role else 'No Role'
+    get_role_name.short_description = 'Role'
+
+    def get_role_type(self, obj):
+        return obj.role.role_type if obj.role else 'No Role'
+    get_role_type.short_description = 'Role Type'
 
 @admin.register(Role)
 class RoleAdmin(admin.ModelAdmin):
-    list_display = ('name', 'description', 'created_at', 'updated_at')
-    search_fields = ('name', 'description')
-    list_filter = ('created_at', 'updated_at')
-    filter_horizontal = ('permissions',)
+    list_display = ('name', 'role_type', 'description')
+    list_filter = ('role_type',)
+    search_fields = ('name', 'role_type')
     ordering = ('name',)
-    readonly_fields = ('created_at', 'updated_at')
-    fieldsets = (
-        ('Basic Information', {
-            'fields': ('name', 'description')
-        }),
-        ('Permissions', {
-            'fields': ('permissions',)
-        }),
-        ('Timestamps', {
-            'fields': ('created_at', 'updated_at'),
-            'classes': ('collapse',)
-        }),
-    )
-
-@admin.register(HeadquarterEmployee)
-class HeadquarterEmployeesAdmin(admin.ModelAdmin):
-    list_display = ('username', 'email', 'role', 'is_active', 'is_headquater_admin')
-    search_fields = ('username', 'email', 'phone_number')
-    list_filter = ('is_active', 'is_headquater_admin', 'role')
-    filter_horizontal = ('groups', 'user_permissions')
-    fieldsets = (
-        ('Basic Information', {
-            'fields': ('username', 'email', 'password')
-        }),
-        ('Contact Information', {
-            'fields': ('phone_number', 'address')
-        }),
-        ('Role & Permissions', {
-            'fields': ('role', 'is_headquater_admin', 'is_active', 'groups', 'user_permissions')
-        }),
-    )
-    
-    class Meta:
-        verbose_name = 'Headquarter Employee'
-        verbose_name_plural = 'Headquarter Employees'

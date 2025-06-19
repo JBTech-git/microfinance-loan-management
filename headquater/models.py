@@ -15,7 +15,6 @@ class Role(models.Model):
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True)
     role_type = models.CharField(max_length=50, choices=ROLE_TYPES, null=True, blank=True)
-    permissions = models.ManyToManyField(Permission, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -26,12 +25,39 @@ class Role(models.Model):
         verbose_name = 'Role'
         verbose_name_plural = 'Roles'
 
+    def is_super_admin(self, employee):
+        return employee.role and employee.role.role_type == 'super_admin'
+
+    def can_access_user_management(self, employee):
+        return employee.role and employee.role.role_type in ['super_admin', 'operations_manager']
+
+    def can_access_role_management(self, employee):
+        return employee.role and employee.role.role_type in ['super_admin', 'operations_manager']
+
+    def can_create_users(self, employee):
+        return employee.role and employee.role.role_type in ['super_admin', 'operations_manager']
+
+    def can_edit_users(self, employee):
+        return employee.role and employee.role.role_type in ['super_admin', 'operations_manager']
+
+    def can_delete_users(self, employee):
+        return employee.role and employee.role.role_type == 'super_admin'
+
+    def get_role_type(self, employee):
+        return employee.role.role_type if employee.role else None
+
 class HeadquarterEmployee(AbstractUser):
     email = models.EmailField(unique=True)
     phone_number = models.CharField(max_length=15, blank=True, null=True)
     address = models.TextField(blank=True, null=True)
     is_headquater_admin = models.BooleanField(default=False)
-    role = models.ForeignKey(Role, on_delete=models.SET_NULL, null=True, blank=True)
+    role = models.ForeignKey(
+        'Role',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='headquarter_employees'
+    )
     is_active = models.BooleanField(default=True)
     last_login = models.DateTimeField(null=True, blank=True)
     
@@ -40,8 +66,8 @@ class HeadquarterEmployee(AbstractUser):
         verbose_name='groups',
         blank=True,
         help_text='The groups this user belongs to. A user will get all permissions granted to each of their groups.',
-        related_name='hq_user_set',
-        related_query_name='hq_user'
+        related_name='headquarter_employees',
+        related_query_name='headquarter_employee'
     )
     
     user_permissions = models.ManyToManyField(
@@ -49,79 +75,34 @@ class HeadquarterEmployee(AbstractUser):
         verbose_name='user permissions',
         blank=True,
         help_text='Specific permissions for this user.',
-        related_name='hq_user_set',
-        related_query_name='hq_user'
+        related_name='headquarter_employees',
+        related_query_name='headquarter_employee'
     )
-
+    
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username']
 
     class Meta:
-        verbose_name = 'Headquarters'
-        verbose_name_plural = 'Headquarters'
+        verbose_name = 'Headquarter Employee'
+        verbose_name_plural = 'Headquarter Employees'
 
     def __str__(self):
         return self.username
 
-    def is_super_admin(self):
-        """Check if user is a super admin"""
-        # Django superuser has all permissions
-        if self.is_superuser:
-            return True
-        return (self.role and self.role.role_type == 'super_admin') or self.is_headquater_admin
+    def get_full_name(self):
+        return f'{self.first_name} {self.last_name}'.strip()
 
-    def has_role_permission(self, permission_codename):
-        """Check if user has specific permission"""
-        # Django superuser has all permissions
-        if self.is_superuser:
-            return True
-        if self.is_super_admin():
-            return True
-        if self.role:
-            return self.role.permissions.filter(codename=permission_codename).exists()
-        return False
+    def get_short_name(self):
+        return self.first_name
 
-    def can_access_user_management(self):
-        """Check if user can access user management"""
-        # Django superuser has all permissions
-        if self.is_superuser:
-            return True
-        return self.is_super_admin() or self.has_role_permission('view_headquarters')
+    def has_perm(self, perm, obj=None):
+        return self.is_active and self.is_headquater_admin
 
-    def can_access_role_management(self):
-        """Check if user can access role management"""
-        # Django superuser has all permissions
-        if self.is_superuser:
-            return True
-        return self.is_super_admin() or self.has_role_permission('view_role')
-
-    def can_create_users(self):
-        """Check if user can create new users"""
-        # Django superuser has all permissions
-        if self.is_superuser:
-            return True
-        return self.is_super_admin() or self.has_role_permission('add_headquarters')
-
-    def can_edit_users(self):
-        """Check if user can edit users"""
-        # Django superuser has all permissions
-        if self.is_superuser:
-            return True
-        return self.is_super_admin() or self.has_role_permission('change_headquarters')
-
-    def can_delete_users(self):
-        """Check if user can delete users"""
-        # Django superuser has all permissions
-        if self.is_superuser:
-            return True
-        return self.is_super_admin() or self.has_role_permission('delete_headquarters')
+    def has_module_perms(self, app_label):
+        return self.is_active and self.is_headquater_admin
 
     def get_role_name(self):
         return self.role.name if self.role else 'No Role'
 
     def get_role_type(self):
         return self.role.role_type if self.role else None
-        
-    class Meta:
-        verbose_name = 'Headquarter Employee'
-        verbose_name_plural = 'Headquarter Employees'

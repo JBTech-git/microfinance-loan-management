@@ -47,19 +47,12 @@ def require_super_admin(view_func):
         if not request.user.is_authenticated:
             return redirect('hq:login')
         
-        # Django superuser has all permissions
-        if request.user.is_superuser:
+        # Check if user is a superuser or HeadquarterEmployee admin
+        if request.user.is_superuser or (isinstance(request.user, HeadquarterEmployee) and request.user.is_headquater_admin):
             return view_func(request, *args, **kwargs)
         
-        if not isinstance(request.user, HeadquartersEmployee):
-            messages.error(request, "You must be a HeadquartersEmployee user to access this page.")
-            return redirect('hq:dashboard')
-        
-        if not request.user.is_super_admin():
-            messages.error(request, "You must be a super admin to access this page.")
-            return redirect('hq:dashboard')
-        
-        return view_func(request, *args, **kwargs)
+        messages.error(request, "You must be a superuser or a HeadquarterEmployee admin to access this page.")
+        return redirect('hq:login')
     return wrapper
 
 def require_user_management_access(view_func):
