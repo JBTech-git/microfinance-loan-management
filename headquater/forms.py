@@ -1,10 +1,10 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, PasswordChangeForm
-from .models import Headquarters, Role
+from .models import HeadquarterEmployee, Role
 
-class HeadquartersRegistrationForm(UserCreationForm):
+class HQEmployeeRegistrationForm(UserCreationForm):
     class Meta:
-        model = Headquarters
+        model = HeadquarterEmployee
         fields = ('email', 'username', 'password1', 'password2', 'phone_number', 'address')
         
     def __init__(self, *args, **kwargs):
@@ -34,7 +34,7 @@ class RoleUserRegistrationForm(UserCreationForm):
     address = forms.CharField(widget=forms.Textarea, required=False)
 
     class Meta:
-        model = Headquarters
+        model = HeadquarterEmployee
         fields = ('username', 'email', 'password1', 'password2', 'role', 'phone_number', 'address')
 
     def __init__(self, *args, **kwargs):
@@ -48,7 +48,7 @@ class UserEditForm(RoleUserRegistrationForm):
     is_active = forms.BooleanField(required=False, initial=True)
     
     class Meta:
-        model = Headquarters
+        model = HeadquarterEmployee
         fields = ('username', 'email', 'password1', 'password2', 'role', 'phone_number', 'address', 'is_active')
 
     def __init__(self, *args, **kwargs):
@@ -70,10 +70,10 @@ class UserEditForm(RoleUserRegistrationForm):
         if username:
             # Check if username exists, excluding current user
             if self.instance and self.instance.pk:
-                if Headquarters.objects.filter(username=username).exclude(pk=self.instance.pk).exists():
+                if HeadquarterEmployee.objects.filter(username=username).exclude(pk=self.instance.pk).exists():
                     raise forms.ValidationError("A user with that username already exists.")
             else:
-                if Headquarters.objects.filter(username=username).exists():
+                if HeadquarterEmployee.objects.filter(username=username).exists():
                     raise forms.ValidationError("A user with that username already exists.")
         return username
 
@@ -82,10 +82,10 @@ class UserEditForm(RoleUserRegistrationForm):
         if email:
             # Check if email exists, excluding current user
             if self.instance and self.instance.pk:
-                if Headquarters.objects.filter(email=email).exclude(pk=self.instance.pk).exists():
+                if HeadquarterEmployee.objects.filter(email=email).exclude(pk=self.instance.pk).exists():
                     raise forms.ValidationError("A user with that email already exists.")
             else:
-                if Headquarters.objects.filter(email=email).exists():
+                if HeadquarterEmployee.objects.filter(email=email).exists():
                     raise forms.ValidationError("A user with that email already exists.")
         return email
 

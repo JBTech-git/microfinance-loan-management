@@ -11,8 +11,8 @@ from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth import get_user_model
 from django.contrib import messages
 from django.http import JsonResponse
-from .models import Headquarters, Role
-from .forms import HeadquartersRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, RoleForm, UserEditForm
+from .models import HeadquarterEmployee, Role
+from .forms import HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, RoleForm, UserEditForm
 from django.contrib.auth.mixins import LoginRequiredMixin
 from .decorators import (
     require_super_admin, require_user_management_access, require_role_management_access,
@@ -38,7 +38,7 @@ class HQDashboardView(TemplateView):
             context['can_create_users'] = True
             context['can_edit_users'] = True
             context['can_delete_users'] = True
-        elif isinstance(self.request.user, Headquarters):
+        elif isinstance(self.request.user, HeadquarterEmployee):
             context['is_super_admin'] = self.request.user.is_super_admin()
             context['can_access_user_management'] = self.request.user.can_access_user_management()
             context['can_access_role_management'] = self.request.user.can_access_role_management()
@@ -75,17 +75,17 @@ class HQLogin(LoginView):
     
     def form_valid(self, form):
         user = form.get_user()
-        # Check if user is a superuser or a headquarters user
-        if user.is_superuser or isinstance(user, Headquarters):
+        # Check if user is a superuser or a HeadquarterEmployee user
+        if user.is_superuser or isinstance(user, HeadquarterEmployee):
             # Django superuser has full access
             if user.is_superuser:
                 return super().form_valid(form)
-            # For Headquarters users, check if they are admin
-            if isinstance(user, Headquarters) and not user.is_headquater_admin:
-                messages.error(self.request, "You must be a headquarters admin to access this page.")
+            # For HeadquarterEmployee users, check if they are admin
+            if isinstance(user, HeadquarterEmployee) and not user.is_headquater_admin:
+                messages.error(self.request, "You must be a HeadquarterEmployee admin to access this page.")
                 return self.form_invalid(form)
             return super().form_valid(form)
-        messages.error(self.request, "You must log in with a headquarters account or be a superuser.")
+        messages.error(self.request, "You must log in with a HeadquarterEmployee account or be a superuser.")
         return self.form_invalid(form)
 
     def form_invalid(self, form):
@@ -134,14 +134,14 @@ def permission_denied_view(request, exception=None):
     }, status=403)
 
 def check_headquarters_admin(user):
-    if not isinstance(user, Headquarters):
+    if not isinstance(user, HeadquarterEmployee):
         raise PermissionDenied(
-            "You must be a headquarters user to access this page. "
+            "You must be a HeadquarterEmployee user to access this page. "
             "Please contact the administrator to convert your account."
         )
     if not user.is_headquater_admin:
         raise PermissionDenied(
-            "You must be a headquarters admin to access this page. "
+            "You must be a HeadquarterEmployee admin to access this page. "
             "Please contact the administrator to grant you admin privileges."
         )
 
@@ -189,7 +189,7 @@ def role_list(request):
 ## for user management ##
 @require_user_management_access
 def user_list(request):
-    users = Headquarters.objects.all().select_related('role')
+    users = HeadquarterEmployee.objects.all().select_related('role')
     roles = Role.objects.all()
     return render(request, 'userAuth/user.html', {
         'users': users,
@@ -235,7 +235,7 @@ def register_role_user(request):
 
 @require_edit_user_permission
 def edit_user(request, user_id):
-    user = get_object_or_404(Headquarters, id=user_id)
+    user = get_object_or_404(HeadquarterEmployee, id=user_id)
     if request.method == 'POST':
         form = UserEditForm(request.POST, instance=user)
         if form.is_valid():
@@ -273,7 +273,7 @@ def edit_user(request, user_id):
 @require_edit_user_permission
 def get_user_data(request, user_id):
     """Get user data for edit modal via AJAX"""
-    user = get_object_or_404(Headquarters, id=user_id)
+    user = get_object_or_404(HeadquarterEmployee, id=user_id)
     roles = Role.objects.all()
     
     user_data = {
@@ -297,7 +297,7 @@ def get_user_data(request, user_id):
 @require_delete_user_permission
 def delete_user(request, user_id):
     """Delete user via AJAX"""
-    user = get_object_or_404(Headquarters, id=user_id)
+    user = get_object_or_404(HeadquarterEmployee, id=user_id)
     
     # Prevent deleting the current user
     if user == request.user:

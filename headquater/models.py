@@ -26,7 +26,7 @@ class Role(models.Model):
         verbose_name = 'Role'
         verbose_name_plural = 'Roles'
 
-class Headquarters(AbstractUser):
+class HeadquarterEmployee(AbstractUser):
     email = models.EmailField(unique=True)
     phone_number = models.CharField(max_length=15, blank=True, null=True)
     address = models.TextField(blank=True, null=True)
@@ -121,3 +121,7 @@ class Headquarters(AbstractUser):
 
     def get_role_type(self):
         return self.role.role_type if self.role else None
+        
+    class Meta:
+        verbose_name = 'Headquarter Employee'
+        verbose_name_plural = 'Headquarter Employees'

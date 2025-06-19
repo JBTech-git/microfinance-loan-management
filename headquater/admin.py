@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Role, Headquarters
+from .models import Role, HeadquarterEmployee
 
 @admin.register(Role)
 class RoleAdmin(admin.ModelAdmin):
@@ -22,8 +22,8 @@ class RoleAdmin(admin.ModelAdmin):
         }),
     )
 
-@admin.register(Headquarters)
-class HeadquartersAdmin(admin.ModelAdmin):
+@admin.register(HeadquarterEmployee)
+class HeadquarterEmployeesAdmin(admin.ModelAdmin):
     list_display = ('username', 'email', 'role', 'is_active', 'is_headquater_admin')
     search_fields = ('username', 'email', 'phone_number')
     list_filter = ('is_active', 'is_headquater_admin', 'role')
@@ -39,3 +39,7 @@ class HeadquartersAdmin(admin.ModelAdmin):
             'fields': ('role', 'is_headquater_admin', 'is_active', 'groups', 'user_permissions')
         }),
     )
+    
+    class Meta:
+        verbose_name = 'Headquarter Employee'
+        verbose_name_plural = 'Headquarter Employees'
