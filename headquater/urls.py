@@ -2,7 +2,8 @@ from django.urls import path
 from .views import (
     HQDashboardView, HQHomeView, HQLogin, ProfileView, RoleManagementView,
     register_role_user, user_list, create_role, edit_role, role_list, edit_user,
-    permission_denied_view, get_user_data, delete_user
+    permission_denied_view, get_user_data, delete_user, branch_list, register_branch,
+    get_branch_data, edit_branch, delete_branch
 )
 
 app_name = 'hq'
@@ -25,4 +26,10 @@ urlpatterns = [
     path('users/<int:user_id>/edit/', edit_user, name='edit_user'),
     path('users/<int:user_id>/data/', get_user_data, name='get_user_data'),
     path('users/<int:user_id>/delete/', delete_user, name='delete_user'),
+
+    path('branch/', branch_list, name='branch_management'),
+    path('branch/register/', register_branch, name='register_branch'),
+    path('branch/<int:branch_id>/data/', get_branch_data, name='get_branch_data'),
+    path('branch/<int:branch_id>/edit/', edit_branch, name='edit_branch'),
+    path('branch/<int:branch_id>/delete/', delete_branch, name='delete_branch'),
 ]

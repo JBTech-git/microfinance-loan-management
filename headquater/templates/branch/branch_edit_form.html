@@ -1,0 +1,175 @@
+{% load static %}
+<form id="branchEditForm" method="post" action="/hq/branch/{{ branch.branch_id }}/edit/" class="space-y-4">
+    {% csrf_token %}
+    <!-- Branch Name -->
+    <div class="form-group">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Branch Name <span class="text-meta-1">*</span>
+        </label>
+        {{ form.branch_name }}
+        {% if form.branch_name.errors %}
+        <div class="text-meta-1 text-sm mt-1">
+            {{ form.branch_name.errors|join:", " }}
+        </div>
+        {% endif %}
+    </div>
+    <div>
+        <label for="">Address</label>
+        <hr class="mt-2 mb-2">
+        <!-- Address Line 1 -->
+        <div class="form-group">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Address Line 1
+            </label>
+            {{ form.address_line_1 }}
+            {% if form.address_line_1.errors %}
+            <div class="text-meta-1 text-sm mt-1">
+                {{ form.address_line_1.errors|join:", " }}
+            </div>
+            {% endif %}
+        </div>
+        <!-- Address Line 2 -->
+        <div class="form-group">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
+                Address Line 2
+            </label>
+            {{ form.address_line_2 }}
+            {% if form.address_line_2.errors %}
+            <div class="text-meta-1 text-sm mt-1">
+                {{ form.address_line_2.errors|join:", " }}
+            </div>
+            {% endif %}
+        </div>
+        <hr class="mt-4">
+    </div>
+    <!-- Contact Number -->
+    <div class="form-group">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Contact Number
+        </label>
+        {{ form.contact_number }}
+        {% if form.contact_number.errors %}
+        <div class="text-meta-1 text-sm mt-1">
+            {{ form.contact_number.errors|join:", " }}
+        </div>
+        {% endif %}
+    </div>
+    <!-- Email -->
+    <div class="form-group">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Email <span class="text-meta-1">*</span>
+        </label>
+        {{ form.email }}
+        {% if form.email.errors %}
+        <div class="text-meta-1 text-sm mt-1">
+            {{ form.email.errors|join:", " }}
+        </div>
+        {% endif %}
+    </div>
+    <!-- Manager ID -->
+    <div class="form-group">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Manager
+        </label>
+        {{ form.manager_id }}
+        {% if form.manager_id.errors %}
+        <div class="text-meta-1 text-sm mt-1">
+            {{ form.manager_id.errors|join:", " }}
+        </div>
+        {% endif %}
+    </div>
+    <!-- Status -->
+    <div class="form-group">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <span class="mr-2">Status</span>
+            {{ form.status }}
+        </label>
+        {% if form.status.errors %}
+        <div class="text-meta-1 text-sm mt-1">
+            {{ form.status.errors|join:", " }}
+        </div>
+        {% endif %}
+    </div>
+    <!-- Form Actions -->
+    <div class="flex items-center justify-end space-x-4 mt-8 gap-3">
+        <button type="button" @click="toggleAddBranchModal()"
+            class="inline-flex justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:bg-boxdark dark:text-white dark:border-form-strokedark">
+            Cancel
+        </button>
+        <button type="submit" id="editSubmitBtn" class="inline-flex justify-center rounded-md border border-transparent bg-brand-500 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-focus focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:bg-accent dark:hover:bg-accent-focus dark:focus:ring-accent">
+            Update Branch
+        </button>
+    </div>
+</form>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('branchEditForm');
+    if (!form) return;
+    const submitBtn = document.getElementById('editSubmitBtn');
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Updating...';
+        const formData = new FormData(form);
+        let url = form.getAttribute('action');
+        let fetchOptions = {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': formData.get('csrfmiddlewaretoken'),
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(Object.fromEntries(formData))
+        };
+        fetch(url, fetchOptions)
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(data => { throw new Error(data.message || 'Request failed'); });
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    const xDataEl = document.querySelector('[x-data]');
+                    if (xDataEl && xDataEl.__x && xDataEl.__x.$data && typeof xDataEl.__x.$data.toggleAddBranchModal === 'function') {
+                        xDataEl.__x.$data.toggleAddBranchModal();
+                    }
+                    setTimeout(function() {
+                        if (data.redirect_url) {
+                            window.location.href = data.redirect_url;
+                        } else {
+                            window.location.reload();
+                        }
+                    }, 300);
+                } else if (data.errors) {
+                    const errorDivs = document.querySelectorAll('.text-meta-1');
+                    errorDivs.forEach(div => div.remove());
+                    const errors = typeof data.errors === 'string' ? JSON.parse(data.errors) : data.errors;
+                    for (const field in errors) {
+                        const fieldErrors = errors[field];
+                        const fieldElement = form.querySelector(`[name="${field}"]`);
+                        if (fieldElement) {
+                            const errorDiv = document.createElement('div');
+                            errorDiv.className = 'text-meta-1 text-sm mt-1';
+                            errorDiv.textContent = Array.isArray(fieldErrors) ? fieldErrors.join(', ') : fieldErrors;
+                            fieldElement.parentElement.appendChild(errorDiv);
+                        }
+                    }
+                } else if (data.message) {
+                    alert(data.message);
+                } else {
+                    alert('Failed to update branch. Please try again.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert(error.message || 'Error: Something went wrong. Please try again.');
+            })
+            .finally(() => {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Update Branch';
+            });
+    });
+});
+</script> 

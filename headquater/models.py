@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser, Permission
 from django.contrib.contenttypes.models import ContentType
+from django.conf import settings
 
 class Role(models.Model):
     ROLE_TYPES = [
@@ -121,3 +122,23 @@ class Headquarters(AbstractUser):
 
     def get_role_type(self):
         return self.role.role_type if self.role else None
+
+class Branch(models.Model):
+    branch_id = models.AutoField(primary_key=True)
+    branch_name = models.CharField(max_length=255)
+    address_line_1 = models.CharField(max_length=255, blank=True, null=True)
+    address_line_2 = models.CharField(max_length=255, blank=True, null=True)
+    contact_number = models.CharField(max_length=20, blank=True, null=True)
+    email = models.EmailField(unique=True)
+    manager_id = models.CharField(blank=True, null=True)  # You may want to use a ForeignKey to Headquarters or User if needed
+    status = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='branches_created')
+
+    def __str__(self):
+        return self.branch_name
+
+    class Meta:
+        verbose_name = 'Branch'
+        verbose_name_plural = 'Branches'

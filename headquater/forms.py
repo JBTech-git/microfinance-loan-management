@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, PasswordChangeForm
-from .models import Headquarters, Role
+from .models import Headquarters, Role, Branch
 
 class HeadquartersRegistrationForm(UserCreationForm):
     class Meta:
@@ -147,3 +147,52 @@ class RoleForm(forms.ModelForm):
             (group, [(p.id, p.name) for p in perms])
             for group, perms in grouped_permissions.items()
         ]
+
+class BranchForm(forms.ModelForm):
+    class Meta:
+        model = Branch
+        fields = ['branch_name', 'address_line_1', 'address_line_2', 'contact_number', 'email', 'manager_id', 'status']
+        widgets = {
+            'branch_name': forms.TextInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'address_line_1': forms.TextInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'address_line_2': forms.TextInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'contact_number': forms.TextInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'email': forms.EmailInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'manager_id': forms.TextInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'status': forms.CheckboxInput(attrs={
+                'class': 'form-checkbox h-5 w-5 text-primary rounded border-gray-300 focus:ring-primary dark:border-form-strokedark dark:bg-form-input',
+            })
+        }
+
+    def save(self, commit=True, created_by=None):
+        instance = super().save(commit=False)
+        if created_by:
+            instance.created_by = created_by
+        if commit:
+            instance.save()
+        return instance
+
+    def clean(self):
+        cleaned_data = super().clean()
+        branch_name = cleaned_data.get('branch_name')
+        email = cleaned_data.get('email')
+
+        if not branch_name:
+            self.add_error('branch_name', 'Branch name is required')
+
+        if not email:
+            self.add_error('email', 'Email is required')
+
+        return cleaned_data
