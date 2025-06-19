@@ -2,7 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.views.generic import TemplateView, CreateView, FormView, View
 from django.contrib.auth.views import LoginView, PasswordResetView, PasswordResetConfirmView, PasswordChangeView
 from django.urls import reverse_lazy
-from django.contrib.auth import login, authenticate
+from django.contrib.auth import login, authenticate, logout
 from django.urls import reverse_lazy
 from django.contrib.auth.decorators import login_required
 from django.utils.decorators import method_decorator
@@ -99,6 +99,12 @@ class HQLogin(LoginView):
     def render_to_response(self, context, **response_kwargs):
         # Ensure CSRF token is available in the response
         return super().render_to_response(context, **response_kwargs)
+
+class HQLogoutView(LoginRequiredMixin, TemplateView):
+    def get(self, request, *args, **kwargs):
+        logout(request)
+        messages.success(request, 'You have been logged out successfully.')
+        return redirect('hq:login')
 
 ## for role management ##
 @method_decorator(require_role_management_access, name='dispatch')
