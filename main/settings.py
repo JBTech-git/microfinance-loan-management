@@ -46,6 +46,8 @@ INSTALLED_APPS = [
     'branch.apps.BranchConfig',
 ]
 
+AUTH_USER_MODEL = 'headquater.HeadquarterEmployee'
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',  # For serving static files in production
@@ -156,4 +158,3 @@ LOGIN_REDIRECT_URL = '/hq/dashboard/'
 LOGOUT_REDIRECT_URL = '/hq/login/'
 PASSWORD_CHANGE_URL = '/hq/password_change/'
 PASSWORD_CHANGE_REDIRECT_URL = '/hq/login/'
-

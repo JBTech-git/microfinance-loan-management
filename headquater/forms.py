@@ -1,10 +1,11 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm, PasswordChangeForm
-from .models import Headquarters, Role, Branch
+from django.contrib.auth.forms import UserCreationForm, PasswordChangeForm, AuthenticationForm
+from django.contrib.auth import authenticate
+from .models import HeadquarterEmployee, Role, Branch
 
-class HeadquartersRegistrationForm(UserCreationForm):
+class HQEmployeeRegistrationForm(UserCreationForm):
     class Meta:
-        model = Headquarters
+        model = HeadquarterEmployee
         fields = ('email', 'username', 'password1', 'password2', 'phone_number', 'address')
         
     def __init__(self, *args, **kwargs):
@@ -23,6 +24,36 @@ class HQPasswordChangeForm(PasswordChangeForm):
         self.fields['new_password1'].widget.attrs.update({'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'})
         self.fields['new_password2'].widget.attrs.update({'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'})
 
+class HQAuthenticationForm(AuthenticationForm):
+    def clean(self):
+        username = self.cleaned_data.get('username')
+        password = self.cleaned_data.get('password')
+
+        if username is not None and password:
+            self.user_cache = authenticate(
+                self.request,
+                username=username,
+                password=password,
+            )
+            if self.user_cache is None:
+                raise self.get_invalid_login_error()
+            else:
+                self.confirm_login_allowed(self.user_cache)
+
+        return self.cleaned_data
+
+    def confirm_login_allowed(self, user):
+        if not user.is_active:
+            raise forms.ValidationError(
+                self.error_messages['inactive'],
+                code='inactive',
+            )
+        if not (user.is_superuser or isinstance(user, HeadquarterEmployee)):
+            raise forms.ValidationError(
+                "You must be a superuser or a HeadquarterEmployee admin to access this page.",
+                code='permission_denied',
+            )
+
 class RoleUserRegistrationForm(UserCreationForm):
     role = forms.ModelChoiceField(
         queryset=Role.objects.all(),
@@ -32,10 +63,11 @@ class RoleUserRegistrationForm(UserCreationForm):
     email = forms.EmailField(required=True)
     phone_number = forms.CharField(max_length=15, required=False)
     address = forms.CharField(widget=forms.Textarea, required=False)
+    is_headquater_admin = forms.BooleanField(required=False, initial=False)
 
     class Meta:
-        model = Headquarters
-        fields = ('username', 'email', 'password1', 'password2', 'role', 'phone_number', 'address')
+        model = HeadquarterEmployee
+        fields = ('username', 'email', 'password1', 'password2', 'role', 'phone_number', 'address', 'is_headquater_admin')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -43,13 +75,20 @@ class RoleUserRegistrationForm(UserCreationForm):
         self.fields['password1'].required = True
         self.fields['password2'].required = True
 
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.is_headquater_admin = self.cleaned_data.get('is_headquater_admin', False)
+        if commit:
+            user.save()
+        return user
+
 class UserEditForm(RoleUserRegistrationForm):
     """Form for editing users with optional password fields"""
     is_active = forms.BooleanField(required=False, initial=True)
     
     class Meta:
-        model = Headquarters
-        fields = ('username', 'email', 'password1', 'password2', 'role', 'phone_number', 'address', 'is_active')
+        model = HeadquarterEmployee
+        fields = ('username', 'email', 'password1', 'password2', 'role', 'phone_number', 'address', 'is_active', 'is_headquater_admin')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -70,10 +109,10 @@ class UserEditForm(RoleUserRegistrationForm):
         if username:
             # Check if username exists, excluding current user
             if self.instance and self.instance.pk:
-                if Headquarters.objects.filter(username=username).exclude(pk=self.instance.pk).exists():
+                if HeadquarterEmployee.objects.filter(username=username).exclude(pk=self.instance.pk).exists():
                     raise forms.ValidationError("A user with that username already exists.")
             else:
-                if Headquarters.objects.filter(username=username).exists():
+                if HeadquarterEmployee.objects.filter(username=username).exists():
                     raise forms.ValidationError("A user with that username already exists.")
         return username
 
@@ -82,10 +121,10 @@ class UserEditForm(RoleUserRegistrationForm):
         if email:
             # Check if email exists, excluding current user
             if self.instance and self.instance.pk:
-                if Headquarters.objects.filter(email=email).exclude(pk=self.instance.pk).exists():
+                if HeadquarterEmployee.objects.filter(email=email).exclude(pk=self.instance.pk).exists():
                     raise forms.ValidationError("A user with that email already exists.")
             else:
-                if Headquarters.objects.filter(email=email).exists():
+                if HeadquarterEmployee.objects.filter(email=email).exists():
                     raise forms.ValidationError("A user with that email already exists.")
         return email
 
@@ -119,9 +158,8 @@ class UserEditForm(RoleUserRegistrationForm):
 class RoleForm(forms.ModelForm):
     class Meta:
         model = Role
-        fields = ('name', 'description', 'role_type', 'permissions')
+        fields = ('name', 'description', 'role_type')
         widgets = {
-            'permissions': forms.CheckboxSelectMultiple(),
             'name': forms.TextInput(attrs={'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'}),
             'description': forms.Textarea(attrs={'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent', 'rows': 3}),
             'role_type': forms.Select(attrs={'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'}),
@@ -129,24 +167,26 @@ class RoleForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Group permissions by their content type
-        from django.contrib.auth.models import Permission
-        from django.contrib.contenttypes.models import ContentType
+        self.fields['role_type'].choices = Role.ROLE_TYPES
+
+        # # Group permissions by their content type
+        # from django.contrib.auth.models import Permission
+        # from django.contrib.contenttypes.models import ContentType
         
-        permissions = Permission.objects.all()
-        grouped_permissions = {}
+        # permissions = Permission.objects.all()
+        # grouped_permissions = {}
         
-        for perm in permissions:
-            content_type = ContentType.objects.get(id=perm.content_type_id)
-            group_name = content_type.model_class().__name__ if content_type.model_class() else content_type.name
-            if group_name not in grouped_permissions:
-                grouped_permissions[group_name] = []
-            grouped_permissions[group_name].append(perm)
+        # for perm in permissions:
+        #     content_type = ContentType.objects.get(id=perm.content_type_id)
+        #     group_name = content_type.model_class().__name__ if content_type.model_class() else content_type.name
+        #     if group_name not in grouped_permissions:
+        #         grouped_permissions[group_name] = []
+        #     grouped_permissions[group_name].append(perm)
         
-        self.fields['permissions'].choices = [
-            (group, [(p.id, p.name) for p in perms])
-            for group, perms in grouped_permissions.items()
-        ]
+        # self.fields['permissions'].choices = [
+        #     (group, [(p.id, p.name) for p in perms])
+        #     for group, perms in grouped_permissions.items()
+        # ]
 
 class BranchForm(forms.ModelForm):
     class Meta:

@@ -2,7 +2,7 @@ from functools import wraps
 from django.shortcuts import redirect
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from .models import Headquarters
+from .models import HeadquarterEmployee
 from django.contrib.auth.decorators import user_passes_test
 from django.http import JsonResponse
 
@@ -13,7 +13,7 @@ def require_permission(permission):
             if not request.user.is_authenticated:
                 return redirect('login')
             
-            if request.user.is_headquater_admin:
+            if request.user.is_headquarters_admin:
                 return view_func(request, *args, **kwargs)
             
             if permission not in request.user_permissions:
@@ -31,7 +31,7 @@ def require_role(role_name):
             if not request.user.is_authenticated:
                 return redirect('login')
             
-            if request.user.is_headquater_admin:
+            if request.user.is_headquarters_admin:
                 return view_func(request, *args, **kwargs)
             
             if not request.user.role or request.user.role.name != role_name:
@@ -49,19 +49,12 @@ def require_super_admin(view_func):
         if not request.user.is_authenticated:
             return redirect('hq:login')
         
-        # Django superuser has all permissions
-        if request.user.is_superuser:
+        # Check if user is a superuser or HeadquarterEmployee admin
+        if request.user.is_superuser or (isinstance(request.user, HeadquarterEmployee) and request.user.is_headquater_admin):
             return view_func(request, *args, **kwargs)
         
-        if not isinstance(request.user, Headquarters):
-            messages.error(request, "You must be a headquarters user to access this page.")
-            return redirect('hq:dashboard')
-        
-        if not request.user.is_super_admin():
-            messages.error(request, "You must be a super admin to access this page.")
-            return redirect('hq:dashboard')
-        
-        return view_func(request, *args, **kwargs)
+        messages.error(request, "You must be a superuser or a HeadquarterEmployee admin to access this page.")
+        return redirect('hq:login')
     return wrapper
 
 def require_user_management_access(view_func):
@@ -75,8 +68,8 @@ def require_user_management_access(view_func):
         if request.user.is_superuser:
             return view_func(request, *args, **kwargs)
         
-        if not isinstance(request.user, Headquarters):
-            messages.error(request, "You must be a headquarters user to access this page.")
+        if not isinstance(request.user, HeadquartersEmployee):
+            messages.error(request, "You must be a HeadquartersEmployee user to access this page.")
             return redirect('hq:dashboard')
         
         if not request.user.can_access_user_management():
@@ -97,8 +90,8 @@ def require_role_management_access(view_func):
         if request.user.is_superuser:
             return view_func(request, *args, **kwargs)
         
-        if not isinstance(request.user, Headquarters):
-            messages.error(request, "You must be a headquarters user to access this page.")
+        if not isinstance(request.user, HeadquartersEmployee):
+            messages.error(request, "You must be a HeadquartersEmployee user to access this page.")
             return redirect('hq:dashboard')
         
         if not request.user.can_access_role_management():
@@ -119,8 +112,8 @@ def require_create_user_permission(view_func):
         if request.user.is_superuser:
             return view_func(request, *args, **kwargs)
         
-        if not isinstance(request.user, Headquarters):
-            messages.error(request, "You must be a headquarters user to access this page.")
+        if not isinstance(request.user, HeadquartersEmployee):
+            messages.error(request, "You must be a HeadquartersEmployee user to access this page.")
             return redirect('hq:dashboard')
         
         if not request.user.can_create_users():
@@ -141,8 +134,8 @@ def require_edit_user_permission(view_func):
         if request.user.is_superuser:
             return view_func(request, *args, **kwargs)
         
-        if not isinstance(request.user, Headquarters):
-            messages.error(request, "You must be a headquarters user to access this page.")
+        if not isinstance(request.user, HeadquartersEmployee):
+            messages.error(request, "You must be a HeadquartersEmployee user to access this page.")
             return redirect('hq:dashboard')
         
         if not request.user.can_edit_users():
@@ -163,8 +156,8 @@ def require_delete_user_permission(view_func):
         if request.user.is_superuser:
             return view_func(request, *args, **kwargs)
         
-        if not isinstance(request.user, Headquarters):
-            messages.error(request, "You must be a headquarters user to access this page.")
+        if not isinstance(request.user, HeadquartersEmployee):
+            messages.error(request, "You must be a HeadquartersEmployee user to access this page.")
             return redirect('hq:dashboard')
         
         if not request.user.can_delete_users():
