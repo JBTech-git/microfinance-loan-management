@@ -1,0 +1,627 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+  <title>User Management</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/x-icon" href="{% static 'branch/images/logo/logo.svg' %}">
+
+  <!-- Alpine.js Core -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+  <!-- Alpine.js Persist Plugin -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.13.3/dist/cdn.min.js"></script>
+
+  <script>
+    // Function to get CSRF token from cookie
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === (name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+
+    // Initialize Alpine.js with Persist plugin
+    document.addEventListener('alpine:init', () => {
+      if (window.Alpine && window.Alpine.persist) {
+        Alpine.plugin(Alpine.persist);
+        console.log('Alpine.js initialized with Persist plugin');
+      } else {
+        console.error('Alpine.js or Persist plugin not loaded properly');
+      }
+    });
+
+    // Start Alpine.js after the page loads
+    document.addEventListener('DOMContentLoaded', () => {
+      console.log('DOM fully loaded, starting Alpine.js...');
+      if (window.Alpine) {
+        Alpine.start();
+        console.log('Alpine.js started');
+      } else {
+        console.error('Alpine.js not found!');
+      }
+    });
+
+    // Initialize sidebar toggle
+    document.addEventListener('DOMContentLoaded', () => {
+      const sidebarToggleBtn = document.querySelector('[data-toggle-sidebar]');
+      if (sidebarToggleBtn) {
+        sidebarToggleBtn.addEventListener('click', () => {
+          document.body.classList.toggle('sidebar-toggle');
+        });
+      }
+    });
+  </script>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+  <!-- Dropzone -->
+  <script src="https://unpkg.com/dropzone@5/dist/min/dropzone.min.js"></script>
+  <!-- Custom CSS -->
+  <link href="{% static 'branch/css/style.css' %}" rel="stylesheet">
+  <link href="{% static 'branch/css/input.css' %}" rel="stylesheet">
+
+  <style>
+    [x-cloak] {
+      display: none !important;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: #f1f5f9;
+    }
+  </style>
+</head>
+
+<body x-data="{
+      page: 'user_management',
+      loaded: true,
+      darkMode: false,
+      stickyMenu: false,
+      sidebarToggle: false,
+      scrollTop: false,
+      isAddUserModal: false,
+      isEditUserModal: false,
+      isDeleteUserModal: false,
+      currentEditUser: null,
+      currentDeleteUser: null,
+      toggleAddUserModal() {
+        this.isAddUserModal = !this.isAddUserModal;
+      },
+      toggleEditUserModal() {
+        this.isEditUserModal = !this.isEditUserModal;
+        if (!this.isEditUserModal) {
+          this.currentEditUser = null;
+        }
+      },
+      toggleDeleteUserModal() {
+        this.isDeleteUserModal = !this.isDeleteUserModal;
+        if (!this.isDeleteUserModal) {
+          this.currentDeleteUser = null;
+        }
+      },
+      openEditUserModal(userId) {
+        this.currentEditUser = userId;
+        this.isEditUserModal = true;
+        this.loadUserData(userId);
+      },
+      openDeleteUserModal(userId, username) {
+        this.currentDeleteUser = { id: userId, username: username };
+        this.isDeleteUserModal = true;
+      },
+      loadUserData(userId) {
+        fetch(`/hq/users/${userId}/data/`, {
+          method: 'GET',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCookie('csrftoken'),
+          }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            this.populateEditForm(data.user, data.roles);
+          } else {
+            alert('Error loading user data');
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          alert('Error loading user data');
+        });
+      },
+      populateEditForm(user, roles) {
+        document.getElementById('edit_username').value = user.username;
+        document.getElementById('edit_email').value = user.email;
+        document.getElementById('edit_phone_number').value = user.phone_number;
+        document.getElementById('edit_address').value = user.address;
+        document.getElementById('edit_is_active').checked = user.is_active;
+        
+        const roleSelect = document.getElementById('edit_role');
+        roleSelect.value = user.role_id;
+        
+        document.getElementById('edit-user-form').action = `/hq/users/${user.id}/edit/`;
+      },
+      deleteUser() {
+        if (!this.currentDeleteUser) return;
+        
+        const userId = this.currentDeleteUser.id;
+        const username = this.currentDeleteUser.username;
+        
+        fetch(`/hq/users/${userId}/delete/`, {
+          method: 'POST',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCookie('csrftoken'),
+          }
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            // Close modal and redirect without showing alert
+            this.toggleDeleteUserModal();
+            window.location.href = data.redirect_url || '{% url "hq:user_management" %}';
+          } else {
+            alert(data.message);
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          alert('An error occurred while deleting the user.');
+        });
+      }
+    }" 
+    x-init="
+      darkMode = JSON.parse(localStorage.getItem('darkMode'));
+      $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))
+    "
+    :class="{'dark bg-gray-900': darkMode === true}">
+  <!-- ===== Preloader Start ===== -->
+  {% include 'partials/preloader.html' %}
+  <!-- ===== Preloader End ===== -->
+
+  <!-- ===== Page Wrapper Start ===== -->
+  <div class="flex h-screen overflow-hidden">
+    <!-- ===== Sidebar Start ===== -->
+    <aside
+      class="absolute left-0 top-0 z-[600] flex h-screen w-72.5 flex-col overflow-y-hidden bg-black duration-300 ease-linear dark:bg-boxdark lg:static lg:translate-x-0"
+      :class="{'translate-x-0': sidebarToggle, '-translate-x-full': !sidebarToggle}">
+      {% include 'hq/sidebar.html' %}
+    </aside>
+    <!-- ===== Sidebar End ===== -->
+
+    <!-- ===== Content Area Start ===== -->
+    <div class="relative flex flex-col flex-1 overflow-x-hidden overflow-y-auto">
+      <!-- Small Device Overlay Start -->
+      {% include 'partials/overlay.html' %}
+      <!-- Small Device Overlay End -->
+
+      <!-- ===== Header Start ===== -->
+      {% include 'hq/header.html' %}
+      <!-- ===== Header End ===== -->
+
+      <!-- ===== Main Content Start ===== -->
+      <main>
+        <div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
+          <!-- Breadcrumb Start -->
+          <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h2 class="text-title-md2 font-bold text-black dark:text-white">
+              User Management
+            </h2>
+            <nav>
+              <ol class="flex items-center gap-2">
+                <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+                    href="{% url 'hq:dashboard' %}">Dashboard <svg class="stroke-current" width="17" height="16"
+                      viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2"
+                        stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg></a></li>
+                <li class="text-sm text-gray-800 dark:text-white/90">User Management</li>
+              </ol>
+            </nav>
+          </div>
+          <!-- Breadcrumb End -->
+
+          <!-- User Management Content -->
+          <div
+            class="rounded-2xl border border-stroke bg-white px-6 pt-8 pb-6 shadow-default dark:border-strokedark dark:bg-boxdark sm:px-8">
+            <!-- Add User Button -->
+            {% if user.is_superuser %}
+            <div class="mb-4 flex flex-col gap-2 px-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <button @click="toggleAddUserModal()"
+                class="inline-flex items-center gap-2 px-4 py-3 text-sm font-medium text-white transition rounded-lg bg-brand-500 shadow-theme-xs hover:bg-brand-600">
+                <svg class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path fill-rule="evenodd" clip-rule="evenodd"
+                    d="M9.77692 3.24224C9.91768 3.17186 10.0834 3.17186 10.2241 3.24224L15.3713 5.81573L10.3359 8.33331C10.1248 8.43888 9.87626 8.43888 9.66512 8.33331L4.6298 5.81573L9.77692 3.24224ZM3.70264 7.0292V13.4124C3.70264 13.6018 3.80964 13.775 3.97903 13.8597L9.25016 16.4952L9.25016 9.7837C9.16327 9.75296 9.07782 9.71671 8.99432 9.67496L3.70264 7.0292ZM10.7502 16.4955V9.78396C10.8373 9.75316 10.923 9.71683 11.0067 9.67496L16.2984 7.0292V13.4124C16.2984 13.6018 16.1914 13.775 16.022 13.8597L10.7502 16.4955ZM9.41463 17.4831L9.10612 18.1002C9.66916 18.3817 10.3319 18.3817 10.8949 18.1002L16.6928 15.2013C17.3704 14.8625 17.7984 14.17 17.7984 13.4124V6.58831C17.7984 5.83076 17.3704 5.13823 16.6928 4.79945L10.8949 1.90059C10.3319 1.61908 9.66916 1.61907 9.10612 1.90059L9.44152 2.57141L9.10612 1.90059L3.30823 4.79945C2.63065 5.13823 2.20264 5.83076 2.20264 6.58831V13.4124C2.20264 14.17 2.63065 14.8625 3.30823 15.2013L9.10612 18.1002L9.41463 17.4831Z"
+                    fill=""></path>
+                </svg>
+                Add New User
+              </button>
+            </div>
+            {% endif %}
+            <div class="custom-scrollbar max-w-full overflow-x-auto overflow-y-visible px-5 sm:px-6">
+              <table class="min-w-full">
+                <thead class="border-y border-gray-100 py-3 dark:border-gray-800">
+                  <tr>
+                    <th class="py-3 pr-5 font-normal whitespace-nowrap sm:pr-6">
+                      <div class="flex items-center">
+                        <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                          Name
+                        </p>
+                      </div>
+                    </th>
+                    <th class="py-3 pr-5 font-normal whitespace-nowrap sm:pr-6">
+                      <div class="flex items-center">
+                        <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                          Email
+                        </p>
+                      </div>
+                    </th>
+                    <th class="py-3 pr-5 font-normal whitespace-nowrap sm:pr-6">
+                      <div class="flex items-center">
+                        <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                          Phone Number
+                        </p>
+                      </div>
+                    </th>
+                    <th class="py-3 pr-5 font-normal whitespace-nowrap sm:pr-6">
+                      <div class="flex items-center">
+                        <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                          Role
+                        </p>
+                      </div>
+                    </th>
+                    <th class="py-3 pr-5 font-normal whitespace-nowrap sm:pr-6">
+                      <div class="flex items-center">
+                        <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                          Status
+                        </p>
+                      </div>
+                    </th>
+                    <th class="py-3 pr-5 font-normal whitespace-nowrap sm:pr-6">
+                      <div class="flex items-center">
+                        <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                          Actions
+                        </p>
+                      </div>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for user in users %}
+                  <tr class="border-b border-stroke dark:border-strokedark hover:bg-gray-50 dark:hover:bg-meta-4">
+                    <td class="py-3">
+                      <div class="flex items-center">
+                        <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                          {{ user.get_full_name|default:user.username }}
+                        </p>
+                      </div>
+                    </td>
+                    <td class="py-3">
+                      <div class="flex items-center">
+                        <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                          {{ user.email }}
+                        </p>
+                      </div>
+                    </td>
+                    <td class="py-3">
+                      <div class="flex items-center">
+                        <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                          {{ user.phone_number|default:"Not provided" }}
+                        </p>
+                      </div>
+                    </td>
+                    <td class="py-3">
+                      <div class="flex items-center">
+                        <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                          {{ user.get_role_name }}
+                        </p>
+                      </div>
+                    </td>
+                    <td class="py-3">
+                      <div class="flex items-center">
+                        {% if user.is_active %}
+                        <p class="rounded-full bg-success-50 px-2 py-0.5 text-theme-xs font-medium text-success-600 dark:bg-success-500/15 dark:text-success-500">
+                          Active
+                        </p>
+                        {% else %}
+                        <p class="rounded-full bg-danger-50 px-2 py-0.5 text-theme-xs font-medium text-danger-600 dark:bg-danger-500/15 dark:text-danger-500">
+                          Inactive
+                        </p>
+                        {% endif %}
+                      </div>
+                    </td>
+                    <td class="py-3">
+                      <div class="flex items-center gap-3">
+                        <button @click="openEditUserModal({{ user.id }})" class="hover:text-primary">
+                          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                          </svg>
+                        </button>
+                        <button @click="openDeleteUserModal({{ user.id }}, '{{ user.username|escapejs }}')" class="hover:text-danger">
+                          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                  {% empty %}
+                  <tr class="border-b border-stroke dark:border-strokedark">
+                    <td colspan="6" class="py-3 text-center">
+                      <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                        No users found
+                      </p>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+      </main>
+      <!-- ===== Main Content End ===== -->
+    </div>
+    <!-- ===== Content Area End ===== -->
+  </div>
+  <!-- ===== Page Wrapper End ===== -->
+
+  <!-- Add User Modal -->
+  <div x-show="isAddUserModal" x-cloak class="fixed flex items-center justify-center bg-gray-400/50 backdrop-blur-[32px] inset-0 z-[9999] overflow-y-auto" aria-labelledby="modal-title"
+    role="dialog" aria-modal="true">
+    <!-- Background overlay -->
+    <div class="fixed inset-0 bg-gray-500/75 dark:bg-gray-900/75 backdrop-blur-sm transition-opacity" @click="toggleAddUserModal()">
+    </div>
+
+    <!-- Modal panel -->
+    <div
+      class="relative transform overflow-hidden rounded-lg bg-white dark:bg-boxdark text-left shadow-xl transition-all sm:my-8 w-[40%] mx-auto max-h-[90vh]"
+      @click.away="toggleAddUserModal()">
+      <!-- Header -->
+      <div class="bg-white dark:bg-boxdark px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
+            Add New User
+          </h3>
+          <button @click="toggleAddUserModal()" class="text-gray-400 hover:text-gray-500 focus:outline-none" aria-label="Close">
+            <span class="sr-only">Close</span>
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Content -->
+      {% include 'userAuth/user_form.html' %}
+    </div>
+  </div>
+
+  <!-- Edit User Modal -->
+  <div x-show="isEditUserModal" x-cloak class="fixed flex items-center justify-center bg-gray-400/50 backdrop-blur-[32px] inset-0 z-[9999] overflow-y-auto" aria-labelledby="modal-title"
+    role="dialog" aria-modal="true">
+    <!-- Background overlay -->
+    <div class="fixed inset-0 bg-gray-500/75 dark:bg-gray-900/75 backdrop-blur-sm transition-opacity" @click="toggleEditUserModal()">
+    </div>
+
+    <!-- Modal panel -->
+    <div
+      class="relative transform overflow-hidden rounded-lg bg-white dark:bg-boxdark text-left shadow-xl transition-all sm:my-8 w-[40%] mx-auto max-h-[90vh]"
+      @click.away="toggleEditUserModal()">
+      <!-- Header -->
+      <div class="bg-white dark:bg-boxdark px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
+            Edit User
+          </h3>
+          <button @click="toggleEditUserModal()" class="text-gray-400 hover:text-gray-500 focus:outline-none" aria-label="Close">
+            <span class="sr-only">Close</span>
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Content -->
+      {% include 'userAuth/edit_user_form.html' %}
+    </div>
+  </div>
+
+  <!-- Delete User Modal -->
+  <div x-show="isDeleteUserModal" x-cloak class="fixed flex items-center justify-center bg-gray-400/50 backdrop-blur-[32px] inset-0 z-[9999] overflow-y-auto" aria-labelledby="modal-title"
+    role="dialog" aria-modal="true">
+    <!-- Background overlay -->
+    <div class="fixed inset-0 bg-gray-500/75 dark:bg-gray-900/75 backdrop-blur-sm transition-opacity" @click="toggleDeleteUserModal()">
+    </div>
+
+    <!-- Modal panel -->
+    <div
+      class="relative transform overflow-hidden rounded-lg bg-white dark:bg-boxdark text-left shadow-xl transition-all sm:my-8 w-[40%] mx-auto max-h-[90vh]"
+      @click.away="toggleDeleteUserModal()">
+      <!-- Header -->
+      <div class="bg-white dark:bg-boxdark px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
+            Delete User
+          </h3>
+          <button @click="toggleDeleteUserModal()" class="text-gray-400 hover:text-gray-500 focus:outline-none" aria-label="Close">
+            <span class="sr-only">Close</span>
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="bg-white dark:bg-boxdark px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+        <div class="sm:flex sm:items-start">
+          <div class="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-red-100 dark:bg-red-900 sm:mx-0 sm:h-10 sm:w-10">
+            <svg class="h-6 w-6 text-red-600 dark:text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+            </svg>
+          </div>
+          <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left">
+            <h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-white">
+              Delete User
+            </h3>
+            <div class="mt-2">
+              <p class="text-sm text-gray-500 dark:text-gray-400">
+                Are you sure you want to delete the user "<span x-text="currentDeleteUser ? currentDeleteUser.username : ''" class="font-medium text-gray-900 dark:text-white"></span>"? This action cannot be undone.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="flex justify-end dark:bg-gray-800 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6 gap-3">
+        <button @click="toggleDeleteUserModal()" type="button" class="mt-3 inline-flex w-full justify-center rounded-md bg-white dark:bg-gray-700 px-3 py-2 text-sm font-semibold text-gray-900 dark:text-white shadow-sm ring-1 ring-inset ring-gray-300 dark:ring-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 sm:mt-0 sm:w-auto">
+          Cancel
+        </button>
+        <button @click="deleteUser()" type="button" class="px-4 py-2 text-sm font-medium text-white bg-error-500 border border-transparent rounded-md hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500">
+            Delete User
+          </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main JavaScript Bundle (includes ApexCharts) -->
+  <!-- <script type="module" src="{% static 'dist/js/main.js' %}"></script> -->
+
+  <!-- Modal and Form Handling -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const addUserForm = document.querySelector('#add-user-form');
+      if (addUserForm) {
+        addUserForm.addEventListener('submit', function(e) {
+          e.preventDefault();
+          
+          const formData = new FormData(this);
+          const submitBtn = this.querySelector('button[type="submit"]');
+          const originalText = submitBtn.textContent;
+          
+          // Disable submit button and show loading
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Creating...';
+          
+          // Clear previous error messages
+          this.querySelectorAll('.error-message').forEach(el => el.textContent = '');
+          
+          fetch(this.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              'X-CSRFToken': getCookie('csrftoken'),
+            }
+          })
+          .then(response => response.json())
+          .then(data => {
+            if (data.success) {
+              // Success - show success message and redirect
+              alert(data.message); // Optional: Use a better notification system
+              document.querySelector('[x-show="isAddUserModal"] button[aria-label="Close"]').click();
+              window.location.href = data.redirect_url || "{% url 'hq:user_management' %}";
+            } else {
+              // Show validation errors
+              Object.entries(data.errors).forEach(([fieldName, errors]) => {
+                const field = this.querySelector(`[name="${fieldName}"]`);
+                if (field) {
+                  const errorDiv = field.parentNode.querySelector('.error-message');
+                  if (errorDiv) {
+                    errorDiv.textContent = errors.join(', ');
+                  }
+                }
+              });
+            }
+          })
+          .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred. Please try again.');
+          })
+          .finally(() => {
+            // Re-enable submit button
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+          });
+        });
+      }
+
+      // Edit User Form Handling
+      const editUserForm = document.querySelector('#edit-user-form');
+      if (editUserForm) {
+        editUserForm.addEventListener('submit', function(e) {
+          e.preventDefault();
+          
+          const formData = new FormData(this);
+          const submitBtn = this.querySelector('button[type="submit"]');
+          const originalText = submitBtn.textContent;
+          
+          // Disable submit button and show loading
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Updating...';
+          
+          // Clear previous error messages
+          this.querySelectorAll('.error-message').forEach(el => el.textContent = '');
+          
+          fetch(this.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              'X-CSRFToken': getCookie('csrftoken'),
+            }
+          })
+          .then(response => response.json())
+          .then(data => {
+            if (data.success) {
+              // Success - show success message and redirect
+              alert(data.message); // Optional: Use a better notification system
+              document.querySelector('[x-show="isEditUserModal"] button[aria-label="Close"]').click();
+              window.location.href = data.redirect_url || "{% url 'hq:user_management' %}";
+            } else {
+              // Show validation errors
+              Object.entries(data.errors).forEach(([fieldName, errors]) => {
+                const field = this.querySelector(`[name="${fieldName}"]`);
+                if (field) {
+                  const errorDiv = field.parentNode.querySelector('.error-message');
+                  if (errorDiv) {
+                    errorDiv.textContent = errors.join(', ');
+                  }
+                }
+              });
+            }
+          })
+          .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred. Please try again.');
+          })
+          .finally(() => {
+            // Re-enable submit button
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+          });
+        });
+      }
+    });
+  </script>
+</body>
+
+</html>

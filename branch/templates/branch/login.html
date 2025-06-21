@@ -1,0 +1,74 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HQ Admin Login</title>
+    <!-- Load Tailwind CSS -->
+    <link rel="stylesheet" href="{% static 'dist/css/tailwind.css' %}?v=1.0.0">
+    <!-- Your custom styles -->
+    <link rel="stylesheet" href="{% static 'branch/style.css' %}">
+    
+    <!-- Debug information -->
+    {% if debug %}
+    <script>
+      console.log('Debug mode is ON');
+      console.log('Static URL:', '{{ STATIC_URL }}');
+    </script>
+    {% endif %}
+</head>
+
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+    {% block content %}
+    <div class="w-full max-w-md bg-white rounded-lg shadow-md p-6">
+        <h2 class="text-2xl font-bold text-center mb-6">Headquarters Login</h2>
+
+        {% if form.errors %}
+            {% for field in form %}
+                {% for error in field.errors %}
+                    <div class="mb-4 px-4 py-3 rounded text-sm text-white bg-red-500">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+            {% endfor %}
+            {% for error in form.non_field_errors %}
+                <div class="mb-4 px-4 py-3 rounded text-sm text-white bg-red-500">
+                    {{ error }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post" class="space-y-5">
+            {% if request.GET.next %}
+                <input type="hidden" name="next" value="{{ request.GET.next }}">
+            {% endif %}
+            {% csrf_token %}
+            <div>
+                <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+                <input type="text" id="username" name="username" required
+                    class="mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                {% if form.username.errors %}
+                    <div class="text-red-500 text-sm">{{ form.username.errors }}</div>
+                {% endif %}
+            </div>
+            <div>
+                <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+                <input type="password" id="password" name="password" required
+                    class="mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                {% if form.password.errors %}
+                    <div class="text-red-500 text-sm">{{ form.password.errors }}</div>
+                {% endif %}
+            </div>
+            <button type="submit"
+                class="w-full py-2 px-4 bg-blue-600 text-white font-semibold rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400">
+                Login
+            </button>
+        </form>
+    </div>
+    {% endblock %}
+</body>
+
+</html> 
+

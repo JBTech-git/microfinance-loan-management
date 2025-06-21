@@ -12,7 +12,7 @@ from django.contrib.auth import get_user_model
 from django.contrib import messages
 from django.http import JsonResponse
 from .models import HeadquarterEmployee, Role, Branch
-from .forms import HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, HQAuthenticationForm, RoleForm, UserEditForm, BranchForm
+from .forms import HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, HQAuthenticationForm, RoleForm, UserEditForm, BranchForm, BranchManagerForm
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from .decorators import (
@@ -23,6 +23,8 @@ from .decorators import (
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_http_methods
+import logging
+import sys
 
 class HQDashboardView(LoginRequiredMixin, TemplateView):
     template_name = 'hq/dashboard.html'
@@ -350,81 +352,121 @@ def branch_list(request):
 def register_branch(request):
     try:
         if request.method == 'POST':
-            form = BranchForm(request.POST)
-            
+            form = BranchForm(request.POST, prefix='branch')
+            manager_form = BranchManagerForm(request.POST, prefix='manager')
+
+            # Check if user has permission to create branches
             if not request.user.is_superuser:
-                return JsonResponse({
-                    'success': False,
-                    'message': 'Only superusers can create branches.',
-                    'error': 'User not authorized'
-                }, status=403)
-                
-            if form.is_valid():
+                if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                    return JsonResponse({
+                        'success': False,
+                        'message': 'Only superusers can create branches.'
+                    }, status=403)
+                else:
+                    messages.error(request, 'Only superusers can create branches.')
+                    return redirect('hq:branch_management')
+
+            if form.is_valid() and manager_form.is_valid():
                 try:
-                    # Pass the user as created_by to the form's save method
-                    branch = form.save(commit=True, created_by=request.user)
-                    
-                    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                    # Save branch first
+                    branch = form.save(commit=False)
+                    branch.created_by = request.user
+                    branch.save()
+
+                    # Save branch manager
+                    manager = manager_form.save(commit=False)
+                    manager.branch = branch
+                    manager.created_by = request.user
+                    try:
+                        manager.save()
+                    except Exception as manager_error:
+                        logger = logging.getLogger(__name__)
+                        logger.error(f'Error saving branch manager: {manager_error}', exc_info=True)
+                        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                            return JsonResponse({
+                                'success': False,
+                                'message': f'Failed to save branch manager. Reason: {str(manager_error)}'
+                            }, status=500)
+                        else:
+                            messages.error(request, f'Failed to save branch manager. Reason: {str(manager_error)}')
+                            return redirect('hq:branch_management')
+
+                    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
                         return JsonResponse({
                             'success': True,
-                            'message': f'Branch {branch.branch_name} has been created successfully.',
-                            'redirect_url': reverse_lazy('hq:branch_management')
+                            'message': f'Branch {branch.branch_name} and manager have been created successfully.',
+                            'branch_id': branch.branch_id
                         })
-                    
-                    messages.success(request, f'Branch {branch.branch_name} has been created successfully.')
-                    return redirect('hq:branch_management')
+                    else:
+                        messages.success(request, f'Branch {branch.branch_name} and manager have been created successfully.')
+                        return redirect('hq:branch_management')
                 except Exception as e:
                     logger = logging.getLogger(__name__)
-                    logger.error(f'Error saving branch: {str(e)}')
-                    
-                    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                    logger.error(f'Error saving branch or manager: {str(e)}', exc_info=True)
+                    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
                         return JsonResponse({
                             'success': False,
-                            'message': 'Failed to save branch. Please try again.',
-                            'error': str(e)
+                            'message': f'Failed to save branch or manager. Reason: {str(e)}'
                         }, status=500)
-                    
-                    messages.error(request, 'Failed to save branch. Please try again.')
-                    return render(request, 'branch/branch.html', {
+                    else:
+                        messages.error(request, f'Failed to save branch or manager. Reason: {str(e)}')
+                        return redirect('hq:branch_management')
+            else:
+                # Collect all form errors as a dict for JSON
+                form_errors = {}
+                for field, errors in form.errors.items():
+                    form_errors[f'branch-{field}'] = list(errors)
+                for field, errors in manager_form.errors.items():
+                    form_errors[f'manager-{field}'] = list(errors)
+
+                # Add debugging information
+                logger = logging.getLogger(__name__)
+                logger.error(f'Form validation failed. Branch form errors: {form.errors}')
+                logger.error(f'Manager form errors: {manager_form.errors}')
+                logger.error(f'Combined errors: {form_errors}')
+
+                if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                    return JsonResponse({
+                        'success': False,
+                        'errors': form_errors,
+                        'message': 'Form validation failed.'
+                    }, status=400)
+                else:
+                    # Display all errors at once
+                    if form_errors:
+                        messages.error(request, 'Please correct the following errors:')
+                        for error_list in form_errors.values():
+                            for error in error_list:
+                                messages.error(request, error)
+
+                    # Return with forms and errors
+                    return render(request, 'branch/branch_create.html', {
                         'form': form,
+                        'manager_form': manager_form,
                         'title': 'Create New Branch'
                     })
-            
-            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                # Return form errors as JSON
-                return JsonResponse({
-                    'success': False,
-                    'message': 'Please correct the errors below:',
-                    'errors': form.errors.as_json()
-                }, status=400)
-            
-            messages.error(request, 'Please correct the errors below.')
-            return render(request, 'branch/branch.html', {
-                'form': form,
-                'title': 'Create New Branch'
-            })
-            
-        form = BranchForm()
-        return render(request, 'branch/branch.html', {
+        else:
+            # Initialize forms with prefixes
+            form = BranchForm(prefix='branch')
+            manager_form = BranchManagerForm(prefix='manager')
+
+        return render(request, 'branch/branch_create.html', {
             'form': form,
+            'manager_form': manager_form,
             'title': 'Create New Branch'
         })
     except Exception as e:
-        # Log the error for debugging
-        import logging
         logger = logging.getLogger(__name__)
         logger.error(f'Error in branch registration: {str(e)}')
-        
-        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
             return JsonResponse({
                 'success': False,
-                'message': 'An unexpected error occurred. Please try again.',
-                'error': str(e)
+                'message': f'An unexpected error occurred. Reason: {str(e)}'
             }, status=500)
-        
-        messages.error(request, 'An unexpected error occurred. Please try again.')
-        return render(request, 'branch/branch.html', {
+        messages.error(request, f'An unexpected error occurred. Reason: {str(e)}')
+        return render(request, 'branch/branch_create.html', {
             'form': form,
+            'manager_form': manager_form,
             'title': 'Create New Branch'
         })
 

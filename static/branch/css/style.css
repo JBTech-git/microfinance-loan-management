@@ -4725,6 +4725,9 @@ span.flatpickr-weekday {
     color: #ec4a0a;
   }
 
+  .text-red-500 {
+    color: var(--color-error-500);
+  }
   .text-blue-light-500 {
     color: var(--color-blue-light-500);
   }

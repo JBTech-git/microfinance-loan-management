@@ -2,6 +2,8 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm, PasswordChangeForm, AuthenticationForm
 from django.contrib.auth import authenticate
 from .models import HeadquarterEmployee, Role, Branch
+from branch.models import BranchManager
+from django.contrib.auth.hashers import make_password
 
 class HQEmployeeRegistrationForm(UserCreationForm):
     class Meta:
@@ -191,7 +193,7 @@ class RoleForm(forms.ModelForm):
 class BranchForm(forms.ModelForm):
     class Meta:
         model = Branch
-        fields = ['branch_name', 'address_line_1', 'address_line_2', 'contact_number', 'email', 'manager_id', 'status']
+        fields = ['branch_name', 'address_line_1', 'address_line_2', 'city', 'state', 'postal_code', 'country', 'contact_number', 'email', 'status']
         widgets = {
             'branch_name': forms.TextInput(attrs={
                 'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
@@ -202,13 +204,22 @@ class BranchForm(forms.ModelForm):
             'address_line_2': forms.TextInput(attrs={
                 'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
             }),
+            'city': forms.TextInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'state': forms.TextInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'postal_code': forms.TextInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'country': forms.TextInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
             'contact_number': forms.TextInput(attrs={
                 'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
             }),
             'email': forms.EmailInput(attrs={
-                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
-            }),
-            'manager_id': forms.TextInput(attrs={
                 'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
             }),
             'status': forms.CheckboxInput(attrs={
@@ -228,11 +239,125 @@ class BranchForm(forms.ModelForm):
         cleaned_data = super().clean()
         branch_name = cleaned_data.get('branch_name')
         email = cleaned_data.get('email')
-
+        address_line_1 = cleaned_data.get('address_line_1')
+        city = cleaned_data.get('city')
+        state = cleaned_data.get('state')
+        postal_code = cleaned_data.get('postal_code')
+        country = cleaned_data.get('country')
+    
         if not branch_name:
             self.add_error('branch_name', 'Branch name is required')
-
         if not email:
             self.add_error('email', 'Email is required')
-
+        else:
+            # Check if email already exists in Branch model
+            from headquater.models import Branch
+            if Branch.objects.filter(email=email).exists():
+                self.add_error('email', 'Branch with this Email already exists.')
+        if not address_line_1:
+            self.add_error('address_line_1', 'Address Line 1 is required')
+        if not city:
+            self.add_error('city', 'City is required')
+        if not state:
+            self.add_error('state', 'State is required')
+        if not postal_code:
+            self.add_error('postal_code', 'Postal Code is required')
+        if not country:
+            self.add_error('country', 'Country is required')
+    
         return cleaned_data
+
+class BranchManagerForm(forms.ModelForm):
+    password = forms.CharField(widget=forms.PasswordInput(attrs={
+        'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+    }), required=True)
+
+    class Meta:
+        model = BranchManager
+        fields = [
+            'manager_id',
+            'email',
+            'first_name',
+            'last_name',
+            'phone_number',
+            'address',
+            'date_of_birth',
+            'gender',
+            'password',
+            'is_active',
+            'gov_id_type',
+            'gov_id_number',
+        ]
+        widgets = {
+            'manager_id': forms.TextInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'email': forms.EmailInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'first_name': forms.TextInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'last_name': forms.TextInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'phone_number': forms.TextInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'address': forms.Textarea(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+                'rows': 2,
+            }),
+            'date_of_birth': forms.DateInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+                'type': 'date',
+            }),
+            'gender': forms.Select(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'is_active': forms.CheckboxInput(attrs={
+                'class': 'form-checkbox h-5 w-5 text-primary rounded border-gray-300 focus:ring-primary dark:border-form-strokedark dark:bg-form-input',
+            }),
+            'gov_id_type': forms.Select(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+            }),
+            'gov_id_number': forms.TextInput(attrs={
+                'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+                'placeholder': 'Enter 12-digit Aadhar number (e.g., 123456789012)',
+            }),
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        required_fields = ['first_name', 'last_name', 'gender', 'gov_id_type', 'gov_id_number']
+        for field in required_fields:
+            if not cleaned_data.get(field):
+                self.add_error(field, f'{self.fields[field].label or field.replace("_", " ").title()} is required')
+        
+        # Check email uniqueness specifically for BranchManager
+        email = cleaned_data.get('email')
+        if email:
+            # Check if email already exists in BranchManager model
+            from branch.models import BranchManager
+            if BranchManager.objects.filter(email=email).exists():
+                self.add_error('email', 'Branch manager with this Email already exists.')
+        
+        # Existing validation for gov_id_type/number
+        gov_id_type = cleaned_data.get('gov_id_type')
+        gov_id_number = cleaned_data.get('gov_id_number')
+        if gov_id_type and not gov_id_number:
+            self.add_error('gov_id_number', 'Government ID number is required when ID type is selected.')
+        elif gov_id_number and not gov_id_type:
+            self.add_error('gov_id_type', 'Government ID type is required when ID number is provided.')
+        return cleaned_data
+
+    def save(self, commit=True, created_by=None):
+        instance = super().save(commit=False)
+        # Hash the password before saving
+        if self.cleaned_data['password']:
+            instance.password = make_password(self.cleaned_data['password'])
+        if created_by:
+            instance.created_by = created_by
+        if commit:
+            instance.save()
+        return instance

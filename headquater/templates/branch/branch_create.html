@@ -1,0 +1,153 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Branch Management</title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="{% static 'branch/images/logo/logo.svg' %}">
+
+    <!-- Alpine.js Core -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+    <!-- Alpine.js Persist Plugin -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.13.3/dist/cdn.min.js"></script>
+
+    <script>
+        // Initialize Alpine.js with Persist plugin
+        document.addEventListener('alpine:init', () => {
+            if (window.Alpine && window.Alpine.persist) {
+                Alpine.plugin(Alpine.persist);
+                console.log('Alpine.js initialized with Persist plugin');
+            } else {
+                console.error('Alpine.js or Persist plugin not loaded properly');
+            }
+        });
+
+        // Start Alpine.js after the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('DOM fully loaded, starting Alpine.js...');
+            if (window.Alpine) {
+                Alpine.start();
+                console.log('Alpine.js started');
+            } else {
+                console.error('Alpine.js not found!');
+            }
+        });
+
+        // Initialize sidebar toggle
+        document.addEventListener('DOMContentLoaded', () => {
+            const sidebarToggleBtn = document.querySelector('[data-toggle-sidebar]');
+            if (sidebarToggleBtn) {
+                sidebarToggleBtn.addEventListener('click', () => {
+                    document.body.classList.toggle('sidebar-toggle');
+                });
+            }
+        });
+    </script>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+    <!-- Dropzone -->
+    <script src="https://unpkg.com/dropzone@5/dist/min/dropzone.min.js"></script>
+    <!-- Custom CSS -->
+    <link href="{% static 'branch/css/style.css' %}" rel="stylesheet">
+    <link href="{% static 'branch/css/input.css' %}" rel="stylesheet">
+
+    <style>
+        [x-cloak] {
+            display: none !important;
+        }
+
+        body {
+            min-height: 100vh;
+            background-color: #f1f5f9;
+        }
+    </style>
+</head>
+
+<body x-data="{ 
+      page: 'role_management', 
+      loaded: true, 
+      darkMode: false, 
+      stickyMenu: false, 
+      sidebarToggle: false, 
+      scrollTop: false
+    }" x-init="
+      darkMode = JSON.parse(localStorage.getItem('darkMode'));
+      $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))"
+    :class="{'dark bg-gray-900': darkMode === true}">
+    <!-- ===== Preloader Start ===== -->
+    {% include 'partials/preloader.html' %}
+    <!-- ===== Preloader End ===== -->
+
+    <!-- ===== Page Wrapper Start ===== -->
+    <div class="flex h-screen overflow-hidden">
+        <!-- ===== Sidebar Start ===== -->
+        <aside
+            class="absolute left-0 top-0 z-[600] flex h-screen w-72.5 flex-col overflow-y-hidden bg-black duration-300 ease-linear dark:bg-boxdark lg:static lg:translate-x-0"
+            :class="{'translate-x-0': sidebarToggle, '-translate-x-full': !sidebarToggle}">
+            {% include 'hq/sidebar.html' %}
+        </aside>
+        <!-- ===== Sidebar End ===== -->
+
+        <!-- ===== Content Area Start ===== -->
+        <div class="relative flex flex-col flex-1 overflow-x-hidden overflow-y-auto">
+            <!-- Small Device Overlay Start -->
+            {% include 'partials/overlay.html' %}
+            <!-- Small Device Overlay End -->
+
+            <!-- ===== Header Start ===== -->
+            {% include 'hq/header.html' %}
+            <!-- ===== Header End ===== -->
+
+            <!-- ===== Main Content Start ===== -->
+            <main>
+                <div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
+                    <!-- Breadcrumb Start -->
+                    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <h2 class="text-title-md2 font-bold text-black dark:text-white">
+                            Create New Branch
+                        </h2>
+                        <nav>
+                            <ol class="flex items-center gap-2">
+                                <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+                                        href="{% url 'hq:dashboard' %}">Dashboard <svg class="stroke-current" width="17"
+                                            height="16" viewBox="0 0 17 16" fill="none"
+                                            xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke=""
+                                                stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                                            </path>
+                                        </svg></a></li>
+                                <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+                                    href="{% url 'hq:branch_management' %}">Branch<svg class="stroke-current" width="17"
+                                        height="16" viewBox="0 0 17 16" fill="none"
+                                        xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke=""
+                                            stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                                        </path>
+                                    </svg></a></li>
+                                <li class="text-sm text-gray-800 dark:text-white/90">Create New Branch</li>
+                            </ol>
+                        </nav>
+                    </div>
+                    <!-- Breadcrumb End -->
+
+                    <!-- Branch Management Content -->
+                        <div class="rounded-2xl border border-stroke bg-white px-6 pt-8 pb-6 shadow-default dark:border-strokedark dark:bg-boxdark">
+                            {% include 'branch/branch_form.html' %}
+                        </div>
+            </main>
+            <!-- ===== Main Content End ===== -->
+        </div>
+        <!-- ===== Content Area End ===== -->
+    </div>
+    <!-- ===== Page Wrapper End ===== -->
+</body>
+
+</html>

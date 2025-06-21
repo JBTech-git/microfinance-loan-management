@@ -1,210 +1,673 @@
 {% load static %}
 
-<form id="branchForm" method="post" action="{% url 'hq:register_branch' %}" class="space-y-4">
+<form id="branchForm" method="post" action="{% url 'hq:register_branch' %}" class="space-y-4" novalidate>
+    <div id="formErrors" class="hidden mb-4 p-4 rounded-lg bg-red-50 border-l-4 border-red-400">
+        <div class="flex">
+            <div class="flex-shrink-0">
+                <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd"
+                        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                        clip-rule="evenodd" />
+                </svg>
+            </div>
+            <div class="ml-3">
+                <h3 class="text-sm font-medium text-red-800">Form Validation Error</h3>
+                <div class="mt-2 text-sm text-red-700">
+                    <ul role="list" class="list-disc pl-5 space-y-1">
+                        <li id="errorMessages"></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
     {% csrf_token %}
 
-    <!-- Branch Name -->
-    <div class="form-group">
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Branch Name <span class="text-meta-1">*</span>
-        </label>
-        {{ form.branch_name }}
-        {% if form.branch_name.errors %}
-        <div class="text-meta-1 text-sm mt-1">
-            {{ form.branch_name.errors|join:", " }}
+    <div class="">
+
+        <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-2">Branch Details</h3>
+        <hr class="my-6">
+        <div class="flex justify-between">
+            <div class="w-[48%]">
+                <!-- Branch Name -->
+                <div class="form-group">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Branch Name <span class="text-meta-1 text-red-500">*</span>
+                    </label>
+                    {{ form.branch_name }}<div class="text-meta-1 text-sm mt-1">{{ form.branch_name.errors }}</div>
+                    {% if form.branch_name.errors %}
+                    <div class="text-meta-1 text-sm mt-1">
+                        {{ form.branch_name.errors|join:", " }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Email -->
+                <div class="form-group">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Email <span class="text-meta-1 text-red-500">*</span>
+                    </label>
+                    {{ form.email }}<div class="text-meta-1 text-sm mt-1">{{ form.email.errors }}</div>
+                    {% if form.email.errors %}
+                    <div class="text-meta-1 text-sm mt-1">
+                        {{ form.email.errors|join:", " }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Contact Number -->
+                <div class="form-group">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Contact Number
+                    </label>
+                    {{ form.contact_number }}<div class="text-meta-1 text-sm mt-1">{{ form.contact_number.errors }}
+                    </div>
+                    {% if form.contact_number.errors %}
+                    <div class="text-meta-1 text-sm mt-1">
+                        {{ form.contact_number.errors|join:", " }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Address Line 1 -->
+                <div class="form-group">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Address Line 1 <span class="text-meta-1 text-red-500">*</span>
+                    </label>
+                    {{ form.address_line_1 }}<div class="text-meta-1 text-sm mt-1">{{ form.address_line_1.errors }}
+                    </div>
+                    {% if form.address_line_1.errors %}
+                    <div class="text-meta-1 text-sm mt-1">
+                        {{ form.address_line_1.errors|join:", " }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Address Line 2 -->
+                <div class="form-group">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
+                        Address Line 2
+                    </label>
+                    {{ form.address_line_2 }}<div class="text-meta-1 text-sm mt-1">{{ form.address_line_2.errors }}
+                    </div>
+                    {% if form.address_line_2.errors %}
+                    <div class="text-meta-1 text-sm mt-1">
+                        {{ form.address_line_2.errors|join:", " }}
+                    </div>
+                    {% endif %}
+                </div>
+
+            </div>
+
+            <div class="w-[48%]">
+                <!-- Postal Code -->
+                <div class="form-group">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
+                        Postal Code <span class="text-meta-1 text-red-500">*</span>
+                    </label>
+                    {{ form.postal_code }}<div class="text-meta-1 text-sm mt-1">{{ form.postal_code.errors }}</div>
+                    {% if form.postal_code.errors %}
+                    <div class="text-meta-1 text-sm mt-1">
+                        {{ form.postal_code.errors|join:", " }}
+                    </div>
+                    {% endif %}
+                </div>
+                <!-- Country -->
+                <div class="form-group">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
+                        Country <span class="text-meta-1 text-red-500">*</span>
+                    </label>
+                    {{ form.country }}<div class="text-meta-1 text-sm mt-1">{{ form.country.errors }}</div>
+                    {% if form.country.errors %}
+                    <div class="text-meta-1 text-sm mt-1">
+                        {{ form.country.errors|join:", " }}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- City -->
+                <div class="form-group">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
+                        City <span class="text-meta-1 text-red-500">*</span>
+                    </label>
+                    {{ form.city }}<div class="text-meta-1 text-sm mt-1">{{ form.city.errors }}</div>
+                    {% if form.city.errors %}
+                    <div class="text-meta-1 text-sm mt-1">
+                        {{ form.city.errors|join:", " }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- State -->
+                <div class="form-group">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
+                        State <span class="text-meta-1 text-red-500">*</span>
+                    </label>
+                    {{ form.state }}<div class="text-meta-1 text-sm mt-1">{{ form.state.errors }}</div>
+                    {% if form.state.errors %}
+                    <div class="text-meta-1 text-sm mt-1">
+                        {{ form.state.errors|join:", " }}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Status -->
+                <div class="form-group">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        <span class="mr-2 text-red-500">Status</span>
+                        {{ form.status }}<div class="text-meta-1 text-sm mt-1">{{ form.status.errors }}</div>
+                    </label>
+                    {% if form.status.errors %}
+                    <div class="text-meta-1 text-sm mt-1">
+                        {{ form.status.errors|join:", " }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
         </div>
-        {% endif %}
     </div>
 
     <div>
-        <label for="">Address</label>
-        <hr class="mt-2 mb-2">
-        <!-- Address Line 1 -->
-        <div class="form-group">
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Address Line 1
-            </label>
-            {{ form.address_line_1 }}
-            {% if form.address_line_1.errors %}
-            <div class="text-meta-1 text-sm mt-1">
-                {{ form.address_line_1.errors|join:", " }}
+        <div class="">
+            <!-- Branch Manager Details -->
+            <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-2">Branch Manager Details</h3>
+            <hr class="my-6">
+            <div class="flex justify-between">
+                <div class="w-[48%]">
+                    <div class="form-group">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Manager ID <span
+                                class="text-meta-1 text-red-500">*</span></label>
+                        {{ manager_form.manager_id }}<div class="text-meta-1 text-sm mt-1">
+                            {{manager_form.manager_id.errors }}
+                        </div>
+                        {% if manager_form.manager_id.errors %}
+                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.manager_id.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">First Name <span class="text-meta-1 text-red-500">*</span></label>
+                        {{ manager_form.first_name }}<div class="text-meta-1 text-sm mt-1">{{manager_form.first_name.errors }}
+                        </div>
+                        {% if manager_form.first_name.errors %}
+                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.first_name.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Last Name <span class="text-meta-1 text-red-500">*</span></label>
+                        {{ manager_form.last_name }}<div class="text-meta-1 text-sm mt-1">{{manager_form.last_name.errors }}
+                        </div>
+                        {% if manager_form.last_name.errors %}
+                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.last_name.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email <span
+                                class="text-meta-1 text-red-500">*</span></label>
+                        {{ manager_form.email }}<div class="text-meta-1 text-sm mt-1">{{ manager_form.email.errors }}
+                        </div>
+                        {% if manager_form.email.errors %}
+                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.email.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Phone
+                            Number</label>
+                        {{ manager_form.phone_number }}<div class="text-meta-1 text-sm mt-1">{{manager_form.phone_number.errors}}
+                        </div>
+                        {% if manager_form.phone_number.errors %}
+                        <div class="text-meta-1 text-sm mt-1">
+                            {{ manager_form.phone_number.errors|join:", " }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Address</label>
+                        {{ manager_form.address }}<div class="text-meta-1 text-sm mt-1">{{ manager_form.address.errors}}</div>
+                        {% if manager_form.address.errors %}
+                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.address.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="w-[48%]">
+                    <div class="form-group">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date of
+                            Birth</label>
+                        {{ manager_form.date_of_birth }}<div class="text-meta-1 text-sm mt-1">{{manager_form.date_of_birth.errors }}</div>
+                        {% if manager_form.date_of_birth.errors %}
+                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.date_of_birth.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Gender <span class="text-meta-1 text-red-500">*</span></label>
+                        {{ manager_form.gender }}<div class="text-meta-1 text-sm mt-1">
+                            {{ manager_form.gender.errors }}
+                        </div>
+                        {% if manager_form.gender.errors %}
+                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.gender.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Gov ID Type <span class="text-meta-1 text-red-500">*</span></label>
+                        {{ manager_form.gov_id_type }}<div class="text-meta-1 text-sm mt-1">{{manager_form.gov_id_type.errors}}</div>
+                        {% if manager_form.gov_id_type.errors %}
+                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.gov_id_type.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Gov ID Number <span class="text-meta-1 text-red-500">*</span></label>
+                        {{ manager_form.gov_id_number }}<div class="text-meta-1 text-sm mt-1">{{manager_form.gov_id_number.errors }}</div>
+                        {% if manager_form.gov_id_number.errors %}
+                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.gov_id_number.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Password <span
+                                class="text-meta-1 text-red-500">*</span></label>
+                        {{ manager_form.password }}<div class="text-meta-1 text-sm mt-1">{{ manager_form.password.errors}}
+                        </div>
+                        {% if manager_form.password.errors %}
+                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.password.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>
+                        {{ manager_form.is_active }}<div class="text-meta-1 text-sm mt-1">{{manager_form.is_active.errors }}
+                        </div>
+                        {% if manager_form.is_active.errors %}
+                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.is_active.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                </div>
             </div>
-            {% endif %}
         </div>
-
-        <!-- Address Line 2 -->
-        <div class="form-group">
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
-                Address Line 2
-            </label>
-            {{ form.address_line_2 }}
-            {% if form.address_line_2.errors %}
-            <div class="text-meta-1 text-sm mt-1">
-                {{ form.address_line_2.errors|join:", " }}
-            </div>
-            {% endif %}
-        </div>
-        <hr class="mt-4">
     </div>
-
-    <!-- Contact Number -->
-    <div class="form-group">
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Contact Number
-        </label>
-        {{ form.contact_number }}
-        {% if form.contact_number.errors %}
-        <div class="text-meta-1 text-sm mt-1">
-            {{ form.contact_number.errors|join:", " }}
-        </div>
-        {% endif %}
-    </div>
-
-    <!-- Email -->
-    <div class="form-group">
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Email <span class="text-meta-1">*</span>
-        </label>
-        {{ form.email }}
-        {% if form.email.errors %}
-        <div class="text-meta-1 text-sm mt-1">
-            {{ form.email.errors|join:", " }}
-        </div>
-        {% endif %}
-    </div>
-
-    <!-- Manager ID -->
-    <div class="form-group">
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Manager
-        </label>
-        {{ form.manager_id }}
-        {% if form.manager_id.errors %}
-        <div class="text-meta-1 text-sm mt-1">
-            {{ form.manager_id.errors|join:", " }}
-        </div>
-        {% endif %}
-    </div>
-
-    <!-- Status -->
-    <div class="form-group">
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            <span class="mr-2">Status</span>
-            {{ form.status }}
-        </label>
-        {% if form.status.errors %}
-        <div class="text-meta-1 text-sm mt-1">
-            {{ form.status.errors|join:", " }}
-        </div>
-        {% endif %}
-    </div>
-
-    <!-- Submit Button -->
-    <!-- <div class="mt-4">
-        <button type="submit" id="submitBtn" class="inline-flex justify-center rounded-md border border-transparent bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-focus focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:bg-accent dark:hover:bg-accent-focus dark:focus:ring-accent">
-            Create Branch
-        </button>
-    </div> -->
 
     <!-- Form Actions -->
     <div class="flex items-center justify-end space-x-4 mt-8 gap-3">
-        <button type="button" @click="toggleAddBranchModal()"
-            class="inline-flex justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:bg-boxdark dark:text-white dark:border-form-strokedark">
+        <button type="button" id="cancelBtn"
+            class="inline-flex justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:bg-boxdark dark:text-white dark:border-form-strokedark cancel-btn">
             Cancel
         </button>
-        <button type="submit" id="submitBtn" class="inline-flex justify-center rounded-md border border-transparent bg-brand-500 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-focus focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:bg-accent dark:hover:bg-accent-focus dark:focus:ring-accent">
+        <button type="submit" id="submitBtn"
+            class="inline-flex justify-center rounded-md border border-transparent bg-brand-500 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-focus focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:bg-accent dark:hover:bg-accent-focus dark:focus:ring-accent">
             Create Branch
         </button>
     </div>
-</form>
+    <script>
+        // Remove the problematic global error handler that causes alerts
+        // window.addEventListener('error', function (event) {
+        //     alert('A JavaScript error occurred: ' + event.message);
+        //     console.error('Page load error:', event);
+        // });
 
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const form = document.getElementById('branchForm');
-        const submitBtn = document.getElementById('submitBtn');
-
-        form.addEventListener('submit', function (e) {
+        document.getElementById('branchForm').addEventListener('submit', async function (e) {
             e.preventDefault();
-
-            // Disable submit button
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Creating...';
-
+            // Validate form first
+            if (!validateForm()) {
+                return;
+            }
+            const form = this;
             const formData = new FormData(form);
-
-            fetch(form.action, {
-                method: 'POST',
-                body: formData,
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRFToken': formData.get('csrfmiddlewaretoken')
-                }
-            })
-                .then(response => {
-                    if (!response.ok) {
-                        // Handle non-200 responses
-                        if (response.status === 403) {
-                            return response.json().then(data => {
-                                throw new Error(data.message || 'Access denied');
-                            });
-                        }
-                        // Handle other errors
-                        return response.json().then(data => {
-                            throw new Error(data.message || 'Request failed');
-                        });
+            const submitBtn = document.getElementById('submitBtn');
+            try {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = 'Creating...';
+                const response = await fetch("{% url 'hq:register_branch' %}", {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                        'X-Requested-With': 'XMLHttpRequest'
                     }
-                    return response.json();
-                })
-                .then(data => {
-                    if (data.success) {
-                        // Show success message
-                        alert(data.message);
-                        // Close modal safely
-                        const xDataEl = document.querySelector('[x-data]');
-                        if (xDataEl && xDataEl.__x && xDataEl.__x.$data && typeof xDataEl.__x.$data.toggleAddBranchModal === 'function') {
-                            xDataEl.__x.$data.toggleAddBranchModal();
-                        }
-                        // Redirect after a short delay to avoid JS errors
-                        setTimeout(function() {
-                            if (data.redirect_url) {
-                                window.location.href = data.redirect_url;
-                            } else {
-                                window.location.reload();
-                            }
-                        }, 300);
-                    } else if (data.errors) {
-                        // Handle form validation errors
-                        const errorDivs = document.querySelectorAll('.text-meta-1');
-                        errorDivs.forEach(div => div.remove()); // Clear existing error messages
-                        
-                        // Parse the errors JSON string into an object
-                        const errors = typeof data.errors === 'string' ? JSON.parse(data.errors) : data.errors;
-                        
-                        for (const field in errors) {
-                            const fieldErrors = errors[field];
-                            const fieldElement = form.querySelector(`[name="${field}"]`);
-                            if (fieldElement) {
-                                const errorDiv = document.createElement('div');
-                                errorDiv.className = 'text-meta-1 text-sm mt-1';
-                                errorDiv.textContent = Array.isArray(fieldErrors) ? fieldErrors.join(', ') : fieldErrors;
-                                fieldElement.parentElement.appendChild(errorDiv);
-                            }
-                        }
-                    } else if (data.message) {
-                        alert(data.message);
-                    } else {
-                        alert('Failed to create branch. Please try again.');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert(error.message || 'Error: Something went wrong. Please try again.');
-                })
-                .finally(() => {
-                    // Re-enable submit button
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = 'Create Branch';
                 });
+                let data;
+                try {
+                    data = await response.json();
+                } catch (jsonError) {
+                    data = { message: 'Invalid server response.' };
+                    console.error('JSON parse error:', jsonError);
+                }
+                if (response.ok && data && data.message) {
+                    // Success
+                    form.reset();
+                    document.getElementById('formErrors').classList.add('hidden');
+                    document.getElementById('errorMessages').innerHTML = '';
+                    // Show success message
+                    const successDiv = document.createElement('div');
+                    successDiv.className = 'mb-4 p-4 rounded-lg bg-green-50 border-l-4 border-green-400';
+                    successDiv.innerHTML = `
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <svg class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                            </svg>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-sm font-medium text-green-800">${data.message}</h3>
+                        </div>
+                    </div>
+                `;
+                    form.parentNode.insertBefore(successDiv, form);
+                    // Redirect after 2 seconds
+                    setTimeout(function() {
+                        window.location.href = "{% url 'hq:branch_management' %}";
+                    }, 2000);
+                } else {
+                    // Error - Show individual field errors
+                    const errorDiv = document.getElementById('formErrors');
+                    errorDiv.classList.remove('hidden');
+                    const errorMessages = document.getElementById('errorMessages');
+                    errorMessages.innerHTML = '';
+                    
+                    // Clear all existing field errors
+                    const existingErrors = document.querySelectorAll('.field-error');
+                    existingErrors.forEach(error => error.remove());
+                    
+                    // Remove red borders from all fields
+                    const allInputs = document.querySelectorAll('input, select, textarea');
+                    allInputs.forEach(input => {
+                        input.classList.remove('border-red-500');
+                    });
+                    
+                    // Show server errors as individual field errors
+                    if (data.errors) {
+                        console.log('Processing server errors:', data.errors);
+                        Object.entries(data.errors).forEach(([field, messages]) => {
+                            console.log(`Looking for field: ${field}`);
+                            
+                            // The field name should already include the prefix (branch- or manager-)
+                            let fieldElement = form.querySelector(`[name="${field}"]`);
+                            
+                            if (fieldElement && messages.length > 0) {
+                                console.log(`Showing error for field ${field}:`, messages[0]);
+                                showFieldError(fieldElement, messages[0]); // Show first error message
+                            } else {
+                                console.log(`Could not find field element for: ${field}`);
+                                // Add to general error list if field not found
+                                const li = document.createElement('li');
+                                li.textContent = `${field}: ${messages[0]}`;
+                                errorMessages.appendChild(li);
+                            }
+                        });
+                        console.error('Server validation errors:', data.errors);
+                    } else if (data.message) {
+                        const li = document.createElement('li');
+                        li.textContent = data.message;
+                        errorMessages.appendChild(li);
+                        console.error('Server error message:', data.message);
+                    }
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = 'Create Branch';
+                }
+            } catch (error) {
+                const errorDiv = document.getElementById('formErrors');
+                errorDiv.classList.remove('hidden');
+                const errorMessages = document.getElementById('errorMessages');
+                errorMessages.innerHTML = '';
+                const li = document.createElement('li');
+                li.textContent = 'An error occurred. Please try again.';
+                errorMessages.appendChild(li);
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Create Branch';
+                console.error('AJAX submission error:', error);
+            }
         });
-    });
-</script>
+
+        // Cancel button event handler
+        document.getElementById('cancelBtn').addEventListener('click', function (e) {
+            e.preventDefault();
+            window.location.href = "{% url 'hq:branch_management' %}";
+        });
+
+        function validateForm() {
+            // Reset all error messages
+            document.getElementById('formErrors').classList.add('hidden');
+            document.getElementById('errorMessages').innerHTML = '';
+            
+            // Clear all existing field errors
+            const existingErrors = document.querySelectorAll('.field-error');
+            existingErrors.forEach(error => error.remove());
+            
+            // Remove red borders from all fields
+            const allInputs = document.querySelectorAll('input, select, textarea');
+            allInputs.forEach(input => {
+                input.classList.remove('border-red-500');
+            });
+            
+            // Get form elements with correct prefixes
+            const form = document.getElementById('branchForm');
+            const branchName = form.querySelector('[name="branch-branch_name"]');
+            const branchEmail = form.querySelector('[name="branch-email"]');
+            const addressLine1 = form.querySelector('[name="branch-address_line_1"]');
+            const city = form.querySelector('[name="branch-city"]');
+            const state = form.querySelector('[name="branch-state"]');
+            const postalCode = form.querySelector('[name="branch-postal_code"]');
+            const country = form.querySelector('[name="branch-country"]');
+            const managerId = form.querySelector('[name="manager-manager_id"]');
+            const managerEmail = form.querySelector('[name="manager-email"]');
+            const managerPassword = form.querySelector('[name="manager-password"]');
+            const managerFirstName = form.querySelector('[name="manager-first_name"]');
+            const managerLastName = form.querySelector('[name="manager-last_name"]');
+            const managerGender = form.querySelector('[name="manager-gender"]');
+            const managerGovIdType = form.querySelector('[name="manager-gov_id_type"]');
+            const managerGovIdNumber = form.querySelector('[name="manager-gov_id_number"]');
+            
+            let hasErrors = false;
+            
+            // Validate branch form fields
+            if (!branchName?.value?.trim()) {
+                showFieldError(branchName, 'Branch Name is required');
+                hasErrors = true;
+            }
+            if (!branchEmail?.value?.trim()) {
+                showFieldError(branchEmail, 'Branch Email is required');
+                hasErrors = true;
+            }
+            if (!addressLine1?.value?.trim()) {
+                showFieldError(addressLine1, 'Address Line 1 is required');
+                hasErrors = true;
+            }
+            if (!city?.value?.trim()) {
+                showFieldError(city, 'City is required');
+                hasErrors = true;
+            }
+            if (!state?.value?.trim()) {
+                showFieldError(state, 'State is required');
+                hasErrors = true;
+            }
+            if (!postalCode?.value?.trim()) {
+                showFieldError(postalCode, 'Postal Code is required');
+                hasErrors = true;
+            }
+            if (!country?.value?.trim()) {
+                showFieldError(country, 'Country is required');
+                hasErrors = true;
+            }
+            
+            // Validate manager form fields
+            if (!managerId?.value?.trim()) {
+                showFieldError(managerId, 'Manager ID is required');
+                hasErrors = true;
+            }
+            if (!managerEmail?.value?.trim()) {
+                showFieldError(managerEmail, 'Manager Email is required');
+                hasErrors = true;
+            }
+            if (!managerPassword?.value?.trim()) {
+                showFieldError(managerPassword, 'Manager Password is required');
+                hasErrors = true;
+            }
+            if (!managerFirstName?.value?.trim()) {
+                showFieldError(managerFirstName, 'First Name is required');
+                hasErrors = true;
+            }
+            if (!managerLastName?.value?.trim()) {
+                showFieldError(managerLastName, 'Last Name is required');
+                hasErrors = true;
+            }
+            if (!managerGender?.value) {
+                showFieldError(managerGender, 'Gender is required');
+                hasErrors = true;
+            }
+            if (!managerGovIdType?.value) {
+                showFieldError(managerGovIdType, 'Gov ID Type is required');
+                hasErrors = true;
+            }
+            if (!managerGovIdNumber?.value?.trim()) {
+                showFieldError(managerGovIdNumber, 'Gov ID Number is required');
+                hasErrors = true;
+            }
+            
+            if (hasErrors) {
+                console.error('Client-side validation errors found');
+                return false;
+            }
+            return true;
+        }
+        
+        function showFieldError(field, message) {
+            if (!field) return;
+            
+            // Add red border to field
+            field.classList.add('border-red-500');
+            
+            // Create error message element with red text
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'text-error-500 text-sm mt-1 field-error';
+            errorDiv.textContent = message;
+            
+            // Insert error message after the field
+            const fieldContainer = field.closest('.form-group');
+            if (fieldContainer) {
+                fieldContainer.appendChild(errorDiv);
+            } else {
+                field.parentNode.appendChild(errorDiv);
+            }
+        }
+
+        // Reset form on page load
+        document.addEventListener('DOMContentLoaded', function () {
+            const form = document.getElementById('branchForm');
+            if (form) {
+                form.reset();
+                document.getElementById('formErrors').classList.add('hidden');
+                document.getElementById('errorMessages').innerHTML = '';
+                const submitBtn = document.getElementById('submitBtn');
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = 'Create Branch';
+                }
+            }
+
+            // Government ID validation
+            const govIdTypeSelect = document.querySelector('[name="manager-gov_id_type"]');
+            const govIdNumberInput = document.querySelector('[name="manager-gov_id_number"]');
+            
+            if (govIdTypeSelect && govIdNumberInput) {
+                // Set initial placeholder based on default value
+                updateGovIdPlaceholder();
+                
+                govIdTypeSelect.addEventListener('change', function() {
+                    updateGovIdPlaceholder();
+                    validateGovIdNumber();
+                });
+                
+                govIdNumberInput.addEventListener('input', function() {
+                    validateGovIdNumber();
+                });
+            }
+
+            function updateGovIdPlaceholder() {
+                const govIdType = govIdTypeSelect.value;
+                let placeholder = 'Enter government ID number';
+                
+                switch (govIdType) {
+                    case 'aadhar':
+                        placeholder = 'Enter 12-digit Aadhar number (e.g., 123456789012)';
+                        break;
+                    case 'pan':
+                        placeholder = 'Enter PAN number (e.g., ABCDE1234F)';
+                        break;
+                    case 'passport':
+                        placeholder = 'Enter passport number (8-9 characters)';
+                        break;
+                    case 'driving_license':
+                        placeholder = 'Enter driving license number (15-16 characters)';
+                        break;
+                    case 'voter_id':
+                        placeholder = 'Enter voter ID number (10 characters)';
+                        break;
+                    case 'other':
+                        placeholder = 'Enter government ID number';
+                        break;
+                    default:
+                        placeholder = 'Enter government ID number';
+                        break;
+                }
+                
+                govIdNumberInput.placeholder = placeholder;
+            }
+
+            function validateGovIdNumber() {
+                const govIdType = govIdTypeSelect.value;
+                const govIdNumber = govIdNumberInput.value.replace(/\s/g, '').toUpperCase();
+                
+                // Remove any existing validation messages
+                const existingError = govIdNumberInput.parentNode.querySelector('.gov-id-error');
+                if (existingError) {
+                    existingError.remove();
+                }
+                
+                if (!govIdType || !govIdNumber) {
+                    return;
+                }
+                
+                let isValid = true;
+                let errorMessage = '';
+                
+                switch (govIdType) {
+                    case 'aadhar':
+                        if (!/^\d{12}$/.test(govIdNumber)) {
+                            isValid = false;
+                            errorMessage = 'Aadhar Card number must be exactly 12 digits.';
+                        }
+                        break;
+                    case 'pan':
+                        if (!/^[A-Z]{5}\d{4}[A-Z]$/.test(govIdNumber)) {
+                            isValid = false;
+                            errorMessage = 'PAN Card format should be: ABCDE1234F (5 letters + 4 digits + 1 letter).';
+                        }
+                        break;
+                    case 'passport':
+                        if (govIdNumber.length < 8 || govIdNumber.length > 9) {
+                            isValid = false;
+                            errorMessage = 'Passport number should be 8-9 characters long.';
+                        }
+                        break;
+                    case 'driving_license':
+                        if (govIdNumber.length < 15 || govIdNumber.length > 16) {
+                            isValid = false;
+                            errorMessage = 'Driving License number should be 15-16 characters long.';
+                        }
+                        break;
+                    case 'voter_id':
+                        if (govIdNumber.length !== 10) {
+                            isValid = false;
+                            errorMessage = 'Voter ID number must be exactly 10 characters.';
+                        }
+                        break;
+                }
+                
+                if (!isValid) {
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'text-meta-1 text-sm mt-1 gov-id-error';
+                    errorDiv.textContent = errorMessage;
+                    govIdNumberInput.parentNode.appendChild(errorDiv);
+                    govIdNumberInput.classList.add('border-red-500');
+                } else {
+                    govIdNumberInput.classList.remove('border-red-500');
+                }
+            }
+        });
+    </script>
+</form>

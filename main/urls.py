@@ -22,6 +22,7 @@ from django.conf.urls.static import static
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('hq/', include('headquater.urls', namespace='hq')),
+    path('branch/', include('branch.urls')),
 ]
 
 # Serve static and media files in development

@@ -111,8 +111,12 @@ class HeadquarterEmployee(AbstractUser):
 class Branch(models.Model):
     branch_id = models.AutoField(primary_key=True)
     branch_name = models.CharField(max_length=255)
-    address_line_1 = models.CharField(max_length=255, blank=True, null=True)
+    address_line_1 = models.CharField(max_length=255, default='')
     address_line_2 = models.CharField(max_length=255, blank=True, null=True)
+    city = models.CharField(max_length=100, default='')
+    state = models.CharField(max_length=100, default='')
+    postal_code = models.CharField(max_length=20, default='')
+    country = models.CharField(max_length=100, default='')
     contact_number = models.CharField(max_length=20, blank=True, null=True)
     email = models.EmailField(unique=True)
     manager_id = models.CharField(blank=True, null=True)  # You may want to use a ForeignKey to Headquarters or User if needed
