@@ -220,7 +220,7 @@
           <!-- Breadcrumb Start -->
           <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 class="text-title-md2 font-bold text-black dark:text-white">
-              User Management
+              Employee Management
             </h2>
             <nav>
               <ol class="flex items-center gap-2">
@@ -230,7 +230,7 @@
                       <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2"
                         stroke-linecap="round" stroke-linejoin="round"></path>
                     </svg></a></li>
-                <li class="text-sm text-gray-800 dark:text-white/90">User Management</li>
+                <li class="text-sm text-gray-800 dark:text-white/90">Employee Management</li>
               </ol>
             </nav>
           </div>
@@ -250,7 +250,7 @@
                     d="M9.77692 3.24224C9.91768 3.17186 10.0834 3.17186 10.2241 3.24224L15.3713 5.81573L10.3359 8.33331C10.1248 8.43888 9.87626 8.43888 9.66512 8.33331L4.6298 5.81573L9.77692 3.24224ZM3.70264 7.0292V13.4124C3.70264 13.6018 3.80964 13.775 3.97903 13.8597L9.25016 16.4952L9.25016 9.7837C9.16327 9.75296 9.07782 9.71671 8.99432 9.67496L3.70264 7.0292ZM10.7502 16.4955V9.78396C10.8373 9.75316 10.923 9.71683 11.0067 9.67496L16.2984 7.0292V13.4124C16.2984 13.6018 16.1914 13.775 16.022 13.8597L10.7502 16.4955ZM9.41463 17.4831L9.10612 18.1002C9.66916 18.3817 10.3319 18.3817 10.8949 18.1002L16.6928 15.2013C17.3704 14.8625 17.7984 14.17 17.7984 13.4124V6.58831C17.7984 5.83076 17.3704 5.13823 16.6928 4.79945L10.8949 1.90059C10.3319 1.61908 9.66916 1.61907 9.10612 1.90059L9.44152 2.57141L9.10612 1.90059L3.30823 4.79945C2.63065 5.13823 2.20264 5.83076 2.20264 6.58831V13.4124C2.20264 14.17 2.63065 14.8625 3.30823 15.2013L9.10612 18.1002L9.41463 17.4831Z"
                     fill=""></path>
                 </svg>
-                Add New User
+                Add New Employee
               </button>
             </div>
             {% endif %}
@@ -365,7 +365,7 @@
                   <tr class="border-b border-stroke dark:border-strokedark">
                     <td colspan="6" class="py-3 text-center">
                       <p class="text-gray-500 text-theme-sm dark:text-gray-400">
-                        No users found
+                        No emplyee found
                       </p>
                     </td>
                   </tr>
@@ -382,7 +382,7 @@
   <!-- ===== Page Wrapper End ===== -->
 
   <!-- Add User Modal -->
-  <div x-show="isAddUserModal" x-cloak class="fixed flex items-center justify-center bg-gray-400/50 backdrop-blur-[32px] inset-0 z-[9999] overflow-y-auto" aria-labelledby="modal-title"
+  <div x-show="isAddUserModal" x-cloak class="fixed flex items-center justify-center bg-gray-400/50 backdrop-blur-[32px] inset-0 z-9999 overflow-y-auto" aria-labelledby="modal-title"
     role="dialog" aria-modal="true">
     <!-- Background overlay -->
     <div class="fixed inset-0 bg-gray-500/75 dark:bg-gray-900/75 backdrop-blur-sm transition-opacity" @click="toggleAddUserModal()">
@@ -396,7 +396,7 @@
       <div class="bg-white dark:bg-boxdark px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
         <div class="flex items-center justify-between">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-            Add New User
+            Add New Employee
           </h3>
           <button @click="toggleAddUserModal()" class="text-gray-400 hover:text-gray-500 focus:outline-none" aria-label="Close">
             <span class="sr-only">Close</span>
@@ -413,7 +413,7 @@
   </div>
 
   <!-- Edit User Modal -->
-  <div x-show="isEditUserModal" x-cloak class="fixed flex items-center justify-center bg-gray-400/50 backdrop-blur-[32px] inset-0 z-[9999] overflow-y-auto" aria-labelledby="modal-title"
+  <div x-show="isEditUserModal" x-cloak class="fixed flex items-center justify-center bg-gray-400/50 backdrop-blur-[32px] inset-0 z-9999 overflow-y-auto" aria-labelledby="modal-title"
     role="dialog" aria-modal="true">
     <!-- Background overlay -->
     <div class="fixed inset-0 bg-gray-500/75 dark:bg-gray-900/75 backdrop-blur-sm transition-opacity" @click="toggleEditUserModal()">
@@ -427,7 +427,7 @@
       <div class="bg-white dark:bg-boxdark px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
         <div class="flex items-center justify-between">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-            Edit User
+            Edit Employee
           </h3>
           <button @click="toggleEditUserModal()" class="text-gray-400 hover:text-gray-500 focus:outline-none" aria-label="Close">
             <span class="sr-only">Close</span>
@@ -444,7 +444,7 @@
   </div>
 
   <!-- Delete User Modal -->
-  <div x-show="isDeleteUserModal" x-cloak class="fixed flex items-center justify-center bg-gray-400/50 backdrop-blur-[32px] inset-0 z-[9999] overflow-y-auto" aria-labelledby="modal-title"
+  <div x-show="isDeleteUserModal" x-cloak class="fixed flex items-center justify-center bg-gray-400/50 backdrop-blur-[32px] inset-0 z-9999 overflow-y-auto" aria-labelledby="modal-title"
     role="dialog" aria-modal="true">
     <!-- Background overlay -->
     <div class="fixed inset-0 bg-gray-500/75 dark:bg-gray-900/75 backdrop-blur-sm transition-opacity" @click="toggleDeleteUserModal()">
@@ -458,7 +458,7 @@
       <div class="bg-white dark:bg-boxdark px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
         <div class="flex items-center justify-between">
           <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-            Delete User
+            Delete Employee
           </h3>
           <button @click="toggleDeleteUserModal()" class="text-gray-400 hover:text-gray-500 focus:outline-none" aria-label="Close">
             <span class="sr-only">Close</span>
@@ -479,11 +479,11 @@
           </div>
           <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left">
             <h3 class="text-lg font-medium leading-6 text-gray-900 dark:text-white">
-              Delete User
+              Delete Employee
             </h3>
             <div class="mt-2">
               <p class="text-sm text-gray-500 dark:text-gray-400">
-                Are you sure you want to delete the user "<span x-text="currentDeleteUser ? currentDeleteUser.username : ''" class="font-medium text-gray-900 dark:text-white"></span>"? This action cannot be undone.
+                Are you sure you want to delete the emplyee "<span x-text="currentDeleteUser ? currentDeleteUser.username : ''" class="font-medium text-gray-900 dark:text-white"></span>"? This action cannot be undone.
               </p>
             </div>
           </div>
