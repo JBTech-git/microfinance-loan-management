@@ -4241,6 +4241,9 @@ span.flatpickr-weekday {
     -o-object-fit: cover;
     object-fit: cover;
   }
+  .object-contain {
+    object-fit: contain;
+  }
 
   .object-center {
     -o-object-position: center;

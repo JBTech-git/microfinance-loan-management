@@ -119,7 +119,7 @@ class Branch(models.Model):
     country = models.CharField(max_length=100, default='')
     contact_number = models.CharField(max_length=20, blank=True, null=True)
     email = models.EmailField(unique=True)
-    manager_id = models.CharField(blank=True, null=True)  # You may want to use a ForeignKey to Headquarters or User if needed
+    manager_id = models.CharField(max_length=100, blank=True, null=True)  # You may want to use a ForeignKey to Headquarters or User if needed
     status = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -40,10 +40,12 @@ INSTALLED_APPS = [
     
     # Third-party apps
     'whitenoise.runserver_nostatic',  # For serving static files in development
+    'rest_framework',  # Added for DRF
     
     # Local apps
     'headquater.apps.HeadquaterConfig',
     'branch.apps.BranchConfig',
+    'agent.apps.AgentConfig',
 ]
 
 AUTH_USER_MODEL = 'headquater.HeadquarterEmployee'

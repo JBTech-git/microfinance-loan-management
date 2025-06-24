@@ -1,0 +1,189 @@
+{% extends "branch/base.html" %}
+{% load static %}
+
+{% block title %}Create Agent{% endblock %}
+
+{% block page_id %}agent_create{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
+
+    <!-- Breadcrumb Start -->
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 class="text-title-md2 font-bold text-black dark:text-white">
+            Create New Agent
+        </h2>
+        <nav>
+            <ol class="flex items-center gap-2">
+                <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+                        href="{% url 'branch:dashboard' %}">Dashboard <svg class="stroke-current" width="17" height="16"
+                            viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                            </path>
+                        </svg></a></li>
+                <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+                        href="{% url 'branch:agent' %}">Agents <svg class="stroke-current" width="17" height="16"
+                            viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                            </path>
+                        </svg></a></li>
+                <li class="text-sm text-gray-800 dark:text-white/90">Create Agent</li>
+            </ol>
+        </nav>
+    </div>
+
+    <!-- Form -->
+    <div
+        class="rounded-sm border border-stroke bg-white p-4 shadow-default dark:border-strokedark dark:bg-boxdark md:p-6 xl:p-9">
+        <form id="createAgentForm" class="space-y-4" enctype="multipart/form-data" autocomplete="off">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <!-- Full Name -->
+                <div>
+                    <label class="mb-3 block text-black dark:text-white">Full Name</label>
+                    <input type="text" name="full_name" required
+                        class="w-full rounded-lg border-[1.5px] border-stroke bg-transparent py-3 px-5 font-medium outline-none transition focus:border-primary active:border-primary disabled:cursor-default disabled:bg-whiter dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary">
+                    <div class="error-message mt-1 text-sm text-danger"></div>
+                </div>
+
+                <!-- Email -->
+                <div>
+                    <label class="mb-3 block text-black dark:text-white">Email</label>
+                    <input type="email" name="email" required
+                        class="w-full rounded-lg border-[1.5px] border-stroke bg-transparent py-3 px-5 font-medium outline-none transition focus:border-primary active:border-primary disabled:cursor-default disabled:bg-whiter dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary">
+                    <div class="error-message mt-1 text-sm text-danger"></div>
+                </div>
+
+                <!-- Phone -->
+                <div>
+                    <label class="mb-3 block text-black dark:text-white">Phone</label>
+                    <input type="tel" name="phone" required
+                        class="w-full rounded-lg border-[1.5px] border-stroke bg-transparent py-3 px-5 font-medium outline-none transition focus:border-primary active:border-primary disabled:cursor-default disabled:bg-whiter dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary">
+                    <div class="error-message mt-1 text-sm text-danger"></div>
+                </div>
+
+                <!-- Area -->
+                <div>
+                    <label class="mb-3 block text-black dark:text-white">Area</label>
+                    <input type="text" name="area" required
+                        class="w-full rounded-lg border-[1.5px] border-stroke bg-transparent py-3 px-5 font-medium outline-none transition focus:border-primary active:border-primary disabled:cursor-default disabled:bg-whiter dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary">
+                    <div class="error-message mt-1 text-sm text-danger"></div>
+                </div>
+
+                <!-- Password -->
+                <div>
+                    <label class="mb-3 block text-black dark:text-white">Password</label>
+                    <input type="password" name="password" required
+                        class="w-full rounded-lg border-[1.5px] border-stroke bg-transparent py-3 px-5 font-medium outline-none transition focus:border-primary active:border-primary disabled:cursor-default disabled:bg-whiter dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary">
+                    <div class="error-message mt-1 text-sm text-danger"></div>
+                </div>
+
+                <!-- Status -->
+                <div>
+                    <label class="mb-3 block text-black dark:text-white">Status</label>
+                    <select name="status" required
+                        class="w-full rounded-lg border-[1.5px] border-stroke bg-transparent py-3 px-5 font-medium outline-none transition focus:border-primary active:border-primary disabled:cursor-default disabled:bg-whiter dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary">
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                    <div class="error-message mt-1 text-sm text-danger"></div>
+                </div>
+
+                <!-- ID Proof -->
+                <div>
+                    <label class="mb-3 block text-black dark:text-white">ID Proof</label>
+                    <input type="file" name="id_proof" required
+                        class="w-full rounded-lg border-[1.5px] border-stroke bg-transparent py-3 px-5 font-medium outline-none transition focus:border-primary active:border-primary disabled:cursor-default disabled:bg-whiter dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary">
+                    <div class="error-message mt-1 text-sm text-danger"></div>
+                </div>
+
+                <!-- Photo -->
+                <div>
+                    <label class="mb-3 block text-black dark:text-white">Photo</label>
+                    <input type="file" name="photo" accept="image/*"
+                        class="w-full rounded-lg border-[1.5px] border-stroke bg-transparent py-3 px-5 font-medium outline-none transition focus:border-primary active:border-primary disabled:cursor-default disabled:bg-whiter dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary">
+                    <div class="error-message mt-1 text-sm text-danger"></div>
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="flex justify-end gap-4">
+                <a href="{% url 'branch:agent' %}"
+                    class="rounded-lg border border-stroke py-2 px-6 font-medium text-black hover:shadow-1 dark:border-strokedark dark:text-white">
+                    Cancel
+                </a>
+                <button type="submit"
+                    class="inline-flex items-center gap-2 px-4 py-3 text-sm font-medium text-white transition rounded-lg bg-brand-500 shadow-theme-xs hover:bg-brand-600">
+                    Create Agent
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('createAgentForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        // Clear previous error messages
+        document.querySelectorAll('.error-message').forEach(el => el.textContent = '');
+        document.querySelectorAll('input, select').forEach(el => el.classList.remove('border-danger'));
+
+        const formData = new FormData(this);
+        const submitButton = this.querySelector('button[type="submit"]');
+        const originalText = submitButton.textContent;
+
+        // Show loading state
+        submitButton.disabled = true;
+        submitButton.textContent = 'Creating...';
+
+        fetch('/branch/api/agent/create/', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        })
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(data => {
+                        throw new Error(JSON.stringify(data));
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                // Success - redirect to agent list
+                window.location.href = '/branch/agent/';
+            })
+            .catch(error => {
+                // Handle validation errors
+                try {
+                    const errors = JSON.parse(error.message);
+                    Object.entries(errors).forEach(([field, messages]) => {
+                        const input = document.querySelector(`[name="${field}"]`);
+                        if (input) {
+                            input.classList.add('border-danger');
+                            const errorDiv = input.parentNode.querySelector('.error-message');
+                            if (errorDiv) {
+                                errorDiv.textContent = Array.isArray(messages) ? messages.join(', ') : messages;
+                            }
+                        }
+                    });
+                } catch (e) {
+                    // If error parsing fails, show generic error
+                    alert('An error occurred while creating the agent. Please try again.');
+                }
+            })
+            .finally(() => {
+                // Reset button state
+                submitButton.disabled = false;
+                submitButton.textContent = originalText;
+            });
+    });
+</script>
+{% endblock %}
