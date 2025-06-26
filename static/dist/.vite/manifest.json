@@ -1,13 +1,16 @@
 {
-  "css/tailwind.css": {
+  "agent/css/tailwind.css": {
     "file": "css/tailwind.css",
-    "src": "css/tailwind.css",
+    "src": "agent/css/tailwind.css",
     "isEntry": true
   },
-  "js/app.js": {
+  "agent/js/index.js": {
     "file": "js/main.js",
     "name": "main",
-    "src": "js/app.js",
-    "isEntry": true
+    "src": "agent/js/index.js",
+    "isEntry": true,
+    "css": [
+      "css/main.css"
+    ]
   }
 }

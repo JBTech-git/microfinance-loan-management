@@ -1,12 +1,9 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.generic import TemplateView
-from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.decorators import login_required
 from django.utils.decorators import method_decorator
 from django.contrib import messages
-from django.http import HttpResponseRedirect
 from django.urls import reverse
-from django.contrib.auth.hashers import check_password, make_password
+from django.contrib.auth.hashers import check_password
 from .models import BranchManager
 from .decorators import branch_manager_required
 from agent.models import Agent
@@ -14,78 +11,57 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from .serializers import AgentSerializer
-import os
-import shutil
-from django.conf import settings
 
 # Create your views here.
 
 def branch_home(request):
     """Home view that redirects based on authentication status"""
-    # Check if branch manager is logged in
     branch_manager_id = request.session.get('branch_manager_id')
-    
     if branch_manager_id:
-        # Check if branch manager still exists and is active
         try:
             branch_manager = BranchManager.objects.get(
                 id=branch_manager_id, 
                 is_active=True
             )
-            # Redirect to dashboard
             return redirect('branch:dashboard')
         except BranchManager.DoesNotExist:
-            # Branch manager no longer exists, clear session
             request.session.flush()
-    
-    # Not authenticated, redirect to login
-    return redirect('branch:login')
+    # Redirect to a static login page or frontend login route
+    return redirect('/branch/login/')
 
-def branch_login(request):
-    """Login view for branch managers"""
-    # If already logged in, redirect to dashboard
-    branch_manager_id = request.session.get('branch_manager_id')
-    if branch_manager_id:
+def branch_login_page(request):
+    """Render the branch manager login page (for frontend)"""
+    return render(request, 'branch/login.html')
+
+class BranchManagerLoginAPIView(APIView):
+    """REST API login for branch managers"""
+    def post(self, request, *args, **kwargs):
+        email = request.data.get('email')
+        password = request.data.get('password')
+        if not email or not password:
+            return Response({'detail': 'Email and password are required.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            branch_manager = BranchManager.objects.get(
-                id=branch_manager_id, 
-                is_active=True
-            )
-            return redirect('branch:dashboard')
-        except BranchManager.DoesNotExist:
-            request.session.flush()
-    
-    if request.method == 'POST':
-        email = request.POST.get('username')  # Using email as username
-        password = request.POST.get('password')
-        
-        try:
-            # Check if branch manager exists with this email
             branch_manager = BranchManager.objects.get(email=email, is_active=True)
-            
-            # Check password using Django's check_password function
             if check_password(password, branch_manager.password):
-                # Create a session for the branch manager
                 request.session['branch_manager_id'] = branch_manager.id
                 request.session['branch_manager_email'] = branch_manager.email
                 request.session['branch_id'] = branch_manager.branch.branch_id
-                
-                # Redirect to dashboard or next URL
-                next_url = request.POST.get('next', reverse('branch:dashboard'))
-                return redirect(next_url)
+                dashboard_url = reverse('branch:dashboard')
+                return Response({
+                    'detail': 'Login successful',
+                    'branch_manager_id': branch_manager.id,
+                    'branch_id': branch_manager.branch.branch_id,
+                    'redirect_url': dashboard_url
+                }, status=status.HTTP_200_OK)
             else:
-                messages.error(request, 'Invalid email or password.')
+                return Response({'detail': 'Invalid email or password.'}, status=status.HTTP_401_UNAUTHORIZED)
         except BranchManager.DoesNotExist:
-            messages.error(request, 'Invalid email or password.')
-    
-    return render(request, 'branch/login.html')
+            return Response({'detail': 'Invalid email or password.'}, status=status.HTTP_401_UNAUTHORIZED)
 
 def branch_logout(request):
     """Logout view for branch managers"""
-    # Clear session data
     request.session.flush()
-    messages.success(request, 'You have been logged out successfully.')
-    return redirect('branch:login')
+    return redirect('/branch/login/')
 
 @method_decorator(branch_manager_required, name='dispatch')
 class BranchDashboardView(TemplateView):
@@ -121,7 +97,18 @@ class BranchProfileView(TemplateView):
                 pass
         return context
 
+##### for agent ####
 @method_decorator(branch_manager_required, name='dispatch')
+class AgentListView(TemplateView):
+    template_name = 'agent/agent.html'
+
+@method_decorator(branch_manager_required, name='dispatch')
+class AgentCreateView(TemplateView):
+    template_name = 'agent/agent_create.html'
+
+@method_decorator(branch_manager_required, name='dispatch')
+class AgentEditView(TemplateView):
+    template_name = 'agent/agent_edit.html'
 class AgentCreateAPIView(APIView):
     def post(self, request, *args, **kwargs):
         try:
@@ -176,14 +163,4 @@ class AgentUpdateAPIView(APIView):
             return Response(serializer.data, status=status.HTTP_200_OK)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-@method_decorator(branch_manager_required, name='dispatch')
-class AgentListView(TemplateView):
-    template_name = 'agent/agent.html'
 
-@method_decorator(branch_manager_required, name='dispatch')
-class AgentCreateView(TemplateView):
-    template_name = 'agent/agent_create.html'
-
-@method_decorator(branch_manager_required, name='dispatch')
-class AgentEditView(TemplateView):
-    template_name = 'agent/agent_edit.html'

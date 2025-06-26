@@ -2,8 +2,6 @@ from django.urls import path
 from django.views.generic import RedirectView, TemplateView
 from .views import (
     BranchDashboardView,
-    branch_login,
-    branch_logout,
     branch_home,
     BranchProfileView,
     AgentCreateAPIView,
@@ -11,7 +9,10 @@ from .views import (
     AgentUpdateAPIView,
     AgentListView,
     AgentCreateView,
-    AgentEditView
+    AgentEditView,
+    BranchManagerLoginAPIView,
+    branch_login_page,
+    branch_logout
 )
 
 app_name = 'branch'
@@ -21,10 +22,15 @@ app_name = 'branch'
 urlpatterns = [
     # Home route - redirects based on authentication status
     path('', branch_home, name='home'),
-    
-    # Authentication routes
-    path('login/', branch_login, name='login'),
-    path('logout/', branch_logout, name='logout'),
+
+    # Login page (frontend)
+    path('login/', branch_login_page, name='branch_login_page'),
+
+    # Branch manager logout
+    path('logout/', branch_logout, name='branch_logout'),
+
+    # Branch manager login API
+    path('api/branch_manager/login/', BranchManagerLoginAPIView.as_view(), name='api_branch_manager_login'),
     
     # Dashboard (requires authentication)
     path('dashboard/', BranchDashboardView.as_view(), name='dashboard'),

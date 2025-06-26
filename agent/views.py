@@ -1,3 +1,76 @@
-from django.shortcuts import render
+from django.views.generic import TemplateView
+from django.shortcuts import render, redirect
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from agent.models import Agent
+from django.contrib.auth.hashers import check_password
+from django.views import View
+from agent.decorators import AgentSessionRequiredMixin
 
-# Create your views here.
+class AgentDashboardView(AgentSessionRequiredMixin, TemplateView):
+    template_name = 'agent/dashboard.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        agent_id = self.request.session.get('agent_id')
+        if agent_id:
+            context['agent'] = Agent.objects.get(agent_id=agent_id)
+        return context
+
+class AgentProfileView(AgentSessionRequiredMixin, TemplateView):
+    template_name = 'agent/profile.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        agent_id = self.request.session.get('agent_id')
+        if agent_id:
+            context['agent'] = Agent.objects.get(agent_id=agent_id)
+        return context
+
+# Show login page for GET requests
+class AgentLoginPageView(TemplateView):
+    template_name = 'agent/login.html'
+
+class AgentLoginAPI(APIView):
+    def get(self, request):
+        return render(request, 'agent/login.html')
+
+    def post(self, request):
+        # Support both JSON and form POST
+        email = request.data.get('username') or request.POST.get('username')
+        password = request.data.get('password') or request.POST.get('password')
+        error_msg = None
+        try:
+            agent = Agent.objects.get(email=email)
+            if check_password(password, agent.password_hash):
+                request.session['agent_id'] = agent.agent_id
+                # If normal form POST, redirect to dashboard
+                if request.content_type.startswith('application/x-www-form-urlencoded') or request.content_type.startswith('multipart/form-data'):
+                    return redirect('/agent/dashboard/')
+                # If API/AJAX, return JSON
+                return Response({'success': True, 'message': 'Login successful', 'redirect': '/agent/dashboard/'})
+            else:
+                error_msg = 'Invalid credentials'
+        except Agent.DoesNotExist:
+            error_msg = 'Invalid credentials'
+        # If normal form POST, show error on page
+        if request.content_type.startswith('application/x-www-form-urlencoded') or request.content_type.startswith('multipart/form-data'):
+            return render(request, 'agent/login.html', {'error': error_msg})
+        # If API/AJAX, return JSON error
+        return Response({'success': False, 'message': error_msg}, status=status.HTTP_401_UNAUTHORIZED)
+
+# Agent logout view
+class AgentLogoutView(View):
+    def get(self, request):
+        request.session.flush()
+        return redirect('/agent/login/')
+
+
+
+
+
+## for laon application ##
+
+class NewLoanApplication(AgentSessionRequiredMixin,TemplateView):
+    template_name = 'loan/new-application.html'

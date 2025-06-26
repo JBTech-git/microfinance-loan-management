@@ -11,8 +11,8 @@ export default defineConfig({
     manifest: true,
     rollupOptions: {
       input: {
-        main: resolve(__dirname, 'static/js/app.js'),
-        tailwind: resolve(__dirname, 'static/css/tailwind.css'),
+        main: resolve(__dirname, 'static/agent/js/index.js'),
+        tailwind: resolve(__dirname, 'static/agent/css/tailwind.css'),
       },
       output: {
         entryFileNames: 'js/[name].js',

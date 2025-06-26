@@ -2,6 +2,7 @@
 module.exports = {
   content: [
     './headquater/templates/**/*.html',
+    './agent/templates/**/*.html',
     './static/js/**/*.js',
     './node_modules/flowbite/**/*.js',
   ],
