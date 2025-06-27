@@ -158,7 +158,8 @@
             </a>
             <div class="overflow-hidden transform translate" :class="(selected === 'LoanApplications') ? 'block' :'hidden'">
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
-                <li><a href="{% url 'agent:loan_application' %}" class="menu-dropdown-item group" :class="page === 'loanNewApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">New Applications</a></li>
+                <li><a href="{% url 'agent:new_application' %}" class="menu-dropdown-item group" :class="page === 'loanNewApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">New Applications</a></li>
+                <li><a href="{% url 'agent:loan_applications' %}" class="menu-dropdown-item group" :class="page === 'LoanSubmitted' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Loan Applications</a></li>
                 <li><a href="#" class="menu-dropdown-item group" :class="page === 'loanDocumentRequests' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Document Requests</a></li>
                 <li><a href="#" class="menu-dropdown-item group" :class="page === 'loanApprovedApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Approved Applications</a></li>
                 <li><a href="#" class="menu-dropdown-item group" :class="page === 'loanRejectedApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Rejected Applications</a></li>

@@ -7,6 +7,11 @@ from agent.models import Agent
 from django.contrib.auth.hashers import check_password
 from django.views import View
 from agent.decorators import AgentSessionRequiredMixin
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
+from rest_framework.parsers import MultiPartParser, FormParser
 
 class AgentDashboardView(AgentSessionRequiredMixin, TemplateView):
     template_name = 'agent/dashboard.html'
@@ -65,12 +70,3 @@ class AgentLogoutView(View):
     def get(self, request):
         request.session.flush()
         return redirect('/agent/login/')
-
-
-
-
-
-## for laon application ##
-
-class NewLoanApplication(AgentSessionRequiredMixin,TemplateView):
-    template_name = 'loan/new-application.html'

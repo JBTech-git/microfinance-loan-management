@@ -90,6 +90,35 @@
     </div>
     <!-- ===== Page Wrapper End ===== -->
 
+    <!-- Toast Notification -->
+    <div id="toast-container" class="fixed top-5 right-5 z-999999 space-y-2"></div>
+
+    <script>
+    window.showToast = function(message, type = 'success') {
+        const toastContainer = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `flex items-center px-4 py-3 rounded shadow-lg text-white transition-opacity duration-300 ${
+            type === 'success' ? 'bg-success-500' : 'bg-error-400'
+        }`;
+        toast.innerHTML = `
+            <span class="mr-2">
+                ${type === 'success'
+                    ? '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>'
+                    : '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>'
+                }
+            </span>
+            <span>${message}</span>
+        `;
+        toastContainer.appendChild(toast);
+
+        // Remove after 3 seconds
+        setTimeout(() => {
+            toast.classList.add('opacity-0');
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+    </script>
+
     {% block extra_js %}
     <script type="module" src="{% static 'dist/js/main.js' %}"></script>
     {% endblock %}

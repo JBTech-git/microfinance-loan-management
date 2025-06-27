@@ -2,6 +2,7 @@ from django.db import models
 from django.conf import settings
 from headquater.models import Branch
 import os
+import uuid
 
 def agent_photo_upload_path(instance, filename):
     # Get the file extension
@@ -105,3 +106,4 @@ class Agent(models.Model):
             # Update the model
             self.photo.name = os.path.join('static', 'agent', 'agent_photo', new_filename)
             super().save(update_fields=['photo'])
+        

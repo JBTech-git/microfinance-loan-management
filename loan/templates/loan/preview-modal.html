@@ -1,0 +1,23 @@
+<!-- Application Preview Modal -->
+<div id="preview-modal"
+    class="fixed inset-0 z-999999 flex items-center justify-center bg-gray-400/50 backdrop-blur-[32px] bg-opacity-50 hidden">
+    <div class="container w-full max-w-[700px]">
+        <div
+            class="bg-white dark:bg-gray-900 rounded-xl shadow-2xl max-w-2xl w-full p-8 relative border border-gray-200 dark:border-gray-700">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-gray-800 dark:text-white">Application Preview</h2>
+                <button id="close-preview-x"
+                    class="text-2xl text-gray-400 hover:text-gray-700 dark:hover:text-white focus:outline-none">&times;</button>
+            </div>
+            <div id="preview-content"
+                class="space-y-3 text-base max-h-96 overflow-y-auto border-t border-b border-gray-100 dark:border-gray-800 py-4 mb-4">
+            </div>
+            <div class="flex justify-end gap-3 mt-2">
+                <button id="close-preview"
+                    class="px-5 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white font-medium hover:bg-gray-300 dark:hover:bg-gray-600 transition">Cancel</button>
+                <button id="submit-preview"
+                    class="px-5 py-2 rounded-lg bg-brand-500 text-white font-semibold hover:bg-brand-600 transition">Submit</button>
+            </div>
+        </div>
+    </div>
+</div>

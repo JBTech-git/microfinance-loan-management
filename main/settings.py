@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'headquater.apps.HeadquaterConfig',
     'branch.apps.BranchConfig',
     'agent.apps.AgentConfig',
+    'loan.apps.LoanConfig',
 ]
 
 AUTH_USER_MODEL = 'headquater.HeadquarterEmployee'
