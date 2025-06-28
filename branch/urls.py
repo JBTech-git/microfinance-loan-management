@@ -12,7 +12,10 @@ from .views import (
     AgentEditView,
     BranchManagerLoginAPIView,
     branch_login_page,
-    branch_logout
+    branch_logout,
+    PendingApplicationView,
+    ApplicationDetailView,
+    DocumentRequestAPIView,
 )
 
 app_name = 'branch'
@@ -46,4 +49,10 @@ urlpatterns = [
     path('api/agent/create/', AgentCreateAPIView.as_view(), name='api_agent_create'),
     path('api/agent/list/', AgentListAPIView.as_view(), name='api_agent_list'),
     path('api/agent/update/<int:agent_id>/', AgentUpdateAPIView.as_view(), name='api_agent_update'),
+
+    # loan application #
+
+    path('loan-pending/', PendingApplicationView.as_view(), name='loan_pending_application'),
+    path('application-detail/<str:customer_id>/', ApplicationDetailView.as_view(), name='application_detail'),
+    path('api/document-request/', DocumentRequestAPIView.as_view(), name='api_document_request'),
 ]

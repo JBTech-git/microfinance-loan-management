@@ -1,0 +1,588 @@
+{% extends "branch/base.html" %}
+{% load static %}
+{% block title %}Application Detail{% endblock %}
+
+{% block page_id %}applicationDetail{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
+    <!-- Breadcrumb Start -->
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 class="text-title-md2 font-bold text-black dark:text-white">
+            Application Detail
+        </h2>
+        <nav>
+            <ol class="flex items-center gap-2">
+                <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+                        href="{% url 'branch:dashboard' %}">Dashboard <svg class="stroke-current" width="17" height="16"
+                            viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                            </path>
+                        </svg></a></li>
+                <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+                        href="{% url 'branch:loan_pending_application' %}">Pending Applications <svg class="stroke-current" width="17" height="16"
+                            viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                            </path>
+                        </svg></a></li>
+                <li class="text-sm text-gray-800 dark:text-white/90">Application Detail</li>
+            </ol>
+        </nav>
+    </div>
+
+    {% if customer %}
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <!-- Customer Information -->
+        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+            <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Customer Information</h3>
+            </div>
+            <div class="p-5 space-y-4 sm:p-6">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Customer ID</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.customer_id }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Full Name</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.full_name }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Date of Birth</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.date_of_birth }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Gender</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.gender }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Contact</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.contact }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Email</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.email|default:"-" }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Aadhar Number</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.adhar_number }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">PAN Number</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.pan_number }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Status</label>
+                        <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl 
+                            {% if customer.status == 'pending' %}bg-orange-400 text-white
+                            {% elif customer.status == 'active' or customer.status == 'success' %}bg-green-100 text-green-800
+                            {% elif customer.status == 'reject' %}bg-red-100 text-red-800
+                            {% else %}bg-gray-200 text-gray-700{% endif %}">
+                            {{ customer.status|title }}
+                        </span>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted At</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.submitted_at|date:'Y-m-d H:i' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Agent Information -->
+        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+            <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Agent Information</h3>
+            </div>
+            <div class="p-5 space-y-4 sm:p-6">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Agent Name</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.agent.full_name }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Agent ID</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.agent.agent_id }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Contact</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.agent.contact }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Email</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.agent.email }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loan Information -->
+    {% if customer.loans.all %}
+    <div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Loan Information</h3>
+        </div>
+        <div class="p-5 space-y-4 sm:p-6">
+            {% for loan in customer.loans.all %}
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Category</label>
+                    <p class="text-sm text-gray-800 dark:text-white">{{ loan.loan_category }}</p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Amount</label>
+                    <p class="text-sm text-gray-800 dark:text-white">₹{{ loan.loan_amount }}</p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Tenure (Months)</label>
+                    <p class="text-sm text-gray-800 dark:text-white">{{ loan.tenure_months }}</p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Interest Rate (%)</label>
+                    <p class="text-sm text-gray-800 dark:text-white">{{ loan.interest_rate }}</p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500 dark:text-gray-400">EMI Amount</label>
+                    <p class="text-sm text-gray-800 dark:text-white">₹{{ loan.emi_amount }}</p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Purpose</label>
+                    <p class="text-sm text-gray-800 dark:text-white">{{ loan.loan_purpose }}</p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted At</label>
+                    <p class="text-sm text-gray-800 dark:text-white">{{ loan.submitted_at|date:'Y-m-d H:i' }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Address Information -->
+    {% if customer.address %}
+    <div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Address Information</h3>
+        </div>
+        <div class="p-5 space-y-4 sm:p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Permanent Address</h4>
+                    <div class="space-y-1">
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.address.address_line_1 }}</p>
+                        {% if customer.address.address_line_2 %}
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.address.address_line_2 }}</p>
+                        {% endif %}
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.address.state }} - {{ customer.address.post_code }}</p>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Current Address</h4>
+                    <div class="space-y-1">
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.address.current_address_line_1 }}</p>
+                        {% if customer.address.current_address_line_2 %}
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.address.current_address_line_2 }}</p>
+                        {% endif %}
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.address.current_state }} - {{ customer.address.current_post_code }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Documents Information -->
+    {% if customer.documents %}
+    <div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Documents</h3>
+        </div>
+        <div class="p-5 space-y-6 sm:p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- ID Proof -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">ID Proof</h4>
+                    {% if customer.documents.id_proof %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Aadhar/PAN Card</span>
+                            <span class="text-xs text-green-600 dark:text-green-400">✓ Uploaded</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="{{ customer.documents.id_proof.url }}" target="_blank" 
+                               class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                </svg>
+                                View Document
+                            </a>
+                            <button onclick="openDocumentRequestModal('id_proof', 'ID Proof (Aadhar/PAN)')" 
+                                    class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Aadhar/PAN Card</span>
+                            <span class="text-xs text-red-600 dark:text-red-400">✗ Missing</span>
+                        </div>
+                        <button onclick="openDocumentRequestModal('id_proof', 'ID Proof (Aadhar/PAN)')" 
+                                class="inline-flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                            </svg>
+                            Request Document
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Income Proof -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Income Proof</h4>
+                    {% if customer.documents.income_proof %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Salary Slip/Bank Statement</span>
+                            <span class="text-xs text-green-600 dark:text-green-400">✓ Uploaded</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="{{ customer.documents.income_proof.url }}" target="_blank" 
+                               class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                </svg>
+                                View Document
+                            </a>
+                            <button onclick="openDocumentRequestModal('income_proof', 'Income Proof')" 
+                                    class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Salary Slip/Bank Statement</span>
+                            <span class="text-xs text-red-600 dark:text-red-400">✗ Missing</span>
+                        </div>
+                        <button onclick="openDocumentRequestModal('income_proof', 'Income Proof')" 
+                                class="inline-flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                            </svg>
+                            Request Document
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Photo -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Photo</h4>
+                    {% if customer.documents.photo %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Passport Size Photo</span>
+                            <span class="text-xs text-green-600 dark:text-green-400">✓ Uploaded</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <img src="{{ customer.documents.photo.url }}" alt="Customer Photo" 
+                                 class="w-16 h-16 object-cover rounded-lg border border-gray-200 dark:border-gray-700">
+                            <div class="flex gap-2">
+                                <a href="{{ customer.documents.photo.url }}" target="_blank" 
+                                   class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
+                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                    </svg>
+                                    View
+                                </a>
+                                <button onclick="openDocumentRequestModal('photo', 'Passport Photo')" 
+                                        class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Passport Size Photo</span>
+                            <span class="text-xs text-red-600 dark:text-red-400">✗ Missing</span>
+                        </div>
+                        <button onclick="openDocumentRequestModal('photo', 'Passport Photo')" 
+                                class="inline-flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                            </svg>
+                            Request Document
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Signature -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Signature</h4>
+                    {% if customer.documents.signature %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Digital Signature</span>
+                            <span class="text-xs text-green-600 dark:text-green-400">✓ Uploaded</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="{{ customer.documents.signature.url }}" target="_blank" 
+                               class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                </svg>
+                                View Document
+                            </a>
+                            <button onclick="openDocumentRequestModal('signature', 'Digital Signature')" 
+                                    class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Digital Signature</span>
+                            <span class="text-xs text-red-600 dark:text-red-400">✗ Missing</span>
+                        </div>
+                        <button onclick="openDocumentRequestModal('signature', 'Digital Signature')" 
+                                class="inline-flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                            </svg>
+                            Request Document
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Collateral (Optional) -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Collateral</h4>
+                    {% if customer.documents.collateral %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Property Documents</span>
+                            <span class="text-xs text-green-600 dark:text-green-400">✓ Uploaded</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="{{ customer.documents.collateral.url }}" target="_blank" 
+                               class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                </svg>
+                                View Document
+                            </a>
+                            <button onclick="openDocumentRequestModal('collateral', 'Collateral Documents')" 
+                                    class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Property Documents</span>
+                            <span class="text-xs text-gray-600 dark:text-gray-400">Optional</span>
+                        </div>
+                        <button onclick="openDocumentRequestModal('collateral', 'Collateral Documents')" 
+                                class="inline-flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                            </svg>
+                            Request Document
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Action Buttons -->
+    <div class="mt-6 flex justify-end gap-4">
+        <button class="inline-flex items-center justify-center rounded-md bg-success-500 px-6 py-2 text-sm font-medium text-white hover:bg-green-700 transition">
+            Approve Application
+        </button>
+        <button class="inline-flex items-center justify-center rounded-md bg-error-500 px-6 py-2 text-sm font-medium text-white hover:bg-red-700 transition">
+            Reject Application
+        </button>
+        <a href="{% url 'branch:loan_pending_application' %}" class="inline-flex items-center justify-center rounded-md bg-gray-500 px-6 py-2 text-sm font-medium text-white hover:bg-gray-700 transition">
+            Back to Pending Applications
+        </a>
+    </div>
+
+    {% else %}
+    <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
+            <div class="text-center text-gray-500 py-8">
+                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">Application not found</h3>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">The requested application could not be found.</p>
+                <a href="{% url 'branch:loan_pending_application' %}" class="mt-4 inline-flex items-center justify-center rounded-md bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 transition">
+                    Back to Pending Applications
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Document Request Modal -->
+<div id="documentRequestModal" class="fixed inset-0 z-9999 bg-gray-400/50 backdrop-blur-[32px] hidden">
+    <div class="absolute inset-0 bg-black bg-opacity-50"></div>
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">Request Document</h3>
+                    <button onclick="closeDocumentRequestModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                
+                <form id="documentRequestForm">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Document Type</label>
+                            <input type="text" id="documentType" readonly 
+                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Reason for Request</label>
+                            <select id="requestReason" required 
+                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500">
+                                <option value="">Select a reason</option>
+                                <option value="missing">Document Missing</option>
+                                <option value="blurred">Document Blurred/Unclear</option>
+                                <option value="wrong_file">Wrong Document Uploaded</option>
+                                <option value="expired">Document Expired</option>
+                                <option value="incomplete">Document Incomplete</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Additional Comments (Optional)</label>
+                            <textarea id="requestComment" rows="3" 
+                                      class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+                                      placeholder="Please provide any additional details..."></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-3 mt-6">
+                        <button type="button" onclick="closeDocumentRequestModal()" 
+                                class="flex-1 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 transition">
+                            Cancel
+                        </button>
+                        <button type="submit" 
+                                class="flex-1 px-4 py-2 text-sm font-medium text-white bg-error-500 border border-transparent rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition">
+                            Send Request
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentDocumentType = '';
+let currentDocumentName = '';
+
+function openDocumentRequestModal(documentType, documentName) {
+    currentDocumentType = documentType;
+    currentDocumentName = documentName;
+    document.getElementById('documentType').value = documentName;
+    document.getElementById('documentRequestModal').classList.remove('hidden');
+}
+
+function closeDocumentRequestModal() {
+    document.getElementById('documentRequestModal').classList.add('hidden');
+    document.getElementById('documentRequestForm').reset();
+}
+
+document.getElementById('documentRequestForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const reason = document.getElementById('requestReason').value;
+    const comment = document.getElementById('requestComment').value;
+    
+    if (!reason) {
+        alert('Please select a reason for the document request.');
+        return;
+    }
+    
+    // Send request to API
+    fetch('{% url "branch:api_document_request" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({
+            customer_id: '{{ customer.customer_id }}',
+            document_type: currentDocumentType,
+            reason: reason,
+            comment: comment
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Document request sent successfully!');
+            closeDocumentRequestModal();
+            // Reload page to show updated status
+            window.location.reload();
+        } else {
+            alert('Error: ' + data.detail);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while sending the request.');
+    });
+});
+
+// Close modal when clicking outside
+document.getElementById('documentRequestModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeDocumentRequestModal();
+    }
+});
+</script>
+
+{% csrf_token %}
+{% endblock %} 

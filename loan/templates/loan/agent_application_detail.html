@@ -1,0 +1,502 @@
+{% extends "agent/base.html" %}
+{% load static %}
+{% block title %}Application Detail{% endblock %}
+
+{% block page_id %}applicationDetail{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
+    <!-- Breadcrumb Start -->
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 class="text-title-md2 font-bold text-black dark:text-white">
+            Application Detail
+        </h2>
+        <nav>
+            <ol class="flex items-center gap-2">
+                <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+                        href="{% url 'agent:dashboard' %}">Dashboard <svg class="stroke-current" width="17" height="16"
+                            viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                            </path>
+                        </svg></a></li>
+                <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+                        href="{% url 'agent:loan_applications' %}">Loan Applications <svg class="stroke-current" width="17" height="16"
+                            viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                            </path>
+                        </svg></a></li>
+                <li class="text-sm text-gray-800 dark:text-white/90">Application Detail</li>
+            </ol>
+        </nav>
+    </div>
+
+    {% if customer %}
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <!-- Customer Information -->
+        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+            <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Customer Information</h3>
+            </div>
+            <div class="p-5 space-y-4 sm:p-6">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Customer ID</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.customer_id }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Full Name</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.full_name }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Date of Birth</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.date_of_birth }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Gender</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.gender }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Contact</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.contact }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Email</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.email|default:"-" }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Aadhar Number</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.adhar_number }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">PAN Number</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.pan_number }}</p>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Status</label>
+                        <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl 
+                            {% if customer.status == 'pending' %}bg-orange-400 text-white
+                            {% elif customer.status == 'document_requested' %}bg-red-500 text-white
+                            {% elif customer.status == 'resubmitted' %}bg-blue-400 text-white
+                            {% elif customer.status == 'active' or customer.status == 'success' %}bg-green-100 text-green-800
+                            {% elif customer.status == 'reject' %}bg-red-100 text-red-800
+                            {% else %}bg-gray-200 text-gray-700{% endif %}">
+                            {% if customer.status == 'pending' %}Pending Review
+                            {% elif customer.status == 'document_requested' %}Document Requested – Action Needed
+                            {% elif customer.status == 'resubmitted' %}Resubmitted – Pending Branch Review
+                            {% else %}{{ customer.status|title }}{% endif %}
+                        </span>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted At</label>
+                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.submitted_at|date:'Y-m-d H:i' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loan Information -->
+        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+            <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Loan Information</h3>
+            </div>
+            <div class="p-5 space-y-4 sm:p-6">
+                {% if customer.loans.all %}
+                    {% for loan in customer.loans.all %}
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Category</label>
+                            <p class="text-sm text-gray-800 dark:text-white">{{ loan.loan_category }}</p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Amount</label>
+                            <p class="text-sm text-gray-800 dark:text-white">₹{{ loan.loan_amount }}</p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Tenure (Months)</label>
+                            <p class="text-sm text-gray-800 dark:text-white">{{ loan.tenure_months }}</p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Interest Rate (%)</label>
+                            <p class="text-sm text-gray-800 dark:text-white">{{ loan.interest_rate }}</p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium text-gray-500 dark:text-gray-400">EMI Amount</label>
+                            <p class="text-sm text-gray-800 dark:text-white">₹{{ loan.emi_amount }}</p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Purpose</label>
+                            <p class="text-sm text-gray-800 dark:text-white">{{ loan.loan_purpose }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-sm text-gray-500 dark:text-gray-400">No loan information available.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Document Requests Section -->
+    {% if customer.document_requests.all %}
+    <div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Document Requests</h3>
+        </div>
+        <div class="p-5 space-y-4 sm:p-6">
+            {% for request in customer.document_requests.all %}
+            {% if not request.is_resolved %}
+            <div class="border border-red-200 dark:border-red-800 rounded-lg p-4 bg-red-50 dark:bg-red-900/20">
+                <div class="flex items-start justify-between">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300">
+                                Action Required
+                            </span>
+                            <span class="text-sm text-gray-600 dark:text-gray-400">{{ request.requested_at|date:'Y-m-d H:i' }}</span>
+                        </div>
+                        <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-1">
+                            {{ request.get_document_type_display }}
+                        </h4>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                            <strong>Reason:</strong> {{ request.get_reason_display }}
+                        </p>
+                        {% if request.comment %}
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                            <strong>Comment:</strong> {{ request.comment }}
+                        </p>
+                        {% endif %}
+                        <button onclick="openDocumentUploadModal('{{ request.id }}', '{{ request.document_type }}', '{{ request.get_document_type_display }}')" 
+                                class="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-brand-500 border border-transparent rounded-md hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                            </svg>
+                            Upload Document
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="border border-green-200 dark:border-green-800 rounded-lg p-4 bg-green-50 dark:bg-green-900/20">
+                <div class="flex items-start justify-between">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
+                                Resolved
+                            </span>
+                            <span class="text-sm text-gray-600 dark:text-gray-400">{{ request.resolved_at|date:'Y-m-d H:i' }}</span>
+                        </div>
+                        <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-1">
+                            {{ request.get_document_type_display }}
+                        </h4>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">
+                            Document uploaded successfully
+                        </p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Current Documents Section -->
+    {% if customer.documents %}
+    <div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Current Documents</h3>
+        </div>
+        <div class="p-5 space-y-6 sm:p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- ID Proof -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">ID Proof</h4>
+                    {% if customer.documents.id_proof %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Aadhar/PAN Card</span>
+                            <span class="text-xs text-green-600 dark:text-green-400">✓ Uploaded</span>
+                        </div>
+                        <a href="{{ customer.documents.id_proof.url }}" target="_blank" 
+                           class="inline-flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                            View Document
+                        </a>
+                    </div>
+                    {% else %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Aadhar/PAN Card</span>
+                            <span class="text-xs text-red-600 dark:text-red-400">✗ Missing</span>
+                        </div>
+                        <p class="text-xs text-gray-400 dark:text-gray-500">No document uploaded</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Income Proof -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Income Proof</h4>
+                    {% if customer.documents.income_proof %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Salary Slip/Bank Statement</span>
+                            <span class="text-xs text-green-600 dark:text-green-400">✓ Uploaded</span>
+                        </div>
+                        <a href="{{ customer.documents.income_proof.url }}" target="_blank" 
+                           class="inline-flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                            View Document
+                        </a>
+                    </div>
+                    {% else %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Salary Slip/Bank Statement</span>
+                            <span class="text-xs text-red-600 dark:text-red-400">✗ Missing</span>
+                        </div>
+                        <p class="text-xs text-gray-400 dark:text-gray-500">No document uploaded</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Photo -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Photo</h4>
+                    {% if customer.documents.photo %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Passport Size Photo</span>
+                            <span class="text-xs text-green-600 dark:text-green-400">✓ Uploaded</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <img src="{{ customer.documents.photo.url }}" alt="Customer Photo" 
+                                 class="w-16 h-16 object-cover rounded-lg border border-gray-200 dark:border-gray-700">
+                            <a href="{{ customer.documents.photo.url }}" target="_blank" 
+                               class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                </svg>
+                                View
+                            </a>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Passport Size Photo</span>
+                            <span class="text-xs text-red-600 dark:text-red-400">✗ Missing</span>
+                        </div>
+                        <p class="text-xs text-gray-400 dark:text-gray-500">No photo uploaded</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Signature -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Signature</h4>
+                    {% if customer.documents.signature %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Digital Signature</span>
+                            <span class="text-xs text-green-600 dark:text-green-400">✓ Uploaded</span>
+                        </div>
+                        <a href="{{ customer.documents.signature.url }}" target="_blank" 
+                           class="inline-flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                            View Document
+                        </a>
+                    </div>
+                    {% else %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Digital Signature</span>
+                            <span class="text-xs text-red-600 dark:text-red-400">✗ Missing</span>
+                        </div>
+                        <p class="text-xs text-gray-400 dark:text-gray-500">No signature uploaded</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Collateral (Optional) -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Collateral</h4>
+                    {% if customer.documents.collateral %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Property Documents</span>
+                            <span class="text-xs text-green-600 dark:text-green-400">✓ Uploaded</span>
+                        </div>
+                        <a href="{{ customer.documents.collateral.url }}" target="_blank" 
+                           class="inline-flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                            View Document
+                        </a>
+                    </div>
+                    {% else %}
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Property Documents</span>
+                            <span class="text-xs text-gray-600 dark:text-gray-400">Optional</span>
+                        </div>
+                        <p class="text-xs text-gray-400 dark:text-gray-500">No collateral documents</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Action Buttons -->
+    <div class="mt-6 flex justify-end gap-4">
+        <a href="{% url 'agent:loan_applications' %}" class="inline-flex items-center justify-center rounded-md bg-gray-500 px-6 py-2 text-sm font-medium text-white hover:bg-gray-700 transition">
+            Back to Applications
+        </a>
+    </div>
+
+    {% else %}
+    <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
+            <div class="text-center text-gray-500 py-8">
+                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">Application not found</h3>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">The requested application could not be found.</p>
+                <a href="{% url 'agent:loan_applications' %}" class="mt-4 inline-flex items-center justify-center rounded-md bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 transition">
+                    Back to Applications
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Document Upload Modal -->
+<div id="documentUploadModal" class="fixed inset-0 z-9999 bg-gray-400/50 backdrop-blur-[32px] hidden">
+    <div class="absolute inset-0 bg-black bg-opacity-50"></div>
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">Upload Document</h3>
+                    <button onclick="closeDocumentUploadModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                
+                <form id="documentUploadForm" enctype="multipart/form-data">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Document Type</label>
+                            <input type="text" id="uploadDocumentType" readonly 
+                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Select File</label>
+                            <input type="file" id="uploadedFile" name="uploaded_file" required accept=".pdf,.jpg,.jpeg,.png"
+                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500">
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Accepted formats: PDF, JPG, JPEG, PNG</p>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Note (Optional)</label>
+                            <textarea id="agentNote" name="agent_note" rows="3" 
+                                      class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+                                      placeholder="Add any additional notes..."></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-3 mt-6">
+                        <button type="button" onclick="closeDocumentUploadModal()" 
+                                class="flex-1 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 transition">
+                            Cancel
+                        </button>
+                        <button type="submit" 
+                                class="flex-1 px-4 py-2 text-sm font-medium text-white bg-brand-500 border border-transparent rounded-md hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition">
+                            Upload Document
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentDocumentRequestId = '';
+let currentDocumentType = '';
+
+function openDocumentUploadModal(documentRequestId, documentType, documentName) {
+    currentDocumentRequestId = documentRequestId;
+    currentDocumentType = documentType;
+    document.getElementById('uploadDocumentType').value = documentName;
+    document.getElementById('documentUploadModal').classList.remove('hidden');
+}
+
+function closeDocumentUploadModal() {
+    document.getElementById('documentUploadModal').classList.add('hidden');
+    document.getElementById('documentUploadForm').reset();
+}
+
+document.getElementById('documentUploadForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData();
+    formData.append('customer_id', '{{ customer.customer_id }}');
+    formData.append('document_request_id', currentDocumentRequestId);
+    formData.append('document_type', currentDocumentType);
+    formData.append('uploaded_file', document.getElementById('uploadedFile').files[0]);
+    formData.append('agent_note', document.getElementById('agentNote').value);
+    
+    // Send request to API
+    fetch('{% url "agent:api_document_reupload" %}', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Document uploaded successfully!');
+            closeDocumentUploadModal();
+            // Reload page to show updated status
+            window.location.reload();
+        } else {
+            alert('Error: ' + data.detail);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while uploading the document.');
+    });
+});
+
+// Close modal when clicking outside
+document.getElementById('documentUploadModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeDocumentUploadModal();
+    }
+});
+</script>
+
+{% csrf_token %}
+{% endblock %} 

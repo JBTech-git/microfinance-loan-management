@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from agent.models import Agent
-from loan.models import CustomerDetail, CustomerAddress, CustomerLoanDetail, CustomerDocument
+from loan.models import CustomerDetail, CustomerAddress, CustomerLoanDetail, CustomerDocument, DocumentRequest, DocumentReupload
 from agent.decorators import AgentSessionRequiredMixin
 from django.views.generic import TemplateView
 from django.views.decorators.csrf import csrf_exempt
@@ -19,8 +19,16 @@ class LoanApplication(AgentSessionRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        # Show all loan applications with related customer
-        context['applications'] = CustomerLoanDetail.objects.select_related('customer').order_by('-submitted_at')
+        # Get the current agent
+        agent_id = self.request.session.get('agent_id')
+        if agent_id:
+            agent = Agent.objects.get(agent_id=agent_id)
+            # Show all loan applications for this agent with related customer
+            context['applications'] = CustomerLoanDetail.objects.filter(
+                agent=agent
+            ).select_related('customer').order_by('-submitted_at')
+        else:
+            context['applications'] = []
         return context
 
 class NewLoanApplicationAPI(APIView):
@@ -153,3 +161,86 @@ class NewLoanApplicationAPI(APIView):
             branch=branch
         )
         return Response({'success': True, 'message': 'Loan application submitted successfully', 'customer_id': customer.customer_id})
+
+class AgentApplicationDetailView(AgentSessionRequiredMixin, TemplateView):
+    template_name = 'loan/agent_application_detail.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        customer_id = self.kwargs.get('customer_id')
+        agent_id = self.request.session.get('agent_id')
+        
+        try:
+            agent = Agent.objects.get(agent_id=agent_id)
+            customer = CustomerDetail.objects.select_related('agent', 'branch').prefetch_related(
+                'loans', 'address', 'documents', 'document_requests', 'document_reuploads'
+            ).get(customer_id=customer_id, agent=agent)
+            context['customer'] = customer
+            context['agent'] = agent
+        except (CustomerDetail.DoesNotExist, Agent.DoesNotExist):
+            context['customer'] = None
+            context['agent'] = None
+            
+        return context
+
+class DocumentReuploadAPI(APIView):
+    parser_classes = [MultiPartParser, FormParser]
+    
+    @method_decorator(csrf_exempt)
+    def post(self, request, *args, **kwargs):
+        try:
+            agent_id = request.session.get('agent_id')
+            if not agent_id:
+                return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+            
+            agent = Agent.objects.get(agent_id=agent_id)
+            data = request.data
+            files = request.FILES
+            
+            # Validate required fields
+            required_fields = ['customer_id', 'document_request_id', 'document_type']
+            for field in required_fields:
+                if field not in data:
+                    return Response({'detail': f'{field} is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            if 'uploaded_file' not in files:
+                return Response({'detail': 'Document file is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            # Get customer and document request
+            try:
+                customer = CustomerDetail.objects.get(customer_id=data['customer_id'], agent=agent)
+                document_request = DocumentRequest.objects.get(
+                    id=data['document_request_id'],
+                    customer=customer,
+                    is_resolved=False
+                )
+            except (CustomerDetail.DoesNotExist, DocumentRequest.DoesNotExist):
+                return Response({'detail': 'Customer or document request not found.'}, status=status.HTTP_404_NOT_FOUND)
+            
+            # Create document reupload
+            reupload = DocumentReupload.objects.create(
+                document_request=document_request,
+                customer=customer,
+                document_type=data['document_type'],
+                uploaded_file=files['uploaded_file'],
+                agent_note=data.get('agent_note', ''),
+                uploaded_by=agent
+            )
+            
+            # Mark document request as resolved
+            document_request.mark_as_resolved()
+            
+            # Update customer status to resubmitted
+            customer.status = 'resubmitted'
+            customer.save()
+            
+            return Response({
+                'success': True,
+                'message': 'Document uploaded successfully',
+                'reupload_id': reupload.id
+            }, status=status.HTTP_201_CREATED)
+            
+        except Agent.DoesNotExist:
+            return Response({'detail': 'Agent not found.'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

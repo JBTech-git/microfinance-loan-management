@@ -4,6 +4,7 @@ from django.utils.decorators import method_decorator
 from django.contrib import messages
 from django.urls import reverse
 from django.contrib.auth.hashers import check_password
+from django.utils import timezone
 from .models import BranchManager
 from .decorators import branch_manager_required
 from agent.models import Agent
@@ -162,5 +163,100 @@ class AgentUpdateAPIView(APIView):
             serializer.save()
             return Response(serializer.data, status=status.HTTP_200_OK)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+@method_decorator(branch_manager_required, name='dispatch')
+class PendingApplicationView(TemplateView):
+    template_name = 'loan/pending_applications.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Get the current branch manager's branch
+        branch_manager_id = self.request.session.get('branch_manager_id')
+        if branch_manager_id:
+            try:
+                from branch.models import BranchManager
+                branch_manager = BranchManager.objects.get(id=branch_manager_id)
+                branch = branch_manager.branch
+                
+                # Fetch pending applications for this branch
+                from loan.models import CustomerDetail
+                applications = CustomerDetail.objects.filter(
+                    branch=branch,
+                    status__in=['pending', 'document_requested', 'resubmitted']
+                ).select_related('agent').prefetch_related('loans').order_by('-submitted_at')
+                
+                context['applications'] = applications
+            except BranchManager.DoesNotExist:
+                context['applications'] = []
+        else:
+            context['applications'] = []
+        return context
+
+@method_decorator(branch_manager_required, name='dispatch')
+class ApplicationDetailView(TemplateView):
+    template_name = 'loan/application_detail.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        customer_id = self.kwargs.get('customer_id')
+        
+        try:
+            from loan.models import CustomerDetail
+            customer = CustomerDetail.objects.select_related('agent', 'branch').prefetch_related(
+                'loans', 'address', 'documents'
+            ).get(customer_id=customer_id)
+            context['customer'] = customer
+        except CustomerDetail.DoesNotExist:
+            context['customer'] = None
+            
+        return context
+
+class DocumentRequestAPIView(APIView):
+    def post(self, request, *args, **kwargs):
+        try:
+            branch_manager_id = request.session.get('branch_manager_id')
+            if not branch_manager_id:
+                return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+            
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            data = request.data
+            
+            # Validate required fields
+            required_fields = ['customer_id', 'document_type', 'reason']
+            for field in required_fields:
+                if field not in data:
+                    return Response({'detail': f'{field} is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            # Get customer
+            from loan.models import CustomerDetail, DocumentRequest
+            try:
+                customer = CustomerDetail.objects.get(customer_id=data['customer_id'])
+            except CustomerDetail.DoesNotExist:
+                return Response({'detail': 'Customer not found.'}, status=status.HTTP_404_NOT_FOUND)
+            
+            # Create document request
+            document_request = DocumentRequest.objects.create(
+                customer=customer,
+                document_type=data['document_type'],
+                reason=data['reason'],
+                comment=data.get('comment', ''),
+                requested_by=branch_manager,
+                branch=branch_manager.branch
+            )
+            
+            # Update customer status to document_requested
+            customer.status = 'document_requested'
+            customer.save()
+            
+            return Response({
+                'success': True,
+                'message': 'Document request created successfully',
+                'request_id': document_request.id
+            }, status=status.HTTP_201_CREATED)
+            
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 

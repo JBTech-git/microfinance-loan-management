@@ -7,7 +7,7 @@ from .views import (
     AgentLoginPageView,
     AgentLogoutView,
 )
-from loan.views import LoanApplication, NewLoanApplication, NewLoanApplicationAPI
+from loan.views import LoanApplication, NewLoanApplication, NewLoanApplicationAPI, AgentApplicationDetailView, DocumentReuploadAPI
 
 app_name = 'agent'
 
@@ -29,6 +29,9 @@ urlpatterns = [
     # customer loan #
     path('new-application/', NewLoanApplication.as_view(), name='new_application'),
     path('api/application/', NewLoanApplicationAPI.as_view(), name='api_loan_application'),
+    path('api/document-reupload/', DocumentReuploadAPI.as_view(), name='api_document_reupload'),
 
     path('application/', LoanApplication.as_view(), name='loan_applications'),
+    
+    path('application-detail/<str:customer_id>/', AgentApplicationDetailView.as_view(), name='application_detail'),
 ]
