@@ -4,10 +4,8 @@
 
 {% block page_id %}LoanSubmitted{% endblock %}
 
-
 {% block content %}
 <div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
-
     <!-- Breadcrumb Start -->
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 class="text-title-md2 font-bold text-black dark:text-white">
@@ -29,67 +27,73 @@
 
     <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
         <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
-            <!-- <div class="border-b px-5 py-4 sm:px-6 sm:py-5">
-                <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
-                    Loan Applications
-                </h3>
-            </div> -->
-            {% if applications %}
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                    <thead>
+                    <thead class="border-t">
                         <tr>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Customer Name
-                            </th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Customer Name</th>
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Loan Amount</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tenure (Months)
-                            </th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Interest Rate
-                                (%)</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tenure (Months)</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Interest Rate (%)</th>
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">EMI</th>
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Submitted At
-                            </th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Submitted At</th>
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
                         </tr>
                     </thead>
-                    <tbody class="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
-                        {% for app in applications %}
-                        <tr>
-                            <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ app.customer.full_name }}</p></td>
-                            <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">₹{{ app.loan_amount }}</p></td>
-                            <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ app.tenure_months }}</p></td>
-                            <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ app.interest_rate }}</p></td>
-                            <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">₹{{ app.emi_amount }}</p></td>
-                            <td class="px-4 py-2">
-                                {% if app.customer.status == 'pending' %}
-                                    <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-orange-400 text-white">Pending</span>
-                                {% elif app.customer.status == 'document_requested' %}
-                                    <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-red-500 text-white">Document Requested – Action Needed</span>
-                                {% elif app.customer.status == 'resubmitted' %}
-                                    <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-blue-400 text-white">Resubmitted – Pending Branch Review</span>
-                                {% elif app.customer.status == 'success' or app.customer.status == 'active' %}
-                                    <span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-green-100 text-green-800">Success</span>
-                                {% elif app.customer.status == 'reject' %}
-                                    <span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-red-100 text-red-800">Rejected</span>
-                                {% else %}
-                                    <span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-gray-200 text-gray-700">Inactive</span>
-                                {% endif %}
-                            </td>
-                            <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ app.submitted_at|date:'Y-m-d H:i' }}</p></td>
-                            <td class="px-4 py-2">
-                                <a href="{% url 'agent:application_detail' app.customer.customer_id %}"
-                                    class="inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600 transition">View</a>
-                            </td>
-                        </tr>
-                        {% endfor %}
+                    <tbody id="loan-applications-tbody" class="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
+                        <!-- Populated by JS -->
                     </tbody>
                 </table>
             </div>
-            {% else %}
-            <div class="text-center text-gray-500 py-8">No loan applications found.</div>
-            {% endif %}
+            <div id="no-applications-message" class="text-center text-gray-500 py-8 hidden">No loan applications found.</div>
         </div>
     </div>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/agent/api/loan-applications/')
+        .then(response => response.json())
+        .then(data => {
+            const tbody = document.getElementById('loan-applications-tbody');
+            const noMsg = document.getElementById('no-applications-message');
+            tbody.innerHTML = '';
+            if (data.length === 0) {
+                noMsg.classList.remove('hidden');
+                return;
+            } else {
+                noMsg.classList.add('hidden');
+            }
+            data.forEach(app => {
+                // If you have loans as a related field, you may need to adjust this
+                const loan = app.loans && app.loans.length > 0 ? app.loans[0] : null;
+                const status = app.status;
+                let statusHtml = '';
+                if (status === 'pending') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-orange-400 text-white">Pending</span>';
+                else if (status === 'document_requested') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-error-500 text-white">Document Requested – Action Needed</span>';
+                else if (status === 'resubmitted') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-brand-500 text-white">Resubmitted – Pending Branch Review</span>';
+                else if (status === 'branch_document_accepted') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-success-500 text-white">Branch Accepted Document</span>';
+                else if (status === 'branch_approved') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-success-500 text-white">Branch Approved – Pending HQ</span>';
+                else if (status === 'rejected_by_branch') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-error-500 text-white">Rejected by Branch</span>';
+                else if (status === 'success' || status === 'active') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-success-500 text-green-800">Success</span>';
+                else if (status === 'reject') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-error-500 text-red-800">Rejected</span>';
+                else statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-gray-200 text-gray-700">Inactive</span>';
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.full_name}</p></td>
+                        <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">₹${loan ? loan.loan_amount : '-'}</p></td>
+                        <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${loan ? loan.tenure_months : '-'}</p></td>
+                        <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${loan ? loan.interest_rate : '-'}</p></td>
+                        <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">₹${loan ? loan.emi_amount : '-'}</p></td>
+                        <td class="px-4 py-2">${statusHtml}</td>
+                        <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.submitted_at ? app.submitted_at : '-'}</p></td>
+                        <td class="px-4 py-2">
+                            <a href="/agent/application-detail/${app.customer_id}/" class="inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600 transition">View</a>
+                        </td>
+                    </tr>
+                `;
+            });
+        });
+});
+</script>
 {% endblock %}

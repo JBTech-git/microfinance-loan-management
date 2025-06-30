@@ -16,6 +16,9 @@ from .views import (
     PendingApplicationView,
     ApplicationDetailView,
     DocumentRequestAPIView,
+    DocumentReviewAPIView,
+    ApproveApplicationAPIView,
+    RejectApplicationAPIView,
 )
 
 app_name = 'branch'
@@ -55,4 +58,7 @@ urlpatterns = [
     path('loan-pending/', PendingApplicationView.as_view(), name='loan_pending_application'),
     path('application-detail/<str:customer_id>/', ApplicationDetailView.as_view(), name='application_detail'),
     path('api/document-request/', DocumentRequestAPIView.as_view(), name='api_document_request'),
+    path('api/document-review/', DocumentReviewAPIView.as_view(), name='api_document_review'),
+    path('api/approve-application/', ApproveApplicationAPIView.as_view(), name='api_approve_application'),
+    path('api/reject-application/', RejectApplicationAPIView.as_view(), name='api_reject_application'),
 ]

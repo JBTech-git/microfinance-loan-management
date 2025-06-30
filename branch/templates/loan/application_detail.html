@@ -77,10 +77,17 @@
                         <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Status</label>
                         <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl 
                             {% if customer.status == 'pending' %}bg-orange-400 text-white
+                            {% elif customer.status == 'document_requested' %}bg-yellow-400 text-white
+                            {% elif customer.status == 'resubmitted' %}bg-brand-500 text-white
+                            {% elif customer.status == 'branch_approved' %}bg-success-500 text-white
                             {% elif customer.status == 'active' or customer.status == 'success' %}bg-green-100 text-green-800
                             {% elif customer.status == 'reject' %}bg-red-100 text-red-800
                             {% else %}bg-gray-200 text-gray-700{% endif %}">
-                            {{ customer.status|title }}
+                            {% if customer.status == 'pending' %}Pending Review
+                            {% elif customer.status == 'document_requested' %}Document Requested
+                            {% elif customer.status == 'resubmitted' %}Resubmitted – Pending Review
+                            {% elif customer.status == 'branch_approved' %}Branch Approved – Pending HQ
+                            {% else %}{{ customer.status|title }}{% endif %}
                         </span>
                     </div>
                     <div>
@@ -169,7 +176,7 @@
             <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Address Information</h3>
         </div>
         <div class="p-5 space-y-4 sm:p-6">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div>
                     <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Permanent Address</h4>
                     <div class="space-y-1">
@@ -426,14 +433,125 @@
     </div>
     {% endif %}
 
+    <!-- Re-uploaded Documents Section -->
+    {% if customer.document_reuploads.all %}
+    <div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Re-uploaded Documents - Pending Review</h3>
+        </div>
+        <div class="p-5 space-y-4 sm:p-6">
+            {% for reupload in customer.document_reuploads.all %}
+            {% if not reupload.reviews.exists %}
+            <div class="border border-blue-200 dark:border-blue-800 rounded-lg p-4 bg-blue-50 dark:bg-blue-900/20">
+                <div class="flex items-start justify-between">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                                Pending Review
+                            </span>
+                            <span class="text-sm text-gray-600 dark:text-gray-400">{{ reupload.uploaded_at|date:'Y-m-d H:i' }}</span>
+                        </div>
+                        <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-1">
+                            {{ reupload.get_document_type_display }}
+                        </h4>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                            <strong>Uploaded by:</strong> {{ reupload.uploaded_by.full_name }}
+                        </p>
+                        {% if reupload.agent_note %}
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                            <strong>Agent Note:</strong> {{ reupload.agent_note }}
+                        </p>
+                        {% endif %}
+                        <div class="flex gap-2">
+                            <a href="{{ reupload.uploaded_file.url }}" target="_blank" 
+                               class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                </svg>
+                                View Document
+                            </a>
+                            <button onclick="openDocumentReviewModal('{{ reupload.id }}', '{{ reupload.get_document_type_display }}')" 
+                                    class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-white bg-brand-500 border border-transparent rounded-md hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                Review Document
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Document Review History -->
+    {% if customer.document_reviews.all %}
+    <div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Document Review History</h3>
+        </div>
+        <div class="p-5 space-y-4 sm:p-6">
+            {% for review in customer.document_reviews.all %}
+            <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4 
+                {% if review.decision == 'approved' %}bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800
+                {% elif review.decision == 'rejected' or review.decision == 'request_again' %}bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800
+                {% elif review.decision == 'reject_application' %}bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800
+                {% else %}bg-gray-50 dark:bg-gray-900/20{% endif %}">
+                <div class="flex items-start justify-between">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="inline-block px-2 py-1 text-xs font-semibold rounded 
+                                {% if review.decision == 'approved' %}bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300
+                                {% elif review.decision == 'rejected' or review.decision == 'request_again' %}bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300
+                                {% elif review.decision == 'reject_application' %}bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300
+                                {% else %}bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300{% endif %}">
+                                {{ review.get_decision_display }}
+                            </span>
+                            <span class="text-sm text-gray-600 dark:text-gray-400">{{ review.reviewed_at|date:'Y-m-d H:i' }}</span>
+                        </div>
+                        <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-1">
+                            {{ review.document_reupload.get_document_type_display }}
+                        </h4>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                            <strong>Reviewed by:</strong> {{ review.reviewed_by.full_name }}
+                        </p>
+                        {% if review.review_comment %}
+                        <p class="text-sm text-gray-600 dark:text-gray-400">
+                            <strong>Review Comment:</strong> {{ review.review_comment }}
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Show rejection reason if rejected_by_branch -->
+    {% if customer.status == 'rejected_by_branch' and customer.branch_rejection_reason %}
+    <div class="mt-6 rounded-2xl border border-red-400 bg-red-50 dark:border-red-700 dark:bg-red-900/20 p-6">
+        <h3 class="text-base font-semibold text-red-700 dark:text-red-300 mb-2">Rejection Reason</h3>
+        <p class="text-sm text-red-800 dark:text-red-200">{{ customer.branch_rejection_reason }}</p>
+    </div>
+    {% endif %}
+
     <!-- Action Buttons -->
     <div class="mt-6 flex justify-end gap-4">
-        <button class="inline-flex items-center justify-center rounded-md bg-success-500 px-6 py-2 text-sm font-medium text-white hover:bg-green-700 transition">
+      
+        <button id="approveApplicationBtn" class="inline-flex items-center justify-center rounded-md bg-success-500 px-6 py-2 text-sm font-medium text-white hover:bg-green-700 transition">
             Approve Application
         </button>
-        <button class="inline-flex items-center justify-center rounded-md bg-error-500 px-6 py-2 text-sm font-medium text-white hover:bg-red-700 transition">
+        
+        {% if customer.status != 'rejected_by_branch' and customer.status != 'reject' and customer.status != 'branch_approved' and customer.status != 'success' and customer.status != 'active' %}
+        <button id="rejectApplicationBtn" class="inline-flex items-center justify-center rounded-md bg-error-500 px-6 py-2 text-sm font-medium text-white hover:bg-red-700 transition">
             Reject Application
         </button>
+        {% endif %}
         <a href="{% url 'branch:loan_pending_application' %}" class="inline-flex items-center justify-center rounded-md bg-gray-500 px-6 py-2 text-sm font-medium text-white hover:bg-gray-700 transition">
             Back to Pending Applications
         </a>
@@ -518,6 +636,142 @@
     </div>
 </div>
 
+<!-- Document Review Modal -->
+<div id="documentReviewModal" class="fixed inset-0 z-9999 bg-gray-400/50 backdrop-blur-[32px] hidden">
+    <div class="absolute inset-0 bg-black bg-opacity-50"></div>
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">Review Document</h3>
+                    <button onclick="closeDocumentReviewModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                
+                <form id="documentReviewForm">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Document Type</label>
+                            <input type="text" id="reviewDocumentType" readonly 
+                                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Review Decision</label>
+                            <select id="reviewDecision" required 
+                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500">
+                                <option value="">Select a decision</option>
+                                <option value="approved">✅ Approve Document</option>
+                                <option value="rejected">❌ Reject Document</option>
+                                <option value="request_again">🔄 Request Again</option>
+                                <option value="reject_application">🚫 Reject Application (Document Tampering Suspected)</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Review Comments (Optional)</label>
+                            <textarea id="reviewComment" rows="3" 
+                                      class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+                                      placeholder="Please provide your review comments..."></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-3 mt-6">
+                        <button type="button" onclick="closeDocumentReviewModal()" 
+                                class="flex-1 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 transition">
+                            Cancel
+                        </button>
+                        <button type="submit" 
+                                class="flex-1 px-4 py-2 text-sm font-medium text-white bg-brand-500 border border-transparent rounded-md hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition">
+                            Submit Review
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Application Rejection Modal -->
+<div id="rejectApplicationModal" class="fixed inset-0 z-99999 bg-gray-400/50 backdrop-blur-[32px] hidden">
+    <div class="absolute inset-0 bg-black bg-opacity-50"></div>
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full">
+            <div class="p-6">
+                <!-- Reason Form View -->
+                <div id="rejectionReasonView">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-medium text-gray-900 dark:text-white">Reject Application</h3>
+                        <button onclick="closeRejectModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    
+                    <form id="rejectApplicationForm">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Reason for Rejection</label>
+                                <textarea id="rejectionReason" rows="3" 
+                                          class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+                                          placeholder="Please provide the reason for rejection..."></textarea>
+                            </div>
+                        </div>
+                        
+                        <div class="flex gap-3 mt-6">
+                            <button type="button" onclick="closeRejectModal()" 
+                                    class="flex-1 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 transition">
+                                Cancel
+                            </button>
+                            <button type="submit" 
+                                    class="flex-1 px-4 py-2 text-sm font-medium text-white bg-error-500 border border-transparent rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition">
+                                Continue
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Confirmation View -->
+                <div id="rejectionConfirmView" class="hidden">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-medium text-gray-900 dark:text-white">Confirm Rejection</h3>
+                        <button onclick="closeRejectModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <p class="text-gray-700 dark:text-gray-300">Are you sure you want to reject this application?</p>
+                        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">This action cannot be undone.</p>
+                        
+                        <div class="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Rejection Reason:</h4>
+                            <p id="confirmationReason" class="text-sm text-gray-600 dark:text-gray-400"></p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-3">
+                        <button onclick="showReasonView()" 
+                                class="flex-1 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 transition">
+                            Back
+                        </button>
+                        <button onclick="submitRejection()" 
+                                class="flex-1 px-4 py-2 text-sm font-medium text-white bg-error-500 border border-transparent rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition">
+                            Reject Application
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 let currentDocumentType = '';
 let currentDocumentName = '';
@@ -582,6 +836,171 @@ document.getElementById('documentRequestModal').addEventListener('click', functi
         closeDocumentRequestModal();
     }
 });
+
+// Document Review Modal Functions
+let currentReuploadId = '';
+
+function openDocumentReviewModal(reuploadId, documentName) {
+    currentReuploadId = reuploadId;
+    document.getElementById('reviewDocumentType').value = documentName;
+    document.getElementById('documentReviewModal').classList.remove('hidden');
+}
+
+function closeDocumentReviewModal() {
+    document.getElementById('documentReviewModal').classList.add('hidden');
+    document.getElementById('documentReviewForm').reset();
+}
+
+document.getElementById('documentReviewForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const decision = document.getElementById('reviewDecision').value;
+    const comment = document.getElementById('reviewComment').value;
+    
+    if (!decision) {
+        alert('Please select a review decision.');
+        return;
+    }
+    
+    // Confirm for critical decisions
+    if (decision === 'reject_application') {
+        if (!confirm('Are you sure you want to reject the entire application? This action cannot be undone.')) {
+            return;
+        }
+    }
+    
+    // Send request to API
+    fetch('{% url "branch:api_document_review" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({
+            reupload_id: currentReuploadId,
+            decision: decision,
+            review_comment: comment
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Document review submitted successfully!');
+            closeDocumentReviewModal();
+            // Reload page to show updated status
+            window.location.reload();
+        } else {
+            alert('Error: ' + data.detail);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while submitting the review.');
+    });
+});
+
+// Close review modal when clicking outside
+document.getElementById('documentReviewModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeDocumentReviewModal();
+    }
+});
+
+// Approve Application Button
+const approveBtn = document.getElementById('approveApplicationBtn');
+if (approveBtn) {
+    approveBtn.addEventListener('click', function() {
+        if (!confirm('Are you sure you want to approve this application?')) return;
+        fetch('{% url "branch:api_approve_application" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({
+                customer_id: '{{ customer.customer_id }}'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Application approved!');
+                window.location.reload();
+            } else {
+                alert('Error: ' + data.detail);
+            }
+        })
+        .catch(error => {
+            alert('An error occurred while approving the application.');
+        });
+    });
+}
+
+// Reject Application Button
+const rejectBtn = document.getElementById('rejectApplicationBtn');
+if (rejectBtn) {
+    rejectBtn.addEventListener('click', function() {
+        openRejectModal();
+    });
+}
+
+function openRejectModal() {
+    document.getElementById('rejectApplicationModal').classList.remove('hidden');
+    showReasonView();
+}
+
+function closeRejectModal() {
+    document.getElementById('rejectApplicationModal').classList.add('hidden');
+    document.getElementById('rejectApplicationForm').reset();
+    showReasonView(); // Reset to reason view for next time
+}
+
+function showReasonView() {
+    document.getElementById('rejectionReasonView').classList.remove('hidden');
+    document.getElementById('rejectionConfirmView').classList.add('hidden');
+}
+
+function showConfirmView() {
+    document.getElementById('rejectionReasonView').classList.add('hidden');
+    document.getElementById('rejectionConfirmView').classList.remove('hidden');
+}
+
+let rejectionReason = '';
+
+document.getElementById('rejectApplicationForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    rejectionReason = document.getElementById('rejectionReason').value;
+    document.getElementById('confirmationReason').textContent = rejectionReason || '(No reason provided)';
+    showConfirmView();
+});
+
+function submitRejection() {
+    fetch('{% url "branch:api_reject_application" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({
+            customer_id: '{{ customer.customer_id }}',
+            reason: rejectionReason
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            closeRejectModal();
+            showToast('Application rejected successfully', 'success');
+            // Redirect to pending applications page
+            window.location.href = '{% url "branch:loan_pending_application" %}';
+        } else {
+            showToast(data.detail || 'Failed to reject application', 'error');
+        }
+    })
+    .catch(error => {
+        showToast('An error occurred while rejecting the application', 'error');
+    });
+}
 </script>
 
 {% csrf_token %}

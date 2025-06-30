@@ -73,13 +73,15 @@
                                 <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl 
                                     {% if customer.status == 'pending' %}bg-orange-400 text-white
                                     {% elif customer.status == 'document_requested' %}bg-yellow-400 text-white
-                                    {% elif customer.status == 'resubmitted' %}bg-blue-400 text-white
+                                    {% elif customer.status == 'resubmitted' %}bg-brand-500 text-white
+                                    {% elif customer.status == 'branch_approved' %}bg-green-400 text-white
                                     {% elif customer.status == 'active' or customer.status == 'success' %}bg-green-100 text-green-800
                                     {% elif customer.status == 'reject' %}bg-red-100 text-red-800
                                     {% else %}bg-gray-200 text-gray-700{% endif %}">
                                     {% if customer.status == 'pending' %}Pending Review
                                     {% elif customer.status == 'document_requested' %}Document Requested
                                     {% elif customer.status == 'resubmitted' %}Resubmitted – Pending Review
+                                    {% elif customer.status == 'branch_approved' %}Branch Approved – Pending HQ
                                     {% else %}{{ customer.status|title }}{% endif %}
                                 </span>
                             </td>

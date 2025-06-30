@@ -9,27 +9,24 @@ from django.views.generic import TemplateView
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 from rest_framework.parsers import MultiPartParser, FormParser
+from .serializers import LoanApplicationSerializer, CustomerDetailSerializer, DocumentRequestSerializer, LoanApplicationDetailSerializer
+from agent.models import Agent
+from loan.models import CustomerDetail, DocumentRequest
 
 # Loan Application Views
 class NewLoanApplication(AgentSessionRequiredMixin, TemplateView):
     template_name = 'loan/new-application.html'
 
 class LoanApplication(AgentSessionRequiredMixin, TemplateView):
-    template_name = 'loan/loan-application.html'
+    template_name ='loan/loan-application.html'
+class LoanRejectApplication(AgentSessionRequiredMixin, TemplateView):
+    template_name = 'loan/loan-reject.html'
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        # Get the current agent
-        agent_id = self.request.session.get('agent_id')
-        if agent_id:
-            agent = Agent.objects.get(agent_id=agent_id)
-            # Show all loan applications for this agent with related customer
-            context['applications'] = CustomerLoanDetail.objects.filter(
-                agent=agent
-            ).select_related('customer').order_by('-submitted_at')
-        else:
-            context['applications'] = []
-        return context
+class LoanDocumentRequest(AgentSessionRequiredMixin, TemplateView):
+    template_name = 'loan/document_request.html'
+
+class AgentApplicationDetailView(AgentSessionRequiredMixin, TemplateView):
+    template_name = 'loan/agent_application_detail.html'
 
 class NewLoanApplicationAPI(APIView):
     parser_classes = (MultiPartParser, FormParser)
@@ -162,27 +159,6 @@ class NewLoanApplicationAPI(APIView):
         )
         return Response({'success': True, 'message': 'Loan application submitted successfully', 'customer_id': customer.customer_id})
 
-class AgentApplicationDetailView(AgentSessionRequiredMixin, TemplateView):
-    template_name = 'loan/agent_application_detail.html'
-    
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        customer_id = self.kwargs.get('customer_id')
-        agent_id = self.request.session.get('agent_id')
-        
-        try:
-            agent = Agent.objects.get(agent_id=agent_id)
-            customer = CustomerDetail.objects.select_related('agent', 'branch').prefetch_related(
-                'loans', 'address', 'documents', 'document_requests', 'document_reuploads'
-            ).get(customer_id=customer_id, agent=agent)
-            context['customer'] = customer
-            context['agent'] = agent
-        except (CustomerDetail.DoesNotExist, Agent.DoesNotExist):
-            context['customer'] = None
-            context['agent'] = None
-            
-        return context
-
 class DocumentReuploadAPI(APIView):
     parser_classes = [MultiPartParser, FormParser]
     
@@ -244,3 +220,40 @@ class DocumentReuploadAPI(APIView):
             return Response({'detail': 'Agent not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+class LoanApplicationAPI(APIView):
+    def get(self, request):
+        agent_id = request.session.get('agent_id')
+        customers = CustomerDetail.objects.filter(agent__agent_id=agent_id)
+        serializer = LoanApplicationSerializer(customers, many=True)
+        return Response(serializer.data)
+
+class LoanDocumentRequestAPI(APIView):
+    def get(self, request):
+        agent_id = request.session.get('agent_id')
+        customers = CustomerDetail.objects.filter(agent__agent_id=agent_id)
+        requests = DocumentRequest.objects.filter(customer__in=customers)
+        serializer = DocumentRequestSerializer(requests, many=True)
+        return Response(serializer.data)
+
+class LoanRejectApplicationAPI(APIView):
+    def get(self, request):
+        agent_id = request.session.get('agent_id')
+        customers = CustomerDetail.objects.filter(
+            agent__agent_id=agent_id,
+            status__in=['rejected_by_branch', 'reject', 'rejected']
+        )
+        serializer = CustomerDetailSerializer(customers, many=True)
+        return Response(serializer.data)
+
+class AgentApplicationDetailAPI(APIView):
+    def get(self, request, customer_id):
+        agent_id = request.session.get('agent_id')
+        try:
+            customer = CustomerDetail.objects.get(agent__agent_id=agent_id, customer_id=customer_id)
+        except CustomerDetail.DoesNotExist:
+            return Response({'detail': 'Not found.'}, status=404)
+        serializer = LoanApplicationDetailSerializer(customer)
+        return Response(serializer.data)
+
+

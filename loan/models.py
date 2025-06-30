@@ -12,9 +12,12 @@ class CustomerDetail(models.Model):
         ('active', 'Active'),
         ('success', 'Success'),
         ('reject', 'Rejected'),
+        ('rejected_by_branch', 'Rejected by Branch'),
         ('inactive', 'Inactive'),
         ('document_requested', 'Document Requested by Branch'),
         ('resubmitted', 'Resubmitted - Pending Branch Review'),
+        ('branch_document_accepted', 'Branch Accepted Document'),
+        ('branch_approved', 'Branch Approved - Pending HQ Approval'),
     ]
     customer_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
     full_name = models.CharField(max_length=255)
@@ -24,7 +27,8 @@ class CustomerDetail(models.Model):
     email = models.EmailField(blank=True, null=True)
     adhar_number = models.CharField(max_length=20, unique=True)
     pan_number = models.CharField(max_length=20, unique=True)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=32, choices=STATUS_CHOICES, default='pending')
+    branch_rejection_reason = models.TextField(blank=True, null=True)
     agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, related_name='customers')
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='customers')
     submitted_at = models.DateTimeField(auto_now_add=True)
@@ -141,3 +145,39 @@ class DocumentReupload(models.Model):
     
     def __str__(self):
         return f"Reupload for {self.customer.customer_id} - {self.get_document_type_display()}"
+
+class DocumentReview(models.Model):
+    REVIEW_DECISIONS = [
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+        ('request_again', 'Request Again'),
+        ('reject_application', 'Reject Application - Document Tampering Suspected'),
+    ]
+    
+    document_reupload = models.ForeignKey(DocumentReupload, on_delete=models.CASCADE, related_name='reviews')
+    customer = models.ForeignKey(CustomerDetail, on_delete=models.CASCADE, related_name='document_reviews')
+    decision = models.CharField(max_length=20, choices=REVIEW_DECISIONS)
+    review_comment = models.TextField(blank=True, null=True)
+    reviewed_by = models.ForeignKey('branch.BranchManager', on_delete=models.SET_NULL, null=True, related_name='document_reviews')
+    branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='document_reviews')
+    reviewed_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        ordering = ['-reviewed_at']
+    
+    def __str__(self):
+        return f"Review for {self.customer.customer_id} - {self.get_decision_display()}"
+    
+    def save(self, *args, **kwargs):
+        # Update customer status based on decision
+        if self.decision == 'approved':
+            self.customer.status = 'branch_document_accepted'
+        elif self.decision == 'rejected':
+            self.customer.status = 'document_requested'
+        elif self.decision == 'request_again':
+            self.customer.status = 'document_requested'
+        elif self.decision == 'reject_application':
+            self.customer.status = 'reject'
+        
+        self.customer.save()
+        super().save(*args, **kwargs)

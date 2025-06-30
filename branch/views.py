@@ -203,7 +203,7 @@ class ApplicationDetailView(TemplateView):
         try:
             from loan.models import CustomerDetail
             customer = CustomerDetail.objects.select_related('agent', 'branch').prefetch_related(
-                'loans', 'address', 'documents'
+                'loans', 'address', 'documents', 'document_requests', 'document_reuploads', 'document_reviews'
             ).get(customer_id=customer_id)
             context['customer'] = customer
         except CustomerDetail.DoesNotExist:
@@ -254,6 +254,115 @@ class DocumentRequestAPIView(APIView):
                 'request_id': document_request.id
             }, status=status.HTTP_201_CREATED)
             
+        except CustomerDetail.DoesNotExist:
+            return Response({'detail': 'Customer not found.'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+class DocumentReviewAPIView(APIView):
+    def post(self, request, *args, **kwargs):
+        try:
+            branch_manager_id = request.session.get('branch_manager_id')
+            if not branch_manager_id:
+                return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+            
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            data = request.data
+            
+            # Validate required fields
+            required_fields = ['reupload_id', 'decision']
+            for field in required_fields:
+                if field not in data:
+                    return Response({'detail': f'{field} is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            # Get document reupload
+            from loan.models import DocumentReupload, DocumentReview
+            try:
+                reupload = DocumentReupload.objects.get(id=data['reupload_id'])
+            except DocumentReupload.DoesNotExist:
+                return Response({'detail': 'Document reupload not found.'}, status=status.HTTP_404_NOT_FOUND)
+            
+            # Create document review
+            review = DocumentReview.objects.create(
+                document_reupload=reupload,
+                customer=reupload.customer,
+                decision=data['decision'],
+                review_comment=data.get('review_comment', ''),
+                reviewed_by=branch_manager,
+                branch=branch_manager.branch
+            )
+            
+            # If decision is to request again, create a new document request
+            if data['decision'] == 'request_again':
+                from loan.models import DocumentRequest
+                DocumentRequest.objects.create(
+                    customer=reupload.customer,
+                    document_type=reupload.document_type,
+                    reason='other',
+                    comment=f"Re-requested after review. Previous comment: {data.get('review_comment', '')}",
+                    requested_by=branch_manager,
+                    branch=branch_manager.branch
+                )
+            
+            return Response({
+                'success': True,
+                'message': 'Document review completed successfully',
+                'review_id': review.id,
+                'new_status': reupload.customer.status
+            }, status=status.HTTP_201_CREATED)
+            
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+class ApproveApplicationAPIView(APIView):
+    def post(self, request, *args, **kwargs):
+        try:
+            branch_manager_id = request.session.get('branch_manager_id')
+            if not branch_manager_id:
+                return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+            
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            data = request.data
+            customer_id = data.get('customer_id')
+            if not customer_id:
+                return Response({'detail': 'customer_id is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            from loan.models import CustomerDetail
+            try:
+                customer = CustomerDetail.objects.get(customer_id=customer_id)
+            except CustomerDetail.DoesNotExist:
+                return Response({'detail': 'Customer not found.'}, status=status.HTTP_404_NOT_FOUND)
+            customer.status = 'branch_approved'
+            customer.save()
+            return Response({'success': True, 'new_status': customer.status}, status=status.HTTP_200_OK)
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+class RejectApplicationAPIView(APIView):
+    def post(self, request, *args, **kwargs):
+        try:
+            branch_manager_id = request.session.get('branch_manager_id')
+            if not branch_manager_id:
+                return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            data = request.data
+            customer_id = data.get('customer_id')
+            reason = data.get('reason', '')
+            if not customer_id:
+                return Response({'detail': 'customer_id is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            from loan.models import CustomerDetail
+            try:
+                customer = CustomerDetail.objects.get(customer_id=customer_id)
+            except CustomerDetail.DoesNotExist:
+                return Response({'detail': 'Customer not found.'}, status=status.HTTP_404_NOT_FOUND)
+            customer.status = 'rejected_by_branch'
+            customer.branch_rejection_reason = reason
+            customer.save()
+            # Optionally, store the reason somewhere if needed
+            return Response({'success': True, 'new_status': customer.status}, status=status.HTTP_200_OK)
         except BranchManager.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
