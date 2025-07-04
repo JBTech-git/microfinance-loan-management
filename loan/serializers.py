@@ -1,6 +1,11 @@
 from rest_framework import serializers
-from .models import CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, CustomerDocument, Agent
+from .models import LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, CustomerDocument, Agent
 
+
+class LoanApplicationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LoanApplication
+        fields = '__all__'
 
 class CustomerDetailSerializer(serializers.ModelSerializer):
     class Meta:
@@ -28,11 +33,31 @@ class AgentSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class DocumentRequestSerializer(serializers.ModelSerializer):
-    customer = CustomerDetailSerializer(read_only=True)
+    customer = serializers.SerializerMethodField()
+
     class Meta:
         model = DocumentRequest
         fields = '__all__'
 
+    def get_customer(self, obj):
+        if obj.loan_application and obj.loan_application.customer:
+            return CustomerDetailSerializer(obj.loan_application.customer).data
+        return None
+
+
+class LoanRejectedSerializer(serializers.ModelSerializer):
+    customer = CustomerDetailSerializer(read_only=True)
+    class Meta:
+        model = LoanApplication
+        fields = '__all__'
+
+class LoanApprovedSerializer(serializers.ModelSerializer):
+    customer = CustomerDetailSerializer(read_only= True)
+
+    class Meta:
+        model = LoanApplication
+        fields = '__all__'
+    
 
 class LoanApplicationDetailSerializer(serializers.ModelSerializer):
     document_requests = DocumentRequestSerializer(many=True, read_only=True)
@@ -50,3 +75,26 @@ class LoanApplicationSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomerDetail
         fields = '__all__' 
+
+class LoanApplicationListSerializer(serializers.ModelSerializer):
+    full_name = serializers.CharField(source='customer.full_name', read_only=True)
+    customer_id = serializers.CharField(source='customer.customer_id', read_only=True)
+    loans = serializers.SerializerMethodField()
+    agent = serializers.SerializerMethodField()
+
+    class Meta:
+        model = LoanApplication
+        fields = [
+            'loan_ref_no', 'customer_id', 'full_name', 'status', 'submitted_at', 'loans', 'agent'
+        ]
+
+    def get_loans(self, obj):
+        from .models import CustomerLoanDetail
+        loans = CustomerLoanDetail.objects.filter(loan_application=obj)
+        return CustomerLoanDetailSerializer(loans, many=True).data
+
+    def get_agent(self, obj):
+        if obj.agent:
+            from .serializers import AgentSerializer
+            return AgentSerializer(obj.agent).data
+        return None 

@@ -14,11 +14,20 @@ from .views import (
     branch_login_page,
     branch_logout,
     PendingApplicationView,
+    DocumentRequestHq,
+    branchApplicationRejectView,
+    branchApplicationApproveView,
+    PendingApplicationsAPI,
     ApplicationDetailView,
     DocumentRequestAPIView,
     DocumentReviewAPIView,
     ApproveApplicationAPIView,
     RejectApplicationAPIView,
+    BranchApplicationDetailAPI,
+    DocumentRequestHqAPI,
+    DocumentReuploadBranchAPI,
+    BranchApplicationApprovedViewByHQAPI,
+    BranchApplicationRejectedViewByHQAPI,
 )
 
 app_name = 'branch'
@@ -56,9 +65,22 @@ urlpatterns = [
     # loan application #
 
     path('loan-pending/', PendingApplicationView.as_view(), name='loan_pending_application'),
+    path('document-request/', DocumentRequestHq.as_view(), name='document_request_Hq'),
     path('application-detail/<str:customer_id>/', ApplicationDetailView.as_view(), name='application_detail'),
+    path('reject-application/', branchApplicationRejectView.as_view(), name='branch_application_reject_view'),
+    path('approve-application/', branchApplicationApproveView.as_view(), name='branch_application_approve_view'),
+    
+    path('api/pending-applications/', PendingApplicationsAPI.as_view(), name='api_pending_applications'),
     path('api/document-request/', DocumentRequestAPIView.as_view(), name='api_document_request'),
     path('api/document-review/', DocumentReviewAPIView.as_view(), name='api_document_review'),
     path('api/approve-application/', ApproveApplicationAPIView.as_view(), name='api_approve_application'),
     path('api/reject-application/', RejectApplicationAPIView.as_view(), name='api_reject_application'),
+    path('api/application-detail/<str:customer_id>/', BranchApplicationDetailAPI.as_view(), name='api_application_detail'),
+    path('api/document-requests-hq/', DocumentRequestHqAPI.as_view(), name='api_document_requests_hq'),
+    path('api/document-reupload/', DocumentReuploadBranchAPI.as_view(), name='api_document_reupload'),
+
+    path('api/hq_approved_applications/', BranchApplicationApprovedViewByHQAPI.as_view(),
+    name='api_hq_approved_applications'),
+    path('api/hq-rejected-applications/', BranchApplicationRejectedViewByHQAPI.as_view(), name='api_hq_rejected_applications'),
+    
 ]

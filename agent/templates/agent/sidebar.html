@@ -161,7 +161,7 @@
                 <li><a href="{% url 'agent:new_application' %}" class="menu-dropdown-item group" :class="page === 'loanNewApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">New Applications</a></li>
                 <li><a href="{% url 'agent:loan_applications' %}" class="menu-dropdown-item group" :class="page === 'LoanSubmitted' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Loan Applications</a></li>
                 <li><a href="{% url 'agent:loan_document_request' %}" class="menu-dropdown-item group" :class="page === 'loanDocumentRequests' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Document Requests</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'loanApprovedApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Approved Applications</a></li>
+                <li><a href="{% url 'agent:loan_approve_application' %}" class="menu-dropdown-item group" :class="page === 'loanApprovedApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Approved Applications</a></li>
                 <li><a href="{% url 'agent:loan_reject_application'%}" class="menu-dropdown-item group" :class="page === 'loanRejectedApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Rejected Applications</a></li>
               </ul>
             </div>

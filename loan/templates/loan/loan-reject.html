@@ -52,18 +52,20 @@ document.addEventListener('DOMContentLoaded', function() {
                 noMsg.classList.add('hidden');
             }
             data.forEach(customer => {
+                console.log(customer);
+                
                 let html = `<div class="mb-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
                     <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
                         <div class="flex items-center justify-between">
                             <div>
-                                <h3 class="text-lg font-medium text-gray-800 dark:text-white/90">${customer.full_name}</h3>
-                                <p class="text-sm text-gray-500 dark:text-gray-400">Customer ID: ${customer.customer_id}</p>
+                                <h3 class="text-lg font-medium text-gray-800 dark:text-white/90">${customer.customer.full_name}</h3>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">Customer ID: ${customer.customer.customer_id}</p>
                                 <p class="text-sm text-red-600 dark:text-red-400 font-semibold mt-2">
                                     Status: ${customer.status_display || customer.status}
                                 </p>
-                                ${customer.branch_rejection_reason ? `<p class="text-sm text-gray-700 dark:text-gray-300 mt-1"><strong>Reason:</strong> ${customer.branch_rejection_reason}</p>` : ''}
+                                ${customer.rejection_reason? `<p class="text-sm text-gray-700 dark:text-gray-300 mt-1"><strong>Reason:</strong> ${customer.rejection_reason}</p>` : ''}
                             </div>
-                            <a href="/agent/application-detail/${customer.customer_id}/" 
+                            <a href="/agent/application-detail/${customer.customer.customer_id}/" 
                                class="inline-flex items-center px-3 py-1 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
                                 View Application
                                 <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">

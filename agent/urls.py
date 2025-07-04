@@ -7,7 +7,7 @@ from .views import (
     AgentLoginPageView,
     AgentLogoutView,
 )
-from loan.views import LoanApplication, NewLoanApplication, NewLoanApplicationAPI, AgentApplicationDetailView, DocumentReuploadAPI, LoanRejectApplication, LoanDocumentRequest, LoanApplicationAPI, LoanDocumentRequestAPI, LoanRejectApplicationAPI, AgentApplicationDetailAPI
+from loan.views import LoanApplicationView, NewLoanApplication, NewLoanApplicationAPI, AgentApplicationDetailView, DocumentReuploadAPI, LoanRejectApplication, LoanApproveApplication, LoanDocumentRequest, LoanApplicationAPI, LoanDocumentRequestAPI, LoanRejectApplicationAPI, LoanApproveApplicationAPI, AgentApplicationDetailAPI, ApplicationTrackingAPI
 
 app_name = 'agent'
 
@@ -29,9 +29,10 @@ urlpatterns = [
     # customer loan #
     path('new-application/', NewLoanApplication.as_view(), name='new_application'),
 
-    path('application/', LoanApplication.as_view(), name='loan_applications'),
+    path('application/', LoanApplicationView.as_view(), name='loan_applications'),
     path('document-request/', LoanDocumentRequest.as_view(), name='loan_document_request'),
     path('reject-application/', LoanRejectApplication.as_view(), name='loan_reject_application'),
+    path('approve-application/', LoanApproveApplication.as_view(), name='loan_approve_application'),
     path('application-detail/<str:customer_id>/', AgentApplicationDetailView.as_view(), name='application_detail'),
 
     
@@ -40,5 +41,7 @@ urlpatterns = [
     path('api/document-requests/', LoanDocumentRequestAPI.as_view(), name='api_document_requests'),
     path('api/document-reupload/', DocumentReuploadAPI.as_view(), name='api_document_reupload'),
     path('api/rejected-applications/', LoanRejectApplicationAPI.as_view(), name='api_rejected_applications'),
+    path('api/approved_application/', LoanApproveApplicationAPI.as_view(), name='api_approved_application'),
     path('api/application-detail/<str:customer_id>/', AgentApplicationDetailAPI.as_view(), name='api_application_detail'),
+    path('api/application-tracking/<str:loan_ref_no>/', ApplicationTrackingAPI.as_view(), name='api_application_tracking'),
 ]

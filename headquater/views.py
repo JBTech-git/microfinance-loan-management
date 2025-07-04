@@ -25,6 +25,8 @@ from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_http_methods
 import logging
 import sys
+from loan.models import LoanApplication, DocumentRequest, DocumentReupload
+from django.views.decorators.csrf import csrf_exempt
 
 class HQDashboardView(LoginRequiredMixin, TemplateView):
     template_name = 'hq/dashboard.html'
@@ -529,3 +531,110 @@ def delete_branch(request, branch_id):
         })
     except Exception as e:
         return JsonResponse({'success': False, 'message': f'Error deleting branch: {str(e)}'})
+
+class HQLoanListView(LoginRequiredMixin, TemplateView):
+    template_name = 'loan/loan_list.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['loan_applications'] = LoanApplication.objects.filter(
+            status__in=['resubmitted','branch_document_accepted', 'branch_approved', 'document_requested_by_hq', 'hq_approved', 'hq_rejected']
+        ).select_related('customer', 'branch', 'agent')
+        return context
+
+class HQLoanDetailView(LoginRequiredMixin, TemplateView):
+    template_name = 'loan/loan_detailview.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        loan_ref_no = self.kwargs.get('loan_ref_no')
+        app = LoanApplication.objects.select_related('customer', 'branch', 'agent').get(loan_ref_no=loan_ref_no)
+        context['app'] = app
+
+        # Provide documents dict: latest approved reupload or original
+        documents = getattr(app, 'documents', None)
+        def get_approved_document(loan_application, doc_type, original_file):
+            reuploads = (
+                DocumentReupload.objects
+                .filter(loan_application=loan_application, document_type=doc_type)
+                .order_by('-uploaded_at')
+            )
+            for r in reuploads:
+                review = r.reviews.order_by('-reviewed_at').first()
+                if review and review.decision == 'approved':
+                    return r.uploaded_file.name if r.uploaded_file else None
+            return original_file.name if original_file else None
+        documents_data = None
+        if documents:
+            documents_data = {
+                'id_proof': get_approved_document(app, 'id_proof', documents.id_proof),
+                'income_proof': get_approved_document(app, 'income_proof', documents.income_proof),
+                'photo': get_approved_document(app, 'photo', documents.photo),
+                'signature': get_approved_document(app, 'signature', documents.signature),
+                'collateral': get_approved_document(app, 'collateral', documents.collateral),
+            }
+        context['documents'] = documents_data
+        return context
+
+@method_decorator(csrf_exempt, name='dispatch')
+class HQLoanApproveRejectView(LoginRequiredMixin, View):
+    def post(self, request, loan_ref_no):
+        if not request.user.is_authenticated:
+            return HttpResponseForbidden('Authentication required')
+        action = request.POST.get('action')
+        loan_app = LoanApplication.objects.get(loan_ref_no=loan_ref_no)
+        if action == 'approve':
+            loan_app.status = 'hq_approved'
+            loan_app.save()
+            return JsonResponse({'success': True, 'new_status': 'hq_approved'})
+        elif action == 'reject':
+            loan_app.status = 'hq_rejected'
+            loan_app.save()
+            return JsonResponse({'success': True, 'new_status': 'hq_rejected'})
+        return JsonResponse({'success': False, 'error': 'Invalid action'})
+
+@method_decorator(csrf_exempt, name='dispatch')
+class HQDocumentRequestAPI(View):
+    def post(self, request, *args, **kwargs):
+        import json
+        data = json.loads(request.body.decode('utf-8'))
+        loan_ref_no = data.get('loan_ref_no')
+        document_type = data.get('document_type')
+        reason = data.get('reason')
+        comment = data.get('comment', '')
+        if not (loan_ref_no and document_type and reason):
+            return JsonResponse({'success': False, 'error': 'Missing required fields.'}, status=400)
+        try:
+            loan_app = LoanApplication.objects.get(loan_ref_no=loan_ref_no)
+            DocumentRequest.objects.create(
+                loan_application=loan_app,
+                document_type=document_type,
+                reason=reason,
+                comment=comment,
+                requested_by=None,
+                requested_by_hq=request.user if request.user.is_authenticated else None,
+                branch=loan_app.branch
+            )
+            loan_app.status = 'document_requested_by_hq'
+            loan_app.save()
+            # TODO: send notification to branch/agent if needed
+            return JsonResponse({'success': True, 'new_status': 'document_requested_by_hq'})
+        except LoanApplication.DoesNotExist:
+            return JsonResponse({'success': False, 'error': 'Loan application not found.'}, status=404)
+        except Exception as e:
+            return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+@login_required
+def hq_document_requests_list(request):
+    loan_applications = LoanApplication.objects.filter(status='document_requested_by_hq').select_related('customer', 'branch', 'agent')
+    return render(request, 'loan/document_requests.html', {'loan_applications': loan_applications})
+
+@login_required
+def hq_approved_applications_list(request):
+    loan_applications = LoanApplication.objects.filter(status='hq_approved').select_related('customer', 'branch', 'agent')
+    return render(request, 'loan/approved_applications.html', {'loan_applications': loan_applications})
+
+@login_required
+def hq_rejected_applications_list(request):
+    loan_applications = LoanApplication.objects.filter(status='hq_rejected').select_related('customer', 'branch', 'agent')
+    return render(request, 'loan/rejected_applications.html', {'loan_applications': loan_applications})

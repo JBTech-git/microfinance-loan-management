@@ -36,6 +36,7 @@
 
         <!-- Note: This will POST to the REST API and show a JSON response, not a redirect/dashboard. -->
         <form id="loginForm" class="space-y-5">
+            {% csrf_token %}
             <div id="login-error" class="mb-4 px-4 py-3 rounded text-sm text-white bg-red-500 hidden"></div>
             <div>
                 <label for="email" class="block text-sm font-medium text-gray-700">Email</label>

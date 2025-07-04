@@ -34,6 +34,7 @@
     <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
         <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
             <form id="loan-application-form" enctype="multipart/form-data">
+                {% csrf_token %}
                 <div id="form-success" class="hidden mb-4 p-3 rounded bg-green-100 text-green-800"></div>
                 <div id="form-error" class="hidden mb-4 p-3 rounded bg-red-100 text-red-800"></div>
                 <div class="py-2 text-center">

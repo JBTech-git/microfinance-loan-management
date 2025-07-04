@@ -32,547 +32,8 @@
         </nav>
     </div>
 
-    {% if customer %}
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <!-- Customer Information -->
-        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-            <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
-                <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Customer Information</h3>
-            </div>
-            <div class="p-5 space-y-4 sm:p-6">
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Customer ID</label>
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.customer_id }}</p>
-                    </div>
-                    <div>
-                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Full Name</label>
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.full_name }}</p>
-                    </div>
-                    <div>
-                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Date of Birth</label>
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.date_of_birth }}</p>
-                    </div>
-                    <div>
-                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Gender</label>
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.gender }}</p>
-                    </div>
-                    <div>
-                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Contact</label>
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.contact }}</p>
-                    </div>
-                    <div>
-                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Email</label>
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.email|default:"-" }}</p>
-                    </div>
-                    <div>
-                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Aadhar Number</label>
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.adhar_number }}</p>
-                    </div>
-                    <div>
-                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">PAN Number</label>
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.pan_number }}</p>
-                    </div>
-                    <div>
-                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Status</label>
-                        <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl 
-                            {% if customer.status == 'pending' %}bg-orange-400 text-white
-                            {% elif customer.status == 'document_requested' %}bg-yellow-400 text-white
-                            {% elif customer.status == 'resubmitted' %}bg-brand-500 text-white
-                            {% elif customer.status == 'branch_approved' %}bg-success-500 text-white
-                            {% elif customer.status == 'active' or customer.status == 'success' %}bg-green-100 text-green-800
-                            {% elif customer.status == 'reject' %}bg-red-100 text-red-800
-                            {% else %}bg-gray-200 text-gray-700{% endif %}">
-                            {% if customer.status == 'pending' %}Pending Review
-                            {% elif customer.status == 'document_requested' %}Document Requested
-                            {% elif customer.status == 'resubmitted' %}Resubmitted – Pending Review
-                            {% elif customer.status == 'branch_approved' %}Branch Approved – Pending HQ
-                            {% else %}{{ customer.status|title }}{% endif %}
-                        </span>
-                    </div>
-                    <div>
-                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted At</label>
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.submitted_at|date:'Y-m-d H:i' }}</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Agent Information -->
-        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-            <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
-                <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Agent Information</h3>
-            </div>
-            <div class="p-5 space-y-4 sm:p-6">
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Agent Name</label>
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.agent.full_name }}</p>
-                    </div>
-                    <div>
-                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Agent ID</label>
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.agent.agent_id }}</p>
-                    </div>
-                    <div>
-                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Contact</label>
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.agent.contact }}</p>
-                    </div>
-                    <div>
-                        <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Email</label>
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.agent.email }}</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Loan Information -->
-    {% if customer.loans.all %}
-    <div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-        <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
-            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Loan Information</h3>
-        </div>
-        <div class="p-5 space-y-4 sm:p-6">
-            {% for loan in customer.loans.all %}
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div>
-                    <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Category</label>
-                    <p class="text-sm text-gray-800 dark:text-white">{{ loan.loan_category }}</p>
-                </div>
-                <div>
-                    <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Amount</label>
-                    <p class="text-sm text-gray-800 dark:text-white">₹{{ loan.loan_amount }}</p>
-                </div>
-                <div>
-                    <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Tenure (Months)</label>
-                    <p class="text-sm text-gray-800 dark:text-white">{{ loan.tenure_months }}</p>
-                </div>
-                <div>
-                    <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Interest Rate (%)</label>
-                    <p class="text-sm text-gray-800 dark:text-white">{{ loan.interest_rate }}</p>
-                </div>
-                <div>
-                    <label class="text-sm font-medium text-gray-500 dark:text-gray-400">EMI Amount</label>
-                    <p class="text-sm text-gray-800 dark:text-white">₹{{ loan.emi_amount }}</p>
-                </div>
-                <div>
-                    <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Purpose</label>
-                    <p class="text-sm text-gray-800 dark:text-white">{{ loan.loan_purpose }}</p>
-                </div>
-                <div>
-                    <label class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted At</label>
-                    <p class="text-sm text-gray-800 dark:text-white">{{ loan.submitted_at|date:'Y-m-d H:i' }}</p>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- Address Information -->
-    {% if customer.address %}
-    <div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-        <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
-            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Address Information</h3>
-        </div>
-        <div class="p-5 space-y-4 sm:p-6">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div>
-                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Permanent Address</h4>
-                    <div class="space-y-1">
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.address.address_line_1 }}</p>
-                        {% if customer.address.address_line_2 %}
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.address.address_line_2 }}</p>
-                        {% endif %}
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.address.state }} - {{ customer.address.post_code }}</p>
-                    </div>
-                </div>
-                <div>
-                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Current Address</h4>
-                    <div class="space-y-1">
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.address.current_address_line_1 }}</p>
-                        {% if customer.address.current_address_line_2 %}
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.address.current_address_line_2 }}</p>
-                        {% endif %}
-                        <p class="text-sm text-gray-800 dark:text-white">{{ customer.address.current_state }} - {{ customer.address.current_post_code }}</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- Documents Information -->
-    {% if customer.documents %}
-    <div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-        <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
-            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Documents</h3>
-        </div>
-        <div class="p-5 space-y-6 sm:p-6">
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- ID Proof -->
-                <div class="space-y-3">
-                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">ID Proof</h4>
-                    {% if customer.documents.id_proof %}
-                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs text-gray-500 dark:text-gray-400">Aadhar/PAN Card</span>
-                            <span class="text-xs text-green-600 dark:text-green-400">✓ Uploaded</span>
-                        </div>
-                        <div class="flex gap-2">
-                            <a href="{{ customer.documents.id_proof.url }}" target="_blank" 
-                               class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
-                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                                </svg>
-                                View Document
-                            </a>
-                            <button onclick="openDocumentRequestModal('id_proof', 'ID Proof (Aadhar/PAN)')" 
-                                    class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                    {% else %}
-                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs text-gray-500 dark:text-gray-400">Aadhar/PAN Card</span>
-                            <span class="text-xs text-red-600 dark:text-red-400">✗ Missing</span>
-                        </div>
-                        <button onclick="openDocumentRequestModal('id_proof', 'ID Proof (Aadhar/PAN)')" 
-                                class="inline-flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                            </svg>
-                            Request Document
-                        </button>
-                    </div>
-                    {% endif %}
-                </div>
-
-                <!-- Income Proof -->
-                <div class="space-y-3">
-                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Income Proof</h4>
-                    {% if customer.documents.income_proof %}
-                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs text-gray-500 dark:text-gray-400">Salary Slip/Bank Statement</span>
-                            <span class="text-xs text-green-600 dark:text-green-400">✓ Uploaded</span>
-                        </div>
-                        <div class="flex gap-2">
-                            <a href="{{ customer.documents.income_proof.url }}" target="_blank" 
-                               class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
-                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                                </svg>
-                                View Document
-                            </a>
-                            <button onclick="openDocumentRequestModal('income_proof', 'Income Proof')" 
-                                    class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                    {% else %}
-                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs text-gray-500 dark:text-gray-400">Salary Slip/Bank Statement</span>
-                            <span class="text-xs text-red-600 dark:text-red-400">✗ Missing</span>
-                        </div>
-                        <button onclick="openDocumentRequestModal('income_proof', 'Income Proof')" 
-                                class="inline-flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                            </svg>
-                            Request Document
-                        </button>
-                    </div>
-                    {% endif %}
-                </div>
-
-                <!-- Photo -->
-                <div class="space-y-3">
-                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Photo</h4>
-                    {% if customer.documents.photo %}
-                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs text-gray-500 dark:text-gray-400">Passport Size Photo</span>
-                            <span class="text-xs text-green-600 dark:text-green-400">✓ Uploaded</span>
-                        </div>
-                        <div class="flex items-center space-x-3">
-                            <img src="{{ customer.documents.photo.url }}" alt="Customer Photo" 
-                                 class="w-16 h-16 object-cover rounded-lg border border-gray-200 dark:border-gray-700">
-                            <div class="flex gap-2">
-                                <a href="{{ customer.documents.photo.url }}" target="_blank" 
-                                   class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
-                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                                    </svg>
-                                    View
-                                </a>
-                                <button onclick="openDocumentRequestModal('photo', 'Passport Photo')" 
-                                        class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                                    </svg>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                    {% else %}
-                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs text-gray-500 dark:text-gray-400">Passport Size Photo</span>
-                            <span class="text-xs text-red-600 dark:text-red-400">✗ Missing</span>
-                        </div>
-                        <button onclick="openDocumentRequestModal('photo', 'Passport Photo')" 
-                                class="inline-flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                            </svg>
-                            Request Document
-                        </button>
-                    </div>
-                    {% endif %}
-                </div>
-
-                <!-- Signature -->
-                <div class="space-y-3">
-                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Signature</h4>
-                    {% if customer.documents.signature %}
-                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs text-gray-500 dark:text-gray-400">Digital Signature</span>
-                            <span class="text-xs text-green-600 dark:text-green-400">✓ Uploaded</span>
-                        </div>
-                        <div class="flex gap-2">
-                            <a href="{{ customer.documents.signature.url }}" target="_blank" 
-                               class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
-                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                                </svg>
-                                View Document
-                            </a>
-                            <button onclick="openDocumentRequestModal('signature', 'Digital Signature')" 
-                                    class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                    {% else %}
-                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs text-gray-500 dark:text-gray-400">Digital Signature</span>
-                            <span class="text-xs text-red-600 dark:text-red-400">✗ Missing</span>
-                        </div>
-                        <button onclick="openDocumentRequestModal('signature', 'Digital Signature')" 
-                                class="inline-flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                            </svg>
-                            Request Document
-                        </button>
-                    </div>
-                    {% endif %}
-                </div>
-
-                <!-- Collateral (Optional) -->
-                <div class="space-y-3">
-                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Collateral</h4>
-                    {% if customer.documents.collateral %}
-                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs text-gray-500 dark:text-gray-400">Property Documents</span>
-                            <span class="text-xs text-green-600 dark:text-green-400">✓ Uploaded</span>
-                        </div>
-                        <div class="flex gap-2">
-                            <a href="{{ customer.documents.collateral.url }}" target="_blank" 
-                               class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
-                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                                </svg>
-                                View Document
-                            </a>
-                            <button onclick="openDocumentRequestModal('collateral', 'Collateral Documents')" 
-                                    class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                    {% else %}
-                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs text-gray-500 dark:text-gray-400">Property Documents</span>
-                            <span class="text-xs text-gray-600 dark:text-gray-400">Optional</span>
-                        </div>
-                        <button onclick="openDocumentRequestModal('collateral', 'Collateral Documents')" 
-                                class="inline-flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                            </svg>
-                            Request Document
-                        </button>
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- Re-uploaded Documents Section -->
-    {% if customer.document_reuploads.all %}
-    <div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-        <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
-            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Re-uploaded Documents - Pending Review</h3>
-        </div>
-        <div class="p-5 space-y-4 sm:p-6">
-            {% for reupload in customer.document_reuploads.all %}
-            {% if not reupload.reviews.exists %}
-            <div class="border border-blue-200 dark:border-blue-800 rounded-lg p-4 bg-blue-50 dark:bg-blue-900/20">
-                <div class="flex items-start justify-between">
-                    <div class="flex-1">
-                        <div class="flex items-center gap-2 mb-2">
-                            <span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
-                                Pending Review
-                            </span>
-                            <span class="text-sm text-gray-600 dark:text-gray-400">{{ reupload.uploaded_at|date:'Y-m-d H:i' }}</span>
-                        </div>
-                        <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-1">
-                            {{ reupload.get_document_type_display }}
-                        </h4>
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
-                            <strong>Uploaded by:</strong> {{ reupload.uploaded_by.full_name }}
-                        </p>
-                        {% if reupload.agent_note %}
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                            <strong>Agent Note:</strong> {{ reupload.agent_note }}
-                        </p>
-                        {% endif %}
-                        <div class="flex gap-2">
-                            <a href="{{ reupload.uploaded_file.url }}" target="_blank" 
-                               class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
-                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                                </svg>
-                                View Document
-                            </a>
-                            <button onclick="openDocumentReviewModal('{{ reupload.id }}', '{{ reupload.get_document_type_display }}')" 
-                                    class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-white bg-brand-500 border border-transparent rounded-md hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition">
-                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                                Review Document
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            {% endif %}
-            {% endfor %}
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- Document Review History -->
-    {% if customer.document_reviews.all %}
-    <div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-        <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
-            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Document Review History</h3>
-        </div>
-        <div class="p-5 space-y-4 sm:p-6">
-            {% for review in customer.document_reviews.all %}
-            <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4 
-                {% if review.decision == 'approved' %}bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800
-                {% elif review.decision == 'rejected' or review.decision == 'request_again' %}bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800
-                {% elif review.decision == 'reject_application' %}bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800
-                {% else %}bg-gray-50 dark:bg-gray-900/20{% endif %}">
-                <div class="flex items-start justify-between">
-                    <div class="flex-1">
-                        <div class="flex items-center gap-2 mb-2">
-                            <span class="inline-block px-2 py-1 text-xs font-semibold rounded 
-                                {% if review.decision == 'approved' %}bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300
-                                {% elif review.decision == 'rejected' or review.decision == 'request_again' %}bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300
-                                {% elif review.decision == 'reject_application' %}bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300
-                                {% else %}bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300{% endif %}">
-                                {{ review.get_decision_display }}
-                            </span>
-                            <span class="text-sm text-gray-600 dark:text-gray-400">{{ review.reviewed_at|date:'Y-m-d H:i' }}</span>
-                        </div>
-                        <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-1">
-                            {{ review.document_reupload.get_document_type_display }}
-                        </h4>
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
-                            <strong>Reviewed by:</strong> {{ review.reviewed_by.full_name }}
-                        </p>
-                        {% if review.review_comment %}
-                        <p class="text-sm text-gray-600 dark:text-gray-400">
-                            <strong>Review Comment:</strong> {{ review.review_comment }}
-                        </p>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- Show rejection reason if rejected_by_branch -->
-    {% if customer.status == 'rejected_by_branch' and customer.branch_rejection_reason %}
-    <div class="mt-6 rounded-2xl border border-red-400 bg-red-50 dark:border-red-700 dark:bg-red-900/20 p-6">
-        <h3 class="text-base font-semibold text-red-700 dark:text-red-300 mb-2">Rejection Reason</h3>
-        <p class="text-sm text-red-800 dark:text-red-200">{{ customer.branch_rejection_reason }}</p>
-    </div>
-    {% endif %}
-
-    <!-- Action Buttons -->
-    <div class="mt-6 flex justify-end gap-4">
-      
-        <button id="approveApplicationBtn" class="inline-flex items-center justify-center rounded-md bg-success-500 px-6 py-2 text-sm font-medium text-white hover:bg-green-700 transition">
-            Approve Application
-        </button>
-        
-        {% if customer.status != 'rejected_by_branch' and customer.status != 'reject' and customer.status != 'branch_approved' and customer.status != 'success' and customer.status != 'active' %}
-        <button id="rejectApplicationBtn" class="inline-flex items-center justify-center rounded-md bg-error-500 px-6 py-2 text-sm font-medium text-white hover:bg-red-700 transition">
-            Reject Application
-        </button>
-        {% endif %}
-        <a href="{% url 'branch:loan_pending_application' %}" class="inline-flex items-center justify-center rounded-md bg-gray-500 px-6 py-2 text-sm font-medium text-white hover:bg-gray-700 transition">
-            Back to Pending Applications
-        </a>
-    </div>
-
-    {% else %}
-    <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-        <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
-            <div class="text-center text-gray-500 py-8">
-                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">Application not found</h3>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">The requested application could not be found.</p>
-                <a href="{% url 'branch:loan_pending_application' %}" class="mt-4 inline-flex items-center justify-center rounded-md bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 transition">
-                    Back to Pending Applications
-                </a>
-            </div>
-        </div>
-    </div>
-    {% endif %}
+    <div id="application-detail-content"></div>
+    <div id="application-detail-error" class="text-center text-red-600 py-8 hidden">Application not found.</div>
 </div>
 
 <!-- Document Request Modal -->
@@ -591,16 +52,16 @@
                 </div>
                 
                 <form id="documentRequestForm">
+                    {% csrf_token %}
                     <div class="space-y-4">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Document Type</label>
                             <input type="text" id="documentType" readonly 
                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
                         </div>
-                        
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Reason for Request</label>
-                            <select id="requestReason" required 
+                            <select id="requestReason" name="requestReason" required 
                                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500">
                                 <option value="">Select a reason</option>
                                 <option value="missing">Document Missing</option>
@@ -611,10 +72,9 @@
                                 <option value="other">Other</option>
                             </select>
                         </div>
-                        
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Additional Comments (Optional)</label>
-                            <textarea id="requestComment" rows="3" 
+                            <textarea id="requestComment" name="requestComment" rows="3" 
                                       class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                                       placeholder="Please provide any additional details..."></textarea>
                         </div>
@@ -640,7 +100,7 @@
 <div id="documentReviewModal" class="fixed inset-0 z-9999 bg-gray-400/50 backdrop-blur-[32px] hidden">
     <div class="absolute inset-0 bg-black bg-opacity-50"></div>
     <div class="flex items-center justify-center min-h-screen p-4">
-        <div class="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full">
+        <div class="relative bg-white dark:bg-gray-800 rounded">
             <div class="p-6">
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="text-lg font-medium text-gray-900 dark:text-white">Review Document</h3>
@@ -665,9 +125,9 @@
                                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500">
                                 <option value="">Select a decision</option>
                                 <option value="approved">✅ Approve Document</option>
-                                <option value="rejected">❌ Reject Document</option>
+                                <!-- <option value="rejected">❌ Reject Document</option> -->
                                 <option value="request_again">🔄 Request Again</option>
-                                <option value="reject_application">🚫 Reject Application (Document Tampering Suspected)</option>
+                                <!-- <option value="reject_application">🚫 Reject Application (Document Tampering Suspected)</option> -->
                             </select>
                         </div>
                         
@@ -773,13 +233,33 @@
 </div>
 
 <script>
+// Ensure this function is defined before any code that uses it
+function getCustomerIdFromUrl() {
+    const parts = window.location.pathname.split('/');
+    // /branch/application-detail/<customer_id>/
+    return parts[parts.length - 2] || '';
+}
+
 let currentDocumentType = '';
 let currentDocumentName = '';
+let currentCustomerId = null;
+let rejectionReason = '';
 
-function openDocumentRequestModal(documentType, documentName) {
+// Set currentCustomerId from URL on page load
+(function setCurrentCustomerIdFromUrl() {
+    const parts = window.location.pathname.split('/');
+    // /branch/application-detail/<customer_id>/
+    currentCustomerId = parts[parts.length - 2] || '';
+})();
+
+function openDocumentRequestModal(documentType, documentName, customerId) {
     currentDocumentType = documentType;
     currentDocumentName = documentName;
-    document.getElementById('documentType').value = documentName;
+    currentCustomerId = customerId;
+    var docTypeInput = document.getElementById('documentType');
+    if (docTypeInput) {
+        docTypeInput.value = documentName;
+    }
     document.getElementById('documentRequestModal').classList.remove('hidden');
 }
 
@@ -788,193 +268,31 @@ function closeDocumentRequestModal() {
     document.getElementById('documentRequestForm').reset();
 }
 
-document.getElementById('documentRequestForm').addEventListener('submit', function(e) {
-    e.preventDefault();
-    
-    const reason = document.getElementById('requestReason').value;
-    const comment = document.getElementById('requestComment').value;
-    
-    if (!reason) {
-        alert('Please select a reason for the document request.');
-        return;
-    }
-    
-    // Send request to API
-    fetch('{% url "branch:api_document_request" %}', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-        },
-        body: JSON.stringify({
-            customer_id: '{{ customer.customer_id }}',
-            document_type: currentDocumentType,
-            reason: reason,
-            comment: comment
-        })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            alert('Document request sent successfully!');
-            closeDocumentRequestModal();
-            // Reload page to show updated status
-            window.location.reload();
-        } else {
-            alert('Error: ' + data.detail);
-        }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        alert('An error occurred while sending the request.');
-    });
-});
-
-// Close modal when clicking outside
-document.getElementById('documentRequestModal').addEventListener('click', function(e) {
-    if (e.target === this) {
-        closeDocumentRequestModal();
-    }
-});
-
-// Document Review Modal Functions
-let currentReuploadId = '';
-
-function openDocumentReviewModal(reuploadId, documentName) {
-    currentReuploadId = reuploadId;
-    document.getElementById('reviewDocumentType').value = documentName;
-    document.getElementById('documentReviewModal').classList.remove('hidden');
-}
-
-function closeDocumentReviewModal() {
-    document.getElementById('documentReviewModal').classList.add('hidden');
-    document.getElementById('documentReviewForm').reset();
-}
-
-document.getElementById('documentReviewForm').addEventListener('submit', function(e) {
-    e.preventDefault();
-    
-    const decision = document.getElementById('reviewDecision').value;
-    const comment = document.getElementById('reviewComment').value;
-    
-    if (!decision) {
-        alert('Please select a review decision.');
-        return;
-    }
-    
-    // Confirm for critical decisions
-    if (decision === 'reject_application') {
-        if (!confirm('Are you sure you want to reject the entire application? This action cannot be undone.')) {
-            return;
-        }
-    }
-    
-    // Send request to API
-    fetch('{% url "branch:api_document_review" %}', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-        },
-        body: JSON.stringify({
-            reupload_id: currentReuploadId,
-            decision: decision,
-            review_comment: comment
-        })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            alert('Document review submitted successfully!');
-            closeDocumentReviewModal();
-            // Reload page to show updated status
-            window.location.reload();
-        } else {
-            alert('Error: ' + data.detail);
-        }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        alert('An error occurred while submitting the review.');
-    });
-});
-
-// Close review modal when clicking outside
-document.getElementById('documentReviewModal').addEventListener('click', function(e) {
-    if (e.target === this) {
-        closeDocumentReviewModal();
-    }
-});
-
-// Approve Application Button
-const approveBtn = document.getElementById('approveApplicationBtn');
-if (approveBtn) {
-    approveBtn.addEventListener('click', function() {
-        if (!confirm('Are you sure you want to approve this application?')) return;
-        fetch('{% url "branch:api_approve_application" %}', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-            },
-            body: JSON.stringify({
-                customer_id: '{{ customer.customer_id }}'
-            })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                alert('Application approved!');
-                window.location.reload();
-            } else {
-                alert('Error: ' + data.detail);
-            }
-        })
-        .catch(error => {
-            alert('An error occurred while approving the application.');
-        });
-    });
-}
-
-// Reject Application Button
-const rejectBtn = document.getElementById('rejectApplicationBtn');
-if (rejectBtn) {
-    rejectBtn.addEventListener('click', function() {
-        openRejectModal();
-    });
-}
-
-function openRejectModal() {
+// Expose modal functions globally for HTML onclick handlers
+window.openRejectModal = function() {
     document.getElementById('rejectApplicationModal').classList.remove('hidden');
-    showReasonView();
-}
-
-function closeRejectModal() {
+    window.showReasonView();
+};
+window.closeRejectModal = function() {
     document.getElementById('rejectApplicationModal').classList.add('hidden');
     document.getElementById('rejectApplicationForm').reset();
-    showReasonView(); // Reset to reason view for next time
-}
-
-function showReasonView() {
+    window.showReasonView(); // Reset to reason view for next time
+};
+window.showReasonView = function() {
     document.getElementById('rejectionReasonView').classList.remove('hidden');
     document.getElementById('rejectionConfirmView').classList.add('hidden');
-}
-
-function showConfirmView() {
+};
+window.showConfirmView = function() {
     document.getElementById('rejectionReasonView').classList.add('hidden');
     document.getElementById('rejectionConfirmView').classList.remove('hidden');
-}
-
-let rejectionReason = '';
-
-document.getElementById('rejectApplicationForm').addEventListener('submit', function(e) {
-    e.preventDefault();
-    rejectionReason = document.getElementById('rejectionReason').value;
-    document.getElementById('confirmationReason').textContent = rejectionReason || '(No reason provided)';
-    showConfirmView();
-});
-
-function submitRejection() {
+};
+window.submitRejection = function() {
+    // Defensive: ensure currentCustomerId is set
+    if (!currentCustomerId) {
+        showToast('Error: Customer ID is missing. Cannot reject application.', 'error');
+        console.error('Reject error: currentCustomerId is missing');
+        return;
+    }
     fetch('{% url "branch:api_reject_application" %}', {
         method: 'POST',
         headers: {
@@ -982,14 +300,20 @@ function submitRejection() {
             'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
         },
         body: JSON.stringify({
-            customer_id: '{{ customer.customer_id }}',
+            customer_id: currentCustomerId,
             reason: rejectionReason
         })
     })
-    .then(response => response.json())
+    .then(response => {
+        if (!response.ok) {
+            // Try to parse error message
+            return response.json().then(data => { throw data; });
+        }
+        return response.json();
+    })
     .then(data => {
         if (data.success) {
-            closeRejectModal();
+            window.closeRejectModal();
             showToast('Application rejected successfully', 'success');
             // Redirect to pending applications page
             window.location.href = '{% url "branch:loan_pending_application" %}';
@@ -998,10 +322,544 @@ function submitRejection() {
         }
     })
     .catch(error => {
-        showToast('An error occurred while rejecting the application', 'error');
+        let msg = (error && error.detail) ? error.detail : 'An error occurred while rejecting the application';
+        showToast(msg, 'error');
+        console.error('Reject application error:', error);
     });
+};
+
+// Add a global error handler for debugging
+window.onerror = function(message, source, lineno, colno, error) {
+    console.error('Global error:', message, source, lineno, colno, error);
+};
+
+document.addEventListener('DOMContentLoaded', function () {
+    console.log('DOMContentLoaded: JS is running');
+    // Document Request Form
+    var documentRequestForm = document.getElementById('documentRequestForm');
+    if (documentRequestForm) {
+        console.log('Found documentRequestForm');
+        documentRequestForm.addEventListener('submit', function(e) {
+            try {
+                e.preventDefault();
+                const form = e.target;
+                const reasonEl = form.elements['requestReason'];
+                const commentEl = form.elements['requestComment'];
+                // Defensive: also check documentType field for display, but use currentDocumentType for value
+                const docTypeEl = form.querySelector('#documentType') || document.getElementById('documentType');
+                const csrfTokenEl = form.querySelector('[name=csrfmiddlewaretoken]');
+                
+                console.log('documentRequestForm submit:');
+                console.log('reasonEl:', reasonEl);
+                console.log('commentEl:', commentEl);
+                console.log('docTypeEl:', docTypeEl);
+                console.log('csrfTokenEl:', csrfTokenEl);
+
+                if (!reasonEl) {
+                    alert('Reason field not found!');
+                    return false;
+                }
+                if (!commentEl) {
+                    alert('Comment field not found!');
+                    return false;
+                }
+                if (!currentDocumentType) {
+                    alert('Document type is missing.');
+                    return false;
+                }
+                if (!csrfTokenEl) {
+                    alert('CSRF token field not found!');
+                    return false;
+                }
+
+                const reason = reasonEl.value;
+                const comment = commentEl.value;
+                const csrfToken = csrfTokenEl.value;
+
+                if (!reason) {
+                    alert('Please select a reason for the document request.');
+                    return false;
+                }
+
+                console.log('Submitting document request:', reason, comment, currentDocumentType);
+
+                fetch('{% url "branch:api_document_request" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: JSON.stringify({
+                        customer_id: currentCustomerId,
+                        document_type: currentDocumentType,
+                        reason: reason,
+                        comment: comment
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Document request response:', data);
+                    if (data.success) {
+                        alert('Document request sent successfully!');
+                        closeDocumentRequestModal();
+                        window.location.reload();
+                        return false;
+                    } else {
+                        alert('Error: ' + data.detail);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while sending the request.');
+                });
+            } catch (err) {
+                console.error('Error in documentRequestForm submit handler:', err);
+                alert('A JS error occurred: ' + err.message);
+            }
+            return false;
+        });
+    } else {
+        console.log('documentRequestForm not found');
+    }
+
+    // Document Review Form
+    var documentReviewForm = document.getElementById('documentReviewForm');
+    if (documentReviewForm) {
+        console.log('Found documentReviewForm');
+        documentReviewForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var decisionEl = document.getElementById('reviewDecision');
+            var commentEl = document.getElementById('reviewComment');
+            if (!decisionEl) {
+                alert('Review decision field not found!');
+                return;
+            }
+            const decision = decisionEl.value;
+            const comment = commentEl ? commentEl.value : '';
+            if (!decision) {
+                alert('Please select a review decision.');
+                return;
+            }
+            if (decision === 'reject_application') {
+                if (!confirm('Are you sure you want to reject the entire application? This action cannot be undone.')) {
+                    return;
+                }
+            }
+            console.log('Submitting document review:', decision, comment);
+            fetch('{% url "branch:api_document_review" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify({
+                    reupload_id: currentReuploadId,
+                    decision: decision,
+                    review_comment: comment
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Document review response:', data);
+                if (data.success) {
+                    alert('Document review submitted successfully!');
+                    closeDocumentReviewModal();
+                    window.location.reload();
+                } else {
+                    alert('Error: ' + data.detail);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while submitting the review.');
+            });
+        });
+    } else {
+        console.log('documentReviewForm not found');
+    }
+
+    // Reject Application Form
+    var rejectApplicationForm = document.getElementById('rejectApplicationForm');
+    if (rejectApplicationForm) {
+        console.log('Found rejectApplicationForm');
+        rejectApplicationForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var reasonEl = document.getElementById('rejectionReason');
+            if (!reasonEl) {
+                alert('Rejection reason field not found!');
+                return;
+            }
+            rejectionReason = reasonEl.value;
+            document.getElementById('confirmationReason').textContent = rejectionReason || '(No reason provided)';
+            showConfirmView();
+        });
+    } else {
+        console.log('rejectApplicationForm not found');
+    }
+
+    // Close modal when clicking outside
+    var documentRequestModal = document.getElementById('documentRequestModal');
+    if (documentRequestModal) {
+        documentRequestModal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeDocumentRequestModal();
+            }
+        });
+    }
+    var documentReviewModal = document.getElementById('documentReviewModal');
+    if (documentReviewModal) {
+        documentReviewModal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeDocumentReviewModal();
+            }
+        });
+    }
+
+    // Debug: Before fetching application detail
+    console.log('Fetching application detail...');
+    const customerId = getCustomerIdFromUrl();
+    fetch(`/branch/api/application-detail/${customerId}/`)
+        .then(response => {
+            console.log('API response status:', response.status);
+            return response.ok ? response.json() : Promise.reject(response);
+        })
+        .then(data => {
+            console.log('Fetched application detail:', data);
+            const content = document.getElementById('application-detail-content');
+            const errorDiv = document.getElementById('application-detail-error');
+            if (!data || !data.customer_id) {
+                content.innerHTML = '';
+                errorDiv.classList.remove('hidden');
+                return;
+            }
+            errorDiv.classList.add('hidden');
+            let html = `<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+                <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Customer Information</h3>
+                </div>
+                <div class="p-5 space-y-4 sm:p-6">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Customer ID</label><p class="text-sm text-gray-800 dark:text-white">${data.customer_id}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Full Name</label><p class="text-sm text-gray-800 dark:text-white">${data.full_name}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Date of Birth</label><p class="text-sm text-gray-800 dark:text-white">${data.date_of_birth}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Gender</label><p class="text-sm text-gray-800 dark:text-white">${data.gender}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Contact</label><p class="text-sm text-gray-800 dark:text-white">${data.contact}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Email</label><p class="text-sm text-gray-800 dark:text-white">${data.email || '-'}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Aadhar Number</label><p class="text-sm text-gray-800 dark:text-white">${data.adhar_number}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">PAN Number</label><p class="text-sm text-gray-800 dark:text-white">${data.pan_number}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Status</label><p class="text-sm text-gray-800 dark:text-white">${data.status}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted At</label><p class="text-sm text-gray-800 dark:text-white">${data.submitted_at ? data.submitted_at : '-'}</p></div>
+                    </div>
+                </div>
+            </div>`;
+            // Agent Information
+            if (data.agent) {
+                html += `<div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+                <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Agent Information</h3>
+                </div>
+                <div class="p-5 space-y-4 sm:p-6">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Agent Name</label><p class="text-sm text-gray-800 dark:text-white">${data.agent.full_name || '-'}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Agent ID</label><p class="text-sm text-gray-800 dark:text-white">${data.agent.agent_id || '-'}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Contact</label><p class="text-sm text-gray-800 dark:text-white">${data.agent.phone || '-'}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Email</label><p class="text-sm text-gray-800 dark:text-white">${data.agent.email || '-'}</p></div>
+                    </div>
+                </div>
+            </div>`;
+            }
+            html += `</div>`;
+            // Loan Information
+            if (data.loans && data.loans.length > 0) {
+                html += `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+                <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Loan Information</h3>
+                </div>
+                <div class="p-5 space-y-4 sm:p-6">
+                    ${data.loans.map(loan => `
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Category</label><p class="text-sm text-gray-800 dark:text-white">${loan.loan_category}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Amount</label><p class="text-sm text-gray-800 dark:text-white">₹${loan.loan_amount}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Tenure (Months)</label><p class="text-sm text-gray-800 dark:text-white">${loan.tenure_months}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Interest Rate (%)</label><p class="text-sm text-gray-800 dark:text-white">${loan.interest_rate}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">EMI Amount</label><p class="text-sm text-gray-800 dark:text-white">₹${loan.emi_amount}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Purpose</label><p class="text-sm text-gray-800 dark:text-white">${loan.loan_purpose}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted At</label><p class="text-sm text-gray-800 dark:text-white">${loan.submitted_at ? loan.submitted_at : '-'}</p></div>
+                    </div>`).join('')}
+                </div>
+            </div>`;
+            }
+            // Address Information
+            if (data.address) {
+                html += `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+                <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Address Information</h3>
+                </div>
+                <div class="p-5 space-y-4 sm:p-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Permanent Address</h4>
+                            <div class="space-y-1">
+                                <p class="text-sm text-gray-800 dark:text-white">${data.address.address_line_1 || ''}</p>
+                                ${data.address.address_line_2 ? `<p class="text-sm text-gray-800 dark:text-white">${data.address.address_line_2}</p>` : ''}
+                                <p class="text-sm text-gray-800 dark:text-white">${data.address.state || ''} - ${data.address.post_code || ''}</p>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Current Address</h4>
+                            <div class="space-y-1">
+                                <p class="text-sm text-gray-800 dark:text-white">${data.address.current_address_line_1 || ''}</p>
+                                ${data.address.current_address_line_2 ? `<p class="text-sm text-gray-800 dark:text-white">${data.address.current_address_line_2}</p>` : ''}
+                                <p class="text-sm text-gray-800 dark:text-white">${data.address.current_state || ''} - ${data.address.current_post_code || ''}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+            }
+            // Documents Information
+            if (data.documents) {
+                // Helper for request button
+                function docRequestBtn(type, label, customerId) {
+                    return `<button onclick="openDocumentRequestModal('${type}','${label}','${customerId}')" class="inline-flex items-center justify-center w-auto px-3 py-2 mt-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">Request Document</button>`;
+                }
+                html += `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+                <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Documents</h3>
+                </div>
+                <div class="p-5 space-y-6 sm:p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- ID Proof -->
+                        <div class="space-y-3">
+                          <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">ID Proof</h4>
+                        <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs text-gray-500 dark:text-gray-400">Aadhar/PAN Card</span>
+                                <span class="text-xs ${data.documents.id_proof ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}\">${data.documents.id_proof ? '✓ Uploaded' : '✗ Missing'}</span>
+                            </div>
+                            <div class="flex gap-2">
+                                ${data.documents.id_proof ? `<a href="${data.documents.id_proof}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">View Document</a>` : ''}
+                                ${docRequestBtn('id_proof','ID Proof (Aadhar/PAN)', data.customer_id)}
+                            </div>
+                        </div>
+                        </div>
+                        <!-- Income Proof -->
+                        <div class="space-y-3">
+                         <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Income Proof</h4>
+                        <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs text-gray-500 dark:text-gray-400">Salary Slip/Bank Statement</span>
+                                <span class="text-xs ${data.documents.income_proof ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}\">${data.documents.income_proof ? '✓ Uploaded' : '✗ Missing'}</span>
+                            </div>
+                            <div class="flex gap-2">
+                                ${data.documents.income_proof ? `<a href="${data.documents.income_proof}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">View Document</a>` : ''}
+                                ${docRequestBtn('income_proof','Income Proof', data.customer_id)}
+                            </div>
+                        </div>
+                        </div>
+                        <!-- Photo -->
+                        <div class="space-y-3">
+                         <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Photo</h4>
+                        <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs text-gray-500 dark:text-gray-400">Passport Size Photo</span>
+                                <span class="text-xs ${data.documents.photo ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}\">${data.documents.photo ? '✓ Uploaded' : '✗ Missing'}</span>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                ${data.documents.photo ? `<img src="${data.documents.photo}" alt="Customer Photo" class="w-16 h-16 object-cover rounded-lg border border-gray-200 dark:border-gray-700">` : ''}
+                                ${data.documents.photo ? `<a href="${data.documents.photo}" target="_blank" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">View</a>` : ''}
+                                ${docRequestBtn('photo','Passport Photo', data.customer_id)}
+                            </div>
+                        </div>
+                        </div>
+                        <div class="space-y-3">
+                         <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Signature</h4>
+                        <!-- Signature -->
+                        <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs text-gray-500 dark:text-gray-400">Digital Signature</span>
+                                <span class="text-xs ${data.documents.signature ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}\">${data.documents.signature ? '✓ Uploaded' : '✗ Missing'}</span>
+                            </div>
+                            <div class="flex gap-2">
+                                ${data.documents.signature ? `<a href="${data.documents.signature}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">View Document</a>` : ''}
+                                ${docRequestBtn('signature','Digital Signature', data.customer_id)}
+                            </div>
+                        </div>
+                        <div>
+                        <!-- Collateral -->
+                        <div class="space-y-3">
+                         <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Collateral</h4>
+                        <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs text-gray-500 dark:text-gray-400">Property Documents</span>
+                                <span class="text-xs ${data.documents.collateral ? 'text-green-600 dark:text-green-400' : 'text-gray-600 dark:text-gray-400'}\">${data.documents.collateral ? '✓ Uploaded' : 'Optional'}</span>
+                            </div>
+                            <div class="flex gap-2">
+                                ${data.documents.collateral ? `<a href="${data.documents.collateral}" target="_blank" class="inline-flex items-countdown justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">View Document</a>` : ''}
+                                ${docRequestBtn('collateral','Collateral Documents', data.customer_id)}
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+            }
+
+            // Re-uploaded Documents Section
+            if (data.document_reuploads && data.document_reuploads.length > 0) {
+                let reuploadHtml = `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+                    <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Re-uploaded Documents - Pending Review</h3>
+                    </div>
+                    <div class="p-5 space-y-4 sm:p-6">`;
+                data.document_reuploads.forEach(reupload => {
+                    if (!reupload.reviews || reupload.reviews.length === 0) {
+                        reuploadHtml += `
+                        <div class="border border-blue-200 dark:border-blue-800 rounded-lg p-4 bg-blue-50 dark:bg-blue-900/20">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                                            Pending Review
+                                        </span>
+                                        <span class="text-sm text-gray-600 dark:text-gray-400">${reupload.uploaded_at ? new Date(reupload.uploaded_at).toLocaleString() : ''}</span>
+                                    </div>
+                                    <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-1">
+                                        ${reupload.document_type.replace('_', ' ').toUpperCase()}
+                                    </h4>
+                                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                                        <strong>Uploaded by:</strong> ${reupload.uploaded_by || '-'}
+                                    </p>
+                                    ${reupload.agent_note ? `<p class="text-sm text-gray-600 dark:text-gray-400 mb-3"><strong>Agent Note:</strong> ${reupload.agent_note}</p>` : ''}
+                                    <div class="flex gap-2">
+                                        ${reupload.uploaded_file ? `<a href="${reupload.uploaded_file}" target="_blank" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">View Document</a>` : ''}
+                                        <button onclick="openDocumentReviewModal('${reupload.id}', '${reupload.document_type.replace('_', ' ').toUpperCase()}')" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-white bg-brand-500 border border-transparent rounded-md hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition">Review Document</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>`;
+                    }
+                });
+                reuploadHtml += `</div></div>`;
+                html += reuploadHtml;
+            }
+
+            // Document Review History
+            if (data.document_reviews && data.document_reviews.length > 0) {
+                let reviewHtml = `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+                    <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Document Review History</h3>
+                    </div>
+                    <div class="p-5 space-y-4 sm:p-6">`;
+                data.document_reviews.forEach(review => {
+                    let bgClass = 'bg-gray-50 dark:bg-gray-900/20';
+                    if (review.decision === 'approved') bgClass = 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800';
+                    else if (review.decision === 'rejected' || review.decision === 'request_again') bgClass = 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800';
+                    else if (review.decision === 'reject_application') bgClass = 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800';
+                    reviewHtml += `
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4 ${bgClass}">
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <span class="inline-block px-2 py-1 text-xs font-semibold rounded ${bgClass}">
+                                        ${review.decision.replace('_', ' ').toUpperCase()}
+                                    </span>
+                                    <span class="text-sm text-gray-600 dark:text-gray-400">${review.reviewed_at ? new Date(review.reviewed_at).toLocaleString() : ''}</span>
+                                </div>
+                                <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-1">
+                                    ${review.document_type ? review.document_type.replace('_', ' ').toUpperCase() : ''}
+                                </h4>
+                                <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                                    <strong>Reviewed by:</strong> ${review.reviewed_by || '-'}
+                                </p>
+                                ${review.review_comment ? `<p class="text-sm text-gray-600 dark:text-gray-400"><strong>Review Comment:</strong> ${review.review_comment}</p>` : ''}
+                            </div>
+                        </div>
+                    </div>`;
+                });
+                reviewHtml += `</div></div>`;
+                html += reviewHtml;
+            }
+
+            // Show rejection reason if rejected_by_branch
+            if (data.status === 'rejected_by_branch' && data.branch_rejection_reason) {
+                html += `<div class="mt-6 rounded-2xl border border-red-400 bg-red-50 dark:border-red-700 dark:bg-red-900/20 p-6">
+                    <h3 class="text-base font-semibold text-red-700 dark:text-red-300 mb-2">Rejection Reason</h3>
+                    <p class="text-sm text-red-800 dark:text-red-200">${data.branch_rejection_reason}</p>
+                </div>`;
+            }
+
+            // Approve/Reject Application Buttons (only if not already approved/rejected)
+            if (!["rejected_by_branch", "reject", "branch_approved", "hq_approved", "success", "active"].includes(data.status)) {
+                html += `<div class="mt-6 flex justify-end gap-4">
+                    <button id="approveApplicationBtn" class="inline-flex items-center justify-center rounded-md bg-success-500 px-6 py-2 text-sm font-medium text-white hover:bg-green-700 transition">Approve Application</button>
+                    <button id="rejectApplicationBtn" class="inline-flex items-center justify-center rounded-md bg-error-500 px-6 py-2 text-sm font-medium text-white hover:bg-red-700 transition">Reject Application</button>
+                    <a href="{% url 'branch:loan_pending_application' %}" class="inline-flex items-center justify-center rounded-md bg-gray-500 px-6 py-2 text-sm font-medium text-white hover:bg-gray-700 transition">Back to Pending Applications</a>
+                </div>`;
+            }
+
+            content.innerHTML = html;
+
+            // Attach event listeners for approve/reject buttons
+            const approveBtn = document.getElementById('approveApplicationBtn');
+            if (approveBtn) {
+                approveBtn.addEventListener('click', function() {
+                    if (!confirm('Are you sure you want to approve this application?')) return;
+                    fetch('{% url "branch:api_approve_application" %}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                        },
+                        body: JSON.stringify({
+                            customer_id: data.customer_id
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(resp => {
+                        if (resp.success) {
+                            alert('Application approved!');
+                            window.location.reload();
+                        } else {
+                            alert('Error: ' + resp.detail);
+                        }
+                    })
+                    .catch(error => {
+                        alert('An error occurred while approving the application.');
+                    });
+                });
+            }
+            const rejectBtn = document.getElementById('rejectApplicationBtn');
+            if (rejectBtn) {
+                rejectBtn.addEventListener('click', function() {
+                    openRejectModal();
+                });
+            }
+        })
+        .catch((err) => {
+            console.error('Error fetching application detail:', err);
+            document.getElementById('application-detail-content').innerHTML = '';
+            document.getElementById('application-detail-error').classList.remove('hidden');
+        });
+});
+
+// Add the missing modal open/close functions for document review
+function openDocumentReviewModal(reuploadId, documentType) {
+    // Set the document type in the modal
+    var docTypeInput = document.getElementById('reviewDocumentType');
+    if (docTypeInput) {
+        docTypeInput.value = documentType;
+    }
+    // Store the reuploadId globally for use in the review form submission
+    window.currentReuploadId = reuploadId;
+    // Show the modal
+    document.getElementById('documentReviewModal').classList.remove('hidden');
+}
+
+function closeDocumentReviewModal() {
+    document.getElementById('documentReviewModal').classList.add('hidden');
+    document.getElementById('documentReviewForm').reset();
 }
 </script>
-
-{% csrf_token %}
-{% endblock %} 
+{% endblock %}

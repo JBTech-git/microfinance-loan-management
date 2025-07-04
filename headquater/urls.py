@@ -1,9 +1,11 @@
 from django.urls import path
+from . import views
 from .views import (
     HQDashboardView, HQHomeView, HQLogin, HQLogoutView, ProfileView, RoleManagementView,
     register_role_user, user_list, create_role, edit_role, role_list, edit_user,
     permission_denied_view, get_user_data, delete_user, branch_list, register_branch,
-    get_branch_data, edit_branch, delete_branch
+    get_branch_data, edit_branch, delete_branch, HQLoanListView, HQLoanDetailView, HQLoanApproveRejectView,
+    HQDocumentRequestAPI
 )
 
 app_name = 'hq'
@@ -33,4 +35,15 @@ urlpatterns = [
     path('branch/<int:branch_id>/data/', get_branch_data, name='get_branch_data'),
     path('branch/<int:branch_id>/edit/', edit_branch, name='edit_branch'),
     path('branch/<int:branch_id>/delete/', delete_branch, name='delete_branch'),
+
+    path('loan-applications/', HQLoanListView.as_view(), name='hq_loan_list'),
+    path('loan-applications/<str:loan_ref_no>/', HQLoanDetailView.as_view(), name='hq_loan_detail'),
+    path('loan-applications/<str:loan_ref_no>/review/', HQLoanApproveRejectView.as_view(), name='hq_loan_review'),
+    path('api/document-request/', HQDocumentRequestAPI.as_view(), name='hq_document_request_api'),
+]
+
+urlpatterns += [
+    path('loan/document-requests/', views.hq_document_requests_list, name='hq_document_requests'),
+    path('loan/approved/', views.hq_approved_applications_list, name='hq_approved_applications'),
+    path('loan/rejected/', views.hq_rejected_applications_list, name='hq_rejected_applications'),
 ]

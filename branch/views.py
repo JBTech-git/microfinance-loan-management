@@ -12,6 +12,10 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from .serializers import AgentSerializer
+from loan.models import LoanApplication, CustomerDetail, CustomerAddress, CustomerLoanDetail, CustomerDocument, DocumentReupload, DocumentReview
+from loan.serializers import LoanApplicationListSerializer, CustomerDetailSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, CustomerDocumentSerializer, DocumentRequestSerializer
+from rest_framework.parsers import MultiPartParser, FormParser
+from django.views.decorators.csrf import csrf_exempt
 
 # Create your views here.
 
@@ -167,50 +171,113 @@ class AgentUpdateAPIView(APIView):
 @method_decorator(branch_manager_required, name='dispatch')
 class PendingApplicationView(TemplateView):
     template_name = 'loan/pending_applications.html'
-    
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        # Get the current branch manager's branch
-        branch_manager_id = self.request.session.get('branch_manager_id')
-        if branch_manager_id:
-            try:
-                from branch.models import BranchManager
-                branch_manager = BranchManager.objects.get(id=branch_manager_id)
-                branch = branch_manager.branch
-                
-                # Fetch pending applications for this branch
-                from loan.models import CustomerDetail
-                applications = CustomerDetail.objects.filter(
-                    branch=branch,
-                    status__in=['pending', 'document_requested', 'resubmitted']
-                ).select_related('agent').prefetch_related('loans').order_by('-submitted_at')
-                
-                context['applications'] = applications
-            except BranchManager.DoesNotExist:
-                context['applications'] = []
-        else:
-            context['applications'] = []
-        return context
 
 @method_decorator(branch_manager_required, name='dispatch')
 class ApplicationDetailView(TemplateView):
     template_name = 'loan/application_detail.html'
-    
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        customer_id = self.kwargs.get('customer_id')
-        
-        try:
-            from loan.models import CustomerDetail
-            customer = CustomerDetail.objects.select_related('agent', 'branch').prefetch_related(
-                'loans', 'address', 'documents', 'document_requests', 'document_reuploads', 'document_reviews'
-            ).get(customer_id=customer_id)
-            context['customer'] = customer
-        except CustomerDetail.DoesNotExist:
-            context['customer'] = None
-            
-        return context
 
+@method_decorator(branch_manager_required, name='dispatch')
+class branchApplicationRejectView(TemplateView):
+    template_name = 'loan/reject_loanApplication.html'
+
+
+@method_decorator(branch_manager_required, name='dispatch')
+class branchApplicationApproveView(TemplateView):
+    template_name = 'loan/approve_loanApplication.html'
+
+@method_decorator(branch_manager_required, name='dispatch')
+class DocumentRequestHq(TemplateView):
+    template_name = 'loan/branch_document_request.html'
+
+class DocumentRequestHqAPI(APIView):
+    def get(self, request, *args, **kwargs):
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        branch_manager = BranchManager.objects.get(id=branch_manager_id)
+        branch = branch_manager.branch
+        # Get all document requests for this branch (by HQ or branch)
+        from loan.models import DocumentRequest
+        requests = DocumentRequest.objects.filter(branch=branch).select_related('loan_application__customer').order_by('-requested_at')
+        serializer = DocumentRequestSerializer(requests, many=True)
+        return Response(serializer.data)
+    
+
+class DocumentReuploadBranchAPI(APIView):
+    parser_classes = [MultiPartParser, FormParser]
+
+    @method_decorator(csrf_exempt)
+    def post(self, request, *args, **kwargs):
+        try:
+            branch_manager_id = request.session.get('branch_manager_id')
+            if not branch_manager_id:
+                return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch = branch_manager.branch
+            data = request.data
+            files = request.FILES
+            # Validate required fields
+            required_fields = ['customer_id', 'document_request_id', 'document_type']
+            for field in required_fields:
+                if field not in data:
+                    return Response({'detail': f'{field} is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            if 'uploaded_file' not in files:
+                return Response({'detail': 'Document file is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            # Get customer and document request
+            from loan.models import CustomerDetail, DocumentRequest, DocumentReupload
+            try:
+                customer = CustomerDetail.objects.get(customer_id=data['customer_id'], branch=branch)
+                loan_application = customer.loan_application
+                document_request = DocumentRequest.objects.get(
+                    id=data['document_request_id'],
+                    loan_application=loan_application,
+                    branch=branch,
+                    is_resolved=False
+                )
+            except (CustomerDetail.DoesNotExist, DocumentRequest.DoesNotExist):
+                return Response({'detail': 'Customer or document request not found.'}, status=status.HTTP_404_NOT_FOUND)
+            # Create document reupload
+            reupload = DocumentReupload.objects.create(
+                document_request=document_request,
+                loan_application=loan_application,
+                document_type=data['document_type'],
+                uploaded_file=files['uploaded_file'],
+                agent_note=data.get('agent_note', ''),
+                uploaded_by=None  # Not an agent, could be set to branch_manager if model allows
+            )
+            # Mark document request as resolved
+            document_request.mark_as_resolved()
+            # Update loan application status to resubmitted
+            if loan_application:
+                loan_application.status = 'resubmitted'
+                loan_application.save()
+            return Response({
+                'success': True,
+                'message': 'Document uploaded successfully',
+                'reupload_id': reupload.id
+            }, status=status.HTTP_201_CREATED)
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+
+
+class PendingApplicationsAPI(APIView):
+    def get(self, request, *args, **kwargs):
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        from branch.models import BranchManager
+        branch_manager = BranchManager.objects.get(id=branch_manager_id)
+        branch = branch_manager.branch
+        # Fetch pending loan applications for this branch
+        pending_statuses = ['pending', 'document_requested', 'resubmitted', 'rejected_by_branch', 'branch_document_accepted', 'branch_approved', 'document_requested_by_hq', 'hq_approved', 'hq_rejected']
+        applications = LoanApplication.objects.filter(branch=branch, status__in=pending_statuses).select_related('customer', 'agent')
+        serializer = LoanApplicationListSerializer(applications, many=True)
+        return Response(serializer.data)
+    
 class DocumentRequestAPIView(APIView):
     def post(self, request, *args, **kwargs):
         try:
@@ -228,15 +295,19 @@ class DocumentRequestAPIView(APIView):
                     return Response({'detail': f'{field} is required.'}, status=status.HTTP_400_BAD_REQUEST)
             
             # Get customer
-            from loan.models import CustomerDetail, DocumentRequest
+            from loan.models import CustomerDetail, DocumentRequest, LoanApplication
             try:
                 customer = CustomerDetail.objects.get(customer_id=data['customer_id'])
             except CustomerDetail.DoesNotExist:
                 return Response({'detail': 'Customer not found.'}, status=status.HTTP_404_NOT_FOUND)
-            
+            # Get loan application for this customer
+            try:
+                loan_application = LoanApplication.objects.get(customer=customer)
+            except LoanApplication.DoesNotExist:
+                return Response({'detail': 'Loan application not found for this customer.'}, status=status.HTTP_404_NOT_FOUND)
             # Create document request
             document_request = DocumentRequest.objects.create(
-                customer=customer,
+                loan_application=loan_application,
                 document_type=data['document_type'],
                 reason=data['reason'],
                 comment=data.get('comment', ''),
@@ -244,9 +315,9 @@ class DocumentRequestAPIView(APIView):
                 branch=branch_manager.branch
             )
             
-            # Update customer status to document_requested
-            customer.status = 'document_requested'
-            customer.save()
+            # Update loan application status to document_requested
+            loan_application.status = 'document_requested'
+            loan_application.save()
             
             return Response({
                 'success': True,
@@ -285,7 +356,7 @@ class DocumentReviewAPIView(APIView):
             # Create document review
             review = DocumentReview.objects.create(
                 document_reupload=reupload,
-                customer=reupload.customer,
+                loan_application=reupload.loan_application,
                 decision=data['decision'],
                 review_comment=data.get('review_comment', ''),
                 reviewed_by=branch_manager,
@@ -296,7 +367,7 @@ class DocumentReviewAPIView(APIView):
             if data['decision'] == 'request_again':
                 from loan.models import DocumentRequest
                 DocumentRequest.objects.create(
-                    customer=reupload.customer,
+                    loan_application=reupload.loan_application,
                     document_type=reupload.document_type,
                     reason='other',
                     comment=f"Re-requested after review. Previous comment: {data.get('review_comment', '')}",
@@ -308,7 +379,7 @@ class DocumentReviewAPIView(APIView):
                 'success': True,
                 'message': 'Document review completed successfully',
                 'review_id': review.id,
-                'new_status': reupload.customer.status
+                'new_status': reupload.loan_application.status
             }, status=status.HTTP_201_CREATED)
             
         except BranchManager.DoesNotExist:
@@ -328,17 +399,22 @@ class ApproveApplicationAPIView(APIView):
             customer_id = data.get('customer_id')
             if not customer_id:
                 return Response({'detail': 'customer_id is required.'}, status=status.HTTP_400_BAD_REQUEST)
-            from loan.models import CustomerDetail
+            from loan.models import CustomerDetail, LoanApplication
             try:
                 customer = CustomerDetail.objects.get(customer_id=customer_id)
             except CustomerDetail.DoesNotExist:
                 return Response({'detail': 'Customer not found.'}, status=status.HTTP_404_NOT_FOUND)
-            customer.status = 'branch_approved'
-            customer.save()
-            return Response({'success': True, 'new_status': customer.status}, status=status.HTTP_200_OK)
+            loan_app = LoanApplication.objects.filter(customer=customer).order_by('-submitted_at').first()
+            if not loan_app:
+                return Response({'detail': 'Loan application not found for this customer.'}, status=status.HTTP_404_NOT_FOUND)
+            loan_app.status = 'branch_approved'
+            loan_app.save()
+            return Response({'success': True, 'new_status': loan_app.status}, status=status.HTTP_200_OK)
         except BranchManager.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
+            import traceback
+            print('ApproveApplicationAPIView error:', traceback.format_exc())
             return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class RejectApplicationAPIView(APIView):
@@ -353,19 +429,163 @@ class RejectApplicationAPIView(APIView):
             reason = data.get('reason', '')
             if not customer_id:
                 return Response({'detail': 'customer_id is required.'}, status=status.HTTP_400_BAD_REQUEST)
-            from loan.models import CustomerDetail
+            from loan.models import CustomerDetail, LoanApplication
             try:
                 customer = CustomerDetail.objects.get(customer_id=customer_id)
             except CustomerDetail.DoesNotExist:
                 return Response({'detail': 'Customer not found.'}, status=status.HTTP_404_NOT_FOUND)
-            customer.status = 'rejected_by_branch'
+            loan_app = LoanApplication.objects.filter(customer=customer).order_by('-submitted_at').first()
+            if not loan_app:
+                return Response({'detail': 'Loan application not found for this customer.'}, status=status.HTTP_404_NOT_FOUND)
+            loan_app.status = 'rejected_by_branch'
+            loan_app.rejection_reason = reason
+            loan_app.save()
+            # Optionally, store the reason on the customer for legacy display
             customer.branch_rejection_reason = reason
             customer.save()
-            # Optionally, store the reason somewhere if needed
-            return Response({'success': True, 'new_status': customer.status}, status=status.HTTP_200_OK)
+            return Response({'success': True, 'new_status': loan_app.status}, status=status.HTTP_200_OK)
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+class BranchApplicationDetailAPI(APIView):
+    def get(self, request, customer_id):
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            customer = CustomerDetail.objects.get(customer_id=customer_id)
+            print('Fetched customer:', customer)
+            loan_app = LoanApplication.objects.filter(customer=customer).order_by('-submitted_at').first()
+            print('Fetched loan_app:', loan_app)
+            if not loan_app:
+                print('No loan_app found for customer:', customer_id)
+                return Response({'detail': 'Not found.'}, status=404)
+            address = getattr(customer, 'address', None)
+            loans = loan_app.loan_details.all()
+            documents = getattr(loan_app, 'documents', None)
+            agent = loan_app.agent
+            document_reuploads = loan_app.document_reuploads.all()
+            document_reviews = loan_app.document_reviews.all()
+
+            # Helper to get latest approved document reupload or original
+            from loan.models import DocumentReupload
+            def get_approved_document(loan_application, doc_type, original_file):
+                reuploads = (
+                    DocumentReupload.objects
+                    .filter(loan_application=loan_application, document_type=doc_type)
+                    .order_by('-uploaded_at')
+                )
+                for r in reuploads:
+                    review = r.reviews.order_by('-reviewed_at').first()
+                    if review and review.decision == 'approved':
+                        return r.uploaded_file.url if r.uploaded_file else None
+                return original_file.url if original_file else None
+
+            documents_data = None
+            if documents:
+                documents_data = {
+                    'id_proof': get_approved_document(loan_app, 'id_proof', documents.id_proof),
+                    'income_proof': get_approved_document(loan_app, 'income_proof', documents.income_proof),
+                    'photo': get_approved_document(loan_app, 'photo', documents.photo),
+                    'signature': get_approved_document(loan_app, 'signature', documents.signature),
+                    'collateral': get_approved_document(loan_app, 'collateral', documents.collateral),
+                }
+
+            data = {
+                'loan_ref_no': loan_app.loan_ref_no,
+                'customer_id': customer.customer_id,
+                'full_name': customer.full_name,
+                'date_of_birth': customer.date_of_birth,
+                'gender': customer.gender,
+                'contact': customer.contact,
+                'email': customer.email,
+                'adhar_number': customer.adhar_number,
+                'pan_number': customer.pan_number,
+                'status': loan_app.status,
+                'submitted_at': loan_app.submitted_at,
+                'branch_rejection_reason': customer.branch_rejection_reason,
+                'agent': AgentSerializer(agent).data if agent else None,
+                'loans': CustomerLoanDetailSerializer(loans, many=True).data,
+                'address': CustomerAddressSerializer(address).data if address else None,
+                'documents': documents_data,
+                'document_reuploads': [
+                    {
+                        'id': reupload.id,
+                        'document_type': reupload.document_type,
+                        'uploaded_file': reupload.uploaded_file.url if reupload.uploaded_file else None,
+                        'agent_note': reupload.agent_note,
+                        'uploaded_by': reupload.uploaded_by.full_name if reupload.uploaded_by else None,
+                        'uploaded_at': reupload.uploaded_at,
+                        'reviews': [
+                            {
+                                'decision': review.decision,
+                                'review_comment': review.review_comment,
+                                'reviewed_by': review.reviewed_by.user.get_full_name() if (review.reviewed_by and hasattr(review.reviewed_by, 'user') and hasattr(review.reviewed_by.user, 'get_full_name')) else (str(review.reviewed_by) if review.reviewed_by else None),
+                                'reviewed_at': review.reviewed_at,
+                            }
+                            for review in reupload.reviews.all()
+                        ]
+                    }
+                    for reupload in document_reuploads
+                ],
+                'document_reviews': [
+                    {
+                        'decision': review.decision,
+                        'review_comment': review.review_comment,
+                        'reviewed_by': review.reviewed_by.user.get_full_name() if (review.reviewed_by and hasattr(review.reviewed_by, 'user') and hasattr(review.reviewed_by.user, 'get_full_name')) else (str(review.reviewed_by) if review.reviewed_by else None),
+                        'reviewed_at': review.reviewed_at,
+                        'document_type': review.document_reupload.document_type if review.document_reupload else None,
+                    }
+                    for review in document_reviews
+                ]
+            }
+            return Response(data)
+        except Exception as e:
+            import traceback
+            print('BranchApplicationDetailAPI error:', traceback.format_exc())
+            return Response({'detail': f'Internal server error: {str(e)}'}, status=500)
+
+
+
+class BranchApplicationRejectedViewByHQAPI(APIView):
+    def get(self, request):
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail':'Authentication required.'},
+            status=status.HTTP_403_FORBIDDEN)
+        try:
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch = branch_manager.branch
+            # Get all loan applications for this branch rejected by branch or HQ
+            applications = LoanApplication.objects.filter(branch=branch, status__in=['rejected_by_branch', 'hq_rejected']).select_related('customer', 'agent')
+            serializer = LoanApplicationListSerializer(applications, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
         except BranchManager.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+class BranchApplicationApprovedViewByHQAPI(APIView):
+    def get(self, request):
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'details':'Authentication required.'},
+            status=status.HTTP_403_FORBIDDEN)
+        try:
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch = branch_manager.branch
+            applications = LoanApplication.objects.filter(branch=branch, status='hq_approved').select_related('customer', 'agent')
+            serializer = LoanApplicationListSerializer(applications, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        except BranchManager.DoesNotExist:
+            return Response({'details':'Branch manager not found'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({'detail': f'Internal server error: {str(e)}'}, status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+
+
+    

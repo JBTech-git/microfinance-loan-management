@@ -165,11 +165,11 @@
             </a>
             <div class="overflow-hidden transform translate" :class="(selected === 'LoanApplications') ? 'block' :'hidden'">
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'loanNewApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">View New Applications</a></li>
-                <li><a href="{% url 'branch:loan_pending_application' %}" class="menu-dropdown-item group" :class="page === 'loanPendingApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">View Pending Applications</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'loanDocumentRequests' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Document Requests</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'loanApprovedApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Approved Applications</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'loanRejectedApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Rejected Applications</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="page === 'loanNewApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">New Applications</a></li>
+                <li><a href="{% url 'branch:loan_pending_application' %}" class="menu-dropdown-item group" :class="page === 'loanPendingApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Loan Applications</a></li>
+                <li><a href="{% url 'branch:document_request_Hq' %}" class="menu-dropdown-item group" :class="page === 'loanDocumentRequests' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Document Requests</a></li>
+                <li><a href="{% url 'branch:branch_application_approve_view' %}" class="menu-dropdown-item group" :class="page === 'loanHQApprovedApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Approved Applications</a></li>
+                <li><a href="{% url 'branch:branch_application_reject_view' %}" class="menu-dropdown-item group" :class="page === 'loanRejectedApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Rejected Applications</a></li>
               </ul>
             </div>
           </li>

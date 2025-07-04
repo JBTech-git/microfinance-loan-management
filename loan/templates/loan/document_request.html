@@ -26,7 +26,7 @@
     </div>
 
     <div id="document-requests-content"></div>
-    <div id="no-document-requests-message" class="text-center text-gray-500 py-8 hidden">
+    <div id="no-document-requests-message" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-5 text-center text-gray-500 dark:text-gray-400 hidden">
         <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
         </svg>
@@ -51,6 +51,7 @@
                 </div>
                 
                 <form id="documentUploadForm" enctype="multipart/form-data">
+                    {% csrf_token %}
                     <div class="space-y-4">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Document Type</label>
@@ -114,11 +115,20 @@ document.getElementById('documentUploadForm').addEventListener('submit', functio
     formData.append('document_type', currentDocumentType);
     formData.append('uploaded_file', document.getElementById('uploadedFile').files[0]);
     formData.append('agent_note', document.getElementById('agentNote').value);
-    
+    // Get CSRF token from hidden input, with fallback
+    const csrfInput = document.querySelector('#documentUploadForm [name=csrfmiddlewaretoken]');
+    if (!csrfInput) {
+        alert('CSRF token not found in the form. Please reload the page or contact support.');
+        return;
+    }
+    const csrfToken = csrfInput.value;
     // Send request to API
     fetch('{% url "agent:api_document_reupload" %}', {
         method: 'POST',
-        body: formData
+        body: formData,
+        headers: {
+            'X-CSRFToken': csrfToken
+        }
     })
     .then(response => response.json())
     .then(data => {
@@ -128,7 +138,7 @@ document.getElementById('documentUploadForm').addEventListener('submit', functio
             // Reload page to show updated status
             window.location.reload();
         } else {
-            alert('Error: ' + data.detail);
+            alert('Error: ' + (data.detail || data.message));
         }
     })
     .catch(error => {

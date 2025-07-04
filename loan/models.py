@@ -1,12 +1,13 @@
 from django.db import models
 from agent.models import Agent
-from headquater.models import Branch
+from headquater.models import Branch, HeadquarterEmployee
 import uuid
 from django.utils import timezone
 
 # Create your models here.
 
-class CustomerDetail(models.Model):
+
+class LoanApplication(models.Model):
     STATUS_CHOICES = [
         ('pending', 'Pending'),
         ('active', 'Active'),
@@ -18,7 +19,30 @@ class CustomerDetail(models.Model):
         ('resubmitted', 'Resubmitted - Pending Branch Review'),
         ('branch_document_accepted', 'Branch Accepted Document'),
         ('branch_approved', 'Branch Approved - Pending HQ Approval'),
+        ('hq_approved', 'HQ Approved'),
+        ('hq_rejected', 'HQ Rejected'),
+        ('document_requested_by_hq', 'Document Requested by HQ'),
     ]
+    loan_ref_no = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
+    customer = models.ForeignKey('CustomerDetail', on_delete=models.CASCADE, related_name='loan_applications', null=True, blank=True)
+    status = models.CharField(max_length=32, choices=STATUS_CHOICES, default='pending')
+    branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='loan_applications')
+    agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, related_name='loan_applications')
+    rejection_reason = models.TextField(blank=True, null=True)
+    document_request_reason = models.TextField(blank=True, null=True)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        if not self.loan_ref_no:
+            self.loan_ref_no = f"LOAN-{uuid.uuid4()}"
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.loan_ref_no} - {self.customer.full_name}"
+    
+    
+class CustomerDetail(models.Model):
+    loan_application = models.ForeignKey('LoanApplication', on_delete=models.SET_NULL, null=True, blank=True, related_name='customer_details')
     customer_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
     full_name = models.CharField(max_length=255)
     date_of_birth = models.DateField()
@@ -27,7 +51,6 @@ class CustomerDetail(models.Model):
     email = models.EmailField(blank=True, null=True)
     adhar_number = models.CharField(max_length=20, unique=True)
     pan_number = models.CharField(max_length=20, unique=True)
-    status = models.CharField(max_length=32, choices=STATUS_CHOICES, default='pending')
     branch_rejection_reason = models.TextField(blank=True, null=True)
     agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, related_name='customers')
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='customers')
@@ -43,6 +66,7 @@ class CustomerDetail(models.Model):
         return f"{self.customer_id} - {self.full_name}"
 
 class CustomerAddress(models.Model):
+    loan_application = models.ForeignKey('LoanApplication', on_delete=models.SET_NULL, null=True, blank=True, related_name='customer_addresses')
     customer = models.OneToOneField(CustomerDetail, on_delete=models.CASCADE, related_name='address')
     address_line_1 = models.CharField(max_length=255)
     address_line_2 = models.CharField(max_length=255, blank=True, null=True)
@@ -61,7 +85,7 @@ class CustomerAddress(models.Model):
         return f"Address for Customer {self.customer.customer_id}"
 
 class CustomerLoanDetail(models.Model):
-    customer = models.ForeignKey(CustomerDetail, on_delete=models.CASCADE, related_name='loans')
+    loan_application = models.ForeignKey('LoanApplication', on_delete=models.CASCADE, null=True, blank=True, related_name='loan_details')
     loan_category = models.CharField(max_length=100)
     loan_amount = models.DecimalField(max_digits=12, decimal_places=2)
     tenure_months = models.PositiveIntegerField()
@@ -74,10 +98,10 @@ class CustomerLoanDetail(models.Model):
     last_update = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"Loan for Customer {self.customer.customer_id} - {self.loan_category}"
+        return f"Loan for Application {self.loan_application.loan_ref_no if self.loan_application else 'N/A'} - {self.loan_category}"
 
 class CustomerDocument(models.Model):
-    customer = models.OneToOneField(CustomerDetail, on_delete=models.CASCADE, related_name='documents')
+    loan_application = models.OneToOneField('LoanApplication', on_delete=models.CASCADE, null=True, blank=True, related_name='documents')
     id_proof = models.FileField(upload_to='static/customer/id_proof/')
     income_proof = models.FileField(upload_to='static/customer/income_proof/')
     photo = models.ImageField(upload_to='static/customer/photo/')
@@ -89,7 +113,7 @@ class CustomerDocument(models.Model):
     last_update = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"Documents for Customer {self.customer.customer_id}"
+        return f"Documents for Application {self.loan_application.loan_ref_no if self.loan_application else 'N/A'}"
 
 class DocumentRequest(models.Model):
     DOCUMENT_TYPES = [
@@ -109,11 +133,12 @@ class DocumentRequest(models.Model):
         ('other', 'Other'),
     ]
     
-    customer = models.ForeignKey(CustomerDetail, on_delete=models.CASCADE, related_name='document_requests')
+    loan_application = models.ForeignKey('LoanApplication', on_delete=models.CASCADE, null=True, blank=True, related_name='document_requests')
     document_type = models.CharField(max_length=20, choices=DOCUMENT_TYPES)
     reason = models.CharField(max_length=20, choices=REQUEST_REASONS)
     comment = models.TextField(blank=True, null=True)
     requested_by = models.ForeignKey('branch.BranchManager', on_delete=models.SET_NULL, null=True, related_name='document_requests')
+    requested_by_hq = models.ForeignKey(HeadquarterEmployee, on_delete=models.SET_NULL, null=True, blank=True, related_name='hq_document_requests')
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='document_requests')
     requested_at = models.DateTimeField(auto_now_add=True)
     is_resolved = models.BooleanField(default=False)
@@ -123,7 +148,8 @@ class DocumentRequest(models.Model):
         ordering = ['-requested_at']
     
     def __str__(self):
-        return f"Document Request for {self.customer.customer_id} - {self.get_document_type_display()}"
+        who = self.requested_by or self.requested_by_hq
+        return f"Document Request for Application {self.loan_application.loan_ref_no if self.loan_application else 'N/A'} - {self.get_document_type_display()} (by {who})"
     
     def mark_as_resolved(self):
         """Mark the document request as resolved"""
@@ -133,7 +159,7 @@ class DocumentRequest(models.Model):
 
 class DocumentReupload(models.Model):
     document_request = models.ForeignKey(DocumentRequest, on_delete=models.CASCADE, related_name='reuploads')
-    customer = models.ForeignKey(CustomerDetail, on_delete=models.CASCADE, related_name='document_reuploads')
+    loan_application = models.ForeignKey('LoanApplication', on_delete=models.CASCADE, null=True, blank=True, related_name='document_reuploads')
     document_type = models.CharField(max_length=20, choices=DocumentRequest.DOCUMENT_TYPES)
     uploaded_file = models.FileField(upload_to='static/customer/reuploads/')
     agent_note = models.TextField(blank=True, null=True)
@@ -144,7 +170,7 @@ class DocumentReupload(models.Model):
         ordering = ['-uploaded_at']
     
     def __str__(self):
-        return f"Reupload for {self.customer.customer_id} - {self.get_document_type_display()}"
+        return f"Reupload for Application {self.loan_application.loan_ref_no if self.loan_application else 'N/A'} - {self.get_document_type_display()}"
 
 class DocumentReview(models.Model):
     REVIEW_DECISIONS = [
@@ -155,7 +181,7 @@ class DocumentReview(models.Model):
     ]
     
     document_reupload = models.ForeignKey(DocumentReupload, on_delete=models.CASCADE, related_name='reviews')
-    customer = models.ForeignKey(CustomerDetail, on_delete=models.CASCADE, related_name='document_reviews')
+    loan_application = models.ForeignKey('LoanApplication', on_delete=models.CASCADE, null=True, blank=True, related_name='document_reviews')
     decision = models.CharField(max_length=20, choices=REVIEW_DECISIONS)
     review_comment = models.TextField(blank=True, null=True)
     reviewed_by = models.ForeignKey('branch.BranchManager', on_delete=models.SET_NULL, null=True, related_name='document_reviews')
@@ -166,18 +192,18 @@ class DocumentReview(models.Model):
         ordering = ['-reviewed_at']
     
     def __str__(self):
-        return f"Review for {self.customer.customer_id} - {self.get_decision_display()}"
+        return f"Review for Application {self.loan_application.loan_ref_no if self.loan_application else 'N/A'} - {self.get_decision_display()}"
     
     def save(self, *args, **kwargs):
         # Update customer status based on decision
         if self.decision == 'approved':
-            self.customer.status = 'branch_document_accepted'
+            self.loan_application.status = 'branch_document_accepted'
         elif self.decision == 'rejected':
-            self.customer.status = 'document_requested'
+            self.loan_application.status = 'document_requested'
         elif self.decision == 'request_again':
-            self.customer.status = 'document_requested'
+            self.loan_application.status = 'document_requested'
         elif self.decision == 'reject_application':
-            self.customer.status = 'reject'
+            self.loan_application.status = 'reject'
         
-        self.customer.save()
+        self.loan_application.save()
         super().save(*args, **kwargs)

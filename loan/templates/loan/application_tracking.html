@@ -1,0 +1,22 @@
+<div>
+  <h3>Loan Tracking</h3>
+  <p>Loan Reference Number: <span id="loanRefNo"></span></p>
+</div>
+
+<script>
+  // Function to update the loanRefNo span with the value from window.loanRefNo
+  function updateLoanRefNo() {
+    if (window.loanRefNo) {
+      var refNoSpan = document.getElementById('loanRefNo');
+      if (refNoSpan) {
+        refNoSpan.textContent = window.loanRefNo;
+      }
+    }
+  }
+
+  // Optionally, call updateLoanRefNo on DOMContentLoaded (for static loads)
+  document.addEventListener('DOMContentLoaded', function () {
+    updateLoanRefNo();
+  });
+
+</script> 
