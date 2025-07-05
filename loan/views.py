@@ -305,6 +305,10 @@ class AgentApplicationDetailAPI(APIView):
                 'collateral': get_latest_document(loan_app, 'collateral', documents.collateral),
             }
 
+        # Get document reuploads and reviews for history
+        document_reuploads = loan_app.document_reuploads.all()
+        document_reviews = loan_app.document_reviews.all()
+
         data = {
             'loan_ref_no': loan_app.loan_ref_no,
             'customer_id': customer.customer_id if customer else '',
@@ -321,6 +325,36 @@ class AgentApplicationDetailAPI(APIView):
             'loans': CustomerLoanDetailSerializer(loans, many=True).data,
             'address': CustomerAddressSerializer(address).data if address else None,
             'documents': documents_data,
+            'document_reuploads': [
+                {
+                    'id': reupload.id,
+                    'document_type': reupload.document_type,
+                    'uploaded_file': reupload.uploaded_file.url if reupload.uploaded_file else None,
+                    'agent_note': reupload.agent_note,
+                    'uploaded_by': reupload.uploaded_by.full_name if reupload.uploaded_by else None,
+                    'uploaded_at': reupload.uploaded_at,
+                    'reviews': [
+                        {
+                            'decision': review.decision,
+                            'review_comment': review.review_comment,
+                            'reviewed_by': review.reviewed_by.user.get_full_name() if (review.reviewed_by and hasattr(review.reviewed_by, 'user') and hasattr(review.reviewed_by.user, 'get_full_name')) else (str(review.reviewed_by) if review.reviewed_by else None),
+                            'reviewed_at': review.reviewed_at,
+                        }
+                        for review in reupload.reviews.all()
+                    ]
+                }
+                for reupload in document_reuploads
+            ],
+            'document_reviews': [
+                {
+                    'decision': review.decision,
+                    'review_comment': review.review_comment,
+                    'reviewed_by': review.reviewed_by.user.get_full_name() if (review.reviewed_by and hasattr(review.reviewed_by, 'user') and hasattr(review.reviewed_by.user, 'get_full_name')) else (str(review.reviewed_by) if review.reviewed_by else None),
+                    'reviewed_at': review.reviewed_at,
+                    'document_type': review.document_reupload.document_type if review.document_reupload else None,
+                }
+                for review in document_reviews
+            ]
         }
         return Response(data)
 

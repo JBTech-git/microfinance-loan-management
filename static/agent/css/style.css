@@ -2432,6 +2432,11 @@ span.flatpickr-weekday {
     margin-left: calc(var(--spacing) * 4);
   }
 
+
+  .ml-8 {
+    margin-left: 32px;
+  }
+
   .ml-auto {
     margin-left: auto;
   }
