@@ -36,6 +36,34 @@
     <div id="application-detail-error" class="text-center text-red-600 py-8 hidden">Application not found.</div>
 </div>
 
+<!-- Tracking Button and Modal (Non-intrusive addition) -->
+<div id="customTrackingBtn" class="flex items-center justify-between gap-2 mb-6 cursor-pointer">
+    <div class="flex w-auto flex-col items-center flex-1">
+        <div class="w-6 h-6 flex items-center justify-center rounded-full bg-brand-500 text-white font-bold">1</div>
+        <span class="mt-2 text-sm font-medium text-gray-500">Agent</span>
+    </div>
+    <div class="flex-1 h-1 bg-brand-500"></div>
+    <div class="flex flex-col items-center flex-1">
+        <div class="w-6 h-6 flex items-center justify-center rounded-full bg-gray-300 text-gray-700 font-bold">2</div>
+        <span class="mt-2 text-sm font-medium text-gray-500">Branch</span>
+    </div>
+    <div class="flex-1 h-1 bg-gray-300"></div>
+    <div class="flex flex-col items-center flex-1">
+        <div class="w-6 h-6 flex items-center justify-center rounded-full bg-gray-300 text-gray-700 font-bold">3</div>
+        <span class="mt-2 text-sm font-medium text-gray-500">Headquater</span>
+    </div>
+</div>
+<div id="customTrackingModal" class="fixed inset-0 z-9999 bg-gray-400/50 backdrop-blur-[32px] hidden">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative bg-white rounded-lg shadow-lg max-w-md w-full">
+            <button id="closeCustomTrackingModal" class="absolute top-2 right-2 text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+            <div id="customTrackingModalContent">
+                {% include "application_tracking.html" %}
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Document Request Modal -->
 <div id="documentRequestModal" class="fixed inset-0 z-9999 bg-gray-400/50 backdrop-blur-[32px] hidden">
     <div class="absolute inset-0 bg-black bg-opacity-50"></div>
@@ -231,8 +259,19 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Include application_tracking.js -->
+<script src="{% static 'application_tracking.js' %}"></script>
 
 <script>
+
+function formatDateTime(dt) {
+    if (!dt) return '';
+    const d = new Date(dt);
+    return d.toLocaleString();
+}
 // Ensure this function is defined before any code that uses it
 function getCustomerIdFromUrl() {
     const parts = window.location.pathname.split('/');
@@ -834,6 +873,29 @@ document.addEventListener('DOMContentLoaded', function () {
             if (rejectBtn) {
                 rejectBtn.addEventListener('click', function() {
                     openRejectModal();
+                });
+            }
+
+
+            // Initialize dynamic tracking with complete application data
+            updateDynamicTrackingStatus(data.status, data.submitted_at, data);
+                
+                // Modal logic for tracking
+            var btn = document.getElementById('customTrackingBtn');
+            var modal = document.getElementById('customTrackingModal');
+            var closeBtn = document.getElementById('closeCustomTrackingModal');
+            if (btn && modal && closeBtn) {
+                btn.addEventListener('click', function () {
+                    modal.classList.remove('hidden');
+                    updateDynamicTrackingStatus(data.status, data.submitted_at, data);
+                });
+                closeBtn.addEventListener('click', function () {
+                    modal.classList.add('hidden');
+                });
+                modal.addEventListener('click', function (e) {
+                    if (e.target === modal) {
+                        modal.classList.add('hidden');
+                    }
                 });
             }
         })

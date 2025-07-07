@@ -308,6 +308,7 @@ class AgentApplicationDetailAPI(APIView):
         # Get document reuploads and reviews for history
         document_reuploads = loan_app.document_reuploads.all()
         document_reviews = loan_app.document_reviews.all()
+        document_requests = loan_app.document_requests.all()
 
         data = {
             'loan_ref_no': loan_app.loan_ref_no,
@@ -325,6 +326,25 @@ class AgentApplicationDetailAPI(APIView):
             'loans': CustomerLoanDetailSerializer(loans, many=True).data,
             'address': CustomerAddressSerializer(address).data if address else None,
             'documents': documents_data,
+            'document_requests': [
+                {
+                    'id': request.id,
+                    'document_type': request.document_type,
+                    'reason': request.reason,
+                    'comment': request.comment,
+                    'requested_by': (
+                        request.requested_by.get_full_name() if request.requested_by and hasattr(request.requested_by, 'get_full_name')
+                        else f"{request.requested_by.first_name} {request.requested_by.last_name}" if request.requested_by and hasattr(request.requested_by, 'first_name')
+                        else str(request.requested_by) if request.requested_by else None
+                    ),
+                    'requested_by_hq': getattr(request.requested_by_hq, 'get_full_name', lambda: str(request.requested_by_hq) if request.requested_by_hq else None)() if request.requested_by_hq else None,
+                    'requested_at': request.requested_at,
+                    'is_resolved': request.is_resolved,
+                    'resolved_at': request.resolved_at,
+                    'category': 'hq' if request.requested_by_hq else 'branch'
+                }
+                for request in document_requests
+            ],
             'document_reuploads': [
                 {
                     'id': reupload.id,
