@@ -172,16 +172,16 @@
                     <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-xs text-gray-500 dark:text-gray-400">Aadhar/PAN Card</span>
-                            <span class="text-xs {% if documents.id_proof %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %}">{% if documents.id_proof %}✓ Uploaded{% else %}✗ Missing{% endif %}</span>
+                            <span class="text-xs {% if documents.id_proof %}text-success-500 dark:text-success-500{% else %}text-error-500 dark:text-error-500{% endif %}">{% if documents.id_proof %}✓ Uploaded{% else %}✗ Missing{% endif %}</span>
                         </div>
                         <div class="flex gap-2">
                             {% if documents.id_proof %}
-                                <a href="/media/{{ documents.id_proof }}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">
+                                <a href="/media/{{ documents.id_proof }}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 dark:text-white bg-brand-50 dark:bg-gray-700 border border-brand-200 dark:border-gray-700 rounded-md hover:bg-brand-500 hover:text-white dark:hover:bg-gray-600 transition">
                                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg> View Document</a>
                             {% endif %}
                             <form method="post" action="" style="display:inline;">
                                 {% csrf_token %}
-                                <button type="submit" name="request_doc" value="id_proof" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'id_proof' in requested_docs %}text-error-500 bg-error-50{% else %}text-brand-500 bg-brand-50{% endif %} dark:bg-error-900/20 border border-brand-200 dark:border-error-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'id_proof' in requested_docs %}disabled{% endif %}>Request Document</button>
+                                <button type="submit" name="request_doc" value="id_proof" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'id_proof' in requested_docs %}text-error-500 bg-error-50{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'id_proof' in requested_docs %}disabled{% endif %}>Request Document</button>
                             </form>
                         </div>
                     </div>
@@ -192,15 +192,15 @@
                     <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-xs text-gray-500 dark:text-gray-400">Salary Slip/Bank Statement</span>
-                            <span class="text-xs {% if documents.income_proof %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %}">{% if documents.income_proof %}✓ Uploaded{% else %}✗ Missing{% endif %}</span>
+                            <span class="text-xs {% if documents.income_proof %}text-success-500 dark:text-success-500{% else %}text-error-500 dark:text-error-500{% endif %}">{% if documents.income_proof %}✓ Uploaded{% else %}✗ Missing{% endif %}</span>
                         </div>
                         <div class="flex gap-2">
                             {% if documents.income_proof %}
-                                <a href="/media/{{ documents.income_proof }}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition"><svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg> View Document</a>
+                                <a href="/media/{{ documents.income_proof }}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 dark:text-white bg-brand-50 dark:bg-gray-700 border border-brand-200 dark:border-gray-700 rounded-md hover:bg-brand-500 hover:text-white dark:hover:bg-gray-600 transition"><svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg> View Document</a>
                             {% endif %}
                             <form method="post" action="" style="display:inline;">
                                 {% csrf_token %}
-                                <button type="submit" name="request_doc" value="income_proof" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'income_proof' in requested_docs %}text-error-500 bg-error-50{% else %}text-brand-500 bg-brand-50{% endif %} dark:bg-error-900/20 border border-brand-200 dark:border-error-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'income_proof' in requested_docs %}disabled{% endif %}>Request Document</button>
+                                <button type="submit" name="request_doc" value="income_proof" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'income_proof' in requested_docs %}text-error-500 bg-error-50{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'income_proof' in requested_docs %}disabled{% endif %}>Request Document</button>
                             </form>
                         </div>
                     </div>
@@ -211,16 +211,16 @@
                     <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-xs text-gray-500 dark:text-gray-400">Passport Size Photo</span>
-                            <span class="text-xs {% if documents.photo %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %}">{% if documents.photo %}✓ Uploaded{% else %}✗ Missing{% endif %}</span>
+                            <span class="text-xs {% if documents.photo %}text-success-500 dark:text-success-500{% else %}text-error-500 dark:text-error-500{% endif %}">{% if documents.photo %}✓ Uploaded{% else %}✗ Missing{% endif %}</span>
                         </div>
                         <div class="flex items-center space-x-3">
                             {% if documents.photo %}
                                 <img src="/media/{{ documents.photo }}" alt="Customer Photo" class="w-16 h-16 object-cover rounded-lg border border-gray-200 dark:border-gray-700">
-                                <a href="/media/{{ documents.photo }}" target="_blank" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition"><svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg> View</a>
+                                <a href="/media/{{ documents.photo }}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 dark:text-white bg-brand-50 dark:bg-gray-700 border border-brand-200 dark:border-gray-700 rounded-md hover:bg-brand-500 hover:text-white dark:hover:bg-gray-600 transition"><svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg> View</a>
                             {% endif %}
                             <form method="post" action="" style="display:inline;">
                                 {% csrf_token %}
-                                <button type="submit" name="request_doc" value="photo" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'photo' in requested_docs %}text-error-500 bg-error-50{% else %}text-brand-500 bg-brand-50{% endif %} dark:bg-error-900/20 border border-brand-200 dark:border-error-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'photo' in requested_docs %}disabled{% endif %}>Request Document</button>
+                                <button type="submit" name="request_doc" value="photo" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'photo' in requested_docs %}text-error-500 bg-error-50{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'photo' in requested_docs %}disabled{% endif %}>Request Document</button>
                             </form>
                         </div>
                     </div>
@@ -231,15 +231,15 @@
                     <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-xs text-gray-500 dark:text-gray-400">Digital Signature</span>
-                            <span class="text-xs {% if documents.signature %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %}">{% if documents.signature %}✓ Uploaded{% else %}✗ Missing{% endif %}</span>
+                            <span class="text-xs {% if documents.signature %}text-success-500 dark:text-success-500{% else %}text-error-500 dark:text-error-500{% endif %}">{% if documents.signature %}✓ Uploaded{% else %}✗ Missing{% endif %}</span>
                         </div>
                         <div class="flex gap-2">
                             {% if documents.signature %}
-                                <a href="/media/{{ documents.signature }}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition"><svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg> View Document</a>
+                                <a href="/media/{{ documents.signature }}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 dark:text-white bg-brand-50 dark:bg-gray-700 border border-brand-200 dark:border-gray-700 rounded-md hover:bg-brand-500 hover:text-white dark:hover:bg-gray-600 transition"><svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg> View Document</a>
                             {% endif %}
                             <form method="post" action="" style="display:inline;">
                                 {% csrf_token %}
-                                <button type="submit" name="request_doc" value="signature" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'signature' in requested_docs %}text-error-500 bg-error-50{% else %}text-brand-500 bg-brand-50{% endif %} dark:bg-error-900/20 border border-brand-200 dark:border-error-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'signature' in requested_docs %}disabled{% endif %}>Request Document</button>
+                                <button type="submit" name="request_doc" value="signature" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'signature' in requested_docs %}text-error-500 bg-error-50{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'signature' in requested_docs %}disabled{% endif %}>Request Document</button>
                             </form>
                         </div>
                     </div>
@@ -250,15 +250,15 @@
                     <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-xs text-gray-500 dark:text-gray-400">Property Documents</span>
-                            <span class="text-xs {% if documents.collateral %}text-green-600 dark:text-green-400{% else %}text-gray-600 dark:text-gray-400{% endif %}">{% if documents.collateral %}✓ Uploaded{% else %}Optional{% endif %}</span>
+                            <span class="text-xs {% if documents.collateral %}text-success-500 dark:text-success-500{% else %}text-gray-500 dark:text-gray-500{% endif %}">{% if documents.collateral %}✓ Uploaded{% else %}Optional{% endif %}</span>
                         </div>
                         <div class="flex gap-2">
                             {% if documents.collateral %}
-                                <a href="/media/{{ documents.collateral }}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition"><svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg> View Document</a>
+                                <a href="/media/{{ documents.collateral }}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 dark:text-white bg-brand-50 dark:bg-gray-700 border border-brand-200 dark:border-gray-700 rounded-md hover:bg-brand-500 hover:text-white dark:hover:bg-gray-600 transition"><svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg> View Document</a>
                             {% endif %}
                             <form method="post" action="" style="display:inline;">
                                 {% csrf_token %}
-                                <button type="submit" name="request_doc" value="collateral" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'collateral' in requested_docs %}text-error-500 bg-error-50{% else %}text-brand-500 bg-brand-50{% endif %} dark:bg-error-900/20 border border-brand-200 dark:border-error-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'collateral' in requested_docs %}disabled{% endif %}>Request Document</button>
+                                <button type="submit" name="request_doc" value="collateral" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'collateral' in requested_docs %}text-error-500 bg-error-50{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'collateral' in requested_docs %}disabled{% endif %}>Request Document</button>
                             </form>
                         </div>
                     </div>

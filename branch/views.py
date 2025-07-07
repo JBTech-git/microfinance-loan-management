@@ -273,7 +273,7 @@ class PendingApplicationsAPI(APIView):
         branch_manager = BranchManager.objects.get(id=branch_manager_id)
         branch = branch_manager.branch
         # Fetch pending loan applications for this branch
-        pending_statuses = ['pending', 'document_requested', 'resubmitted', 'rejected_by_branch', 'branch_document_accepted', 'branch_approved', 'document_requested_by_hq', 'hq_approved', 'hq_rejected']
+        pending_statuses = ['pending', 'document_requested', 'resubmitted', 'rejected_by_branch', 'branch_document_accepted', 'branch_approved', 'document_requested_by_hq', 'hq_approved', 'hq_rejected',]
         applications = LoanApplication.objects.filter(branch=branch, status__in=pending_statuses).select_related('customer', 'agent')
         serializer = LoanApplicationListSerializer(applications, many=True)
         return Response(serializer.data)

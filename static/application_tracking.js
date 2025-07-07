@@ -715,10 +715,10 @@ function updateDynamicStepHistory(steps, submittedAt, history = []) {
         let categoryHTML = `
             <div class="mb-4 p-4 ${config.bgColor} ${config.borderColor} rounded-lg">
                 <div class="flex items-center mb-3">
-                    <svg class="w-5 h-5 mr-2 ${config.color}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5 mr-2 ${config.color} dark:text-white/90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${config.icon}"></path>
                     </svg>
-                    <h6 class="text-sm font-semibold ${config.color}">${config.name}</h6>
+                    <h6 class="text-sm font-semibold ${config.color} dark:text-white/90">${config.name}</h6>
                     <span class="ml-auto text-xs text-gray-500">${historyByCategory[category].length} action(s)</span>
                 </div>
         `;
@@ -835,10 +835,10 @@ function updateDynamicStepHistory(steps, submittedAt, history = []) {
             const html = `
                 <div class="mb-4 p-4 ${config.bgColor} border ${config.borderColor} rounded-lg">
                     <div class="flex items-center mb-3">
-                        <svg class="w-5 h-5 mr-2 ${config.color}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-5 h-5 mr-2 ${config.color} dark:text-white/90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${config.icon}"></path>
                         </svg>
-                        <h6 class="text-sm font-semibold ${config.color}">${config.name}</h6>
+                        <h6 class="text-sm font-semibold ${config.color} dark:text-white/90">${config.name}</h6>
                     </div>
                     <div class="flex items-start space-x-3 p-3 bg-white rounded-lg border border-gray-200">
                         <div class="flex-shrink-0">

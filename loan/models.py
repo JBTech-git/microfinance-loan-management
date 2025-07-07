@@ -31,10 +31,12 @@ class LoanApplication(models.Model):
     rejection_reason = models.TextField(blank=True, null=True)
     document_request_reason = models.TextField(blank=True, null=True)
     submitted_at = models.DateTimeField(auto_now_add=True)
+    disbursed_at = models.DateTimeField(null=True, blank=True)
 
     def save(self, *args, **kwargs):
         if not self.loan_ref_no:
-            self.loan_ref_no = f"LOAN-{uuid.uuid4()}"
+            short_uuid = str(uuid.uuid4())[:8].upper()
+            self.loan_ref_no = f"LOAN-{short_uuid}"
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -59,7 +61,8 @@ class CustomerDetail(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.customer_id:
-            self.customer_id = f"CUST-{uuid.uuid4()}"
+            short_uuid = str(uuid.uuid4())[:8].upper()
+            self.customer_id = f"CUST-{short_uuid}"
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -207,3 +210,31 @@ class DocumentReview(models.Model):
         
         self.loan_application.save()
         super().save(*args, **kwargs)
+
+
+
+##### for loan disbursed #####
+
+# class DisbursementLog(models.Model):
+#     DISBURSEMENT_TYPE_CHOICES = [
+#         ('HTB', 'HQ_TO_BRANCH'),
+#         ('BTC', 'BRANCH_TO_CUSTOMER'),
+#     ]
+#     id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
+#     loan_id = models.ForeignKey(LoanApplication, on_delete=models.CASCADE, related_name='disbursement_logs')
+#     disbursed_by = models.ForeignKey(HeadquarterEmployee, on_delete=models.SET_NULL, null=True, related_name='disbursed_loans')
+#     disbursed_to = models.CharField(max_length=255)
+#     disbursed_date = models.DateTimeField(default=timezone.now)
+#     amount = models.DecimalField(max_digits=12, decimal_places=2)
+#     mode = models.CharField(max_length=50)
+#     type = models.CharField(max_length=20, choices=DISBURSEMENT_TYPE_CHOICES)
+#     note = models.TextField(blank=True, null=True)
+
+#     def save(self, *args, **kwargs):
+#         if not self.id:
+#             short_uuid = str(uuid.uuid4())[:8].upper()
+#             self.id = f"DISB-{short_uuid}"
+#         super().save(*args, **kwargs)
+
+#     def __str__(self):
+#         return f"Disbursement {self.id} for Loan {self.loan_id.loan_ref_no}"

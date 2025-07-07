@@ -12,62 +12,14 @@
     <link rel="icon" type="image/x-icon" href="{% static 'branch/images/logo/logo.svg' %}">
 
     <!-- Alpine.js Core -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
     <!-- Alpine.js Persist Plugin -->
-    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.13.3/dist/cdn.min.js"></script>
-
-    <script>
-        // Initialize Alpine.js with Persist plugin
-        document.addEventListener('alpine:init', () => {
-            if (window.Alpine && window.Alpine.persist) {
-                Alpine.plugin(Alpine.persist);
-                console.log('Alpine.js initialized with Persist plugin');
-            } else {
-                console.error('Alpine.js or Persist plugin not loaded properly');
-            }
-        });
-
-        // Start Alpine.js after the page loads
-        document.addEventListener('DOMContentLoaded', () => {
-            console.log('DOM fully loaded, starting Alpine.js...');
-            if (window.Alpine) {
-                Alpine.start();
-                console.log('Alpine.js started');
-            } else {
-                console.error('Alpine.js not found!');
-            }
-        });
-
-        // Initialize sidebar toggle
-        document.addEventListener('DOMContentLoaded', () => {
-            const sidebarToggleBtn = document.querySelector('[data-toggle-sidebar]');
-            if (sidebarToggleBtn) {
-                sidebarToggleBtn.addEventListener('click', () => {
-                    document.body.classList.toggle('sidebar-toggle');
-                });
-            }
-        });
-    </script>
-
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.14.9/dist/cdn.min.js"></script>
 
     <!-- Custom CSS -->
     <link href="{% static 'branch/css/style.css' %}" rel="stylesheet">
     <link href="{% static 'branch/css/input.css' %}" rel="stylesheet">
 
-    <style>
-        [x-cloak] {
-            display: none !important;
-        }
-
-        body {
-            min-height: 100vh;
-            background-color: #f1f5f9;
-        }
-    </style>
-
-    {% block extra_head %}{% endblock %}
 </head>
 
 <body x-data="{ 

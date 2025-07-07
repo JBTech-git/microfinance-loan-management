@@ -1,359 +1,44 @@
+{% extends "branch/base.html" %}
 {% load static %}
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0"
-    />
-    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
-    <title>
-      eCommerce Dashboard | TailAdmin - Tailwind CSS Admin Dashboard Template
-    </title>
-    <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="{% static 'branch/images/logo/logo.svg' %}">
-    
-    <!-- Tailwind CSS -->
-    <!-- <link rel="stylesheet" href="{% static 'css/output.css' %}"> -->
-    
-    <!-- Alpine.js Core -->
-    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js" defer></script>
-    <!-- Alpine.js Persist Plugin -->
-    <script src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.13.3/dist/cdn.min.js" defer></script>
-    
-    <script>
-      // Initialize Alpine.js with Persist plugin
-      document.addEventListener('alpine:init', () => {
-        Alpine.plugin(persist);
-        console.log('Alpine.js initialized with Persist plugin');
-      });
-      
-      // Start Alpine.js after the page loads
-      document.addEventListener('DOMContentLoaded', () => {
-        console.log('DOM fully loaded, starting Alpine.js...');
-        if (window.Alpine) {
-          Alpine.start();
-          console.log('Alpine.js started');
-        } else {
-          console.error('Alpine.js not found!');
-        }
-      });
-    </script>
-    
-    <!-- Main JavaScript Bundle (includes ApexCharts) -->
-    <script type="module" src="{% static 'dist/js/main.js' %}"></script>
-    
-    <style>
-      [x-cloak] { display: none !important; }
-      body { min-height: 100vh; background-color: #f1f5f9; }
-    </style>
-    
-    <!-- Flatpickr -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-    
-    <!-- Dropzone -->
-    <script src="https://unpkg.com/dropzone@5/dist/min/dropzone.min.js"></script>
-    
-    <!-- Custom CSS -->
-    <link href="{% static 'branch/css/style.css' %}" rel="stylesheet">
-    <!-- <link href="{% static 'css/output.css' %}" rel="stylesheet"> -->
 
-    <style>
-      [x-cloak] { display: none !important; }
-      /* Ensure proper spacing for the dashboard */
-      body { min-height: 100vh; }
-    </style>
-  </head>
-  <body
-    x-data="{
-      page: 'ecommerce',
-      loaded: true,
-      darkMode: false,
-      stickyMenu: false,
-      sidebarToggle: false,
-      scrollTop: false,
-      init() {
-        // Initialize dark mode from localStorage
-        this.darkMode = JSON.parse(localStorage.getItem('darkMode') || 'false');
-        
-        // Watch for dark mode changes
-        this.$watch('darkMode', value => {
-          localStorage.setItem('darkMode', JSON.stringify(value));
-        });
-      }
-    }"
-    x-cloak
-    :class="{'dark bg-gray-900': darkMode === true}"
-  >
-    <!-- ===== Preloader Start ===== -->
-    {% include 'partials/preloader.html' %}
-    <!-- ===== Preloader End ===== -->
+{% block title %}Branch Dashboard{% endblock %}
 
-    <!-- ===== Page Wrapper Start ===== -->
-    <div class="flex h-screen overflow-hidden">
-      <!-- ===== Sidebar Start ===== -->
-      {% include 'branch/sidebar.html' %}
-      <!-- ===== Sidebar End ===== -->
+{% block extra_head %}
+<!-- Flatpickr CSS -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<!-- Custom CSS -->
+<link href="{% static 'branch/css/style.css' %}" rel="stylesheet">
+{% endblock %}
 
-      <!-- ===== Content Area Start ===== -->
-      <div
-        class="relative flex flex-col flex-1 overflow-x-hidden overflow-y-auto"
-      >
-        <!-- Small Device Overlay Start -->
-        {% include 'partials/overlay.html' %}
-        <!-- Small Device Overlay End -->
-
-        <!-- ===== Header Start ===== -->
-        {% include 'branch/header.html' %}
-        <!-- ===== Header End ===== -->
-
-        <!-- ===== Main Content Start ===== -->
-        <main>
-          <div class="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-6">
-            <div class="grid grid-cols-12 gap-4 md:gap-6">
-              <div class="col-span-12 space-y-6 xl:col-span-7">
-                <!-- Metric Group One -->
-                {% include 'partials/metric-group/metric-group-01.html' %}
-                <!-- Metric Group One -->
-
-                <!-- ====== Chart One Start -->
-                {% include 'partials/chart/chart-01.html' %}
-                <!-- ====== Chart One End -->
-              </div>
-              <div class="col-span-12 xl:col-span-5">
-                <!-- ====== Chart Two Start -->
-                {% include 'partials/chart/chart-02.html' %}
-                <!-- ====== Chart Two End -->
-              </div>
-
-              <div class="col-span-12">
-                <!-- ====== Chart Three Start -->
-                {% include 'partials/chart/chart-03.html' %}
-                <!-- ====== Chart Three End -->
-              </div>
-
-              <div class="col-span-12 xl:col-span-5">
-                <!-- ====== Map One Start -->
-                {% include 'partials/map-01.html' %}
-                <!-- ====== Map One End -->
-              </div>
-
-              <div class="col-span-12 xl:col-span-7">
-                <!-- ====== Table One Start -->
-                {% include 'partials/table/table-01.html' %}
-                <!-- ====== Table One End -->
-              </div>
-            </div>
-          </div>
-        </main>
-        <!-- ===== Main Content End ===== -->
-      </div>
-      <!-- ===== Content Area End ===== -->
+{% block content %}
+<div class="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-6">
+  <div class="grid grid-cols-12 gap-4 md:gap-6">
+    <div class="col-span-12 space-y-6 xl:col-span-7">
+      <!-- Metric Group One -->
+      {% include 'partials/metric-group/metric-group-01.html' %}
+      <!-- Chart One -->
+      {% include 'partials/chart/chart-01.html' %}
     </div>
-    <!-- ===== Page Wrapper End ===== -->
-    
-    <!-- JavaScript Initialization -->
-    <script>
-      // Track initialized components for cleanup
-      window.initializedComponents = {
-        flatpickers: [],
-        dropzones: [],
-        charts: [],
-        map: null
-      };
+    <div class="col-span-12 xl:col-span-5">
+      <!-- Chart Two -->
+      {% include 'partials/chart/chart-02.html' %}
+    </div>
+    <div class="col-span-12">
+      <!-- Chart Three -->
+      {% include 'partials/chart/chart-03.html' %}
+    </div>
+    <div class="col-span-12 xl:col-span-5">
+      <!-- Map One -->
+      {% include 'partials/map-01.html' %}
+    </div>
+    <div class="col-span-12 xl:col-span-7">
+      <!-- Table One -->
+      {% include 'partials/table/table-01.html' %}
+    </div>
+  </div>
+</div>
+{% endblock %}
 
-      /**
-       * Initialize all components
-       */
-      function initializeDashboardComponents() {
-        console.log('Initializing dashboard components...');
-        
-        // Initialize date/time pickers
-        initializeDatePickers();
-        
-        // Initialize file upload dropzones
-        initializeDropzones();
-        
-        // Initialize charts and maps if the function is available
-        if (typeof initComponents === 'function') {
-          try {
-            initComponents();
-          } catch (e) {
-            console.error('Error initializing components:', e);
-          }
-        } else {
-          console.warn('initComponents function not found, will retry...');
-          // Try again after a short delay if not available yet
-          setTimeout(() => {
-            if (typeof initComponents === 'function') {
-              try {
-                initComponents();
-              } catch (e) {
-                console.error('Error in retry initComponents:', e);
-              }
-            }
-          }, 500);
-        }
-      }
-
-      
-      /**
-       * Initialize date and time pickers
-       */
-      function initializeDatePickers() {
-        // Clean up existing flatpickr instances
-        if (window.initializedComponents.flatpickers && window.initializedComponents.flatpickers.length) {
-          window.initializedComponents.flatpickers.forEach(fp => {
-            try {
-              if (fp && typeof fp.destroy === 'function') {
-                fp.destroy();
-              }
-            } catch (e) {
-              console.error('Error cleaning up flatpickr instance:', e);
-            }
-          });
-          window.initializedComponents.flatpickers = [];
-        }
-        
-        // Initialize datetime pickers
-        const datetimeInputs = document.querySelectorAll('.datetimepicker:not([data-fp-initialized])');
-        datetimeInputs.forEach(input => {
-          try {
-            input.setAttribute('data-fp-initialized', 'true');
-            const fp = flatpickr(input, {
-              enableTime: true,
-              dateFormat: 'Y-m-d H:i',
-            });
-            window.initializedComponents.flatpickers.push(fp);
-          } catch (e) {
-            console.error('Error initializing datetime picker:', e);
-          }
-        });
-      }
-      
-      /**
-       * Initialize file upload dropzones
-       */
-      function initializeDropzones() {
-        // Clean up existing dropzones
-        if (window.initializedComponents.dropzones && window.initializedComponents.dropzones.length) {
-          window.initializedComponents.dropzones.forEach(dz => {
-            try {
-              if (dz && typeof dz.destroy === 'function') {
-                dz.destroy();
-              }
-            } catch (e) {
-              console.error('Error cleaning up dropzone:', e);
-            }
-          });
-          window.initializedComponents.dropzones = [];
-        }
-        
-        // Initialize new dropzones if Dropzone is available
-        if (typeof Dropzone !== 'undefined') {
-          const dropzones = document.querySelectorAll('.dropzone:not([data-dz-initialized])');
-          dropzones.forEach(dropzoneEl => {
-            try {
-              dropzoneEl.setAttribute('data-dz-initialized', 'true');
-              const dz = new Dropzone(dropzoneEl, {
-                url: '/file-upload',
-                autoProcessQueue: false,
-                addRemoveLinks: true,
-                maxFiles: 5,
-                maxFilesize: 5, // MB
-                acceptedFiles: 'image/*,.pdf,.doc,.docx',
-              });
-              window.initializedComponents.dropzones.push(dz);
-            } catch (e) {
-              console.error('Error initializing dropzone:', e);
-            }
-          });
-        }
-      }
-      
-      /**
-       * Clean up all initialized components
-       */
-      function cleanupDashboardComponents() {
-        console.log('Cleaning up dashboard components...');
-        
-        // Clean up flatpickr instances
-        if (window.initializedComponents.flatpickers) {
-          window.initializedComponents.flatpickers.forEach(fp => {
-            try {
-              if (fp && typeof fp.destroy === 'function') {
-                fp.destroy();
-              }
-            } catch (e) {
-              console.error('Error cleaning up flatpickr instance:', e);
-            }
-          });
-          window.initializedComponents.flatpickers = [];
-        }
-        
-        // Clean up dropzones
-        if (window.initializedComponents.dropzones) {
-          window.initializedComponents.dropzones.forEach(dz => {
-            try {
-              if (dz && typeof dz.destroy === 'function') {
-                dz.destroy();
-              }
-            } catch (e) {
-              console.error('Error cleaning up dropzone:', e);
-            }
-          });
-          window.initializedComponents.dropzones = [];
-        }
-        
-        // Clean up charts
-        if (window.chartInstances) {
-          Object.values(window.chartInstances).forEach(chart => {
-            try {
-              if (chart && typeof chart.destroy === 'function') {
-                chart.destroy();
-              }
-            } catch (e) {
-              console.error('Error cleaning up chart:', e);
-            }
-          });
-          window.chartInstances = {};
-        }
-        
-        // Clean up map
-        if (window.mapOneInstance && typeof window.mapOneInstance.cleanup === 'function') {
-          try {
-            window.mapOneInstance.cleanup();
-            window.mapOneInstance = null;
-          } catch (e) {
-            console.error('Error cleaning up map instance:', e);
-          }
-        }
-      }
-      
-      // Initialize components when Alpine.js is ready
-      document.addEventListener('alpine:init', () => {
-        console.log('Alpine.js components initializing...');
-        // Small delay to ensure all components are mounted
-        setTimeout(initializeDashboardComponents, 100);
-      });
-      
-      // Also run initialization on DOMContentLoaded as a fallback
-      document.addEventListener('DOMContentLoaded', () => {
-        // If Alpine.js is not available, initialize directly
-        if (typeof Alpine === 'undefined') {
-          console.warn('Alpine.js not found, initializing components with fallback');
-          initializeDashboardComponents();
-        }
-      });
-      
-      // Clean up on page unload
-      window.addEventListener('beforeunload', cleanupDashboardComponents);
-      
-      // Re-initialize components when navigating with Turbo Drive (if used)
-      document.addEventListener('turbo:render', initializeDashboardComponents);
-      document.addEventListener('turbo:before-render', cleanupDashboardComponents);
-    </script>
-  </body>
-</html>
+{% block extra_js %}
+<script type="module" src="{% static 'dist/js/main.js' %}"></script>
+{% endblock %}
