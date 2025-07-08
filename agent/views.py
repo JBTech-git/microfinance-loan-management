@@ -4,6 +4,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from agent.models import Agent
+from loan.models import LoanApplication
 from django.contrib.auth.hashers import check_password
 from django.views import View
 from agent.decorators import AgentSessionRequiredMixin
@@ -20,7 +21,11 @@ class AgentDashboardView(AgentSessionRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         agent_id = self.request.session.get('agent_id')
         if agent_id:
-            context['agent'] = Agent.objects.get(agent_id=agent_id)
+            # context['agent'] = Agent.objects.get(agent_id=agent_id)
+            agent = Agent.objects.get(agent_id=agent_id)
+            context['agent'] = agent
+            context['submit_loan'] = LoanApplication.objects.filter(agent=agent).count()
+            context['reject_loan'] = LoanApplication.objects.filter(status__in=['rejected_by_branch', 'hq_rejected']).count()
         return context
 
 class AgentProfileView(AgentSessionRequiredMixin, TemplateView):

@@ -83,6 +83,9 @@ class BranchDashboardView(TemplateView):
                 context['branch'] = branch_manager.branch
             except BranchManager.DoesNotExist:
                 pass
+
+            context['branch_approve_count']= LoanApplication.objects.filter(status__in=["branch_approved", "hq_approved"]).count()
+            context['branch_pending_count']= LoanApplication.objects.filter(status="pending").count()
         return context
 
 @method_decorator(branch_manager_required, name='dispatch')

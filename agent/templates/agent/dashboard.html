@@ -15,7 +15,7 @@
   <div class="grid grid-cols-12 gap-4 md:gap-6">
     <div class="col-span-12 space-y-6 xl:col-span-7">
       <!-- Metric Group One -->
-      {% include 'partials/metric-group/metric-group-01.html' %}
+      {% include 'partials/metric-group/agent_metric-group-01.html' %}
       <!-- Chart One -->
       {% include 'partials/chart/chart-01.html' %}
     </div>
@@ -27,14 +27,6 @@
       <!-- Chart Three -->
       {% include 'partials/chart/chart-03.html' %}
     </div>
-    <div class="col-span-12 xl:col-span-5">
-      <!-- Map One -->
-      {% include 'partials/map-01.html' %}
-    </div>
-    <div class="col-span-12 xl:col-span-7">
-      <!-- Table One -->
-      {% include 'partials/table/table-01.html' %}
-    </div>
   </div>
 </div>
 {% endblock %}
@@ -42,3 +34,13 @@
 {% block extra_js %}
 <script type="module" src="{% static 'dist/js/main.js' %}"></script>
 {% endblock %}
+
+
+<!-- <div class="col-span-12 xl:col-span-5">
+ 
+  {% include 'partials/map-01.html' %}
+</div>
+<div class="col-span-12 xl:col-span-7">
+ 
+  {% include 'partials/table/table-01.html' %}
+</div> -->

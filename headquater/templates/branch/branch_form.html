@@ -30,7 +30,7 @@
             <div class="w-[48%]">
                 <!-- Branch Name -->
                 <div class="form-group">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                         Branch Name <span class="text-meta-1 text-red-500">*</span>
                     </label>
                     {{ form.branch_name }}<div class="text-meta-1 text-sm mt-1">{{ form.branch_name.errors }}</div>
@@ -43,7 +43,7 @@
 
                 <!-- Email -->
                 <div class="form-group">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                         Email <span class="text-meta-1 text-red-500">*</span>
                     </label>
                     {{ form.email }}<div class="text-meta-1 text-sm mt-1">{{ form.email.errors }}</div>
@@ -56,7 +56,7 @@
 
                 <!-- Contact Number -->
                 <div class="form-group">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                         Contact Number
                     </label>
                     {{ form.contact_number }}<div class="text-meta-1 text-sm mt-1">{{ form.contact_number.errors }}
@@ -70,7 +70,7 @@
 
                 <!-- Address Line 1 -->
                 <div class="form-group">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                         Address Line 1 <span class="text-meta-1 text-red-500">*</span>
                     </label>
                     {{ form.address_line_1 }}<div class="text-meta-1 text-sm mt-1">{{ form.address_line_1.errors }}
@@ -152,7 +152,7 @@
                 
                 <!-- Status -->
                 <div class="form-group">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                         <span class="mr-2 text-red-500">Status</span>
                         {{ form.status }}<div class="text-meta-1 text-sm mt-1">{{ form.status.errors }}</div>
                     </label>
@@ -174,7 +174,7 @@
             <div class="flex justify-between">
                 <div class="w-[48%]">
                     <div class="form-group">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Manager ID <span
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Manager ID <span
                                 class="text-meta-1 text-red-500">*</span></label>
                         {{ manager_form.manager_id }}<div class="text-meta-1 text-sm mt-1">
                             {{manager_form.manager_id.errors }}
@@ -185,7 +185,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">First Name <span class="text-meta-1 text-red-500">*</span></label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">First Name <span class="text-meta-1 text-red-500">*</span></label>
                         {{ manager_form.first_name }}<div class="text-meta-1 text-sm mt-1">{{manager_form.first_name.errors }}
                         </div>
                         {% if manager_form.first_name.errors %}
@@ -193,7 +193,7 @@
                         {% endif %}
                     </div>
                     <div class="form-group">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Last Name <span class="text-meta-1 text-red-500">*</span></label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Last Name <span class="text-meta-1 text-red-500">*</span></label>
                         {{ manager_form.last_name }}<div class="text-meta-1 text-sm mt-1">{{manager_form.last_name.errors }}
                         </div>
                         {% if manager_form.last_name.errors %}
@@ -201,7 +201,7 @@
                         {% endif %}
                     </div>
                     <div class="form-group">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email <span
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span
                                 class="text-meta-1 text-red-500">*</span></label>
                         {{ manager_form.email }}<div class="text-meta-1 text-sm mt-1">{{ manager_form.email.errors }}
                         </div>
@@ -210,7 +210,7 @@
                         {% endif %}
                     </div>
                     <div class="form-group">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Phone
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Phone
                             Number</label>
                         {{ manager_form.phone_number }}<div class="text-meta-1 text-sm mt-1">{{manager_form.phone_number.errors}}
                         </div>
@@ -221,7 +221,7 @@
                         {% endif %}
                     </div>
                     <div class="form-group">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Address</label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Address</label>
                         {{ manager_form.address }}<div class="text-meta-1 text-sm mt-1">{{ manager_form.address.errors}}</div>
                         {% if manager_form.address.errors %}
                         <div class="text-meta-1 text-sm mt-1">{{ manager_form.address.errors|join:", " }}</div>
@@ -230,7 +230,7 @@
                 </div>
                 <div class="w-[48%]">
                     <div class="form-group">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date of
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Date of
                             Birth</label>
                         {{ manager_form.date_of_birth }}<div class="text-meta-1 text-sm mt-1">{{manager_form.date_of_birth.errors }}</div>
                         {% if manager_form.date_of_birth.errors %}
@@ -238,7 +238,7 @@
                         {% endif %}
                     </div>
                     <div class="form-group">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Gender <span class="text-meta-1 text-red-500">*</span></label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Gender <span class="text-meta-1 text-red-500">*</span></label>
                         {{ manager_form.gender }}<div class="text-meta-1 text-sm mt-1">
                             {{ manager_form.gender.errors }}
                         </div>
@@ -247,21 +247,21 @@
                         {% endif %}
                     </div>
                     <div class="form-group">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Gov ID Type <span class="text-meta-1 text-red-500">*</span></label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Gov ID Type <span class="text-meta-1 text-red-500">*</span></label>
                         {{ manager_form.gov_id_type }}<div class="text-meta-1 text-sm mt-1">{{manager_form.gov_id_type.errors}}</div>
                         {% if manager_form.gov_id_type.errors %}
                         <div class="text-meta-1 text-sm mt-1">{{ manager_form.gov_id_type.errors|join:", " }}</div>
                         {% endif %}
                     </div>
                     <div class="form-group">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Gov ID Number <span class="text-meta-1 text-red-500">*</span></label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Gov ID Number <span class="text-meta-1 text-red-500">*</span></label>
                         {{ manager_form.gov_id_number }}<div class="text-meta-1 text-sm mt-1">{{manager_form.gov_id_number.errors }}</div>
                         {% if manager_form.gov_id_number.errors %}
                         <div class="text-meta-1 text-sm mt-1">{{ manager_form.gov_id_number.errors|join:", " }}</div>
                         {% endif %}
                     </div>
                     <div class="form-group">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Password <span
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Password <span
                                 class="text-meta-1 text-red-500">*</span></label>
                         {{ manager_form.password }}<div class="text-meta-1 text-sm mt-1">{{ manager_form.password.errors}}
                         </div>
@@ -270,7 +270,7 @@
                         {% endif %}
                     </div>
                     <div class="form-group">
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Status</label>
                         {{ manager_form.is_active }}<div class="text-meta-1 text-sm mt-1">{{manager_form.is_active.errors }}
                         </div>
                         {% if manager_form.is_active.errors %}

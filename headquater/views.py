@@ -60,6 +60,10 @@ class HQDashboardView(LoginRequiredMixin, TemplateView):
                 context['can_delete_users'] = self.request.user.role.can_delete_users(self.request.user)
                 context['is_super_admin'] = self.request.user.role.is_super_admin(self.request.user)
         
+        # Add HQ approved loan count to context
+        context['hq_approved_count'] = LoanApplication.objects.filter(status='hq_approved').count()
+        # context['loan_applications'] = LoanApplication.objects.all()
+        context['pending_loan_count'] = LoanApplication.objects.filter(status='branch_approved').count()
         return context
 
 class HQHomeView(TemplateView):
