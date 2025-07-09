@@ -34,7 +34,7 @@ class Agent(models.Model):
     # Basic information
     full_name = models.CharField(max_length=255)
     email = models.EmailField(unique=True)
-    phone = models.CharField(max_length=20, unique=True)
+    phone = models.CharField(max_length=10, unique=True,)
     password_hash = models.TextField()  # Store hashed password
     
     # Branch relationship

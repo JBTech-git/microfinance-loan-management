@@ -11,6 +11,7 @@ from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth import get_user_model
 from django.contrib import messages
 from django.http import JsonResponse
+from django.contrib.auth.hashers import make_password
 from .models import HeadquarterEmployee, Role, Branch
 from .forms import HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, HQAuthenticationForm, RoleForm, UserEditForm, BranchForm, BranchManagerForm
 
@@ -496,29 +497,85 @@ def get_branch_data(request, branch_id):
 @require_branch_management_access
 def edit_branch(request, branch_id):
     branch = get_object_or_404(Branch, pk=branch_id)
+    # Fetch the related BranchManager (assuming one manager per branch)
+    manager = None
+    try:
+        manager = branch.managers.first()
+    except Exception:
+        pass
+
     if request.method == 'POST':
-        form = BranchForm(request.POST, instance=branch)
-        if form.is_valid():
-            form.save()
-            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                return JsonResponse({
-                    'success': True,
-                    'message': f'Branch {branch.branch_name} has been updated successfully.',
-                    'redirect_url': str(reverse_lazy('hq:branch_management'))
+        form = BranchForm(request.POST, instance=branch, prefix='branch')
+        manager_form = BranchManagerForm(request.POST, instance=manager, prefix='manager')
+        
+        # Validate forms
+        branch_valid = form.is_valid()
+        manager_valid = manager_form.is_valid()
+        
+        if branch_valid and manager_valid:
+            try:
+                # Save branch first
+                branch = form.save()
+                
+                # Handle manager update/creation
+                manager_instance = manager_form.save(commit=False)
+                manager_instance.branch = branch
+                
+                # Only update password if provided
+                if manager_form.cleaned_data.get('password'):
+                    manager_instance.password = make_password(manager_form.cleaned_data['password'])
+                
+                manager_instance.save()
+                
+                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                    return JsonResponse({
+                        'success': True,
+                        'message': f'Branch {branch.branch_name} and manager have been updated successfully.',
+                        'redirect_url': str(reverse_lazy('hq:branch_management'))
+                    })
+                messages.success(request, f'Branch {branch.branch_name} and manager have been updated successfully.')
+                return redirect('hq:branch_management')
+            except Exception as e:
+                logger = logging.getLogger(__name__)
+                logger.error(f'Error updating branch: {str(e)}', exc_info=True)
+                if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                    return JsonResponse({
+                        'success': False,
+                        'message': f'Error updating branch: {str(e)}'
+                    }, status=500)
+                messages.error(request, f'Error updating branch: {str(e)}')
+                return render(request, 'branch/branch_edit_form.html', {
+                    'form': form, 
+                    'manager_form': manager_form, 
+                    'branch': branch
                 })
-            messages.success(request, f'Branch {branch.branch_name} has been updated successfully.')
-            return redirect('hq:branch_management')
         else:
+            # Handle form errors
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                errors = {}
+                if not branch_valid:
+                    errors.update({f'branch-{k}': v for k, v in form.errors.items()})
+                if not manager_valid:
+                    errors.update({f'manager-{k}': v for k, v in manager_form.errors.items()})
                 return JsonResponse({
                     'success': False,
                     'message': 'Please correct the errors below:',
-                    'errors': form.errors.as_json()
+                    'errors': errors
                 }, status=400)
-            return render(request, 'branch/branch_edit_form.html', {'form': form, 'branch': branch})
+            return render(request, 'branch/branch_edit_form.html', {
+                'form': form, 
+                'manager_form': manager_form, 
+                'branch': branch
+            })
     else:
-        form = BranchForm(instance=branch)
-        return render(request, 'branch/branch_edit_form.html', {'form': form, 'branch': branch})
+        # GET request - initialize forms
+        form = BranchForm(instance=branch, prefix='branch')
+        manager_form = BranchManagerForm(instance=manager, prefix='manager')
+        return render(request, 'branch/branch_edit_form.html', {
+            'form': form, 
+            'manager_form': manager_form, 
+            'branch': branch
+        })
 
 @require_branch_management_access
 def delete_branch(request, branch_id):

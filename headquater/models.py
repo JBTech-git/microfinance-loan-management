@@ -108,6 +108,21 @@ class HeadquarterEmployee(AbstractUser):
     def get_role_type(self):
         return self.role.role_type if self.role else None
 
+    def can_access_user_management(self):
+        return self.role and self.role.can_access_user_management(self)
+
+    def can_access_role_management(self):
+        return self.role and self.role.can_access_role_management(self)
+
+    def can_create_users(self):
+        return self.role and self.role.can_create_users(self)
+
+    def can_edit_users(self):
+        return self.role and self.role.can_edit_users(self)
+
+    def can_delete_users(self):
+        return self.role and self.role.can_delete_users(self)
+
 class Branch(models.Model):
     branch_id = models.AutoField(primary_key=True)
     branch_name = models.CharField(max_length=255)
@@ -117,7 +132,7 @@ class Branch(models.Model):
     state = models.CharField(max_length=100, default='')
     postal_code = models.CharField(max_length=20, default='')
     country = models.CharField(max_length=100, default='')
-    contact_number = models.CharField(max_length=20, blank=True, null=True)
+    contact_number = models.CharField(max_length=10, blank=True, null=True)
     email = models.EmailField(unique=True)
     manager_id = models.CharField(max_length=100, blank=True, null=True)  # You may want to use a ForeignKey to Headquarters or User if needed
     status = models.BooleanField(default=True)

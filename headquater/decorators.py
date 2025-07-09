@@ -68,8 +68,8 @@ def require_user_management_access(view_func):
         if request.user.is_superuser:
             return view_func(request, *args, **kwargs)
         
-        if not isinstance(request.user, HeadquartersEmployee):
-            messages.error(request, "You must be a HeadquartersEmployee user to access this page.")
+        if not isinstance(request.user, HeadquarterEmployee):
+            messages.error(request, "You must be a HeadquarterEmployee user to access this page.")
             return redirect('hq:dashboard')
         
         if not request.user.can_access_user_management():
@@ -90,8 +90,8 @@ def require_role_management_access(view_func):
         if request.user.is_superuser:
             return view_func(request, *args, **kwargs)
         
-        if not isinstance(request.user, HeadquartersEmployee):
-            messages.error(request, "You must be a HeadquartersEmployee user to access this page.")
+        if not isinstance(request.user, HeadquarterEmployee):
+            messages.error(request, "You must be a HeadquarterEmployee user to access this page.")
             return redirect('hq:dashboard')
         
         if not request.user.can_access_role_management():
@@ -112,8 +112,8 @@ def require_create_user_permission(view_func):
         if request.user.is_superuser:
             return view_func(request, *args, **kwargs)
         
-        if not isinstance(request.user, HeadquartersEmployee):
-            messages.error(request, "You must be a HeadquartersEmployee user to access this page.")
+        if not isinstance(request.user, HeadquarterEmployee):
+            messages.error(request, "You must be a HeadquarterEmployee user to access this page.")
             return redirect('hq:dashboard')
         
         if not request.user.can_create_users():
@@ -134,8 +134,8 @@ def require_edit_user_permission(view_func):
         if request.user.is_superuser:
             return view_func(request, *args, **kwargs)
         
-        if not isinstance(request.user, HeadquartersEmployee):
-            messages.error(request, "You must be a HeadquartersEmployee user to access this page.")
+        if not isinstance(request.user, HeadquarterEmployee):
+            messages.error(request, "You must be a HeadquarterEmployee user to access this page.")
             return redirect('hq:dashboard')
         
         if not request.user.can_edit_users():
@@ -156,8 +156,8 @@ def require_delete_user_permission(view_func):
         if request.user.is_superuser:
             return view_func(request, *args, **kwargs)
         
-        if not isinstance(request.user, HeadquartersEmployee):
-            messages.error(request, "You must be a HeadquartersEmployee user to access this page.")
+        if not isinstance(request.user, HeadquarterEmployee):
+            messages.error(request, "You must be a HeadquarterEmployee user to access this page.")
             return redirect('hq:dashboard')
         
         if not request.user.can_delete_users():
@@ -175,7 +175,7 @@ def require_branch_management_access(view_func):
             return view_func(request, *args, **kwargs)
             
         # Check if user is a headquarters admin
-        if isinstance(request.user, Headquarters) and request.user.is_headquater_admin:
+        if isinstance(request.user, HeadquarterEmployee) and request.user.is_headquater_admin:
             return view_func(request, *args, **kwargs)
             
         # For AJAX requests, return JSON response

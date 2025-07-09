@@ -16,31 +16,11 @@
     <!-- Alpine.js Persist Plugin -->
     <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.14.9/dist/cdn.min.js"></script>
 
-    <!-- <script>
-        document.addEventListener('alpine:init', () => {
-            if (window.Alpine && window.Alpine.persist) {
-                window.Alpine.plugin(window.Alpine.persist);
-                console.log('Alpine.js initialized with Persist plugin');
-            } else {
-                console.error('Alpine.js or Persist plugin not loaded properly');
-            }
-        });
-    </script> -->
 
     <!-- Custom CSS -->
     <link href="{% static 'hq/css/style.css' %}" rel="stylesheet">
     <link href="{% static 'hq/css/input.css' %}" rel="stylesheet">
 
-    <!-- <style>
-        [x-cloak] {
-            display: none !important;
-        }
-
-        body {
-            min-height: 100vh;
-            background-color: #f1f5f9;
-        }
-    </style> -->
 
     {% block extra_head %}{% endblock %}
 </head>
@@ -91,11 +71,12 @@
     <!-- ===== Page Wrapper End ===== -->
 
     <!-- Toast Notification -->
-    <div id="toast-container" class="fixed top-5 right-5 z-999999 space-y-2"></div>
+    <div id="hq-toast-container" class="fixed top-5 right-5 z-99999 space-y-2"></div>
 
     <script>
     window.showToast = function(message, type = 'success') {
-        const toastContainer = document.getElementById('toast-container');
+        console.log('showToast called', message, type);
+        const toastContainer = document.getElementById('hq-toast-container');
         const toast = document.createElement('div');
         toast.className = `flex items-center px-4 py-3 rounded shadow-lg text-white transition-opacity duration-300 ${
             type === 'success' ? 'bg-success-500' : 'bg-error-400'
@@ -115,7 +96,7 @@
         // setTimeout(() => {
         //     toast.classList.add('opacity-0');
         //     setTimeout(() => toast.remove(), 300);
-        // }, 3000);
+        // }, 5000);
     }
     </script>
 

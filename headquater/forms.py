@@ -218,6 +218,9 @@ class BranchForm(forms.ModelForm):
             }),
             'contact_number': forms.TextInput(attrs={
                 'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                'maxlength': '10',
+                'pattern': '[0-9]{10}',
+                'title': 'Enter a 10-digit phone number',
             }),
             'email': forms.EmailInput(attrs={
                 'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
@@ -252,7 +255,11 @@ class BranchForm(forms.ModelForm):
         else:
             # Check if email already exists in Branch model
             from headquater.models import Branch
-            if Branch.objects.filter(email=email).exists():
+            existing_query = Branch.objects.filter(email=email)
+            # Exclude current instance if editing
+            if self.instance and self.instance.pk:
+                existing_query = existing_query.exclude(pk=self.instance.pk)
+            if existing_query.exists():
                 self.add_error('email', 'Branch with this Email already exists.')
         if not address_line_1:
             self.add_error('address_line_1', 'Address Line 1 is required')
@@ -270,7 +277,12 @@ class BranchForm(forms.ModelForm):
 class BranchManagerForm(forms.ModelForm):
     password = forms.CharField(widget=forms.PasswordInput(attrs={
         'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+        'autocomplete': 'new-password',
     }), required=True)
+    confirm_password = forms.CharField(widget=forms.PasswordInput(attrs={
+        'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+        'autocomplete': 'new-password',
+    }), required=True, label='Confirm Password')
 
     class Meta:
         model = BranchManager
@@ -284,6 +296,7 @@ class BranchManagerForm(forms.ModelForm):
             'date_of_birth',
             'gender',
             'password',
+            'confirm_password',
             'is_active',
             'gov_id_type',
             'gov_id_number',
@@ -303,13 +316,16 @@ class BranchManagerForm(forms.ModelForm):
             }),
             'phone_number': forms.TextInput(attrs={
                 'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                'maxlength': '10',
+                'pattern': '[0-9]{10}',
+                'title': 'Enter a 10-digit phone number',
             }),
             'address': forms.Textarea(attrs={
                 'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
                 'rows': 2,
             }),
             'date_of_birth': forms.DateInput(attrs={
-                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dateofbirth',
                 'type': 'date',
             }),
             'gender': forms.Select(attrs={
@@ -324,11 +340,28 @@ class BranchManagerForm(forms.ModelForm):
             'gov_id_number': forms.TextInput(attrs={
                 'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
                 'placeholder': 'Enter 12-digit Aadhar number (e.g., 123456789012)',
+                'autocomplete': 'off',
             }),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # If editing (instance exists), make password fields optional
+        if self.instance and self.instance.pk:
+            self.fields['password'].required = False
+            self.fields['confirm_password'].required = False
+            self.fields['password'].widget.attrs['placeholder'] = 'Leave blank to keep the current password'
+            self.fields['confirm_password'].widget.attrs['placeholder'] = 'Leave blank to keep the current password'
+            self.fields['password'].help_text = 'Leave blank to keep the current password.'
+            self.fields['confirm_password'].help_text = 'Leave blank to keep the current password.'
+
     def clean(self):
         cleaned_data = super().clean()
+        password = cleaned_data.get('password')
+        confirm_password = cleaned_data.get('confirm_password')
+        if password or confirm_password:
+            if password != confirm_password:
+                self.add_error('confirm_password', "Passwords do not match.")
         required_fields = ['first_name', 'last_name', 'gender', 'gov_id_type', 'gov_id_number']
         for field in required_fields:
             if not cleaned_data.get(field):
@@ -339,7 +372,11 @@ class BranchManagerForm(forms.ModelForm):
         if email:
             # Check if email already exists in BranchManager model
             from branch.models import BranchManager
-            if BranchManager.objects.filter(email=email).exists():
+            existing_query = BranchManager.objects.filter(email=email)
+            # Exclude current instance if editing
+            if self.instance and self.instance.pk:
+                existing_query = existing_query.exclude(pk=self.instance.pk)
+            if existing_query.exists():
                 self.add_error('email', 'Branch manager with this Email already exists.')
         
         # Existing validation for gov_id_type/number
@@ -349,13 +386,29 @@ class BranchManagerForm(forms.ModelForm):
             self.add_error('gov_id_number', 'Government ID number is required when ID type is selected.')
         elif gov_id_number and not gov_id_type:
             self.add_error('gov_id_type', 'Government ID type is required when ID number is provided.')
+        # Enforce length based on gov_id_type
+        if gov_id_type and gov_id_number:
+            length_map = {
+                'aadhar': 12,
+                'pan': 10,
+                'passport': 8,
+                'driving_license': 16,
+                'voter_id': 10,
+            }
+            expected_length = length_map.get(gov_id_type)
+            if expected_length and len(gov_id_number.strip()) != expected_length:
+                self.add_error('gov_id_number', f'{dict(self.fields["gov_id_type"].choices).get(gov_id_type, "ID")} number must be exactly {expected_length} characters.')
+        # Always uppercase PAN number
+        if gov_id_type == 'pan' and gov_id_number:
+            cleaned_data['gov_id_number'] = gov_id_number.upper()
         return cleaned_data
 
     def save(self, commit=True, created_by=None):
         instance = super().save(commit=False)
-        # Hash the password before saving
-        if self.cleaned_data['password']:
-            instance.password = make_password(self.cleaned_data['password'])
+        # Only update password if a new one is provided
+        password = self.cleaned_data.get('password')
+        if password:
+            instance.password = make_password(password)
         if created_by:
             instance.created_by = created_by
         if commit:

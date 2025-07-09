@@ -38,75 +38,114 @@
     <div class="rounded-2xl border border-stroke bg-white p-4 shadow-default dark:border-strokedark dark:bg-boxdark md:p-6 xl:p-9">
         <form id="createAgentForm" enctype="multipart/form-data" autocomplete="off">
             {% csrf_token %}
-            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <div class="py-4">
+                <h3 class="text-base font-bold text-gray-800 dark:text-white/90">
+                    Agent Details
+                </h3>
+            </div>
+            <hr class="pb-6">
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <div class="space-y-6">
                 <!-- Full Name -->
                 <div>
-                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Full Name</label>
-                    <input type="text" name="full_name" required
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Full Name <span class="text-error-500">*</span></label>
+                    <input type="text" name="full_name"
                     class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
-                    <div class="error-message mt-1 text-sm text-danger"></div>
+                    <div class="error-message mt-1 text-sm text-error-500"></div>
                 </div>
 
-                <!-- Email -->
-                <div>
-                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email</label>
-                    <input type="email" name="email" required
-                    class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
-                    <div class="error-message mt-1 text-sm text-danger"></div>
-                </div>
 
                 <!-- Phone -->
                 <div>
-                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Phone</label>
-                    <input type="tel" name="phone" required
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Phone <span class="text-error-500">*</span></label>
+                    <input type="tel" name="phone"
                     class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
-                    <div class="error-message mt-1 text-sm text-danger"></div>
+                    <div class="error-message mt-1 text-sm text-error-500"></div>
                 </div>
 
                 <!-- Area -->
                 <div>
-                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Area</label>
-                    <input type="text" name="area" required
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Area <span class="text-error-500">*</span></label>
+                    <input type="text" name="area"
                     class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
-                    <div class="error-message mt-1 text-sm text-danger"></div>
+                    <div class="error-message mt-1 text-sm text-error-500"></div>
                 </div>
             </div>
             <div class="space-y-6">
-                <!-- Password -->
-                <div>
-                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Password</label>
-                    <input type="password" name="password" required
-                    class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
-                    <div class="error-message mt-1 text-sm text-danger"></div>
-                </div>
 
                 <!-- Status -->
                 <div>
-                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Status</label>
-                    <select name="status" required
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Status <span class="text-error-500">*</span></label>
+                    <select name="status"
                     class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
                         <option value="active">Active</option>
                         <option value="inactive">Inactive</option>
                     </select>
-                    <div class="error-message mt-1 text-sm text-danger"></div>
+                    <div class="error-message mt-1 text-sm text-error-500"></div>
                 </div>
 
                 <!-- ID Proof -->
                 <div>
-                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">ID Proof</label>
-                    <input type="file" name="id_proof" required
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">ID Proof <span class="text-error-500">*</span></label>
+                    <input type="file" name="id_proof"
                     class="focus:border-ring-brand-300 shadow-theme-xs focus:file:ring-brand-300 h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 transition-colors file:mr-5 file:border-collapse file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-gray-50 file:py-3 file:pr-3 file:pl-3.5 file:text-sm file:text-gray-700 placeholder:text-gray-400 hover:file:bg-gray-100 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:text-white/90 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400 dark:placeholder:text-gray-400">
-                    <div class="error-message mt-1 text-sm text-danger"></div>
+                    <div class="error-message mt-1 text-sm text-error-500"></div>
                 </div>
 
                 <!-- Photo -->
                 <div>
-                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Photo</label>
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Photo <span class="text-error-500">*</span></label>
                     <input type="file" name="photo" accept="image/*"
                     class="focus:border-ring-brand-300 shadow-theme-xs focus:file:ring-brand-300 h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 transition-colors file:mr-5 file:border-collapse file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-gray-50 file:py-3 file:pr-3 file:pl-3.5 file:text-sm file:text-gray-700 placeholder:text-gray-400 hover:file:bg-gray-100 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:text-white/90 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400 dark:placeholder:text-gray-400">
-                    <div class="error-message mt-1 text-sm text-danger"></div>
+                    <div class="error-message mt-1 text-sm text-error-500"></div>
                 </div>
+            </div>
+        </div>
+        <div>
+        <div class="mt-10 py-4">
+            <h3 class="text-base font-bold text-gray-800 dark:text-white/90">
+                Login Credentials
+            </h3>
+        </div>
+            <hr class="pb-6">
+            <!-- Email -->
+            <div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span class="text-error-500">*</span></label>
+                <input type="email" name="email"
+                class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
+                <div class="error-message mt-1 text-sm text-error-500"></div>
+            </div>
+
+            <!-- Password -->
+            <div class="relative flex flex-col">
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Password <span class="text-error-500">*</span></label>
+                <div class="relative">
+                    <input type="password" name="password" autocomplete="new-password"
+                    class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 pr-12 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
+                    <button type="button" class="absolute inset-y-0 right-3 flex items-center password-toggle" data-target="password" tabindex="-1" style="height: 44px;">
+                        <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="error-message mt-1 text-sm text-error-500"></div>
+            </div>
+
+            <!-- Confirm Password -->
+            <div class="relative flex flex-col">
+                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Confirm Password <span class="text-error-500">*</span></label>
+                <div class="relative">
+                    <input type="password" name="confirm_password" autocomplete="new-password"
+                    class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 pr-12 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
+                    <button type="button" class="absolute inset-y-0 right-3 flex items-center password-toggle" data-target="confirm_password" tabindex="-1" style="height: 44px;">
+                        <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="error-message mt-1 text-sm text-error-500"></div>
             </div>
         </div>
 
@@ -128,6 +167,28 @@
 
 {% block extra_js %}
 <script>
+    function showError(input, message) {
+        const container = input.closest('div');
+        if (container) {
+            const errorDiv = container.querySelector('.error-message');
+            if (errorDiv) {
+                errorDiv.textContent = message;
+            }
+        }
+        input.classList.add('border-danger');
+    }
+
+    function clearError(input) {
+        const container = input.closest('div');
+        if (container) {
+            const errorDiv = container.querySelector('.error-message');
+            if (errorDiv) {
+                errorDiv.textContent = '';
+            }
+        }
+        input.classList.remove('border-danger');
+    }
+
     document.getElementById('createAgentForm').addEventListener('submit', function (e) {
         e.preventDefault();
 
@@ -135,10 +196,96 @@
         document.querySelectorAll('.error-message').forEach(el => el.textContent = '');
         document.querySelectorAll('input, select').forEach(el => el.classList.remove('border-danger'));
 
-        const formData = new FormData(this);
         const submitButton = this.querySelector('button[type="submit"]');
         const originalText = submitButton.textContent;
 
+        // Custom validation
+        let valid = true;
+
+        // Full Name validation
+        const fullNameInput = this.querySelector('input[name="full_name"]');
+        if (!fullNameInput.value.trim()) {
+            valid = false;
+            showError(fullNameInput, 'Full name is required.');
+        }
+
+        // Email validation
+        const emailInput = this.querySelector('input[name="email"]');
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailInput.value.trim()) {
+            valid = false;
+            showError(emailInput, 'Email is required.');
+        } else if (!emailPattern.test(emailInput.value)) {
+            valid = false;
+            showError(emailInput, 'Enter a valid email address.');
+        }
+
+        // Phone number format (10 digits)
+        const phoneInput = this.querySelector('input[name="phone"]');
+        const phonePattern = /^[0-9]{10}$/;
+        if (!phoneInput.value.trim()) {
+            valid = false;
+            showError(phoneInput, 'Phone number is required.');
+        } else if (!phonePattern.test(phoneInput.value)) {
+            valid = false;
+            showError(phoneInput, 'Enter a valid 10-digit phone number.');
+        }
+
+        // Area validation
+        const areaInput = this.querySelector('input[name="area"]');
+        if (!areaInput.value.trim()) {
+            valid = false;
+            showError(areaInput, 'Area is required.');
+        }
+
+        // Password length check
+        const passwordInput = this.querySelector('input[name="password"]');
+        if (!passwordInput.value) {
+            valid = false;
+            showError(passwordInput, 'Password is required.');
+        } else if (passwordInput.value.length < 8) {
+            valid = false;
+            showError(passwordInput, 'Password must be at least 8 characters.');
+        }
+
+        // Confirm Password validation
+        const confirmPasswordInput = this.querySelector('input[name="confirm_password"]');
+        if (!confirmPasswordInput.value) {
+            valid = false;
+            showError(confirmPasswordInput, 'Confirm password is required.');
+        } else if (confirmPasswordInput.value !== passwordInput.value) {
+            valid = false;
+            showError(confirmPasswordInput, 'Passwords do not match.');
+        }
+
+        // Status validation
+        const statusInput = this.querySelector('select[name="status"]');
+        if (!statusInput.value) {
+            valid = false;
+            showError(statusInput, 'Status is required.');
+        }
+
+        // ID Proof validation
+        const idProofInput = this.querySelector('input[name="id_proof"]');
+        if (!idProofInput.files || idProofInput.files.length === 0) {
+            valid = false;
+            showError(idProofInput, 'ID Proof is required.');
+        }
+
+        // Photo validation (optional: only if required)
+        const photoInput = this.querySelector('input[name="photo"]');
+        if (!photoInput.files || photoInput.files.length === 0) {
+            valid = false;
+            showError(photoInput, 'Photo is required.');
+        }
+
+        if (!valid) {
+            submitButton.disabled = false;
+            submitButton.textContent = originalText;
+            return;
+        }
+
+        const formData = new FormData(this);
         // Show loading state
         submitButton.disabled = true;
         submitButton.textContent = 'Creating...';
@@ -160,6 +307,7 @@
             })
             .then(data => {
                 // Success - redirect to agent list
+                window.showToast(data.message, 'success');
                 window.location.href = '/branch/agent/';
             })
             .catch(error => {
@@ -169,11 +317,7 @@
                     Object.entries(errors).forEach(([field, messages]) => {
                         const input = document.querySelector(`[name="${field}"]`);
                         if (input) {
-                            input.classList.add('border-danger');
-                            const errorDiv = input.parentNode.querySelector('.error-message');
-                            if (errorDiv) {
-                                errorDiv.textContent = Array.isArray(messages) ? messages.join(', ') : messages;
-                            }
+                            showError(input, Array.isArray(messages) ? messages.join(', ') : messages);
                         }
                     });
                 } catch (e) {
@@ -186,6 +330,70 @@
                 submitButton.disabled = false;
                 submitButton.textContent = originalText;
             });
+    });
+
+    // Instant error clearing for all fields
+    document.querySelectorAll('#createAgentForm input, #createAgentForm select').forEach(function(input) {
+        input.addEventListener('input', function() {
+            // Custom per-field validation for instant feedback
+            if (input.name === 'full_name' && input.value.trim()) {
+                clearError(input);
+            }
+            if (input.name === 'email') {
+                const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (emailPattern.test(input.value)) {
+                    clearError(input);
+                }
+            }
+            if (input.name === 'phone') {
+                const phonePattern = /^[0-9]{10}$/;
+                if (phonePattern.test(input.value)) {
+                    clearError(input);
+                }
+            }
+            if (input.name === 'area' && input.value.trim()) {
+                clearError(input);
+            }
+            if (input.name === 'password' && input.value.length >= 8) {
+                clearError(input);
+            }
+            if (input.name === 'confirm_password') {
+                const passwordInput = document.querySelector('input[name="password"]');
+                if (input.value && input.value === passwordInput.value) {
+                    clearError(input);
+                }
+            }
+            if (input.name === 'id_proof' && input.files && input.files.length > 0) {
+                clearError(input);
+            }
+            if (input.name === 'photo' && input.files && input.files.length > 0) {
+                clearError(input);
+            }
+        });
+        if (input.tagName === 'SELECT') {
+            input.addEventListener('change', function() {
+                if (input.value) {
+                    clearError(input);
+                }
+            });
+        }
+    });
+
+    // Password visibility toggle
+    document.querySelectorAll('.password-toggle').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const targetName = btn.getAttribute('data-target');
+            const input = btn.closest('div').querySelector(`input[name="${targetName}"]`);
+            if (input) {
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    btn.querySelector('svg').innerHTML = '<path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.81 21.81 0 0 1 5.06-6.94M1 1l22 22"/><circle cx="12" cy="12" r="3"/>';
+                } else {
+                    input.type = 'password';
+                    btn.querySelector('svg').innerHTML = '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>';
+                }
+            }
+        });
     });
 </script>
 {% endblock %}

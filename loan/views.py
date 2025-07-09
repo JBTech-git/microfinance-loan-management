@@ -386,5 +386,3 @@ class ApplicationTrackingAPI(APIView):
             return Response({'detail': 'Not found.'}, status=404)
         serializer = LoanApplicationSerializer(application)
         return Response(serializer.data)
-
-

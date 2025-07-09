@@ -153,7 +153,7 @@
                 <!-- Status -->
                 <div class="form-group">
                     <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                        <span class="mr-2 text-red-500">Status</span>
+                        <span class="mr-2 ">Status</span>
                         {{ form.status }}<div class="text-meta-1 text-sm mt-1">{{ form.status.errors }}</div>
                     </label>
                     {% if form.status.errors %}
@@ -220,6 +220,8 @@
                         </div>
                         {% endif %}
                     </div>
+                </div>
+                <div class="w-[48%]">
                     <div class="form-group">
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Address</label>
                         {{ manager_form.address }}<div class="text-meta-1 text-sm mt-1">{{ manager_form.address.errors}}</div>
@@ -227,8 +229,6 @@
                         <div class="text-meta-1 text-sm mt-1">{{ manager_form.address.errors|join:", " }}</div>
                         {% endif %}
                     </div>
-                </div>
-                <div class="w-[48%]">
                     <div class="form-group">
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Date of
                             Birth</label>
@@ -255,28 +255,63 @@
                     </div>
                     <div class="form-group">
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Gov ID Number <span class="text-meta-1 text-red-500">*</span></label>
-                        {{ manager_form.gov_id_number }}<div class="text-meta-1 text-sm mt-1">{{manager_form.gov_id_number.errors }}</div>
+                        {{ manager_form.gov_id_number }}<div class="text-meta-1 text-sm mt-1 text-error-500">{{manager_form.gov_id_number.errors }}</div>
                         {% if manager_form.gov_id_number.errors %}
-                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.gov_id_number.errors|join:", " }}</div>
+                        <div class="text-meta-1 text-sm mt-1 text-error-500">{{ manager_form.gov_id_number.errors|join:", " }}</div>
                         {% endif %}
                     </div>
+        
                     <div class="form-group">
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Password <span
-                                class="text-meta-1 text-red-500">*</span></label>
-                        {{ manager_form.password }}<div class="text-meta-1 text-sm mt-1">{{ manager_form.password.errors}}
-                        </div>
-                        {% if manager_form.password.errors %}
-                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.password.errors|join:", " }}</div>
-                        {% endif %}
-                    </div>
-                    <div class="form-group">
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Status</label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"><span class="mr-2 ">Status</span>
                         {{ manager_form.is_active }}<div class="text-meta-1 text-sm mt-1">{{manager_form.is_active.errors }}
                         </div>
+                    </label>
                         {% if manager_form.is_active.errors %}
                         <div class="text-meta-1 text-sm mt-1">{{ manager_form.is_active.errors|join:", " }}</div>
                         {% endif %}
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div>
+        <div>
+            <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-2">Login Credentials</h3>
+            <hr class="my-6">
+            <div class="w-full flex flex-col justify-center ">
+                <div class="form-group">
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span
+                            class="text-meta-1 text-red-500">*</span></label>
+                    <input type="email" id="login-email-display" class="mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm bg-gray-100 text-gray-700" readonly tabindex="-1" />
+                </div>
+                <div class="form-group">
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Password <span
+                            class="text-meta-1 text-red-500">*</span></label>
+                    <div class="relative">
+                        {{ manager_form.password }}
+                        <button type="button" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 password-toggle" tabindex="-1" aria-label="Show password" data-target="id_manager-password">
+                            <!-- Eye SVG icon -->
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1.5 12s4-7.5 10.5-7.5S22.5 12 22.5 12s-4 7.5-10.5 7.5S1.5 12 1.5 12z" />
+                                <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" fill="none" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="text-meta-1 text-sm mt-1">{{ manager_form.password.errors}}</div>
+                </div>
+                <div class="form-group">
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Confirm Password <span class="text-meta-1 text-red-500">*</span></label>
+                    <div class="relative">
+                        {{ manager_form.confirm_password }}
+                        <button type="button" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 password-toggle" tabindex="-1" aria-label="Show password" data-target="id_manager-confirm_password">
+                            <!-- Eye SVG icon -->
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1.5 12s4-7.5 10.5-7.5S22.5 12 22.5 12s-4 7.5-10.5 7.5S1.5 12 1.5 12z" />
+                                <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" fill="none" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="text-meta-1 text-sm mt-1">{{ manager_form.confirm_password.errors }}</div>
                 </div>
             </div>
         </div>
@@ -332,6 +367,7 @@
                     form.reset();
                     document.getElementById('formErrors').classList.add('hidden');
                     document.getElementById('errorMessages').innerHTML = '';
+                    window.showToast(data.message, 'success'); // Show success toast
                     // Show success message
                     const successDiv = document.createElement('div');
                     successDiv.className = 'mb-4 p-4 rounded-lg bg-green-50 border-l-4 border-green-400';
@@ -389,12 +425,18 @@
                                 errorMessages.appendChild(li);
                             }
                         });
+                        // Show first error in toast
+                        const firstError = Object.values(data.errors)[0][0];
+                        window.showToast(firstError, 'error');
                         console.error('Server validation errors:', data.errors);
                     } else if (data.message) {
                         const li = document.createElement('li');
                         li.textContent = data.message;
                         errorMessages.appendChild(li);
+                        window.showToast(data.message, 'error');
                         console.error('Server error message:', data.message);
+                    } else {
+                        window.showToast('Branch creation failed.', 'error');
                     }
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = 'Create Branch';
@@ -409,6 +451,7 @@
                 errorMessages.appendChild(li);
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = 'Create Branch';
+                window.showToast('An error occurred. Please try again.', 'error');
                 console.error('AJAX submission error:', error);
             }
         });
@@ -446,11 +489,15 @@
             const managerId = form.querySelector('[name="manager-manager_id"]');
             const managerEmail = form.querySelector('[name="manager-email"]');
             const managerPassword = form.querySelector('[name="manager-password"]');
+            const managerConfirmPassword = form.querySelector('[name="manager-confirm_password"]');
             const managerFirstName = form.querySelector('[name="manager-first_name"]');
             const managerLastName = form.querySelector('[name="manager-last_name"]');
             const managerGender = form.querySelector('[name="manager-gender"]');
             const managerGovIdType = form.querySelector('[name="manager-gov_id_type"]');
             const managerGovIdNumber = form.querySelector('[name="manager-gov_id_number"]');
+            const branchContact = form.querySelector('[name="branch-contact_number"]');
+            const managerPhone = form.querySelector('[name="manager-phone_number"]');
+            const phoneRegex = /^\d{10}$/;
             
             let hasErrors = false;
             
@@ -483,6 +530,10 @@
                 showFieldError(country, 'Country is required');
                 hasErrors = true;
             }
+            if (branchContact?.value?.trim() && !phoneRegex.test(branchContact.value.trim())) {
+                showFieldError(branchContact, 'Enter a valid 10-digit phone number');
+                hasErrors = true;
+            }
             
             // Validate manager form fields
             if (!managerId?.value?.trim()) {
@@ -495,6 +546,14 @@
             }
             if (!managerPassword?.value?.trim()) {
                 showFieldError(managerPassword, 'Manager Password is required');
+                hasErrors = true;
+            }
+            if (!managerConfirmPassword?.value?.trim()) {
+                showFieldError(managerConfirmPassword, 'Confirm Password is required');
+                hasErrors = true;
+            }
+            if (managerPassword && managerConfirmPassword && managerPassword.value && managerConfirmPassword.value && managerPassword.value !== managerConfirmPassword.value) {
+                showFieldError(managerConfirmPassword, 'Passwords do not match');
                 hasErrors = true;
             }
             if (!managerFirstName?.value?.trim()) {
@@ -515,6 +574,10 @@
             }
             if (!managerGovIdNumber?.value?.trim()) {
                 showFieldError(managerGovIdNumber, 'Gov ID Number is required');
+                hasErrors = true;
+            }
+            if (managerPhone?.value?.trim() && !phoneRegex.test(managerPhone.value.trim())) {
+                showFieldError(managerPhone, 'Enter a valid 10-digit phone number');
                 hasErrors = true;
             }
             
@@ -545,6 +608,18 @@
             }
         }
 
+        // Remove error message and red border for a field
+        function removeFieldError(field) {
+            if (!field) return;
+            field.classList.remove('border-red-500');
+            // Remove only the error message related to this field
+            const fieldContainer = field.closest('.form-group');
+            if (fieldContainer) {
+                const errorDivs = fieldContainer.querySelectorAll('.field-error');
+                errorDivs.forEach(div => div.remove());
+            }
+        }
+
         // Reset form on page load
         document.addEventListener('DOMContentLoaded', function () {
             const form = document.getElementById('branchForm');
@@ -557,6 +632,61 @@
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = 'Create Branch';
                 }
+            }
+
+            // Auto-fill country, city, and state based on postal code
+            const postalCodeInput = document.querySelector('[name="branch-postal_code"]');
+            const countryInput = document.querySelector('[name="branch-country"]');
+            const cityInput = document.querySelector('[name="branch-city"]');
+            const stateInput = document.querySelector('[name="branch-state"]');
+            // Optional: Add a loading indicator
+            let postalLoading = null;
+            if (postalCodeInput && countryInput && cityInput && stateInput) {
+                postalCodeInput.addEventListener('blur', function() {
+                    const pin = postalCodeInput.value.trim();
+                    if (/^\d{6}$/.test(pin)) {
+                        // Show loading indicator
+                        if (!postalLoading) {
+                            postalLoading = document.createElement('div');
+                            postalLoading.className = 'text-sm text-brand-500 mt-1';
+                            postalLoading.textContent = 'Fetching location...';
+                            postalCodeInput.parentNode.appendChild(postalLoading);
+                        } else {
+                            postalLoading.style.display = '';
+                        }
+                        fetch(`https://api.postalpincode.in/pincode/${pin}`)
+                            .then(response => response.json())
+                            .then(data => {
+                                console.log(data);
+                                
+                                if (postalLoading) postalLoading.style.display = 'none';
+                                if (data && data[0].Status === 'Success' && data[0].PostOffice && data[0].PostOffice.length > 0) {
+                                    const postOffice = data[0].PostOffice[0];
+                                    // Set city: use Block unless it's empty, null, undefined, or 'NA', else use Division
+                                    let block = postOffice.Block ? postOffice.Block.trim() : '';
+                                    if (!block || block.toUpperCase() === 'NA') {
+                                        block = '';
+                                    }
+                                    let division = postOffice.Division ? postOffice.Division.trim() : '';
+                                    cityInput.value = block ? block : division;
+                                    stateInput.value = postOffice.State || '';
+                                    countryInput.value = postOffice.Country || 'India';
+                                } else {
+                                    cityInput.value = '';
+                                    stateInput.value = '';
+                                    countryInput.value = '';
+                                    alert('No location found for this postal code.');
+                                }
+                            })
+                            .catch(() => {
+                                if (postalLoading) postalLoading.style.display = 'none';
+                                cityInput.value = '';
+                                stateInput.value = '';
+                                countryInput.value = '';
+                                alert('Failed to fetch location for this postal code.');
+                            });
+                    }
+                });
             }
 
             // Government ID validation
@@ -573,6 +703,9 @@
                 });
                 
                 govIdNumberInput.addEventListener('input', function() {
+                    if (govIdTypeSelect.value === 'pan') {
+                        this.value = this.value.toUpperCase();
+                    }
                     validateGovIdNumber();
                 });
             }
@@ -580,32 +713,44 @@
             function updateGovIdPlaceholder() {
                 const govIdType = govIdTypeSelect.value;
                 let placeholder = 'Enter government ID number';
+                let maxLength = '';
                 
                 switch (govIdType) {
                     case 'aadhar':
                         placeholder = 'Enter 12-digit Aadhar number (e.g., 123456789012)';
+                        maxLength = 12;
                         break;
                     case 'pan':
                         placeholder = 'Enter PAN number (e.g., ABCDE1234F)';
+                        maxLength = 10;
                         break;
                     case 'passport':
-                        placeholder = 'Enter passport number (8-9 characters)';
+                        placeholder = 'Enter passport number (8 characters)';
+                        maxLength = 8;
                         break;
                     case 'driving_license':
-                        placeholder = 'Enter driving license number (15-16 characters)';
+                        placeholder = 'Enter driving license number (16 characters)';
+                        maxLength = 16;
                         break;
                     case 'voter_id':
                         placeholder = 'Enter voter ID number (10 characters)';
+                        maxLength = 10;
                         break;
                     case 'other':
                         placeholder = 'Enter government ID number';
+                        maxLength = '';
                         break;
                     default:
                         placeholder = 'Enter government ID number';
+                        maxLength = '';
                         break;
                 }
-                
                 govIdNumberInput.placeholder = placeholder;
+                if (maxLength) {
+                    govIdNumberInput.maxLength = maxLength;
+                } else {
+                    govIdNumberInput.removeAttribute('maxLength');
+                }
             }
 
             function validateGovIdNumber() {
@@ -660,7 +805,7 @@
                 
                 if (!isValid) {
                     const errorDiv = document.createElement('div');
-                    errorDiv.className = 'text-meta-1 text-sm mt-1 gov-id-error';
+                    errorDiv.className = 'text-meta-1 text-sm mt-1 gov-id-error text-error-500';
                     errorDiv.textContent = errorMessage;
                     govIdNumberInput.parentNode.appendChild(errorDiv);
                     govIdNumberInput.classList.add('border-red-500');
@@ -668,6 +813,92 @@
                     govIdNumberInput.classList.remove('border-red-500');
                 }
             }
+
+            // Auto-sync Manager Email to Login Credentials Email (display only)
+            const managerEmailInput = document.querySelector('[name="manager-email"]');
+            const loginEmailDisplay = document.getElementById('login-email-display');
+            if (managerEmailInput && loginEmailDisplay) {
+                managerEmailInput.addEventListener('input', function() {
+                    loginEmailDisplay.value = managerEmailInput.value;
+                });
+            }
+
+            // Password show/hide toggle
+            document.querySelectorAll('.password-toggle').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    const targetId = btn.getAttribute('data-target');
+                    const input = document.getElementById(targetId);
+                    if (input) {
+                        if (input.type === 'password') {
+                            input.type = 'text';
+                            btn.querySelector('svg').classList.add('text-brand-500');
+                        } else {
+                            input.type = 'password';
+                            btn.querySelector('svg').classList.remove('text-brand-500');
+                        }
+                    }
+                });
+            });
+
+            // --- Add input/change listeners to remove error on value entry ---
+            const requiredFieldSelectors = [
+                '[name="branch-branch_name"]',
+                '[name="branch-email"]',
+                '[name="branch-address_line_1"]',
+                '[name="branch-city"]',
+                '[name="branch-state"]',
+                '[name="branch-postal_code"]',
+                '[name="branch-country"]',
+                '[name="manager-manager_id"]',
+                '[name="manager-email"]',
+                '[name="manager-password"]',
+                '[name="manager-confirm_password"]',
+                '[name="manager-first_name"]',
+                '[name="manager-last_name"]',
+                '[name="manager-gender"]',
+                '[name="manager-gov_id_type"]',
+                '[name="manager-gov_id_number"]'
+            ];
+            requiredFieldSelectors.forEach(selector => {
+                const field = document.querySelector(selector);
+                if (field) {
+                    field.addEventListener('input', function () {
+                        if (field.value && field.value.trim() !== '') {
+                            removeFieldError(field);
+                        }
+                    });
+                }
+            });
+            // For select fields, also listen to 'change' event
+            ['[name="manager-gender"]', '[name="manager-gov_id_type"]'].forEach(selector => {
+                const field = document.querySelector(selector);
+                if (field) {
+                    field.addEventListener('change', function () {
+                        if (field.value && field.value.trim() !== '') {
+                            removeFieldError(field);
+                        }
+                    });
+                }
+            });
+            // --- End input/change listeners ---
         });
     </script>
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    if (window.flatpickr) {
+      document.querySelectorAll('.dateofbirth').forEach(function(el) {
+        flatpickr(el, {
+          mode: 'single',
+          dateFormat: 'Y-m-d',
+          maxDate: 'today',
+          allowInput: true
+        });
+      });
+    }
+  });
+</script>
+{% endblock %}
 </form>
