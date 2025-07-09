@@ -47,13 +47,13 @@
                     <div class="error-message mt-1 text-sm text-danger"></div>
                 </div>
 
-                <!-- Email -->
+                <!-- Email
                 <div>
                     <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email</label>
                     <input type="email" name="email" required value=""
                         class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
                     <div class="error-message mt-1 text-sm text-danger"></div>
-                </div>
+                </div> -->
 
                 <!-- Phone -->
                 <div>
@@ -73,13 +73,13 @@
                 </div> 
 
                 <div class="space-y-6">
-                <!-- Password -->
+                <!-- Password
                 <div>
                     <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Password (leave blank to keep current)</label>
                     <input type="password" name="password" value=""
                         class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
                     <div class="error-message mt-1 text-sm text-danger"></div>
-                </div>
+                </div> -->
 
                 <!-- Status -->
                 <div>
@@ -108,6 +108,36 @@
                     <div id="current-photo-preview" class="mt-2"></div>
                     <div class="error-message mt-1 text-sm text-danger"></div>
                 </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="mt-10 py-4">
+                    <h3 class="text-base font-bold text-gray-800 dark:text-white/90">
+                        Login Credentials
+                    </h3>
+                </div>
+                    <hr class="pb-6">
+                <!-- Email -->
+                <div>
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email</label>
+                    <input type="email" name="email" required value=""
+                        class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
+                    <div class="error-message mt-1 text-sm text-danger"></div>
+                </div>
+                <!-- Password -->
+                <div>
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Password (leave blank to keep current)</label>
+                    <input type="password" name="password" value="" autocomplete="new-password"
+                        class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
+                    <div class="error-message mt-1 text-sm text-danger"></div>
+                </div>
+                <!-- Confirm Password -->
+                <div>
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Confirm Password</label>
+                    <input type="password" name="confirm_password" value="" autocomplete="new-password"
+                        class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
+                    <div class="error-message mt-1 text-sm text-danger"></div>
                 </div>
             </div>
 
@@ -162,10 +192,27 @@ document.getElementById('editAgentForm').addEventListener('submit', function(e) 
     const formData = new FormData(this);
     const submitButton = this.querySelector('button[type="submit"]');
     const originalText = submitButton.textContent;
+    // Password match validation
+    const password = this.querySelector('[name="password"]').value;
+    const confirmPassword = this.querySelector('[name="confirm_password"]').value;
+    if (password || confirmPassword) {
+        if (password !== confirmPassword) {
+            const confirmInput = this.querySelector('[name="confirm_password"]');
+            confirmInput.classList.add('border-danger');
+            const errorDiv = confirmInput.parentNode.querySelector('.error-message');
+            if (errorDiv) {
+                errorDiv.textContent = 'Passwords do not match.';
+            }
+            submitButton.disabled = false;
+            submitButton.textContent = originalText;
+            return;
+        }
+    }
     // Remove empty file inputs from formData
     if (!formData.get('photo') || !formData.get('photo').size) formData.delete('photo');
     if (!formData.get('id_proof') || !formData.get('id_proof').size) formData.delete('id_proof');
     if (!formData.get('password')) formData.delete('password');
+    formData.delete('confirm_password'); // Remove confirm_password before sending
     // Show loading state
     submitButton.disabled = true;
     submitButton.textContent = 'Updating...';
