@@ -665,4 +665,15 @@ submitPreviewBtn.addEventListener('click', function() {
 });
 </script>
 
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var panInput = document.getElementById('pan_number');
+    if (panInput) {
+        panInput.addEventListener('input', function() {
+            this.value = this.value.toUpperCase();
+        });
+    }
+});
+</script>
+
 {% endblock %}

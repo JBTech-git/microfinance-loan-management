@@ -61,6 +61,8 @@ class CustomerDetail(models.Model):
     last_update = models.DateTimeField(auto_now=True)
 
     def save(self, *args, **kwargs):
+        if self.pan_number:
+            self.pan_number = self.pan_number.upper()
         if not self.customer_id:
             short_uuid = str(uuid.uuid4())[:8].upper()
             self.customer_id = f"CUST-{short_uuid}"

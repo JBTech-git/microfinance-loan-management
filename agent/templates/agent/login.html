@@ -37,6 +37,12 @@
             {% endfor %}
         {% endif %}
 
+        {% if error %}
+            <div class="mb-4 px-4 py-3 rounded text-sm text-white bg-red-500">
+                {{ error }}
+            </div>
+        {% endif %}
+
         <form method="post" action="{% url 'agent:api_login' %}" class="space-y-5">
             {% if request.GET.next %}
                 <input type="hidden" name="next" value="{{ request.GET.next }}">

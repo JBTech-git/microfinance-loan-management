@@ -168,23 +168,29 @@
 {% block extra_js %}
 <script>
     function showError(input, message) {
-        const container = input.closest('div');
-        if (container) {
-            const errorDiv = container.querySelector('.error-message');
-            if (errorDiv) {
-                errorDiv.textContent = message;
-            }
+        // Find the nearest .error-message in parent containers
+        let container = input.parentElement;
+        let errorDiv = null;
+        while (container && !errorDiv) {
+            errorDiv = container.querySelector('.error-message');
+            if (!errorDiv) container = container.parentElement;
+        }
+        if (errorDiv) {
+            errorDiv.textContent = message;
         }
         input.classList.add('border-danger');
     }
 
     function clearError(input) {
-        const container = input.closest('div');
-        if (container) {
-            const errorDiv = container.querySelector('.error-message');
-            if (errorDiv) {
-                errorDiv.textContent = '';
-            }
+        // Find the nearest .error-message in parent containers
+        let container = input.parentElement;
+        let errorDiv = null;
+        while (container && !errorDiv) {
+            errorDiv = container.querySelector('.error-message');
+            if (!errorDiv) container = container.parentElement;
+        }
+        if (errorDiv) {
+            errorDiv.textContent = '';
         }
         input.classList.remove('border-danger');
     }
