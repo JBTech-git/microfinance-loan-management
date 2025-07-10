@@ -55,12 +55,12 @@ urlpatterns = [
     # Agent pages (protected)
     path('agent/', AgentListView.as_view(), name='agent'),
     path('agent/create/', AgentCreateView.as_view(), name='agent_create'),
-    path('agent/edit/<int:agent_id>/', AgentEditView.as_view(), name='agent_edit'),
+    path('agent/edit/<str:agent_id>/', AgentEditView.as_view(), name='agent_edit'),
     
     ## Agent API URLs for data submit or fetch ##
     path('api/agent/create/', AgentCreateAPIView.as_view(), name='api_agent_create'),
     path('api/agent/list/', AgentListAPIView.as_view(), name='api_agent_list'),
-    path('api/agent/update/<int:agent_id>/', AgentUpdateAPIView.as_view(), name='api_agent_update'),
+    path('api/agent/update/<str:agent_id>/', AgentUpdateAPIView.as_view(), name='api_agent_update'),
 
     # loan application #
 

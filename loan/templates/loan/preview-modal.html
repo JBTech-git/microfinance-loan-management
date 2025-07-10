@@ -1,22 +1,155 @@
 <!-- Application Preview Modal -->
 <div id="preview-modal"
-    class="fixed inset-0 z-999999 flex items-center justify-center bg-gray-400/50 backdrop-blur-[32px] bg-opacity-50 hidden">
-    <div class="container w-full max-w-[700px]">
-        <div
-            class="bg-white dark:bg-gray-900 rounded-xl shadow-2xl max-w-2xl w-full p-8 relative border border-gray-200 dark:border-gray-700">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-xl font-bold text-gray-800 dark:text-white">Application Preview</h2>
-                <button id="close-preview-x"
-                    class="text-2xl text-gray-400 hover:text-gray-700 dark:hover:text-white focus:outline-none">&times;</button>
-            </div>
-            <div id="preview-content"
-                class="space-y-3 text-base max-h-96 overflow-y-auto border-t border-b border-gray-100 dark:border-gray-800 py-4 mb-4">
-            </div>
-            <div class="flex justify-end gap-3 mt-2">
-                <button id="close-preview"
-                    class="px-5 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white font-medium hover:bg-gray-300 dark:hover:bg-gray-600 transition">Cancel</button>
-                <button id="submit-preview"
-                    class="px-5 py-2 rounded-lg bg-brand-500 text-white font-semibold hover:bg-brand-600 transition">Submit</button>
+    class="fixed inset-0 z-999999 flex justify-center bg-gray-400/50 backdrop-blur-[32px] bg-opacity-50 hidden overflow-y-auto">
+    <div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10 w-full max-w-[700px]">
+        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] shadow-2xl w-full p-0 relative">
+            <div class="p-5 space-y-6 border-gray-100 dark:border-gray-800 sm:p-6">
+                <div class="flex items-center justify-between mb-4 border-b border-gray-100 dark:border-gray-800 pb-4">
+                    <h2 class="text-title-md2 font-bold text-black dark:text-white">Application Preview</h2>
+                    <button id="close-preview-x"
+                        type="button"
+                        class="text-2xl text-gray-400 hover:text-gray-700 dark:hover:text-white focus:outline-none">&times;</button>
+                </div>
+                <div class="py-2 text-center">
+                    <h3 class="text-base font-bold text-gray-800 dark:text-white/90">
+                        Customer Details
+                    </h3>
+                </div>
+                <hr class="pb-5">
+                <div class="-mx-2.5 flex flex-wrap gap-y-5">
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Full Name</label>
+                        <input id="preview_full_name" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Date of Birth</label>
+                        <input id="preview_date_of_birth" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Gender</label>
+                        <input id="preview_gender" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Contact(Phone/Whatsapp)</label>
+                        <input id="preview_contact" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email</label>
+                        <input id="preview_email" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Adhar Number</label>
+                        <input id="preview_adhar_number" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">PAN Number</label>
+                        <input id="preview_pan_number" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <!-- Address fields -->
+                    <div class="w-full px-2.5 xl:w-1/2">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Address line 1</label>
+                        <input id="preview_address_line_1" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 xl:w-1/2">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Address line 2</label>
+                        <input id="preview_address_line_2" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">State</label>
+                        <input id="preview_state" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Post Code</label>
+                        <input id="preview_post_code" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <!-- Current address fields -->
+                    <div class="w-full px-2.5 xl:w-1/2">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Current Address Line 1</label>
+                        <input id="preview_current_address_line_1" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 xl:w-1/2">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Current Address Line 2</label>
+                        <input id="preview_current_address_line_2" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Current State</label>
+                        <input id="preview_current_state" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Current Post Code</label>
+                        <input id="preview_current_post_code" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                </div>
+                <div class="mt-10 py-4 text-center">
+                    <h3 class="text-base font-bold text-gray-800 dark:text-white/90">
+                        Loan-Specific Details
+                    </h3>
+                </div>
+                <hr class="pb-5">
+                <div class="-mx-2.5 flex flex-wrap gap-y-5">
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Loan Category</label>
+                        <input id="preview_loan_category" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Loan Amount</label>
+                        <input id="preview_loan_amount" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tenure Months</label>
+                        <input id="preview_tenure_months" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Loan Purpose</label>
+                        <input id="preview_loan_purpose" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Interest Rate(%)</label>
+                        <input id="preview_interest_rate" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">EMI Amount</label>
+                        <input id="preview_emi_amount" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                </div>
+                <div class="mt-10 py-4 text-center">
+                    <h3 class="text-base font-bold text-gray-800 dark:text-white/90">
+                        Document Upload
+                    </h3>
+                </div>
+                <hr class="pb-5">
+                <div class="-mx-2.5 flex flex-wrap gap-y-5">
+                    <div class="w-full px-2.5 xl:w-1/2">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Id Proof</label>
+                        <input id="preview_id_proof" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 xl:w-1/2">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Income Proof</label>
+                        <input id="preview_income_proof" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 xl:w-1/2">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Collaterol</label>
+                        <input id="preview_collaterol" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 xl:w-1/2">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Photo</label>
+                        <input id="preview_photo" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                    <div class="w-full px-2.5 xl:w-1/2">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Signature</label>
+                        <input id="preview_signature" type="text" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" readonly>
+                    </div>
+                </div>
+                <div class="w-full py-5 mt-6">
+                    <div class="flex flex-col justify-end gap-5 xl:flex-row xl:items-center">
+                        <button id="close-preview"
+                            type="button"
+                            class="flex items-center justify-center w-full gap-2 px-4 py-3 text-sm font-medium text-gray-800 dark:text-white rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 xl:w-auto transition">Cancel</button>
+                        <button id="submit-preview"
+                            type="button"
+                            class="flex items-center justify-center w-full gap-2 px-4 py-3 text-sm font-medium text-white rounded-lg bg-brand-500 hover:bg-brand-600 xl:w-auto transition font-semibold">Submit</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

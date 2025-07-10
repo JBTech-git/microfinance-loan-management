@@ -81,11 +81,16 @@ class BranchDashboardView(TemplateView):
                 branch_manager = BranchManager.objects.get(id=branch_manager_id)
                 context['branch_manager'] = branch_manager
                 context['branch'] = branch_manager.branch
+                branch = branch_manager.branch
             except BranchManager.DoesNotExist:
-                pass
+                branch = None
 
-            context['branch_approve_count']= LoanApplication.objects.filter(status__in=["branch_approved", "hq_approved"]).count()
-            context['branch_pending_count']= LoanApplication.objects.filter(status="pending").count()
+            if branch:
+                context['branch_approve_count'] = LoanApplication.objects.filter(branch=branch, status__in=["branch_approved", "hq_approved"]).count()
+                context['branch_pending_count'] = LoanApplication.objects.filter(branch=branch, status="pending").count()
+            else:
+                context['branch_approve_count'] = 0
+                context['branch_pending_count'] = 0
         return context
 
 @method_decorator(branch_manager_required, name='dispatch')
@@ -118,8 +123,11 @@ class AgentCreateView(TemplateView):
 class AgentEditView(TemplateView):
     template_name = 'agent/agent_edit.html'
 class AgentCreateAPIView(APIView):
+    parser_classes = [MultiPartParser, FormParser]
     def post(self, request, *args, **kwargs):
         try:
+            print('FILES:', request.FILES)
+            print('DATA:', request.data)
             branch_manager_id = request.session.get('branch_manager_id')
             if not branch_manager_id:
                 return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
@@ -130,8 +138,10 @@ class AgentCreateAPIView(APIView):
             data['branch'] = branch_manager.branch.pk
             serializer = AgentSerializer(data=data)
             if serializer.is_valid():
-                serializer.save()
+                agent = serializer.save()
+                print('Agent created:', agent)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
+            print('Serializer errors:', serializer.errors)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             import traceback
@@ -151,6 +161,7 @@ class AgentListAPIView(APIView):
         return Response(serializer.data)
 
 class AgentUpdateAPIView(APIView):
+    parser_classes = [MultiPartParser, FormParser]
     def put(self, request, agent_id, *args, **kwargs):
         return self._update(request, agent_id, partial=True)
 
@@ -158,6 +169,8 @@ class AgentUpdateAPIView(APIView):
         return self._update(request, agent_id, partial=True)
 
     def _update(self, request, agent_id, partial):
+        print('FILES:', request.FILES)
+        print('DATA:', request.data)
         branch_manager_id = request.session.get('branch_manager_id')
         if not branch_manager_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
@@ -167,8 +180,10 @@ class AgentUpdateAPIView(APIView):
             return Response({'detail': 'Agent not found.'}, status=status.HTTP_404_NOT_FOUND)
         serializer = AgentSerializer(agent, data=request.data, partial=partial)
         if serializer.is_valid():
-            serializer.save()
+            agent = serializer.save()
+            print('Agent updated:', agent)
             return Response(serializer.data, status=status.HTTP_200_OK)
+        print('Serializer errors:', serializer.errors)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     
 @method_decorator(branch_manager_required, name='dispatch')
@@ -411,6 +426,7 @@ class ApproveApplicationAPIView(APIView):
             if not loan_app:
                 return Response({'detail': 'Loan application not found for this customer.'}, status=status.HTTP_404_NOT_FOUND)
             loan_app.status = 'branch_approved'
+            loan_app.ever_branch_approved = True
             loan_app.save()
             return Response({'success': True, 'new_status': loan_app.status}, status=status.HTTP_200_OK)
         except BranchManager.DoesNotExist:

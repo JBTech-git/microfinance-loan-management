@@ -32,6 +32,7 @@ class LoanApplication(models.Model):
     document_request_reason = models.TextField(blank=True, null=True)
     submitted_at = models.DateTimeField(auto_now_add=True)
     disbursed_at = models.DateTimeField(null=True, blank=True)
+    ever_branch_approved = models.BooleanField(default=False)
 
     def save(self, *args, **kwargs):
         if not self.loan_ref_no:

@@ -28,6 +28,7 @@ import logging
 import sys
 from loan.models import LoanApplication, DocumentRequest, DocumentReupload
 from django.views.decorators.csrf import csrf_exempt
+from django.db.models import Q
 
 class HQDashboardView(LoginRequiredMixin, TemplateView):
     template_name = 'hq/dashboard.html'
@@ -599,7 +600,8 @@ class HQLoanListView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['loan_applications'] = LoanApplication.objects.filter(
-            status__in=['resubmitted','branch_document_accepted', 'branch_approved', 'document_requested_by_hq', 'hq_approved', 'hq_rejected']
+            Q(status='branch_approved') |
+            Q(status__in=['branch_document_accepted', 'document_requested_by_hq', 'hq_approved', 'hq_rejected', 'resubmitted'], ever_branch_approved=True)
         ).select_related('customer', 'branch', 'agent')
         return context
 

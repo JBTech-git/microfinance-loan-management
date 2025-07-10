@@ -112,7 +112,7 @@
             </div>
 
             <div>
-                <div class="mt-10 py-4">
+                <div class=" py-4">
                     <h3 class="text-base font-bold text-gray-800 dark:text-white/90">
                         Login Credentials
                     </h3>
@@ -160,7 +160,7 @@
 {% block extra_js %}
 <script>
 function getAgentIdFromUrl() {
-    const match = window.location.pathname.match(/\/agent\/edit\/(\d+)\//);
+    const match = window.location.pathname.match(/\/agent\/edit\/([^/]+)\//);
     return match ? match[1] : null;
 }
 
@@ -233,8 +233,12 @@ document.getElementById('editAgentForm').addEventListener('submit', function(e) 
         return response.json();
     })
     .then(data => {
-        // Success - redirect to agent list
-        window.location.href = '/branch/agent/';
+        // Show success toast message
+        window.showToast(data.message || 'Agent updated successfully!', 'success');
+        // Redirect to agent list after 3 seconds
+        setTimeout(() => {
+            window.location.href = '/branch/agent/';
+        }, 2000);
     })
     .catch(error => {
         // Handle validation errors

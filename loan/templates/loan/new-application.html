@@ -96,7 +96,8 @@
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400" for="contact">
                             Contact(Phone/Whatsapp) <span class="text-[#ec4a0a]">*</span>
                         </label>
-                        <input id="contact" name="contact" type="number" placeholder="Enter contact number"
+                        <input id="contact" name="contact" type="number" placeholder="Enter contact number" maxlength="10" pattern="\d{10}"
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10);"
                             class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800" required>
                         <div class="text-error-500 text-xs mt-1" id="error-contact"></div>
                     </div>
@@ -112,7 +113,8 @@
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400" for="adhar_number">
                             Adhar Number <span class="text-[#ec4a0a]">*</span>
                         </label>
-                        <input id="adhar_number" name="adhar_number" type="text" placeholder="Enter adhar number"
+                        <input id="adhar_number" name="adhar_number" type="text" placeholder="Enter adhar number" maxlength="12" pattern="\d{12}"
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 12);"
                             class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800" required>
                         <div class="text-error-500 text-xs mt-1" id="error-adhar_number"></div>
                     </div>
@@ -120,7 +122,7 @@
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400" for="pan_number">
                             PAN Number <span class="text-[#ec4a0a]">*</span>
                         </label>
-                        <input id="pan_number" name="pan_number" type="text" placeholder="Enter pan number"
+                        <input id="pan_number" name="pan_number" type="text" placeholder="Enter pan number" maxlength="10" oninput="this.value = this.value.slice(0, 10);"
                             class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800" required>
                         <div class="text-error-500 text-xs mt-1" id="error-pan_number"></div>
                     </div>
@@ -556,23 +558,38 @@ function getLabel(name) {
 
 // Show preview modal with form data
 function showPreviewModal(form) {
-  const preview = document.getElementById('preview-content');
-  preview.innerHTML = '';
-  const formData = new FormData(form);
-  // Only show text/number/email/select fields, not files
-  Array.from(form.elements).forEach(el => {
-    if (!el.name || el.type === 'file' || el.type === 'hidden' || el.type === 'password') return;
-    if ((el.type === 'checkbox' || el.type === 'radio') && !el.checked) return;
-    let value = formData.get(el.name);
-    if (el.type === 'checkbox') value = el.checked ? 'Yes' : 'No';
-    if (el.tagName === 'SELECT') {
-      const selected = el.options[el.selectedIndex];
-      value = selected ? selected.text : value;
-    }
-    if (el.type === 'date' && value) value = new Date(value).toLocaleDateString();
-    if (value && value.length > 60) value = value.slice(0, 60) + '...';
-    preview.innerHTML += `<div><span class="font-medium">${getLabel(el.name)}:</span> <span>${value || '-'}</span></div>`;
-  });
+  // Fill preview modal readonly fields with form values
+  document.getElementById('preview_full_name').value = form.full_name.value;
+  document.getElementById('preview_date_of_birth').value = form.date_of_birth.value;
+  document.getElementById('preview_gender').value = form.gender.value;
+  document.getElementById('preview_contact').value = form.contact.value;
+  document.getElementById('preview_email').value = form.email.value;
+  document.getElementById('preview_adhar_number').value = form.adhar_number.value;
+  document.getElementById('preview_pan_number').value = form.pan_number.value;
+  // Add address fields
+  if (form.address_line_1) document.getElementById('preview_address_line_1').value = form.address_line_1.value;
+  if (form.address_line_2) document.getElementById('preview_address_line_2').value = form.address_line_2.value;
+  if (form.state) document.getElementById('preview_state').value = form.state.value;
+  if (form.post_code) document.getElementById('preview_post_code').value = form.post_code.value;
+  if (form.current_address_line_1) document.getElementById('preview_current_address_line_1').value = form.current_address_line_1.value;
+  if (form.current_address_line_2) document.getElementById('preview_current_address_line_2').value = form.current_address_line_2.value;
+  if (form.current_state) document.getElementById('preview_current_state').value = form.current_state.value;
+  if (form.current_post_code) document.getElementById('preview_current_post_code').value = form.current_post_code.value;
+  // Loan details
+  document.getElementById('preview_loan_category').value = form.loan_category.value;
+  document.getElementById('preview_loan_amount').value = form.loan_amount.value;
+  document.getElementById('preview_tenure_months').value = form.tenure_months.value;
+  document.getElementById('preview_loan_purpose').value = form.loan_purpose.value;
+  document.getElementById('preview_interest_rate').value = form.interest_rate.value;
+  document.getElementById('preview_emi_amount').value = form.emi_amount.value;
+  // Document fields (show file name if selected)
+  document.getElementById('preview_id_proof').value = form.id_proof.files[0] ? form.id_proof.files[0].name : '';
+  document.getElementById('preview_income_proof').value = form.income_proof.files[0] ? form.income_proof.files[0].name : '';
+  document.getElementById('preview_collaterol').value = form.collaterol.files[0] ? form.collaterol.files[0].name : '';
+  document.getElementById('preview_photo').value = form.photo.files[0] ? form.photo.files[0].name : '';
+  document.getElementById('preview_signature').value = form.signature.files[0] ? form.signature.files[0].name : '';
+  // Show the modal
+  document.getElementById('preview-modal').classList.remove('hidden');
 }
 
 // Modal open/close logic

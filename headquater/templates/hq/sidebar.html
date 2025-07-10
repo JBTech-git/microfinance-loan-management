@@ -74,7 +74,7 @@
           <!-- Menu Item Dashboard -->
           <li>
             <a
-              href="#"
+              href="{% url 'hq:dashboard' %}"
               @click="selectMenu('Dashboard')"
               class="menu-item group"
               :class=" (selected === 'Dashboard') || (page === 'ecommerce' || page === 'analytics' || page === 'marketing' || page === 'crm' || page === 'stocks') ? 'menu-item-active' : 'menu-item-inactive'"
@@ -102,7 +102,7 @@
                 Dashboard
               </span>
 
-              <svg
+              <!-- <svg
                 class="menu-item-arrow"
                 :class="[(selected === 'Dashboard') ? 'menu-item-arrow-active' : 'menu-item-arrow-inactive', sidebarToggle ? 'lg:hidden' : '' ]"
                 width="20"
@@ -118,7 +118,7 @@
                   stroke-linecap="round"
                   stroke-linejoin="round"
                 />
-              </svg>
+              </svg> -->
             </a>
 
             <!-- Dropdown Menu Start -->

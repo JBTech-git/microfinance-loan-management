@@ -615,7 +615,7 @@
         >
           <span class="mr-3 h-11 w-11 overflow-hidden rounded-full">
             {% if agent.photo %}
-            <img src="{% static agent.photo.name|slice:'7:' %}" alt="User" />
+            <img src="{{ agent.photo.url }}" alt="User" />
             {% else %}
               <img src="{% static 'agent/images/user/user-01.jpg' %}" alt="Default User" />
             {% endif %}

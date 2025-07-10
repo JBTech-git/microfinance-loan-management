@@ -25,7 +25,7 @@ class AgentDashboardView(AgentSessionRequiredMixin, TemplateView):
             agent = Agent.objects.get(agent_id=agent_id)
             context['agent'] = agent
             context['submit_loan'] = LoanApplication.objects.filter(agent=agent).count()
-            context['reject_loan'] = LoanApplication.objects.filter(status__in=['rejected_by_branch', 'hq_rejected']).count()
+            context['reject_loan'] = LoanApplication.objects.filter(agent=agent, status__in=['rejected_by_branch', 'hq_rejected']).count()
         return context
 
 class AgentProfileView(AgentSessionRequiredMixin, TemplateView):

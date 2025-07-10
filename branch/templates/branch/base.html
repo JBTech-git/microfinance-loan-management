@@ -71,8 +71,18 @@
     <div id="toast-container" class="fixed top-5 right-5 z-999999 space-y-2"></div>
 
     <script>
+    // Clear any existing toasts when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        const toastContainer = document.getElementById('toast-container');
+        if (toastContainer) {
+            toastContainer.innerHTML = '';
+        }
+    });
+
     window.showToast = function(message, type = 'success') {
         const toastContainer = document.getElementById('toast-container');
+        if (!toastContainer) return;
+        
         const toast = document.createElement('div');
         toast.className = `flex items-center px-4 py-3 rounded shadow-lg text-white transition-opacity duration-300 ${
             type === 'success' ? 'bg-success-500' : 'bg-error-400'
@@ -91,7 +101,11 @@
         // Remove after 3 seconds
         setTimeout(() => {
             toast.classList.add('opacity-0');
-            setTimeout(() => toast.remove(), 300);
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.remove();
+                }
+            }, 300);
         }, 3000);
     }
     </script>
