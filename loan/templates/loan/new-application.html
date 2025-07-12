@@ -6,6 +6,37 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<style>
+    /* Loading state for address fields */
+    .loading {
+        background-color: #f3f4f6 !important;
+        color: #6b7280 !important;
+        font-style: italic;
+    }
+    
+    /* Auto-filled state for address fields */
+    .auto-filled {
+        background-color: #f0f9ff !important;
+        border-color: #0ea5e9 !important;
+    }
+    
+    /* Success state for auto-filled fields */
+    .auto-filled:focus {
+        border-color: #10b981 !important;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1) !important;
+    }
+    
+    /* Dark mode support */
+    .dark .loading {
+        background-color: #374151 !important;
+        color: #9ca3af !important;
+    }
+    
+    .dark .auto-filled {
+        background-color: #1e3a8a !important;
+        border-color: #3b82f6 !important;
+    }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -105,7 +136,7 @@
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400" for="email">
                             Email
                         </label>
-                        <input id="email" name="email" type="email" placeholder="Enter email address"
+                        <input id="email" name="email" type="email" placeholder="Enter email address (e.g. user@example.com)"
                             class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
                         <div class="text-error-500 text-xs mt-1" id="error-email"></div>
                     </div>
@@ -113,8 +144,7 @@
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400" for="adhar_number">
                             Adhar Number <span class="text-[#ec4a0a]">*</span>
                         </label>
-                        <input id="adhar_number" name="adhar_number" type="text" placeholder="Enter adhar number" maxlength="12" pattern="\d{12}"
-                        oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 12);"
+                        <input id="adhar_number" name="adhar_number" type="text" placeholder="Enter adhar number (e.g., 1234 5678 9012)" maxlength="14"
                             class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800" required>
                         <div class="text-error-500 text-xs mt-1" id="error-adhar_number"></div>
                     </div>
@@ -122,9 +152,16 @@
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400" for="pan_number">
                             PAN Number <span class="text-[#ec4a0a]">*</span>
                         </label>
-                        <input id="pan_number" name="pan_number" type="text" placeholder="Enter pan number" maxlength="10" oninput="this.value = this.value.slice(0, 10);"
+                        <input id="pan_number" name="pan_number" type="text" placeholder="Enter pan number (e.g., ABCDE1234F)" maxlength="10" oninput="this.value = this.value.slice(0, 10);"
                             class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800" required>
                         <div class="text-error-500 text-xs mt-1" id="error-pan_number"></div>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400" for="voter_number">
+                            Voter ID <span class="text-[#ec4a0a]">*</span>
+                        </label>
+                        <input id="voter_number" name="voter_number" type="text" placeholder="Enter voter id (e.g. ABC1234567)" maxlength="10" pattern="[A-Za-z]{3}\d{7}" oninput="this.value = this.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 10);" class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800" required>
+                        <div class="text-error-500 text-xs mt-1" id="error-voter_number"></div>
                     </div>
 
                     <div class="w-full px-2.5">
@@ -151,6 +188,47 @@
                     </div>
                     <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                            Landmark
+                        </label>
+                        <input id="landmark" name="landmark" type="text" placeholder="Enter landmark"
+                            class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
+                        <div class="text-error-500 text-xs mt-1" id="error-landmark"></div>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                            Post Code <span class="text-[#ec4a0a]">*</span>
+                            <span class="text-xs text-gray-500 ml-1">(Auto-fills address details)</span>
+                        </label>
+                        <input id="post_code" name="post_code" type="text" placeholder="Enter post code (6 digits)" maxlength="6" pattern="\d{6}" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);" required
+                            class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
+                        <div class="text-error-500 text-xs mt-1" id="error-post_code"></div>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                            Post Office
+                        </label>
+                        <input id="post_office" name="post_office" type="text" placeholder="Enter post office"
+                            class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
+                        <div class="text-error-500 text-xs mt-1" id="error-post_office"></div>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                            City/Town <span class="text-[#ec4a0a]">*</span>
+                        </label>
+                        <input id="city_or_town" name="city_or_town" type="text" placeholder="Enter city or town"
+                            class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800" required>
+                        <div class="text-error-500 text-xs mt-1" id="error-city_or_town"></div>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                            District <span class="text-[#ec4a0a]">*</span>
+                        </label>
+                        <input id="district" name="district" type="text" placeholder="Enter district"
+                            class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800" required>
+                        <div class="text-error-500 text-xs mt-1" id="error-district"></div>
+                    </div>
+                    <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                             State <span class="text-[#ec4a0a]">*</span>
                         </label>
                         <input id="state" name="state" type="text" placeholder="Enter state"
@@ -159,17 +237,16 @@
                     </div>
                     <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                            Post Code <span class="text-[#ec4a0a]">*</span>
+                            Country
                         </label>
-                        <input id="post_code" name="post_code" type="text" placeholder="Enter post code"
-                            class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800" required>
-                        <div class="text-error-500 text-xs mt-1" id="error-post_code"></div>
+                        <input id="country" name="country" type="text" placeholder="Enter country" value="India"
+                            class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
+                        <div class="text-error-500 text-xs mt-1" id="error-country"></div>
                     </div>
                     <div class="w-full px-2.5">
                         <label class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-400">
                             <input type="checkbox" id="same-address" name="same_address"
-                                class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900"
-                                onchange="toggleCurrentAddress(this)">
+                                class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900">
                             Permanent and Current Address are the same
                         </label>
                     </div>
@@ -185,8 +262,7 @@
                             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                                 Current Address Line 1 <span class="text-[#ec4a0a]">*</span>
                             </label>
-                            <input id="current_address_line_1" name="current_address_line_1"
-                                placeholder="Enter current address line 1"
+                            <input id="current_address_line_1" name="current_address_line_1" type="text" placeholder="Enter current address line 1" required
                                 class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
                             <div class="text-error-500 text-xs mt-1" id="error-current_address_line_1"></div>
                         </div>
@@ -194,28 +270,118 @@
                             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                                 Current Address Line 2
                             </label>
-                            <input id="current_address_line_2" name="current_address_line_2"
-                                placeholder="Enter current address line 2"
+                            <input id="current_address_line_2" name="current_address_line_2" type="text" placeholder="Enter current address line 2"
                                 class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
                             <div class="text-error-500 text-xs mt-1" id="error-current_address_line_2"></div>
                         </div>
                         <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
                             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                                Current Landmark
+                            </label>
+                            <input id="current_landmark" name="current_landmark" type="text" placeholder="Enter current landmark"
+                                class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
+                            <div class="text-error-500 text-xs mt-1" id="error-current_landmark"></div>
+                        </div>
+                        <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                                Current Post Code <span class="text-[#ec4a0a]">*</span>
+                                <span class="text-xs text-gray-500 ml-1">(Auto-fills address details)</span>
+                            </label>
+                            <input id="current_post_code" name="current_post_code" type="text" placeholder="Enter current post code (6 digits)" maxlength="6" pattern="\d{6}" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);" required
+                                class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
+                            <div class="text-error-500 text-xs mt-1" id="error-current_post_code"></div>
+                        </div>
+                        <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                                Current Post Office
+                            </label>
+                            <input id="current_post_office" name="current_post_office" type="text" placeholder="Enter current post office"
+                                class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
+                            <div class="text-error-500 text-xs mt-1" id="error-current_post_office"></div>
+                        </div>
+                        <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                                Current City/Town <span class="text-[#ec4a0a]">*</span>
+                            </label>
+                            <input id="current_city_or_town" name="current_city_or_town" type="text" placeholder="Enter current city or town" required
+                                class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
+                            <div class="text-error-500 text-xs mt-1" id="error-current_city_or_town"></div>
+                        </div>
+                        <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                                Current District <span class="text-[#ec4a0a]">*</span>
+                            </label>
+                            <input id="current_district" name="current_district" type="text" placeholder="Enter current district" required
+                                class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
+                            <div class="text-error-500 text-xs mt-1" id="error-current_district"></div>
+                        </div>
+                        <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
+                            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                                 Current State <span class="text-[#ec4a0a]">*</span>
                             </label>
-                            <input id="current_state" name="current_state" placeholder="Enter current state"
+                            <input id="current_state" name="current_state" type="text" placeholder="Enter current state" required
                                 class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
                             <div class="text-error-500 text-xs mt-1" id="error-current_state"></div>
                         </div>
                         <div class="w-full px-2.5 lg:w-1/2 xl:w-1/4">
                             <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                                Current Post Code <span class="text-[#ec4a0a]">*</span>
+                                Current Country
                             </label>
-                            <input id="current_post_code" name="current_post_code"
-                                placeholder="Enter current post code"
+                            <input id="current_country" name="current_country" type="text" placeholder="Enter current country" value="India"
                                 class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
-                            <div class="text-error-500 text-xs mt-1" id="error-current_post_code"></div>
+                            <div class="text-error-500 text-xs mt-1" id="error-current_country"></div>
                         </div>
+                        
+                        <div class="w-full px-2.5 residential-proof-section">
+                            <h4
+                                class="pb-2 text-base font-medium text-gray-800 border-b border-gray-200 dark:border-gray-800 dark:text-white/90">
+                                Residential Proof for Current Address :
+                            </h4>
+                            <p class="text-xs text-gray-600 dark:text-gray-400 mt-2 mb-4">
+                                <strong>Note:</strong> Residential proof is required only when your current address is different from your permanent address. 
+                                If both addresses are the same, you can check the "same address" checkbox above to skip this section.
+                            </p>
+                        </div>
+                        
+                        <div class="w-full px-2.5 lg:w-1/2 xl:w-1/3 residential-proof-section">
+                            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                                Residential Proof Type <span class="text-[#ec4a0a]">*</span>
+                            </label>
+                            <div x-data="{ isOptionSelected: false }" class="relative z-20 bg-transparent">
+                                <select id="residential_proof_type" name="residential_proof_type"
+                                    class="w-full px-4 py-3 text-sm text-gray-800 bg-transparent border border-gray-300 rounded-lg appearance-none dark:bg-dark-900 h-11 bg-none shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+                                    :class="isOptionSelected && 'text-gray-500 dark:text-gray-400'"
+                                    @change="isOptionSelected = true" required>
+                                    <option value="">Select Proof Type</option>
+                                    <option value="electricity_bill">Electricity Bill</option>
+                                    <option value="water_bill">Water Bill</option>
+                                    <option value="gas_bill">Gas Bill</option>
+                                    <option value="rental_agreement">Rental Agreement (with landlord signature)</option>
+                                    <option value="bank_passbook">Bank Passbook with current address</option>
+                                    <option value="government_certificate">Government-issued Address Certificate</option>
+                                    <option value="mobile_bill">Post-paid Mobile Bill</option>
+                                </select>
+                                <span
+                                    class="absolute z-30 text-gray-500 -translate-y-1/2 right-4 top-1/2 dark:text-gray-400">
+                                    <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none"
+                                        xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke="" stroke-width="1.5"
+                                            stroke-linecap="round" stroke-linejoin="round"></path>
+                                    </svg>
+                                </span>
+                            </div>
+                            <div class="text-error-500 text-xs mt-1" id="error-residential_proof_type"></div>
+                        </div>
+                        
+                        <div class="w-full px-2.5 lg:w-1/2 xl:w-2/3 residential-proof-section">
+                            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400" for="residential_proof_file">
+                                Residential Proof Document <span class="text-[#ec4a0a]">*</span>
+                            </label>
+                            <input id="residential_proof_file" name="residential_proof_file" type="file"
+                                class="focus:border-ring-brand-300 shadow-theme-xs focus:file:ring-brand-300 h-11 w-full overflow-hidden rounded-lg border border-gray-300 bg-transparent text-sm text-gray-500 transition-colors file:mr-5 file:border-collapse file:cursor-pointer file:rounded-l-lg file:border-0 file:border-r file:border-solid file:border-gray-200 file:bg-gray-50 file:py-3 file:pr-3 file:pl-3.5 file:text-sm file:text-gray-700 placeholder:text-gray-400 hover:file:bg-gray-100 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:text-white/90 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400 dark:placeholder:text-gray-400" required>
+                            <div class="text-error-500 text-xs mt-1" id="error-residential_proof_file"></div>
+                        </div>
+                        
                     </div>
                 </div>
                 <div class="mt-10 py-4 text-center">
@@ -246,7 +412,7 @@
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                             Loan Amount <span class="text-[#ec4a0a]">*</span>
                         </label>
-                        <input id="loan_amount" name="loan_amount" type="text" placeholder="Enter loan amount"
+                        <input id="loan_amount" name="loan_amount" type="text" placeholder="Enter loan amount (e.g., 50000)"
                             class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800" required>
                         <div class="text-error-500 text-xs mt-1" id="error-loan_amount"></div>
                     </div>
@@ -288,7 +454,7 @@
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                             EMI Amount <span class="text-[#ec4a0a]">*</span>
                         </label>
-                        <input id="emi_amount" name="emi_amount" type="text" readonly
+                        <input id="emi_amount" name="emi_amount" type="text" readonly placeholder="EMI will be calculated automatically"
                             class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
                         <div class="text-error-500 text-xs mt-1" id="error-emi_amount"></div>
                     </div>
@@ -364,27 +530,7 @@
 
 {% include 'loan/preview-modal.html' %}
 
-<script>
-    function toggleCurrentAddress(checkbox) {
-        const currentAddressSection = document.getElementById('current-address-section');
-        if (checkbox.checked) {
-            currentAddressSection.classList.add('hidden');
-            updateCurrentAddress();
-        } else {
-            currentAddressSection.classList.remove('hidden');
-        }
-    }
 
-    function updateCurrentAddress() {
-        const sameAddressCheckbox = document.getElementById('same-address');
-        if (sameAddressCheckbox.checked) {
-            document.getElementById('current_address_line_1').value = document.getElementById('address_line_1').value;
-            document.getElementById('current_address_line_2').value = document.getElementById('address_line_2').value;
-            document.getElementById('current_state').value = document.getElementById('state').value;
-            document.getElementById('current_post_code').value = document.getElementById('post_code').value;
-        }
-    }
-</script>
 
 <script>
 document.getElementById('loan-application-form').addEventListener('submit', async function(e) {
@@ -396,15 +542,60 @@ document.getElementById('loan-application-form').addEventListener('submit', asyn
 
     const form = e.target;
     const formData = new FormData(form);
-    // Check if the checkbox is checked
-    const sameAddressChecked = document.getElementById('same-address').checked;
-    // If same address is checked, copy permanent address to current address fields
-    if (sameAddressChecked) {
-        formData.set('current_address_line_1', formData.get('address_line_1'));
-        formData.set('current_address_line_2', formData.get('address_line_2'));
-        formData.set('current_state', formData.get('state'));
-        formData.set('current_post_code', formData.get('post_code'));
+    
+    // Clean formatted numbers before submission
+    const loanAmountField = document.getElementById('loan_amount');
+    const emiAmountField = document.getElementById('emi_amount');
+    const aadhaarField = document.getElementById('adhar_number');
+    
+    if (loanAmountField && loanAmountField.value) {
+        // Remove commas and convert to plain number
+        const cleanLoanAmount = loanAmountField.value.replace(/,/g, '');
+        formData.set('loan_amount', cleanLoanAmount);
     }
+    
+    if (emiAmountField && emiAmountField.value) {
+        // Remove commas and convert to plain number
+        const cleanEmiAmount = emiAmountField.value.replace(/,/g, '');
+        formData.set('emi_amount', cleanEmiAmount);
+    }
+    
+    if (aadhaarField && aadhaarField.value) {
+        // Remove spaces from Aadhaar number
+        const cleanAadhaar = aadhaarField.value.replace(/\s/g, '');
+        formData.set('adhar_number', cleanAadhaar);
+    }
+    
+            // Check if the checkbox is checked
+        const sameAddressChecked = document.getElementById('same-address').checked;
+        // If same address is checked, copy permanent address to current address fields
+        if (sameAddressChecked) {
+            formData.set('current_address_line_1', formData.get('address_line_1'));
+            formData.set('current_address_line_2', formData.get('address_line_2'));
+            formData.set('current_landmark', formData.get('landmark'));
+            formData.set('current_post_office', formData.get('post_office'));
+            formData.set('current_city_or_town', formData.get('city_or_town'));
+            formData.set('current_district', formData.get('district'));
+            formData.set('current_state', formData.get('state'));
+            formData.set('current_country', formData.get('country'));
+            formData.set('current_post_code', formData.get('post_code'));
+            
+            // Clear residential proof fields when same address is checked
+            formData.delete('residential_proof_type');
+            formData.delete('residential_proof_file');
+            
+            // Clear the file input field
+            const residentialProofFileInput = document.getElementById('residential_proof_file');
+            if (residentialProofFileInput) {
+                residentialProofFileInput.value = '';
+            }
+            
+            // Clear the select field
+            const residentialProofTypeSelect = document.getElementById('residential_proof_type');
+            if (residentialProofTypeSelect) {
+                residentialProofTypeSelect.selectedIndex = 0;
+            }
+        }
     try {
         const response = await fetch('/agent/api/application/', {
             method: 'POST',
@@ -447,233 +638,21 @@ if (loanCategoryField) {
             if (this.value) {
                 errDiv.textContent = '';
             } else {
-                errDiv.textContent = 'This field is required.';
+                // Only show error if field has been touched or form is being submitted
+                if (window.touchedFields && window.touchedFields.has('loan_category') || window._showAllErrors) {
+                    errDiv.textContent = 'This field is required.';
+                }
             }
         }
     });
 }
 </script>
 
-<script>
-const tenureToInterest = {
-  6: 10,
-  12: 11,
-  18: 12,
-  24: 13,
-  36: 14,
-  48: 15,
-  60: 16
-};
-
-document.addEventListener('DOMContentLoaded', function() {
-  const tenureField = document.getElementById('tenure_months');
-  const interestField = document.getElementById('interest_rate');
-  if (tenureField && interestField) {
-    tenureField.addEventListener('change', function() {
-      const val = this.value;
-      if (tenureToInterest[val]) {
-        interestField.value = tenureToInterest[val];
-      } else {
-        interestField.value = '';
-      }
-    });
-  }
-});
-</script>
 
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    // if (window.flatpickr) {
-    //   document.querySelectorAll('.datepicker').forEach(function(el) {
-    //     flatpickr(el, {
-    //       mode: 'single',
-    //       dateFormat: 'Y-m-d',
-    //       maxDate: 'today',
-    //       allowInput: true
-    //     });
-    //   });
-    // }
-    if (window.flatpickr) {
-      // Calculate the date 21 years ago from today
-      const today = new Date();
-      const maxDate = new Date(today.getFullYear() - 21, today.getMonth(), today.getDate());
-      document.querySelectorAll('.datepicker').forEach(function(el) {
-        flatpickr(el, {
-          mode: 'single',
-          dateFormat: 'Y-m-d',
-          maxDate: maxDate,
-          allowInput: true
-        });
-      });
-    }
-  });
-</script>
+<script src="/static/loan/js/loan-application.js"></script>
+<script src="/static/loan/js/formValidation.js"></script>
 {% endblock %}
-
-<script>
-function calculateEMI() {
-    const amount = parseFloat(document.getElementById('loan_amount').value);
-    const tenure = parseInt(document.getElementById('tenure_months').value);
-    const rate = parseFloat(document.getElementById('interest_rate').value);
-
-    if (!amount || !tenure || !rate) {
-        document.getElementById('emi_amount').value = '';
-        return;
-    }
-
-    const monthlyRate = rate / 12 / 100;
-    const emi = (amount * monthlyRate * Math.pow(1 + monthlyRate, tenure)) /
-                (Math.pow(1 + monthlyRate, tenure) - 1);
-
-    document.getElementById('emi_amount').value = emi ? emi.toFixed(2) : '';
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-    const amountField = document.getElementById('loan_amount');
-    const tenureField = document.getElementById('tenure_months');
-    const rateField = document.getElementById('interest_rate');
-
-    if (amountField) amountField.addEventListener('input', calculateEMI);
-    if (tenureField) tenureField.addEventListener('change', calculateEMI);
-    if (rateField) rateField.addEventListener('input', calculateEMI);
-
-    // Also recalculate EMI when interest is set by tenure
-    if (tenureField && rateField) {
-        tenureField.addEventListener('change', calculateEMI);
-    }
-});
-</script>
-
-<script>
-// Helper to get readable label for a field
-function getLabel(name) {
-  const label = document.querySelector('label[for="' + name + '"]');
-  if (label) return label.textContent.trim();
-  // fallback for checkboxes
-  if (name === 'same_address') return 'Permanent and Current Address are the same';
-  return name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-}
-
-// Show preview modal with form data
-function showPreviewModal(form) {
-  // Fill preview modal readonly fields with form values
-  document.getElementById('preview_full_name').value = form.full_name.value;
-  document.getElementById('preview_date_of_birth').value = form.date_of_birth.value;
-  document.getElementById('preview_gender').value = form.gender.value;
-  document.getElementById('preview_contact').value = form.contact.value;
-  document.getElementById('preview_email').value = form.email.value;
-  document.getElementById('preview_adhar_number').value = form.adhar_number.value;
-  document.getElementById('preview_pan_number').value = form.pan_number.value;
-  // Add address fields
-  if (form.address_line_1) document.getElementById('preview_address_line_1').value = form.address_line_1.value;
-  if (form.address_line_2) document.getElementById('preview_address_line_2').value = form.address_line_2.value;
-  if (form.state) document.getElementById('preview_state').value = form.state.value;
-  if (form.post_code) document.getElementById('preview_post_code').value = form.post_code.value;
-  if (form.current_address_line_1) document.getElementById('preview_current_address_line_1').value = form.current_address_line_1.value;
-  if (form.current_address_line_2) document.getElementById('preview_current_address_line_2').value = form.current_address_line_2.value;
-  if (form.current_state) document.getElementById('preview_current_state').value = form.current_state.value;
-  if (form.current_post_code) document.getElementById('preview_current_post_code').value = form.current_post_code.value;
-  // Loan details
-  document.getElementById('preview_loan_category').value = form.loan_category.value;
-  document.getElementById('preview_loan_amount').value = form.loan_amount.value;
-  document.getElementById('preview_tenure_months').value = form.tenure_months.value;
-  document.getElementById('preview_loan_purpose').value = form.loan_purpose.value;
-  document.getElementById('preview_interest_rate').value = form.interest_rate.value;
-  document.getElementById('preview_emi_amount').value = form.emi_amount.value;
-  // Document fields (show file name if selected)
-  document.getElementById('preview_id_proof').value = form.id_proof.files[0] ? form.id_proof.files[0].name : '';
-  document.getElementById('preview_income_proof').value = form.income_proof.files[0] ? form.income_proof.files[0].name : '';
-  document.getElementById('preview_collaterol').value = form.collaterol.files[0] ? form.collaterol.files[0].name : '';
-  document.getElementById('preview_photo').value = form.photo.files[0] ? form.photo.files[0].name : '';
-  document.getElementById('preview_signature').value = form.signature.files[0] ? form.signature.files[0].name : '';
-  // Show the modal
-  document.getElementById('preview-modal').classList.remove('hidden');
-}
-
-// Modal open/close logic
-function openModal() {
-  document.getElementById('preview-modal').classList.remove('hidden');
-}
-function closeModal() {
-  document.getElementById('preview-modal').classList.add('hidden');
-}
-document.getElementById('close-preview').onclick = closeModal;
-document.getElementById('close-preview-x').onclick = closeModal;
-
-// Intercept Continue button
-const continueBtn = document.getElementById('continue-btn');
-const form = document.getElementById('loan-application-form');
-continueBtn.addEventListener('click', function(e) {
-  // Validate required fields (including file fields)
-  let valid = true;
-  // Custom validation for Adhar, PAN, Contact
-  const adhar = form.elements['adhar_number'];
-  const pan = form.elements['pan_number'];
-  const contact = form.elements['contact'];
-  // Adhar: 12 digits
-  if (adhar && adhar.value && !/^\d{12}$/.test(adhar.value)) {
-    valid = false;
-    adhar.classList.add('border-red-500');
-    document.getElementById('error-adhar_number').textContent = 'Adhar number must be exactly 12 digits.';
-  }
-  // PAN: 10 chars (allow alphanumeric, but must be 10)
-  if (pan && pan.value && !/^.{10}$/.test(pan.value)) {
-    valid = false;
-    pan.classList.add('border-red-500');
-    document.getElementById('error-pan_number').textContent = 'PAN number must be exactly 10 characters.';
-  }
-  // Contact: 10 digits
-  if (contact && contact.value && !/^\d{10}$/.test(contact.value)) {
-    valid = false;
-    contact.classList.add('border-red-500');
-    document.getElementById('error-contact').textContent = 'Contact number must be exactly 10 digits.';
-  }
-  Array.from(form.elements).forEach(el => {
-    if (el.hasAttribute('required')) {
-      let isEmpty = false;
-      if (el.type === 'file') {
-        isEmpty = !el.files || el.files.length === 0;
-      } else if (el.type === 'checkbox') {
-        isEmpty = !el.checked && el.required;
-      } else {
-        isEmpty = !el.value;
-      }
-      const errDiv = document.getElementById('error-' + el.name);
-      if (isEmpty) {
-        valid = false;
-        el.classList.add('border-red-500');
-        if (errDiv) errDiv.textContent = 'This field is required.';
-      } else if (errDiv && errDiv.textContent === 'This field is required.') {
-        // Only clear if not a custom error
-        el.classList.remove('border-red-500');
-        errDiv.textContent = '';
-      }
-    }
-  });
-  if (!valid) return;
-  showPreviewModal(form);
-  openModal();
-});
-
-// Submit on modal submit
-const submitPreviewBtn = document.getElementById('submit-preview');
-submitPreviewBtn.addEventListener('click', function() {
-  closeModal();
-  form.requestSubmit();
-});
-</script>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    var panInput = document.getElementById('pan_number');
-    if (panInput) {
-        panInput.addEventListener('input', function() {
-            this.value = this.value.toUpperCase();
-        });
-    }
-});
-</script>
 
 {% endblock %}

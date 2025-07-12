@@ -166,241 +166,64 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'agent/js/agentFormValidation.js' %}"></script>
 <script>
-    function showError(input, message) {
-        // Find the nearest .error-message in parent containers
-        let container = input.parentElement;
-        let errorDiv = null;
-        while (container && !errorDiv) {
-            errorDiv = container.querySelector('.error-message');
-            if (!errorDiv) container = container.parentElement;
-        }
-        if (errorDiv) {
-            errorDiv.textContent = message;
-        }
-        input.classList.add('border-danger');
-    }
-
-    function clearError(input) {
-        // Find the nearest .error-message in parent containers
-        let container = input.parentElement;
-        let errorDiv = null;
-        while (container && !errorDiv) {
-            errorDiv = container.querySelector('.error-message');
-            if (!errorDiv) container = container.parentElement;
-        }
-        if (errorDiv) {
-            errorDiv.textContent = '';
-        }
-        input.classList.remove('border-danger');
-    }
-
-    document.getElementById('createAgentForm').addEventListener('submit', function (e) {
-        e.preventDefault();
-
-        // Clear previous error messages
-        document.querySelectorAll('.error-message').forEach(el => el.textContent = '');
-        document.querySelectorAll('input, select').forEach(el => el.classList.remove('border-danger'));
-
-        const submitButton = this.querySelector('button[type="submit"]');
-        const originalText = submitButton.textContent;
-
-        // Custom validation
-        let valid = true;
-
-        // Full Name validation
-        const fullNameInput = this.querySelector('input[name="full_name"]');
-        if (!fullNameInput.value.trim()) {
-            valid = false;
-            showError(fullNameInput, 'Full name is required.');
-        }
-
-        // Email validation
-        const emailInput = this.querySelector('input[name="email"]');
-        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailInput.value.trim()) {
-            valid = false;
-            showError(emailInput, 'Email is required.');
-        } else if (!emailPattern.test(emailInput.value)) {
-            valid = false;
-            showError(emailInput, 'Enter a valid email address.');
-        }
-
-        // Phone number format (10 digits)
-        const phoneInput = this.querySelector('input[name="phone"]');
-        const phonePattern = /^[0-9]{10}$/;
-        if (!phoneInput.value.trim()) {
-            valid = false;
-            showError(phoneInput, 'Phone number is required.');
-        } else if (!phonePattern.test(phoneInput.value)) {
-            valid = false;
-            showError(phoneInput, 'Enter a valid 10-digit phone number.');
-        }
-
-        // Area validation
-        const areaInput = this.querySelector('input[name="area"]');
-        if (!areaInput.value.trim()) {
-            valid = false;
-            showError(areaInput, 'Area is required.');
-        }
-
-        // Password length check
-        const passwordInput = this.querySelector('input[name="password"]');
-        if (!passwordInput.value) {
-            valid = false;
-            showError(passwordInput, 'Password is required.');
-        } else if (passwordInput.value.length < 8) {
-            valid = false;
-            showError(passwordInput, 'Password must be at least 8 characters.');
-        }
-
-        // Confirm Password validation
-        const confirmPasswordInput = this.querySelector('input[name="confirm_password"]');
-        if (!confirmPasswordInput.value) {
-            valid = false;
-            showError(confirmPasswordInput, 'Confirm password is required.');
-        } else if (confirmPasswordInput.value !== passwordInput.value) {
-            valid = false;
-            showError(confirmPasswordInput, 'Passwords do not match.');
-        }
-
-        // Status validation
-        const statusInput = this.querySelector('select[name="status"]');
-        if (!statusInput.value) {
-            valid = false;
-            showError(statusInput, 'Status is required.');
-        }
-
-        // ID Proof validation
-        const idProofInput = this.querySelector('input[name="id_proof"]');
-        if (!idProofInput.files || idProofInput.files.length === 0) {
-            valid = false;
-            showError(idProofInput, 'ID Proof is required.');
-        }
-
-        // Photo validation (optional: only if required)
-        const photoInput = this.querySelector('input[name="photo"]');
-        if (!photoInput.files || photoInput.files.length === 0) {
-            valid = false;
-            showError(photoInput, 'Photo is required.');
-        }
-
-        if (!valid) {
-            submitButton.disabled = false;
-            submitButton.textContent = originalText;
-            return;
-        }
-
-        const formData = new FormData(this);
-        // Show loading state
-        submitButton.disabled = true;
-        submitButton.textContent = 'Creating...';
-
-        fetch('/branch/api/agent/create/', {
-            method: 'POST',
-            body: formData,
-            headers: {
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-            }
-        })
-            .then(response => {
-                if (!response.ok) {
-                    return response.json().then(data => {
-                        throw new Error(JSON.stringify(data));
-                    });
-                }
-                return response.json();
-            })
-            .then(data => {
-                // Success - redirect to agent list
-                window.showToast(data.message || 'Agent Created successfully!', 'success');
-                setTimeout(()=>{
-                    window.location.href = '/branch/agent/';
-                }, 2000);
-            })
-            .catch(error => {
-                // Handle validation errors
-                try {
-                    const errors = JSON.parse(error.message);
-                    Object.entries(errors).forEach(([field, messages]) => {
-                        const input = document.querySelector(`[name="${field}"]`);
-                        if (input) {
-                            showError(input, Array.isArray(messages) ? messages.join(', ') : messages);
-                        }
-                    });
-                } catch (e) {
-                    // If error parsing fails, show generic error
-                    alert('An error occurred while creating the agent. Please try again.');
-                }
-            })
-            .finally(() => {
-                // Reset button state
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('createAgentForm');
+        window.agentFormValidation.setupAgentFormRealtimeValidation(form, false);
+        window.agentFormValidation.setupPasswordVisibilityToggle(form);
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            form.querySelectorAll('.error-message').forEach(el => el.textContent = '');
+            form.querySelectorAll('input, select').forEach(el => el.classList.remove('border-danger'));
+            const submitButton = form.querySelector('button[type="submit"]');
+            const originalText = submitButton.textContent;
+            if (!window.agentFormValidation.validateAgentForm(form, false)) {
                 submitButton.disabled = false;
                 submitButton.textContent = originalText;
-            });
-    });
-
-    // Instant error clearing for all fields
-    document.querySelectorAll('#createAgentForm input, #createAgentForm select').forEach(function(input) {
-        input.addEventListener('input', function() {
-            // Custom per-field validation for instant feedback
-            if (input.name === 'full_name' && input.value.trim()) {
-                clearError(input);
+                return;
             }
-            if (input.name === 'email') {
-                const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                if (emailPattern.test(input.value)) {
-                    clearError(input);
+            const formData = new FormData(form);
+            submitButton.disabled = true;
+            submitButton.textContent = 'Creating...';
+            fetch('/branch/api/agent/create/', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
                 }
-            }
-            if (input.name === 'phone') {
-                const phonePattern = /^[0-9]{10}$/;
-                if (phonePattern.test(input.value)) {
-                    clearError(input);
-                }
-            }
-            if (input.name === 'area' && input.value.trim()) {
-                clearError(input);
-            }
-            if (input.name === 'password' && input.value.length >= 8) {
-                clearError(input);
-            }
-            if (input.name === 'confirm_password') {
-                const passwordInput = document.querySelector('input[name="password"]');
-                if (input.value && input.value === passwordInput.value) {
-                    clearError(input);
-                }
-            }
-            if (input.name === 'id_proof' && input.files && input.files.length > 0) {
-                clearError(input);
-            }
-            if (input.name === 'photo' && input.files && input.files.length > 0) {
-                clearError(input);
-            }
-        });
-        if (input.tagName === 'SELECT') {
-            input.addEventListener('change', function() {
-                if (input.value) {
-                    clearError(input);
-                }
-            });
-        }
-    });
-
-    // Password visibility toggle
-    document.querySelectorAll('.password-toggle').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-            const targetName = btn.getAttribute('data-target');
-            const input = btn.closest('div').querySelector(`input[name="${targetName}"]`);
-            if (input) {
-                if (input.type === 'password') {
-                    input.type = 'text';
-                    btn.querySelector('svg').innerHTML = '<path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.81 21.81 0 0 1 5.06-6.94M1 1l22 22"/><circle cx="12" cy="12" r="3"/>';
-                } else {
-                    input.type = 'password';
-                    btn.querySelector('svg').innerHTML = '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>';
-                }
-            }
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(data => {
+                            throw new Error(JSON.stringify(data));
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    window.showToast(data.message || 'Agent Created successfully!', 'success');
+                    setTimeout(()=>{
+                        window.location.href = '/branch/agent/';
+                    }, 2000);
+                })
+                .catch(error => {
+                    try {
+                        const errors = JSON.parse(error.message);
+                        Object.entries(errors).forEach(([field, messages]) => {
+                            const input = document.querySelector(`[name="${field}"]`);
+                            if (input) {
+                                window.agentFormValidation.showError(input, Array.isArray(messages) ? messages.join(', ') : messages);
+                            }
+                        });
+                    } catch (e) {
+                        alert('An error occurred while creating the agent. Please try again.');
+                    }
+                })
+                .finally(() => {
+                    submitButton.disabled = false;
+                    submitButton.textContent = originalText;
+                });
         });
     });
 </script>

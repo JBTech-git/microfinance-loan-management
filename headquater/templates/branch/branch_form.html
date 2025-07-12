@@ -31,7 +31,7 @@
                 <!-- Branch Name -->
                 <div class="form-group">
                     <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                        Branch Name <span class="text-meta-1 text-red-500">*</span>
+                        Branch Name <span class="text-meta-1 text-error-500">*</span>
                     </label>
                     {{ form.branch_name }}<div class="text-meta-1 text-sm mt-1">{{ form.branch_name.errors }}</div>
                     {% if form.branch_name.errors %}
@@ -44,7 +44,7 @@
                 <!-- Email -->
                 <div class="form-group">
                     <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                        Email <span class="text-meta-1 text-red-500">*</span>
+                        Email <span class="text-meta-1 text-error-500">*</span>
                     </label>
                     {{ form.email }}<div class="text-meta-1 text-sm mt-1">{{ form.email.errors }}</div>
                     {% if form.email.errors %}
@@ -57,7 +57,7 @@
                 <!-- Contact Number -->
                 <div class="form-group">
                     <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                        Contact Number
+                        Contact Number <span class="text-meta-1 text-error-500">*</span>
                     </label>
                     {{ form.contact_number }}<div class="text-meta-1 text-sm mt-1">{{ form.contact_number.errors }}
                     </div>
@@ -71,7 +71,7 @@
                 <!-- Address Line 1 -->
                 <div class="form-group">
                     <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                        Address Line 1 <span class="text-meta-1 text-red-500">*</span>
+                        Address Line 1 <span class="text-meta-1 text-error-500">*</span>
                     </label>
                     {{ form.address_line_1 }}<div class="text-meta-1 text-sm mt-1">{{ form.address_line_1.errors }}
                     </div>
@@ -102,7 +102,7 @@
                 <!-- Postal Code -->
                 <div class="form-group">
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
-                        Postal Code <span class="text-meta-1 text-red-500">*</span>
+                        Postal Code <span class="text-meta-1 text-error-500">*</span>
                     </label>
                     {{ form.postal_code }}<div class="text-meta-1 text-sm mt-1">{{ form.postal_code.errors }}</div>
                     {% if form.postal_code.errors %}
@@ -114,7 +114,7 @@
                 <!-- Country -->
                 <div class="form-group">
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
-                        Country <span class="text-meta-1 text-red-500">*</span>
+                        Country <span class="text-meta-1 text-error-500">*</span>
                     </label>
                     {{ form.country }}<div class="text-meta-1 text-sm mt-1">{{ form.country.errors }}</div>
                     {% if form.country.errors %}
@@ -127,7 +127,7 @@
                 <!-- City -->
                 <div class="form-group">
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
-                        City <span class="text-meta-1 text-red-500">*</span>
+                        City <span class="text-meta-1 text-error-500">*</span>
                     </label>
                     {{ form.city }}<div class="text-meta-1 text-sm mt-1">{{ form.city.errors }}</div>
                     {% if form.city.errors %}
@@ -140,7 +140,7 @@
                 <!-- State -->
                 <div class="form-group">
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
-                        State <span class="text-meta-1 text-red-500">*</span>
+                        State <span class="text-meta-1 text-error-500">*</span>
                     </label>
                     {{ form.state }}<div class="text-meta-1 text-sm mt-1">{{ form.state.errors }}</div>
                     {% if form.state.errors %}
@@ -175,7 +175,7 @@
                 <div class="w-[48%]">
                     <div class="form-group">
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Manager ID <span
-                                class="text-meta-1 text-red-500">*</span></label>
+                                class="text-meta-1 text-error-500">*</span></label>
                         {{ manager_form.manager_id }}<div class="text-meta-1 text-sm mt-1">
                             {{manager_form.manager_id.errors }}
                         </div>
@@ -185,7 +185,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">First Name <span class="text-meta-1 text-red-500">*</span></label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">First Name <span class="text-meta-1 text-error-500">*</span></label>
                         {{ manager_form.first_name }}<div class="text-meta-1 text-sm mt-1">{{manager_form.first_name.errors }}
                         </div>
                         {% if manager_form.first_name.errors %}
@@ -193,7 +193,7 @@
                         {% endif %}
                     </div>
                     <div class="form-group">
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Last Name <span class="text-meta-1 text-red-500">*</span></label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Last Name <span class="text-meta-1 text-error-500">*</span></label>
                         {{ manager_form.last_name }}<div class="text-meta-1 text-sm mt-1">{{manager_form.last_name.errors }}
                         </div>
                         {% if manager_form.last_name.errors %}
@@ -202,7 +202,7 @@
                     </div>
                     <div class="form-group">
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span
-                                class="text-meta-1 text-red-500">*</span></label>
+                                class="text-meta-1 text-error-500">*</span></label>
                         {{ manager_form.email }}<div class="text-meta-1 text-sm mt-1">{{ manager_form.email.errors }}
                         </div>
                         {% if manager_form.email.errors %}
@@ -211,7 +211,7 @@
                     </div>
                     <div class="form-group">
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Phone
-                            Number</label>
+                            Number <span class="text-meta-1 text-error-500">*</span></label>
                         {{ manager_form.phone_number }}<div class="text-meta-1 text-sm mt-1">{{manager_form.phone_number.errors}}
                         </div>
                         {% if manager_form.phone_number.errors %}
@@ -238,7 +238,7 @@
                         {% endif %}
                     </div>
                     <div class="form-group">
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Gender <span class="text-meta-1 text-red-500">*</span></label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Gender <span class="text-meta-1 text-error-500">*</span></label>
                         {{ manager_form.gender }}<div class="text-meta-1 text-sm mt-1">
                             {{ manager_form.gender.errors }}
                         </div>
@@ -247,14 +247,14 @@
                         {% endif %}
                     </div>
                     <div class="form-group">
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Gov ID Type <span class="text-meta-1 text-red-500">*</span></label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Gov ID Type <span class="text-meta-1 text-error-500">*</span></label>
                         {{ manager_form.gov_id_type }}<div class="text-meta-1 text-sm mt-1">{{manager_form.gov_id_type.errors}}</div>
                         {% if manager_form.gov_id_type.errors %}
                         <div class="text-meta-1 text-sm mt-1">{{ manager_form.gov_id_type.errors|join:", " }}</div>
                         {% endif %}
                     </div>
                     <div class="form-group">
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Gov ID Number <span class="text-meta-1 text-red-500">*</span></label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Gov ID Number <span class="text-meta-1 text-error-500">*</span></label>
                         {{ manager_form.gov_id_number }}<div class="text-meta-1 text-sm mt-1 text-error-500">{{manager_form.gov_id_number.errors }}</div>
                         {% if manager_form.gov_id_number.errors %}
                         <div class="text-meta-1 text-sm mt-1 text-error-500">{{ manager_form.gov_id_number.errors|join:", " }}</div>
@@ -281,12 +281,12 @@
             <div class="w-full flex flex-col justify-center ">
                 <div class="form-group">
                     <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Email <span
-                            class="text-meta-1 text-red-500">*</span></label>
+                            class="text-meta-1 text-error-500">*</span></label>
                     <input type="email" id="login-email-display" class="mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm bg-gray-100 text-gray-700" readonly tabindex="-1" />
                 </div>
                 <div class="form-group">
                     <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Password <span
-                            class="text-meta-1 text-red-500">*</span></label>
+                            class="text-meta-1 text-error-500">*</span></label>
                     <div class="relative">
                         {{ manager_form.password }}
                         <button type="button" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 password-toggle" tabindex="-1" aria-label="Show password" data-target="id_manager-password">
@@ -300,7 +300,7 @@
                     <div class="text-meta-1 text-sm mt-1">{{ manager_form.password.errors}}</div>
                 </div>
                 <div class="form-group">
-                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Confirm Password <span class="text-meta-1 text-red-500">*</span></label>
+                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Confirm Password <span class="text-meta-1 text-error-500">*</span></label>
                     <div class="relative">
                         {{ manager_form.confirm_password }}
                         <button type="button" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 password-toggle" tabindex="-1" aria-label="Show password" data-target="id_manager-confirm_password">
@@ -497,7 +497,10 @@
             const managerGovIdNumber = form.querySelector('[name="manager-gov_id_number"]');
             const branchContact = form.querySelector('[name="branch-contact_number"]');
             const managerPhone = form.querySelector('[name="manager-phone_number"]');
+            const managerAddress = form.querySelector('[name="manager-address"]');
+            const managerDOB = form.querySelector('[name="manager-date_of_birth"]');
             const phoneRegex = /^\d{10}$/;
+            const postelRegex = /^\{6}$/;
             
             let hasErrors = false;
             
@@ -526,13 +529,22 @@
                 showFieldError(postalCode, 'Postal Code is required');
                 hasErrors = true;
             }
+            // if (!postalCode?.value?.trim() && !postelRegex.text(postalCode.value.trim())) {
+            //     showFieldError(postalCode, 'Enter a valid 6-digit postal code');
+            //     hasErrors = true;
+            // }
             if (!country?.value?.trim()) {
                 showFieldError(country, 'Country is required');
                 hasErrors = true;
             }
-            if (branchContact?.value?.trim() && !phoneRegex.test(branchContact.value.trim())) {
-                showFieldError(branchContact, 'Enter a valid 10-digit phone number');
-                hasErrors = true;
+            if (branchContact) {
+                if (!branchContact.value.trim()) {
+                    showFieldError(branchContact, 'Contact Number is required');
+                    hasErrors = true;
+                } else if (!phoneRegex.test(branchContact.value.trim())) {
+                    showFieldError(branchContact, 'Enter a valid 10-digit phone number');
+                    hasErrors = true;
+                }
             }
             
             // Validate manager form fields
@@ -576,9 +588,37 @@
                 showFieldError(managerGovIdNumber, 'Gov ID Number is required');
                 hasErrors = true;
             }
-            if (managerPhone?.value?.trim() && !phoneRegex.test(managerPhone.value.trim())) {
-                showFieldError(managerPhone, 'Enter a valid 10-digit phone number');
+            if (managerPhone) {
+                if (!managerPhone.value.trim()) {
+                    showFieldError(managerPhone, 'Phone Number is required');
+                    hasErrors = true;
+                } else if (!phoneRegex.test(managerPhone.value.trim())) {
+                    showFieldError(managerPhone, 'Enter a valid 10-digit phone number');
+                    hasErrors = true;
+                }
+            }
+            // Manager Address validation
+            if (!managerAddress?.value?.trim()) {
+                showFieldError(managerAddress, 'Address is required');
                 hasErrors = true;
+            }
+            // Manager Date of Birth validation
+            if (!managerDOB?.value?.trim()) {
+                showFieldError(managerDOB, 'Date of Birth is required');
+                hasErrors = true;
+            } else {
+                // Check age is between 18 and 60
+                const dob = new Date(managerDOB.value);
+                const today = new Date();
+                let age = today.getFullYear() - dob.getFullYear();
+                const m = today.getMonth() - dob.getMonth();
+                if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+                    age--;
+                }
+                if (age < 18 || age > 60) {
+                    showFieldError(managerDOB, 'Manager must be between 18 and 60 years old');
+                    hasErrors = true;
+                }
             }
             
             if (hasErrors) {
@@ -849,6 +889,7 @@
                 '[name="branch-state"]',
                 '[name="branch-postal_code"]',
                 '[name="branch-country"]',
+                '[name="branch-contact_number"]',
                 '[name="manager-manager_id"]',
                 '[name="manager-email"]',
                 '[name="manager-password"]',
@@ -857,16 +898,106 @@
                 '[name="manager-last_name"]',
                 '[name="manager-gender"]',
                 '[name="manager-gov_id_type"]',
-                '[name="manager-gov_id_number"]'
+                '[name="manager-gov_id_number"]',
+                '[name="manager-address"]',
+                '[name="manager-date_of_birth"]',
+                '[name="manager-phone_number"]'
             ];
+            // Real-time validation for all required fields
             requiredFieldSelectors.forEach(selector => {
                 const field = document.querySelector(selector);
                 if (field) {
-                    field.addEventListener('input', function () {
-                        if (field.value && field.value.trim() !== '') {
-                            removeFieldError(field);
+                    const validateField = () => {
+                        removeFieldError(field);
+                        // Branch fields
+                        if (selector === '[name="branch-branch_name"]') {
+                            if (!field.value.trim()) showFieldError(field, 'Branch Name is required');
+                        } else if (selector === '[name="branch-email"]') {
+                            if (!field.value.trim()) {
+                                showFieldError(field, 'Branch Email is required');
+                            } else if (!/^[^@]+@[^@]+\.[^@]+$/.test(field.value.trim())) {
+                                showFieldError(field, 'Enter a valid email address (e.g., abc@gmail.com)');
+                            }
+                        } else if (selector === '[name="branch-address_line_1"]') {
+                            if (!field.value.trim()) showFieldError(field, 'Address Line 1 is required');
+                        } else if (selector === '[name="branch-city"]') {
+                            if (!field.value.trim()) showFieldError(field, 'City is required');
+                        } else if (selector === '[name="branch-state"]') {
+                            if (!field.value.trim()) showFieldError(field, 'State is required');
+                        } else if (selector === '[name="branch-postal_code"]') {
+                            if (!field.value.trim()) {
+                                showFieldError(field, 'Postal Code is required');
+                            } else if (!/^\d{6}$/.test(field.value.trim())) {
+                                showFieldError(field, 'Enter a valid 6-digit postal code');
+                            }
+                        } else if (selector === '[name="branch-country"]') {
+                            if (!field.value.trim()) showFieldError(field, 'Country is required');
+                        } else if (selector === '[name="branch-contact_number"]') {
+                            if (!field.value.trim()) {
+                                showFieldError(field, 'Contact Number is required');
+                            } else if (!/^\d{10}$/.test(field.value.trim())) {
+                                showFieldError(field, 'Enter a valid 10-digit phone number');
+                            }
+                        } else if (selector === '[name="manager-manager_id"]') {
+                            if (!field.value.trim()) showFieldError(field, 'Manager ID is required');
+                        } else if (selector === '[name="manager-email"]') {
+                            if (!field.value.trim()) {
+                                showFieldError(field, 'Manager Email is required');
+                            } else if (!/^[^@]+@[^@]+\.[^@]+$/.test(field.value.trim())) {
+                                showFieldError(field, 'Enter a valid email address (e.g., abc@gmail.com)');
+                            }
+                        } else if (selector === '[name="manager-password"]') {
+                            if (!field.value.trim()) showFieldError(field, 'Manager Password is required');
+                        } else if (selector === '[name="manager-confirm_password"]') {
+                            const passwordField = document.querySelector('[name="manager-password"]');
+                            if (!field.value.trim()) {
+                                showFieldError(field, 'Confirm Password is required');
+                            } else if (passwordField && passwordField.value && field.value !== passwordField.value) {
+                                showFieldError(field, 'Passwords do not match');
+                            }
+                        } else if (selector === '[name="manager-first_name"]') {
+                            if (!field.value.trim()) showFieldError(field, 'First Name is required');
+                        } else if (selector === '[name="manager-last_name"]') {
+                            if (!field.value.trim()) showFieldError(field, 'Last Name is required');
+                        } else if (selector === '[name="manager-gender"]') {
+                            if (!field.value) showFieldError(field, 'Gender is required');
+                        } else if (selector === '[name="manager-gov_id_type"]') {
+                            if (!field.value) showFieldError(field, 'Gov ID Type is required');
+                        } else if (selector === '[name="manager-gov_id_number"]') {
+                            if (!field.value.trim()) {
+                                showFieldError(field, 'Gov ID Number is required');
+                            } // Additional format validation is handled elsewhere
+                        } else if (selector === '[name="manager-address"]') {
+                            if (!field.value.trim()) showFieldError(field, 'Address is required');
+                        } else if (selector === '[name="manager-date_of_birth"]') {
+                            if (!field.value.trim()) {
+                                showFieldError(field, 'Date of Birth is required');
+                            } else {
+                                const dob = new Date(field.value);
+                                const today = new Date();
+                                let age = today.getFullYear() - dob.getFullYear();
+                                const m = today.getMonth() - dob.getMonth();
+                                if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+                                    age--;
+                                }
+                                if (age < 18 || age > 60) {
+                                    showFieldError(field, 'Manager must be between 18 and 60 years old');
+                                }
+                            }
+                        } else if (selector === '[name="manager-phone_number"]') {
+                            if (!field.value.trim()) {
+                                showFieldError(field, 'Phone Number is required');
+                            } else if (!/^\d{10}$/.test(field.value.trim())) {
+                                showFieldError(field, 'Enter a valid 10-digit phone number');
+                            }
                         }
-                    });
+                    };
+                    // Use input for text fields, change for select/date fields
+                    if (field.tagName === 'SELECT' || field.type === 'date') {
+                        field.addEventListener('change', validateField);
+                    } else {
+                        field.addEventListener('input', validateField);
+                    }
                 }
             });
             // For select fields, also listen to 'change' event
@@ -884,16 +1015,25 @@
         });
     </script>
 
+
+
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
+  document.addEventListener('DOMContentLoaded', function () {
     if (window.flatpickr) {
-      document.querySelectorAll('.dateofbirth').forEach(function(el) {
+      const today = new Date();
+
+      // Date range for people aged between 18 and 60
+      const minDate = new Date(today.getFullYear() - 60, today.getMonth(), today.getDate()); // 60 years ago
+      const maxDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate()); // 18 years ago
+
+      document.querySelectorAll('.dateofbirth').forEach(function (el) {
         flatpickr(el, {
           mode: 'single',
           dateFormat: 'Y-m-d',
-          maxDate: 'today',
+          minDate: minDate,
+          maxDate: maxDate,
           allowInput: true
         });
       });
@@ -901,4 +1041,5 @@
   });
 </script>
 {% endblock %}
+
 </form>

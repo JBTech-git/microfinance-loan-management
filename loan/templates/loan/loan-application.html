@@ -61,9 +61,14 @@
 </div>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+   
+    
     fetch('/agent/api/loan-applications/')
         .then(response => response.json())
         .then(data => {
+            console.log('exist');
+            console.log('data', data);
+            
             const tbody = document.getElementById('loan-applications-tbody');
             const noMsg = document.getElementById('no-applications-message');
             tbody.innerHTML = '';
@@ -74,6 +79,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 noMsg.classList.add('hidden');
             }
             data.forEach(app => {
+                console.log(app);
+                
                 // If you have loans as a related field, you may need to adjust this
                 const loan = app.loans && app.loans.length > 0 ? app.loans[0] : null;
                 const status = app.status;

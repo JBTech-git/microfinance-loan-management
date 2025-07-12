@@ -13,6 +13,7 @@ from .serializers import LoanApplicationSerializer, CustomerDetailSerializer, Do
 from .serializers import CustomerLoanDetailSerializer, CustomerAddressSerializer, CustomerDocumentSerializer, AgentSerializer,LoanRejectedSerializer, LoanApprovedSerializer
 from agent.models import Agent
 from loan.models import CustomerDetail, DocumentRequest
+import re
 
 # Loan Application Views
 class NewLoanApplication(AgentSessionRequiredMixin, TemplateView):
@@ -42,7 +43,7 @@ class NewLoanApplicationAPI(APIView):
             files = request.FILES
             same_address = data.get('same_address') == 'on'
             required_fields = [
-                'full_name', 'date_of_birth', 'gender', 'contact', 'adhar_number', 'pan_number',
+                'full_name', 'date_of_birth', 'gender', 'contact', 'adhar_number', 'pan_number', 'voter_number',
                 'address_line_1', 'state', 'post_code',
                 'loan_category', 'loan_amount', 'tenure_months', 'loan_purpose', 'interest_rate', 'emi_amount',
                 'id_proof', 'income_proof', 'photo', 'signature', 'collaterol',
@@ -59,10 +60,14 @@ class NewLoanApplicationAPI(APIView):
                         errors[f] = 'This field is required.'
             adhar_number = data.get('adhar_number')
             pan_number = data.get('pan_number')
+            voter_number = data.get('voter_number')
             if adhar_number and CustomerDetail.objects.filter(adhar_number=adhar_number).exists():
                 errors['adhar_number'] = 'A customer with this Adhar Number already exists.'
             if pan_number and CustomerDetail.objects.filter(pan_number=pan_number).exists():
                 errors['pan_number'] = 'A customer with this PAN Number already exists.'
+            if voter_number and CustomerDetail.objects.filter(voter_number=voter_number).exists():
+                errors['voter_number'] = 'A customer with this Voter ID already exists.'
+            
             try:
                 float(data.get('loan_amount', ''))
             except (TypeError, ValueError):
@@ -79,6 +84,15 @@ class NewLoanApplicationAPI(APIView):
                 float(data.get('emi_amount', ''))
             except (TypeError, ValueError):
                 errors['emi_amount'] = 'EMI amount must be a number.'
+            post_code = data.get('post_code')
+            current_post_code = data.get('current_post_code')
+            # Validate post_code: must be exactly 6 digits
+            if post_code and not (post_code.isdigit() and len(post_code) == 6):
+                errors['post_code'] = 'Post code must be exactly 6 digits.'
+            # Validate current_post_code: must be exactly 6 digits if required
+            if not same_address:
+                if current_post_code is None or not (current_post_code.isdigit() and len(current_post_code) == 6):
+                    errors['current_post_code'] = 'Current post code must be exactly 6 digits.'
             if errors:
                 return Response({'success': False, 'errors': errors}, status=400)
             agent_id = request.session.get('agent_id')
@@ -116,6 +130,7 @@ class NewLoanApplicationAPI(APIView):
                 email=data.get('email'),
                 adhar_number=data['adhar_number'],
                 pan_number=data['pan_number'],
+                voter_number=data['voter_number'],
                 agent=agent,
                 branch=branch,
             )

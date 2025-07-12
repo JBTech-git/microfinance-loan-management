@@ -130,7 +130,7 @@ class Branch(models.Model):
     address_line_2 = models.CharField(max_length=255, blank=True, null=True)
     city = models.CharField(max_length=100, default='')
     state = models.CharField(max_length=100, default='')
-    postal_code = models.CharField(max_length=20, default='')
+    postal_code = models.CharField(max_length=6, default='')
     country = models.CharField(max_length=100, default='')
     contact_number = models.CharField(max_length=10, blank=True, null=True)
     email = models.EmailField(unique=True)

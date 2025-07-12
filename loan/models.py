@@ -54,6 +54,7 @@ class CustomerDetail(models.Model):
     email = models.EmailField(blank=True, null=True)
     adhar_number = models.CharField(max_length=20, unique=True)
     pan_number = models.CharField(max_length=20, unique=True)
+    voter_number = models.CharField(max_length=20, unique=True, default='N/A')
     branch_rejection_reason = models.TextField(blank=True, null=True)
     agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, related_name='customers')
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='customers')
@@ -76,12 +77,31 @@ class CustomerAddress(models.Model):
     customer = models.OneToOneField(CustomerDetail, on_delete=models.CASCADE, related_name='address')
     address_line_1 = models.CharField(max_length=255)
     address_line_2 = models.CharField(max_length=255, blank=True, null=True)
+    landmark = models.CharField(max_length=255, blank=True, null=True)
+    post_office = models.CharField(max_length=255, blank=True, null=True)
+    city_or_town = models.CharField(max_length=255, default='N/A')
+    district = models.CharField(max_length=255, default='N/A')
     state = models.CharField(max_length=100)
+    country = models.CharField(max_length=255, default='India')
     post_code = models.CharField(max_length=20)
     current_address_line_1 = models.CharField(max_length=255)
     current_address_line_2 = models.CharField(max_length=255, blank=True, null=True)
+    current_landmark = models.CharField(max_length=255, blank=True, null=True)
+    current_post_office = models.CharField(max_length=255, blank=True, null=True)
+    current_city_or_town = models.CharField(max_length=255, default='N/A')
+    current_district = models.CharField(max_length=255, default='N/A')
     current_state = models.CharField(max_length=100)
+    current_country = models.CharField(max_length=255, default='India')
     current_post_code = models.CharField(max_length=20)
+    residential_proof_type = models.CharField(max_length=50, blank=True, null=True, choices=[
+        ('electricity_bill', 'Electricity Bill'),
+        ('water_bill', 'Water Bill'),
+        ('gas_bill', 'Gas Bill'),
+        ('rental_agreement', 'Rental Agreement (with landlord signature)'),
+        ('bank_passbook', 'Bank Passbook with current address'),
+        ('government_certificate', 'Government-issued Address Certificate'),
+        ('mobile_bill', 'Post-paid Mobile Bill'),
+    ])
     agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, related_name='customer_addresses')
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='customer_addresses')
     submitted_at = models.DateTimeField(auto_now_add=True)
@@ -113,6 +133,7 @@ class CustomerDocument(models.Model):
     photo = models.ImageField(upload_to='static/customer/photo/')
     signature = models.FileField(upload_to='static/customer/signature/')
     collateral = models.FileField(upload_to='static/customer/collateral/', blank=True, null=True)
+    residential_proof_file = models.FileField(upload_to='static/customer/residential_proof/', blank=True, null=True)
     agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, related_name='customer_documents')
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='customer_documents')
     submitted_at = models.DateTimeField(auto_now_add=True)
@@ -128,6 +149,7 @@ class DocumentRequest(models.Model):
         ('photo', 'Passport Photo'),
         ('signature', 'Digital Signature'),
         ('collateral', 'Collateral Documents'),
+        ('residential_proof', 'Residential Proof'),
     ]
     
     REQUEST_REASONS = [
