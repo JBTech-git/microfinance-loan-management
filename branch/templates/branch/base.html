@@ -99,14 +99,14 @@
         toastContainer.appendChild(toast);
 
         // Remove after 3 seconds
-        setTimeout(() => {
-            toast.classList.add('opacity-0');
-            setTimeout(() => {
-                if (toast.parentNode) {
-                    toast.remove();
-                }
-            }, 300);
-        }, 3000);
+        // setTimeout(() => {
+        //     toast.classList.add('opacity-0');
+        //     setTimeout(() => {
+        //         if (toast.parentNode) {
+        //             toast.remove();
+        //         }
+        //     }, 300);
+        // }, 3000);
     }
     </script>
     {% block extra_js %}{% endblock %}

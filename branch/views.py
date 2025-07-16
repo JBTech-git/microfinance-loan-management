@@ -528,12 +528,33 @@ class BranchApplicationDetailAPI(APIView):
             documents = getattr(loan_app, 'documents', None)
             agent = loan_app.agent
             document_reuploads = loan_app.document_reuploads.all()
+            print('reupload document', document_reuploads)
             document_reviews = loan_app.document_reviews.all()
 
             # Helper to get latest approved document reupload or original
             from loan.models import DocumentReupload
+            # def get_best_document(loan_application, doc_type, original_file):
+            #     # Special handling for residential proof: check both possible doc_type values
+            #     if doc_type in ['residential_proof', 'residential_proof_file']:
+            #         reuploads = (
+            #             DocumentReupload.objects
+            #             .filter(loan_application=loan_application, document_type__in=['residential_proof', 'residential_proof_file'])
+            #             .order_by('-uploaded_at')
+            #         )
+            #     else:
+            #         reuploads = (
+            #             DocumentReupload.objects
+            #             .filter(loan_application=loan_application, document_type=doc_type)
+            #             .order_by('-uploaded_at')
+            #         )
+            #     # Always show the latest reupload if it exists (regardless of review status)
+            #     latest = reuploads.first()
+            #     if latest and latest.uploaded_file:
+            #         return latest.uploaded_file.url
+            #     # Fallback to original
+            #     return getattr(original_file, 'url', None) if original_file else None
+
             def get_best_document(loan_application, doc_type, original_file):
-                # Special handling for residential proof: check both possible doc_type values
                 if doc_type in ['residential_proof', 'residential_proof_file']:
                     reuploads = (
                         DocumentReupload.objects
@@ -546,16 +567,11 @@ class BranchApplicationDetailAPI(APIView):
                         .filter(loan_application=loan_application, document_type=doc_type)
                         .order_by('-uploaded_at')
                     )
-                # Try latest approved
-                for r in reuploads:
-                    review = r.reviews.order_by('-reviewed_at').first()
-                    if review and review.decision == 'approved':
-                        return r.uploaded_file.url if r.uploaded_file else None
-                # If none approved, show latest reupload
                 latest = reuploads.first()
                 if latest and latest.uploaded_file:
-                    return latest.uploaded_file.url
-                # Fallback to original
+                    approved_review = latest.reviews.filter(decision='approved').exists()
+                    if approved_review:
+                        return latest.uploaded_file.url
                 return getattr(original_file, 'url', None) if original_file else None
 
             documents_data = None

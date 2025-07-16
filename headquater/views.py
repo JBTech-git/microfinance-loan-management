@@ -630,15 +630,11 @@ class HQLoanDetailView(LoginRequiredMixin, TemplateView):
                     .filter(loan_application=loan_application, document_type=doc_type)
                     .order_by('-uploaded_at')
                 )
-            # Try latest approved
+            # Only return the file if there is an approved review
             for reupload in reuploads:
                 if reupload.reviews.filter(decision='approved').exists():
                     return reupload.uploaded_file
-            # If none approved, show latest reupload
-            latest = reuploads.first()
-            if latest and latest.uploaded_file:
-                return latest.uploaded_file
-            # Fallback to original
+            # Fallback to original (even if there are unapproved uploads)
             return original_file
         # Use get_approved_document for all document fields
         context['documents'] = {

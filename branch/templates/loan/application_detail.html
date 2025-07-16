@@ -870,7 +870,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             // Approve/Reject Application Buttons (only if not already approved/rejected)
             html += `<div class="mt-6 flex justify-end gap-4">`;
-            if (!["rejected_by_branch", "reject", "branch_approved", "hq_resubmitted", "document_requested_by_hq", "hq_approved", "success", "active"].includes(data.status)) {
+            if (!["rejected_by_branch", "reject", "branch_approved", "hq_resubmitted", "document_requested_by_hq", "hq_approved", "hq_document_accepted", "success", "active"].includes(data.status)) {
                 html += `
                     <button id="approveApplicationBtn" class="inline-flex items-center justify-center rounded-md bg-success-500 px-6 py-2 text-sm font-medium text-white hover:bg-green-700 transition">Approve Application</button>
                     <button id="rejectApplicationBtn" class="inline-flex items-center justify-center rounded-md bg-error-500 px-6 py-2 text-sm font-medium text-white hover:bg-red-700 transition">Reject Application</button>`;

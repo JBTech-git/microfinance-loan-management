@@ -14,6 +14,7 @@ from .serializers import CustomerLoanDetailSerializer, CustomerAddressSerializer
 from agent.models import Agent
 from loan.models import CustomerDetail, DocumentRequest
 import re
+from django.db import transaction, IntegrityError
 
 # Loan Application Views
 class NewLoanApplication(AgentSessionRequiredMixin, TemplateView):
@@ -39,191 +40,201 @@ class NewLoanApplicationAPI(APIView):
     @method_decorator(csrf_exempt)
     def post(self, request, *args, **kwargs):
         try:
-            data = request.data
-            files = request.FILES
-            same_address = data.get('same_address') == 'on'
-            required_fields = [
-                'full_name', 'date_of_birth', 'gender', 'contact', 'adhar_number', 'pan_number', 'voter_number',
-                'address_line_1', 'state', 'post_code',
-                'loan_category', 'loan_amount', 'tenure_months', 'loan_purpose', 'interest_rate', 'emi_amount',
-            ]
-            required_file_fields = [
-                'id_proof', 'income_proof', 'photo', 'signature', 'collaterol'
-            ]
-            if not same_address:
-                required_fields.extend(['current_address_line_1', 'current_state', 'current_post_code', 'residential_proof_type'])
-                required_file_fields.append('residential_proof_file')
-            errors = {}
-            for f in required_fields:
-                if f in required_file_fields:
-                    if not files.get(f):
-                        errors[f] = 'This file is required.'
+            with transaction.atomic():
+                data = request.data
+                files = request.FILES
+                same_address = data.get('same_address') == 'on'
+                required_fields = [
+                    'full_name', 'date_of_birth', 'gender', 'contact', 'adhar_number', 'pan_number', 'voter_number',
+                    'address_line_1', 'state', 'post_code',
+                    'loan_category', 'loan_amount', 'tenure_months', 'loan_purpose', 'interest_rate', 'emi_amount',
+                ]
+                required_file_fields = [
+                    'id_proof', 'income_proof', 'photo', 'signature', 'collaterol'
+                ]
+                if not same_address:
+                    required_fields.extend(['current_address_line_1', 'current_state', 'current_post_code', 'residential_proof_type'])
+                    required_file_fields.append('residential_proof_file')
+                errors = {}
+                for f in required_fields:
+                    if f in required_file_fields:
+                        if not files.get(f):
+                            errors[f] = 'This file is required.'
+                    else:
+                        if not data.get(f):
+                            errors[f] = 'This field is required.'
+                adhar_number = data.get('adhar_number')
+                pan_number = data.get('pan_number')
+                voter_number = data.get('voter_number')
+                if adhar_number and CustomerDetail.objects.filter(adhar_number=adhar_number).exists():
+                    errors['adhar_number'] = 'A customer with this Adhar Number already exists.'
+                if pan_number and CustomerDetail.objects.filter(pan_number=pan_number).exists():
+                    errors['pan_number'] = 'A customer with this PAN Number already exists.'
+                if voter_number and CustomerDetail.objects.filter(voter_number=voter_number).exists():
+                    errors['voter_number'] = 'A customer with this Voter ID already exists.'
+                try:
+                    float(data.get('loan_amount', ''))
+                except (TypeError, ValueError):
+                    errors['loan_amount'] = 'Loan amount must be a number.'
+                try:
+                    int(data.get('tenure_months', ''))
+                except (TypeError, ValueError):
+                    errors['tenure_months'] = 'Tenure months must be an integer.'
+                try:
+                    float(data.get('interest_rate', ''))
+                except (TypeError, ValueError):
+                    errors['interest_rate'] = 'Interest rate must be a number.'
+                try:
+                    float(data.get('emi_amount', ''))
+                except (TypeError, ValueError):
+                    errors['emi_amount'] = 'EMI amount must be a number.'
+                post_code = data.get('post_code')
+                current_post_code = data.get('current_post_code')
+                # Validate post_code: must be exactly 6 digits
+                if post_code and not (post_code.isdigit() and len(post_code) == 6):
+                    errors['post_code'] = 'Post code must be exactly 6 digits.'
+                # Validate current_post_code: must be exactly 6 digits if required
+                if not same_address:
+                    if current_post_code is None or not (current_post_code.isdigit() and len(current_post_code) == 6):
+                        errors['current_post_code'] = 'Current post code must be exactly 6 digits.'
+                if errors:
+                    return Response({'success': False, 'errors': errors}, status=400)
+
+                agent_id = request.session.get('agent_id')
+                branch_manager_id = request.session.get('branch_manager_id')
+                agent = None
+                branch = None
+                created_by_agent = None
+                created_by_branch_manager = None
+                if agent_id:
+                    agent = Agent.objects.get(agent_id=agent_id)
+                    branch = agent.branch
+                    created_by_agent = agent
+                elif branch_manager_id:
+                    from branch.models import BranchManager
+                    branch_manager = BranchManager.objects.get(id=branch_manager_id)
+                    branch = branch_manager.branch
+                    created_by_branch_manager = branch_manager
                 else:
-                    if not data.get(f):
-                        errors[f] = 'This field is required.'
-            adhar_number = data.get('adhar_number')
-            pan_number = data.get('pan_number')
-            voter_number = data.get('voter_number')
-            if adhar_number and CustomerDetail.objects.filter(adhar_number=adhar_number).exists():
-                errors['adhar_number'] = 'A customer with this Adhar Number already exists.'
-            if pan_number and CustomerDetail.objects.filter(pan_number=pan_number).exists():
-                errors['pan_number'] = 'A customer with this PAN Number already exists.'
-            if voter_number and CustomerDetail.objects.filter(voter_number=voter_number).exists():
-                errors['voter_number'] = 'A customer with this Voter ID already exists.'
-            
-            try:
-                float(data.get('loan_amount', ''))
-            except (TypeError, ValueError):
-                errors['loan_amount'] = 'Loan amount must be a number.'
-            try:
-                int(data.get('tenure_months', ''))
-            except (TypeError, ValueError):
-                errors['tenure_months'] = 'Tenure months must be an integer.'
-            try:
-                float(data.get('interest_rate', ''))
-            except (TypeError, ValueError):
-                errors['interest_rate'] = 'Interest rate must be a number.'
-            try:
-                float(data.get('emi_amount', ''))
-            except (TypeError, ValueError):
-                errors['emi_amount'] = 'EMI amount must be a number.'
-            post_code = data.get('post_code')
-            current_post_code = data.get('current_post_code')
-            # Validate post_code: must be exactly 6 digits
-            if post_code and not (post_code.isdigit() and len(post_code) == 6):
-                errors['post_code'] = 'Post code must be exactly 6 digits.'
-            # Validate current_post_code: must be exactly 6 digits if required
-            if not same_address:
-                if current_post_code is None or not (current_post_code.isdigit() and len(current_post_code) == 6):
-                    errors['current_post_code'] = 'Current post code must be exactly 6 digits.'
-            if errors:
-                return Response({'success': False, 'errors': errors}, status=400)
+                    return Response({'success': False, 'message': 'Authentication required.'}, status=400)
 
-            agent_id = request.session.get('agent_id')
-            branch_manager_id = request.session.get('branch_manager_id')
-            agent = None
-            branch = None
-            created_by_agent = None
-            created_by_branch_manager = None
-            if agent_id:
-                agent = Agent.objects.get(agent_id=agent_id)
-                branch = agent.branch
-                created_by_agent = agent
-            elif branch_manager_id:
-                from branch.models import BranchManager
-                branch_manager = BranchManager.objects.get(id=branch_manager_id)
-                branch = branch_manager.branch
-                created_by_branch_manager = branch_manager
-            else:
-                return Response({'success': False, 'message': 'Authentication required.'}, status=400)
+                if same_address:
+                    current_address_line_1 = data['address_line_1']
+                    current_address_line_2 = data.get('address_line_2')
+                    current_state = data['state']
+                    current_post_code = data['post_code']
+                else:
+                    current_address_line_1 = data['current_address_line_1']
+                    current_address_line_2 = data.get('current_address_line_2')
+                    current_state = data['current_state']
+                    current_post_code = data['current_post_code']
+                # We'll create the customer first, then the LoanApplication, to avoid a dummy/undefined application
+                customer_kwargs = dict(
+                    full_name=data['full_name'],
+                    date_of_birth=data['date_of_birth'],
+                    gender=data['gender'],
+                    contact=data['contact'],
+                    email=data.get('email'),
+                    adhar_number=data['adhar_number'],
+                    pan_number=data['pan_number'],
+                    voter_number=data['voter_number'],
+                    branch=branch,
+                )
+                if agent:
+                    customer_kwargs['agent'] = agent
+                customer = CustomerDetail.objects.create(**customer_kwargs)
 
-            if same_address:
-                current_address_line_1 = data['address_line_1']
-                current_address_line_2 = data.get('address_line_2')
-                current_state = data['state']
-                current_post_code = data['post_code']
-            else:
-                current_address_line_1 = data['current_address_line_1']
-                current_address_line_2 = data.get('current_address_line_2')
-                current_state = data['current_state']
-                current_post_code = data['current_post_code']
-            # We'll create the customer first, then the LoanApplication, to avoid a dummy/undefined application
-            customer_kwargs = dict(
-                full_name=data['full_name'],
-                date_of_birth=data['date_of_birth'],
-                gender=data['gender'],
-                contact=data['contact'],
-                email=data.get('email'),
-                adhar_number=data['adhar_number'],
-                pan_number=data['pan_number'],
-                voter_number=data['voter_number'],
-                branch=branch,
-            )
-            if agent:
-                customer_kwargs['agent'] = agent
-            customer = CustomerDetail.objects.create(**customer_kwargs)
+                loan_application_kwargs = dict(
+                    customer=customer,
+                    status='pending',
+                    branch=branch,
+                    rejection_reason='',
+                    document_request_reason='',
+                )
+                # Only include agent fields if created by agent
+                if agent_id and agent:
+                    loan_application_kwargs['agent'] = agent
+                    loan_application_kwargs['created_by_agent'] = created_by_agent
+                # Only include branch manager field if created by branch manager
+                if branch_manager_id and created_by_branch_manager:
+                    loan_application_kwargs['created_by_branch_manager'] = created_by_branch_manager
+                loan_application = LoanApplication.objects.create(**loan_application_kwargs)
 
-            loan_application_kwargs = dict(
-                customer=customer,
-                status='pending',
-                branch=branch,
-                rejection_reason='',
-                document_request_reason='',
-            )
-            # Only include agent fields if created by agent
-            if agent_id and agent:
-                loan_application_kwargs['agent'] = agent
-                loan_application_kwargs['created_by_agent'] = created_by_agent
-            # Only include branch manager field if created by branch manager
-            if branch_manager_id and created_by_branch_manager:
-                loan_application_kwargs['created_by_branch_manager'] = created_by_branch_manager
-            loan_application = LoanApplication.objects.create(**loan_application_kwargs)
-
-            # Link customer to loan_application
-            customer.loan_application = loan_application
-            customer.save()
-            # 3. Create CustomerAddress
-            address_kwargs = dict(
-                loan_application=loan_application,
-                customer=customer,
-                address_line_1=data['address_line_1'],
-                address_line_2=data.get('address_line_2'),
-                landmark=data.get('landmark'),
-                post_office=data.get('post_office'),
-                city_or_town=data.get('city_or_town'),
-                district=data.get('district'),
-                state=data['state'],
-                country=data.get('country', 'India'),
-                post_code=data['post_code'],
-                current_address_line_1=current_address_line_1,
-                current_address_line_2=current_address_line_2,
-                current_landmark=data.get('current_landmark'),
-                current_post_office=data.get('current_post_office'),
-                current_city_or_town=data.get('current_city_or_town'),
-                current_district=data.get('current_district'),
-                current_state=current_state,
-                current_country=data.get('current_country', 'India'),
-                current_post_code=current_post_code,
-                residential_proof_type=data.get('residential_proof_type'),
-                branch=branch
-            )
-            if agent:
-                address_kwargs['agent'] = agent
-            CustomerAddress.objects.create(**address_kwargs)
-            # 4. Create CustomerLoanDetail
-            loan_detail_kwargs = dict(
-                loan_application=loan_application,
-                loan_category=data['loan_category'],
-                loan_amount=data['loan_amount'],
-                tenure_months=data['tenure_months'],
-                loan_purpose=data['loan_purpose'],
-                interest_rate=data['interest_rate'],
-                emi_amount=data['emi_amount'],
-                branch=branch
-            )
-            if agent:
-                loan_detail_kwargs['agent'] = agent
-            CustomerLoanDetail.objects.create(**loan_detail_kwargs)
-            # 5. Create CustomerDocument
-            document_kwargs = dict(
-                loan_application=loan_application,
-                id_proof=files.get('id_proof'),
-                income_proof=files.get('income_proof'),
-                photo=files.get('photo'),
-                signature=files.get('signature'),
-                collateral=files.get('collaterol'),
-                residential_proof_file=files.get('residential_proof_file'),
-                branch=branch
-            )
-            if agent:
-                document_kwargs['agent'] = agent
-            CustomerDocument.objects.create(**document_kwargs)
-            return Response({
-                'success': True,
-                'message': 'Loan application submitted successfully',
-                'loan_ref_no': loan_application.loan_ref_no,
-                'customer_id': customer.customer_id,
-            })
+                # Link customer to loan_application
+                customer.loan_application = loan_application
+                customer.save()
+                # 3. Create CustomerAddress
+                address_kwargs = dict(
+                    loan_application=loan_application,
+                    customer=customer,
+                    address_line_1=data['address_line_1'],
+                    address_line_2=data.get('address_line_2'),
+                    landmark=data.get('landmark'),
+                    post_office=data.get('post_office'),
+                    city_or_town=data.get('city_or_town'),
+                    district=data.get('district'),
+                    state=data['state'],
+                    country=data.get('country', 'India'),
+                    post_code=data['post_code'],
+                    current_address_line_1=current_address_line_1,
+                    current_address_line_2=current_address_line_2,
+                    current_landmark=data.get('current_landmark'),
+                    current_post_office=data.get('current_post_office'),
+                    current_city_or_town=data.get('current_city_or_town'),
+                    current_district=data.get('current_district'),
+                    current_state=current_state,
+                    current_country=data.get('current_country', 'India'),
+                    current_post_code=current_post_code,
+                    residential_proof_type=data.get('residential_proof_type'),
+                    branch=branch
+                )
+                if agent:
+                    address_kwargs['agent'] = agent
+                CustomerAddress.objects.create(**address_kwargs)
+                # 4. Create CustomerLoanDetail
+                loan_detail_kwargs = dict(
+                    loan_application=loan_application,
+                    loan_category=data['loan_category'],
+                    loan_amount=data['loan_amount'],
+                    tenure_months=data['tenure_months'],
+                    loan_purpose=data['loan_purpose'],
+                    interest_rate=data['interest_rate'],
+                    emi_amount=data['emi_amount'],
+                    branch=branch
+                )
+                if agent:
+                    loan_detail_kwargs['agent'] = agent
+                CustomerLoanDetail.objects.create(**loan_detail_kwargs)
+                # 5. Create CustomerDocument
+                document_kwargs = dict(
+                    loan_application=loan_application,
+                    id_proof=files.get('id_proof'),
+                    income_proof=files.get('income_proof'),
+                    photo=files.get('photo'),
+                    signature=files.get('signature'),
+                    collateral=files.get('collaterol'),
+                    residential_proof_file=files.get('residential_proof_file'),
+                    branch=branch
+                )
+                if agent:
+                    document_kwargs['agent'] = agent
+                CustomerDocument.objects.create(**document_kwargs)
+                return Response({
+                    'success': True,
+                    'message': 'Loan application submitted successfully',
+                    'loan_ref_no': loan_application.loan_ref_no,
+                    'customer_id': customer.customer_id,
+                })
+        except IntegrityError as e:
+            # Check if it's a unique constraint error and return a user-friendly message
+            msg = str(e)
+            if 'adhar_number' in msg:
+                return Response({'success': False, 'message': 'A customer with this Aadhaar number already exists.'}, status=400)
+            if 'pan_number' in msg:
+                return Response({'success': False, 'message': 'A customer with this PAN number already exists.'}, status=400)
+            if 'voter_number' in msg:
+                return Response({'success': False, 'message': 'A customer with this Voter ID already exists.'}, status=400)
+            return Response({'success': False, 'message': 'A unique constraint error occurred.'}, status=400)
         except Exception as e:
             import traceback
             print(traceback.format_exc())
