@@ -19,6 +19,9 @@ class LoanApplication(models.Model):
         ('resubmitted', 'Resubmitted - Pending Branch Review'),
         ('branch_document_accepted', 'Branch Accepted Document'),
         ('branch_approved', 'Branch Approved - Pending HQ Approval'),
+        ('branch_resubmitted', 'Reuploaded - Pending HQ review'),
+        ('hq_document_accepted', 'HQ Accepted Document'),
+        ('hq_resubmitted', 'HQ Requested Resubmission'),
         ('hq_approved', 'HQ Approved'),
         ('hq_rejected', 'HQ Rejected'),
         ('document_requested_by_hq', 'Document Requested by HQ'),
@@ -28,6 +31,12 @@ class LoanApplication(models.Model):
     status = models.CharField(max_length=32, choices=STATUS_CHOICES, default='pending')
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='loan_applications')
     agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, related_name='loan_applications')
+    created_by_agent = models.ForeignKey(
+        Agent, on_delete=models.SET_NULL, null=True, blank=True, related_name='created_loan_applications'
+    )
+    created_by_branch_manager = models.ForeignKey(
+        'branch.BranchManager', on_delete=models.SET_NULL, null=True, blank=True, related_name='created_loan_applications'
+    )
     rejection_reason = models.TextField(blank=True, null=True)
     document_request_reason = models.TextField(blank=True, null=True)
     submitted_at = models.DateTimeField(auto_now_add=True)
@@ -223,17 +232,7 @@ class DocumentReview(models.Model):
         return f"Review for Application {self.loan_application.loan_ref_no if self.loan_application else 'N/A'} - {self.get_decision_display()}"
     
     def save(self, *args, **kwargs):
-        # Update customer status based on decision
-        if self.decision == 'approved':
-            self.loan_application.status = 'branch_document_accepted'
-        elif self.decision == 'rejected':
-            self.loan_application.status = 'document_requested'
-        elif self.decision == 'request_again':
-            self.loan_application.status = 'document_requested'
-        elif self.decision == 'reject_application':
-            self.loan_application.status = 'reject'
-        
-        self.loan_application.save()
+        # Status update logic removed; handled in the view instead
         super().save(*args, **kwargs)
 
 

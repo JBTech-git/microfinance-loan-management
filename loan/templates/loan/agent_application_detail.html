@@ -69,20 +69,13 @@
 {% block extra_js %}
 <!-- Include application_tracking.js -->
 <script src="{% static 'application_tracking.js' %}"></script>
-
+<script src="/static/loan/js/loan-application.js"></script>
 <script>
-    function formatDateTime(dt) {
-        if (!dt) return '';
-        const d = new Date(dt);
-        return d.toLocaleString();
-    }
-    
     function getCustomerIdFromUrl() {
         const parts = window.location.pathname.split('/');
         // /agent/application-detail/<customer_id>/
         return parts[parts.length - 2] || '';
     }
-    
     
     // // Dynamic step configuration based on status
 
@@ -127,8 +120,9 @@
                             <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Email</label><p class="text-sm text-gray-800 dark:text-white">${data.email || '-'}</p></div>
                             <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Aadhar Number</label><p class="text-sm text-gray-800 dark:text-white">${data.adhar_number}</p></div>
                             <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">PAN Number</label><p class="text-sm text-gray-800 dark:text-white">${data.pan_number}</p></div>
+                            <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Voter Id</label><p class="text-sm text-gray-800 dark:text-white">${data.voter_number}</p></div>
                             <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Status</label><p class="text-sm text-gray-800 dark:text-white">${data.status}</p></div>
-                            <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted At</label><p class="text-sm text-gray-800 dark:text-white">${data.submitted_at ? data.submitted_at : '-'}</p></div>
+                            <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted At</label><p class="text-sm text-gray-800 dark:text-white">${data.submitted_at ? formatDateTimeIST(data.submitted_at) : '-'}</p></div>
                         </div>
                     </div>
                 </div>`;
@@ -149,6 +143,61 @@
                 </div>`;
                 }
                 html += `</div>`;
+                // Address Information
+                if (data.address) {
+                    // console.log(data.address);
+                    
+                    html += `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+                    <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Address Information</h3>
+                    </div>
+                    <div class="p-5 space-y-4 sm:p-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Permanent Address</h4>
+                                <hr class="w-[30%] pb-3 border-gray-300 dark:border-gray-700">
+                                <div class="space-y-1">
+                                    <p class="text-sm text-gray-800 dark:text-white">${data.address.address_line_1 || ''},</p>
+                                    ${data.address.address_line_2 ? `<p class="text-sm text-gray-800 dark:text-white">${data.address.address_line_2},</p>` : ''}
+                                    <p class="text-sm text-gray-800 dark:text-white">${data.address.landmark || ''},</p>
+                                    <p class="text-sm text-gray-800 dark:text-white">${data.address.post_office || ''} - ${data.address.post_code || ''},</p>
+                                    <p class="text-sm text-gray-800 dark:text-white">${data.address.city_or_town}, ${data.address.district}, ${data.address.state || ''}, ${data.address.country}</p>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Current Address</h4>
+                                <hr class="w-[30%] pb-3 border-gray-300 dark:border-gray-700">
+                                <div class="space-y-1">
+                                    <p class="text-sm text-gray-800 dark:text-white">${data.address.current_address_line_1 || ''},</p>
+                                    ${data.address.current_address_line_2 ? `<p class="text-sm text-gray-800 dark:text-white">${data.address.current_address_line_2},</p>` : ''}
+                                    <p class="text-sm text-gray-800 dark:text-white">${data.address.current_landmark || ''},</p>
+                                    <p class="text-sm text-gray-800 dark:text-white">${data.address.current_post_office || ''} - ${data.address.current_post_code || ''},</p>
+                                    <p class="text-sm text-gray-800 dark:text-white">${data.address.current_city_or_town}, ${data.address.current_district}, ${data.address.current_state || ''}, ${data.address.current_country}</p>
+                                </div>
+
+                                ${data.documents?.residential_proof_file ? `
+                                <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mt-4">Residential Proof</h4>
+                                <hr class="w-[30%] pb-3 border-gray-300 dark:border-gray-700">
+                                <div class="space-y-1">
+                                    <div class="grid grid-cols-2 w-[48%]">
+                                        <img src="${data.documents.residential_proof_file}" alt="Customer residential proof" class="w-16 h-16 object-cover rounded-lg border border-gray-200 dark:border-gray-700">
+                                        <a href="${data.documents.residential_proof_file}" target="_blank" class="inline-flex items-center justify-center flex-1 my-4 px-3 py-2 text-sm font-medium text-brand-500 dark:text-white bg-brand-50 dark:bg-gray-700 border border-brand-200 dark:border-gray-700 rounded-md hover:bg-brand-500 hover:text-white dark:hover:bg-gray-600 transition">
+                                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                            </svg>
+                                            View
+                                        </a>
+                                    </div>
+                                    <p class="text-sm text-gray-800 dark:text-white">${data.address.residential_proof_type || ''}</p>
+                                </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+                }
+
                 // Loan Information
                 if (data.loans && data.loans.length > 0) {
                     html += `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
@@ -164,36 +213,8 @@
                             <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Interest Rate (%)</label><p class="text-sm text-gray-800 dark:text-white">${loan.interest_rate}</p></div>
                             <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">EMI Amount</label><p class="text-sm text-gray-800 dark:text-white">₹${loan.emi_amount}</p></div>
                             <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Purpose</label><p class="text-sm text-gray-800 dark:text-white">${loan.loan_purpose}</p></div>
-                            <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted At</label><p class="text-sm text-gray-800 dark:text-white">${loan.submitted_at ? loan.submitted_at : '-'}</p></div>
+                            <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted At</label><p class="text-sm text-gray-800 dark:text-white">${loan.submitted_at ? formatDateTimeIST(loan.submitted_at) : '-'}</p></div>
                         </div>`).join('')}
-                    </div>
-                </div>`;
-                }
-                // Address Information
-                if (data.address) {
-                    html += `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-                    <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
-                        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Address Information</h3>
-                    </div>
-                    <div class="p-5 space-y-4 sm:p-6">
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            <div>
-                                <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Permanent Address</h4>
-                                <div class="space-y-1">
-                                    <p class="text-sm text-gray-800 dark:text-white">${data.address.address_line_1 || ''}</p>
-                                    ${data.address.address_line_2 ? `<p class="text-sm text-gray-800 dark:text-white">${data.address.address_line_2}</p>` : ''}
-                                    <p class="text-sm text-gray-800 dark:text-white">${data.address.state || ''} - ${data.address.post_code || ''}</p>
-                                </div>
-                            </div>
-                            <div>
-                                <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Current Address</h4>
-                                <div class="space-y-1">
-                                    <p class="text-sm text-gray-800 dark:text-white">${data.address.current_address_line_1 || ''}</p>
-                                    ${data.address.current_address_line_2 ? `<p class="text-sm text-gray-800 dark:text-white">${data.address.current_address_line_2}</p>` : ''}
-                                    <p class="text-sm text-gray-800 dark:text-white">${data.address.current_state || ''} - ${data.address.current_post_code || ''}</p>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </div>`;
                 }

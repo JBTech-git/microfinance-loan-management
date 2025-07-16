@@ -55,8 +55,14 @@
                             <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-brand-500 text-white">Resubmitted – Pending Branch Review</span>
                         {% elif app.status == 'branch_document_accepted' %}
                             <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-success-50 text-success-500">Branch Accepted Document</span>
+                        {% elif app.status == 'branch_resubmitted' %}
+                            <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-success-50 text-success-500">Re-uploaded – Pending Review</span>
                         {% elif app.status == 'branch_approved' %}
                             <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-success-500 text-white">Branch Approved – Pending HQ</span>
+                        {% elif app.status == 'hq_document_accepted' %}
+                            <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-success-50 text-success-500">HQ Accepted Document</span>
+                        {% elif app.status == 'hq_resubmitted' %}
+                            <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-brand-50 text-brand-500">HQ Requested Resubmission</span>
                         {% elif app.status == 'rejected_by_branch' %}
                             <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-error-500 text-white">Rejected by Branch</span>
                         {% elif app.status == 'document_requested_by_hq' %}
@@ -78,6 +84,7 @@
             </div>
         </div>
         <!-- Agent Information -->
+         {% if app.agent %}
         <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
             <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
                 <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Agent Information</h3>
@@ -91,9 +98,10 @@
                 </div>
             </div>
         </div>
+        {% endif %}
         <!-- Address Information -->
         {% if app.customer.address %}
-        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] {% if not app.agent %}order-3{% endif %}">
             <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
                 <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Address Information</h3>
             </div>
@@ -101,19 +109,45 @@
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div>
                         <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Permanent Address</h4>
+                        <hr class="w-[30%] pb-3 border-gray-300 dark:border-gray-700">
                         <div class="space-y-1">
-                            <p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.address_line_1 }}</p>
-                            {% if app.customer.address.address_line_2 %}<p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.address_line_2 }}</p>{% endif %}
-                            <p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.state }} - {{ app.customer.address.post_code }}</p>
+                            <p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.address_line_1 }},</p>
+                            {% if app.customer.address.address_line_2 %}<p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.address_line_2 }},</p>{% endif %}
+                            <p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.landmark }},</p>
+                            <p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.post_office }} - {{ app.customer.address.post_code }},</p>
+                            <p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.city_or_town }}, {{app.customer.address.district}}, {{ app.customer.address.state }}, {{app.customer.address.country}}</p>
                         </div>
                     </div>
                     <div>
                         <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Current Address</h4>
                         <div class="space-y-1">
-                            <p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.current_address_line_1 }}</p>
-                            {% if app.customer.address.current_address_line_2 %}<p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.current_address_line_2 }}</p>{% endif %}
-                            <p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.current_state }} - {{ app.customer.address.current_post_code }}</p>
+                            <hr class="w-[30%] pb-3 border-gray-300 dark:border-gray-700">
+                            <p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.current_address_line_1 }},</p>
+                            {% if app.customer.address.current_address_line_2 %}<p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.current_address_line_2 }},</p>{% endif %}
+                            <p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.current_landmark }},</p>
+                            <p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.current_post_office }} - {{ app.customer.address.current_post_code }},</p>
+                            <p class="text-sm text-gray-800 dark:text-white">{{ app.customer.address.current_city_or_town }}, {{app.customer.address.current_district}}, {{ app.customer.address.current_state }}, {{app.customer.address.current_country}}</p>
                         </div>
+
+                        {% if documents.residential_proof_file %}
+                        <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mt-4">Residential Proof</h4>
+                        <hr class="w-[30%] pb-3 border-gray-300 dark:border-gray-700">
+                        <div class="space-y-1">
+                            <div class="grid grid-cols-2 gap-2">
+                            <div class="grid grid-cols-2">
+                                <img src="/media/{{ documents.residential_proof_file }}" alt="Customer residential proof" class="w-16 h-16 object-cover rounded-lg border border-gray-200 dark:border-gray-700">
+                                <a href="/media/{{ documents.residential_proof_file }}" target="_blank" class="inline-flex items-center justify-center flex-1 my-4 px-3 py-2 text-sm font-medium text-brand-500 dark:text-white bg-brand-50 dark:bg-gray-700 border border-brand-200 dark:border-gray-700 rounded-md hover:bg-brand-500 hover:text-white dark:hover:bg-gray-600 transition"><svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>View</a>
+                            </div>
+                            <div class="my-4">
+                                <form method="post" action="" style="display:inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" name="request_doc" value="residential_proof_file" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'residential_proof_file' in requested_docs %}text-error-500 bg-error-50{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'residential_proof_file' in requested_docs %}disabled{% endif %}>Request Document</button>
+                                </form>
+                            </div>    
+                            </div>
+                            <p class="text-sm text-gray-800 dark:text-white">{{app.customer.address.residential_proof_type}}</p>
+                        </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -121,7 +155,7 @@
         {% endif %}
 
         <!-- Branch Information -->
-        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] {% if not app.agent %}order-2{% endif %}">
             <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
                 <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Branch Information</h3>
             </div>
@@ -268,14 +302,96 @@
     </div>
     {% endif %}
 
-    
+    <!-- Re-uploaded Documents - Pending Review (Branch uploads only) -->
+    {% if app.status == 'branch_approved' %}
+    {% if branch_reuploads %}
+      <div class="mt-6 rounded-2xl border border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-900/20">
+        <div class="p-5 border-b border-blue-200 dark:border-blue-800">
+          <h3 class="text-base font-medium text-blue-800 dark:text-blue-200">Re-uploaded Documents - Pending Review (Branch)</h3>
+        </div>
+        <div class="p-5 space-y-4">
+          {% for reupload in branch_reuploads %}
+            <div class="border border-blue-100 dark:border-blue-700 rounded-lg p-4 bg-white dark:bg-gray-900/10">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">Pending Review</span>
+                <span class="text-xs text-gray-600 dark:text-gray-400">{{ reupload.uploaded_at|date:'Y-m-d H:i' }}</span>
+              </div>
+              <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-1">{{ reupload.get_document_type_display }}</h4>
+              {% if reupload.agent_note %}<p class="text-xs text-gray-600 dark:text-gray-400 mb-2"><strong>Branch Note:</strong> {{ reupload.agent_note }}</p>{% endif %}
+              <div class="flex gap-2 mt-2">
+                {% if reupload.uploaded_file %}
+                  <a href="/media/{{ reupload.uploaded_file }}" target="_blank" class="inline-flex items-center justify-center px-3 py-2 text-xs font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">View Document</a>
+                {% endif %}
+                <button onclick="openDocumentReviewModal('{{ reupload.id }}', '{{ reupload.get_document_type_display }}')" class="inline-flex items-center justify-center px-3 py-2 text-xs font-medium text-white bg-brand-500 border border-transparent rounded-md hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition">Review Document</button>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+    {% endif %}
+
+    <!-- Document Review History (Branch and HQ) -->
+    {% if document_reviews %}
+      <div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+          <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Document Review History</h3>
+        </div>
+        <div class="p-5 space-y-4 sm:p-6">
+          {% for review in document_reviews %}
+            <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4
+                {% if review.decision == 'approved' %}
+                    bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800
+                {% elif review.decision == 'rejected' or review.decision == 'request_again' %}
+                    bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800
+                {% elif review.decision == 'reject_application' %}
+                    bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800
+                {% else %}
+                    bg-gray-50 dark:bg-gray-900/20
+                {% endif %}">
+              <div class="flex items-start justify-between">
+                <div class="flex-1">
+                  <div class="flex items-center gap-2 mb-2">
+                    <span class="inline-block px-2 py-1 text-xs font-semibold rounded
+                        {% if review.decision == 'approved' %}
+                            bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800
+                        {% elif review.decision == 'rejected' or review.decision == 'request_again' %}
+                            bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800
+                        {% elif review.decision == 'reject_application' %}
+                            bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800
+                        {% else %}
+                            bg-gray-50 dark:bg-gray-900/20
+                        {% endif %}">
+                      {{ review.decision|cut:"_"|upper }}
+                    </span>
+                    <span class="text-sm text-gray-600 dark:text-gray-400">{{ review.reviewed_at|date:'Y-m-d H:i' }}</span>
+                  </div>
+                  <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-1">
+                    {{ review.document_reupload.document_type|default_if_none:''|cut:"_"|upper }}
+                  </h4>
+                  <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                    <strong>Reviewed by:</strong>
+                    {% if review.reviewed_by %}
+                      Branch ({{ review.reviewed_by }})
+                    {% else %}
+                      HQ
+                    {% endif %}
+                  </p>
+                  {% if review.review_comment %}<p class="text-sm text-gray-600 dark:text-gray-400"><strong>Review Comment:</strong> {{ review.review_comment }}</p>{% endif %}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
 
     <!-- Action Buttons -->
     <div class="mt-10 flex flex-wrap gap-4 justify-end">
-        {% if app.status == 'branch_approved' %}
+        {% if app.status == 'branch_approved' or app.status == 'hq_document_accepted'%}
         <button id="approveApplicationBtn" class="bg-success-500 text-white px-6 py-2 rounded-lg font-semibold hover:bg-success-900 transition">Approve</button>
         {% endif %}
-        {% if app.status == 'branch_approved' or app.status == 'hq_approved' %}
+        {% if app.status == 'branch_approved' or app.status == 'hq_approved' or app.status == 'hq_document_accepted' %}
         <button id="rejectApplicationBtn" class="bg-error-500 text-white px-6 py-2 rounded-lg font-semibold hover:bg-error-700 transition">Reject</button>
         {% endif %}
         <a href="{% url 'hq:hq_loan_list' %}" class="bg-gray-500 text-white px-6 py-2 rounded-lg font-semibold hover:bg-gray-700 transition">Back to List</a>
@@ -378,6 +494,40 @@
     </div>
 </div>
 
+<!-- Document Review Modal -->
+<div id="documentReviewModal" class="fixed inset-0 z-99999 bg-gray-400/50 backdrop-blur-[32px] hidden">
+  <div class="flex items-center justify-center min-h-screen p-4">
+    <div class="relative bg-white dark:bg-gray-800 rounded-lg shadow-lg max-w-md w-full">
+      <button id="closeDocumentReviewModal" class="absolute top-2 right-2 text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+      <div class="p-6">
+        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Review Document</h3>
+        <form id="documentReviewForm">
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Document Type</label>
+            <input type="text" id="reviewDocumentType" readonly class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
+          </div>
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Review Decision</label>
+            <select id="reviewDecision" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+              <option value="">Select a decision</option>
+              <option value="approved">✅ Approve Document</option>
+              <option value="request_again">🔄 Request Again</option>
+            </select>
+          </div>
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Review Comments (Optional)</label>
+            <textarea id="reviewComment" rows="3" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white" placeholder="Please provide your review comments..."></textarea>
+          </div>
+          <div class="flex gap-3 mt-6">
+            <button type="button" id="cancelReviewModalBtn" class="flex-1 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 transition">Cancel</button>
+            <button type="submit" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-brand-500 border border-transparent rounded-md hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition">Submit Review</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 let currentDocumentType = '';
 function openDocumentRequestModal(documentType, documentLabel) {
@@ -404,6 +554,7 @@ document.addEventListener('DOMContentLoaded', function () {
             else if (docType === 'photo') label = 'Passport Photo';
             else if (docType === 'signature') label = 'Digital Signature';
             else if (docType === 'collateral') label = 'Collateral Documents';
+            else if (docType === 'residential_proof_file') label = 'residential_proof_file';
             openDocumentRequestModal(docType, label);
         });
     });
@@ -543,5 +694,61 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 });
+
+// Modal logic
+let currentReuploadId = null;
+function openDocumentReviewModal(reuploadId, documentType) {
+  currentReuploadId = reuploadId;
+  document.getElementById('reviewDocumentType').value = documentType;
+  document.getElementById('documentReviewModal').classList.remove('hidden');
+}
+document.getElementById('closeDocumentReviewModal').onclick = function() {
+  document.getElementById('documentReviewModal').classList.add('hidden');
+  document.getElementById('documentReviewForm').reset();
+};
+document.getElementById('cancelReviewModalBtn').onclick = function() {
+  document.getElementById('documentReviewModal').classList.add('hidden');
+  document.getElementById('documentReviewForm').reset();
+};
+document.getElementById('documentReviewModal').addEventListener('click', function(e) {
+  if (e.target === this) {
+    document.getElementById('documentReviewModal').classList.add('hidden');
+    document.getElementById('documentReviewForm').reset();
+  }
+});
+// Stub for form submit
+
+document.getElementById('documentReviewForm').onsubmit = function(e) {
+  e.preventDefault();
+  const decision = document.getElementById('reviewDecision').value;
+  const comment = document.getElementById('reviewComment').value;
+  const csrfToken = '{{ csrf_token }}';
+  fetch('/hq/api/document-review/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': csrfToken
+    },
+    body: JSON.stringify({
+      reupload_id: currentReuploadId,
+      decision: decision,
+      review_comment: comment
+    })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      alert('Review submitted successfully!');
+      document.getElementById('documentReviewModal').classList.add('hidden');
+      document.getElementById('documentReviewForm').reset();
+      window.location.reload();
+    } else {
+      alert('Error: ' + (data.error || 'Unknown error'));
+    }
+  })
+  .catch(error => {
+    alert('An error occurred while submitting the review.');
+  });
+};
 </script>
 {% endblock %}

@@ -97,6 +97,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 else if (status === 'success' || status === 'active') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-success-500 text-green-800">Success</span>';
                 else if (status === 'reject') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-error-500 text-red-800">Rejected</span>';
                 else statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-gray-200 text-gray-700">Inactive</span>';
+
+                // Format submitted_at using the global function
+                const submittedAt = app.submitted_at ? formatDateTimeIST(app.submitted_at) : '-';
+
                 tbody.innerHTML += `
                     <tr>
                         <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.loan_ref_no}</p></td>
@@ -106,7 +110,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${loan ? loan.interest_rate : '-'}</p></td>
                         <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">₹${loan ? loan.emi_amount : '-'}</p></td>
                         <td class="px-4 py-2">${statusHtml}</td>
-                        <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.submitted_at ? app.submitted_at : '-'}</p></td>
+                        <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${submittedAt}</p></td>
                         <td class="px-4 py-2">
                             <a href="/agent/application-detail/${app.customer_id}/" class="inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600 transition">View</a>
                         </td>
@@ -116,4 +120,8 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 });
 </script>
+{% block extra_js %}
+<script src="/static/loan/js/loan-application.js"></script>
+{% endblock %}
+
 {% endblock %}

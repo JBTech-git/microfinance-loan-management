@@ -65,12 +65,18 @@
                                     <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-brand-500 text-white">Resubmitted – Pending Branch Review</span>
                                 {% elif app.status == 'branch_document_accepted' %}
                                     <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-success-50 text-success-500">Branch Accepted Document</span>
+                                {% elif app.status == 'branch_resubmitted' %}
+                                    <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-success-50 text-success-500">Re-uploaded – Pending Review</span>
                                 {% elif app.status == 'branch_approved' %}
                                     <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-success-500 text-white">Branch Approved – Pending HQ</span>
                                 {% elif app.status == 'rejected_by_branch' %}
                                     <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-error-500 text-white">Rejected by Branch</span>
                                 {% elif app.status == 'document_requested_by_hq' %}
                                     <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-error-50 text-error-500">Document Requested</span>
+                                {% elif app.status == 'hq_document_accepted' %}
+                                    <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-success-50 text-success-500">HQ Accepted Document</span>
+                                {% elif app.status == 'hq_resubmitted' %}
+                                    <span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-brand-50 text-brand-500">HQ Requested Resubmission</span>
                                 {% elif app.status == 'hq_approved' %}
                                     <span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-success-500 text-white">Approved</span>
                                 {% elif app.status == 'hq_rejected' %}

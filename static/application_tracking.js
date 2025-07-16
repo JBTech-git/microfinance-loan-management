@@ -800,7 +800,7 @@ function updateDynamicStepHistory(steps, submittedAt, history = []) {
                             <span class="text-xs ${statusClass} font-medium">${statusText}</span>
                         </div>
                         <p class="text-xs text-gray-600 mb-1">${item.description}</p>
-                        ${item.timestamp ? `<p class="text-xs text-gray-400 mb-1">🕒 ${formatDateTime(item.timestamp)}</p>` : ''}
+                        ${item.timestamp ? `<p class="text-xs text-gray-400 mb-1">🕒 ${formatDateTimeIST(item.timestamp)}</p>` : ''}
                         ${detailsHTML}
                     </div>
                 </div>
@@ -852,7 +852,7 @@ function updateDynamicStepHistory(steps, submittedAt, history = []) {
                                 <span class="text-xs ${statusClass} font-medium">${statusText}</span>
                             </div>
                             <p class="text-xs text-gray-600 mb-1">${step.description}</p>
-                            ${step.timestamp ? `<p class="text-xs text-gray-400 mb-1">🕒 ${formatDateTime(step.timestamp)}</p>` : ''}
+                            ${step.timestamp ? `<p class="text-xs text-gray-400 mb-1">🕒 ${formatDateTimeIST(step.timestamp)}</p>` : ''}
                         </div>
                     </div>
                 </div>

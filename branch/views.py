@@ -185,7 +185,10 @@ class AgentUpdateAPIView(APIView):
             return Response(serializer.data, status=status.HTTP_200_OK)
         print('Serializer errors:', serializer.errors)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
+
+@method_decorator(branch_manager_required, name='dispatch')
+class NewLaonApplication(TemplateView):
+    template_name = 'loan/new_application.html'
 @method_decorator(branch_manager_required, name='dispatch')
 class PendingApplicationView(TemplateView):
     template_name = 'loan/pending_applications.html'
@@ -263,11 +266,26 @@ class DocumentReuploadBranchAPI(APIView):
                 agent_note=data.get('agent_note', ''),
                 uploaded_by=None  # Not an agent, could be set to branch_manager if model allows
             )
+            # INSTANTLY update CustomerDocument with the uploaded file (for all types, including residential proof)
+            customer_document = getattr(loan_application, 'documents', None)
+            field_map = {
+                'id_proof': 'id_proof',
+                'income_proof': 'income_proof',
+                'photo': 'photo',
+                'signature': 'signature',
+                'collateral': 'collateral',
+                'residential_proof': 'residential_proof_file',
+            }
+            doc_type = data['document_type']
+            field_name = field_map.get(doc_type)
+            if customer_document and field_name:
+                setattr(customer_document, field_name, files['uploaded_file'])
+                customer_document.save()
             # Mark document request as resolved
             document_request.mark_as_resolved()
             # Update loan application status to resubmitted
             if loan_application:
-                loan_application.status = 'resubmitted'
+                loan_application.status = 'branch_resubmitted'
                 loan_application.save()
             return Response({
                 'success': True,
@@ -291,7 +309,7 @@ class PendingApplicationsAPI(APIView):
         branch_manager = BranchManager.objects.get(id=branch_manager_id)
         branch = branch_manager.branch
         # Fetch pending loan applications for this branch
-        pending_statuses = ['pending', 'document_requested', 'resubmitted', 'rejected_by_branch', 'branch_document_accepted', 'branch_approved', 'document_requested_by_hq', 'hq_approved', 'hq_rejected',]
+        pending_statuses = ['pending', 'document_requested', 'resubmitted', 'rejected_by_branch', 'branch_document_accepted', 'branch_approved', 'branch_resubmitted', 'hq_resubmitted', 'hq_document_accepted', 'document_requested_by_hq', 'hq_approved', 'hq_rejected',]
         applications = LoanApplication.objects.filter(branch=branch, status__in=pending_statuses).select_related('customer', 'agent')
         serializer = LoanApplicationListSerializer(applications, many=True)
         return Response(serializer.data)
@@ -370,6 +388,30 @@ class DocumentReviewAPIView(APIView):
                 reupload = DocumentReupload.objects.get(id=data['reupload_id'])
             except DocumentReupload.DoesNotExist:
                 return Response({'detail': 'Document reupload not found.'}, status=status.HTTP_404_NOT_FOUND)
+            
+            # Set status based on decision (since model no longer does this)
+            if data['decision'] == 'approved':
+                reupload.loan_application.status = 'branch_document_accepted'
+                # Update the corresponding field in CustomerDocument
+                customer_document = getattr(reupload.loan_application, 'documents', None)
+                field_map = {
+                    'id_proof': 'id_proof',
+                    'income_proof': 'income_proof',
+                    'photo': 'photo',
+                    'signature': 'signature',
+                    'collateral': 'collateral',
+                    'residential_proof': 'residential_proof_file',
+                }
+                doc_type = reupload.document_type
+                field_name = field_map.get(doc_type)
+                if customer_document and field_name:
+                    setattr(customer_document, field_name, reupload.uploaded_file)
+                    customer_document.save()
+            elif data['decision'] in ['rejected', 'request_again']:
+                reupload.loan_application.status = 'document_requested'
+            elif data['decision'] == 'reject_application':
+                reupload.loan_application.status = 'reject'
+            reupload.loan_application.save()
             
             # Create document review
             review = DocumentReview.objects.create(
@@ -490,26 +532,41 @@ class BranchApplicationDetailAPI(APIView):
 
             # Helper to get latest approved document reupload or original
             from loan.models import DocumentReupload
-            def get_approved_document(loan_application, doc_type, original_file):
-                reuploads = (
-                    DocumentReupload.objects
-                    .filter(loan_application=loan_application, document_type=doc_type)
-                    .order_by('-uploaded_at')
-                )
+            def get_best_document(loan_application, doc_type, original_file):
+                # Special handling for residential proof: check both possible doc_type values
+                if doc_type in ['residential_proof', 'residential_proof_file']:
+                    reuploads = (
+                        DocumentReupload.objects
+                        .filter(loan_application=loan_application, document_type__in=['residential_proof', 'residential_proof_file'])
+                        .order_by('-uploaded_at')
+                    )
+                else:
+                    reuploads = (
+                        DocumentReupload.objects
+                        .filter(loan_application=loan_application, document_type=doc_type)
+                        .order_by('-uploaded_at')
+                    )
+                # Try latest approved
                 for r in reuploads:
                     review = r.reviews.order_by('-reviewed_at').first()
                     if review and review.decision == 'approved':
                         return r.uploaded_file.url if r.uploaded_file else None
-                return original_file.url if original_file else None
+                # If none approved, show latest reupload
+                latest = reuploads.first()
+                if latest and latest.uploaded_file:
+                    return latest.uploaded_file.url
+                # Fallback to original
+                return getattr(original_file, 'url', None) if original_file else None
 
             documents_data = None
             if documents:
                 documents_data = {
-                    'id_proof': get_approved_document(loan_app, 'id_proof', documents.id_proof),
-                    'income_proof': get_approved_document(loan_app, 'income_proof', documents.income_proof),
-                    'photo': get_approved_document(loan_app, 'photo', documents.photo),
-                    'signature': get_approved_document(loan_app, 'signature', documents.signature),
-                    'collateral': get_approved_document(loan_app, 'collateral', documents.collateral),
+                    'id_proof': get_best_document(loan_app, 'id_proof', documents.id_proof),
+                    'income_proof': get_best_document(loan_app, 'income_proof', documents.income_proof),
+                    'photo': get_best_document(loan_app, 'photo', documents.photo),
+                    'signature': get_best_document(loan_app, 'signature', documents.signature),
+                    'collateral': get_best_document(loan_app, 'collateral', documents.collateral),
+                    'residential_proof_file': get_best_document(loan_app, 'residential_proof', documents.residential_proof_file),
                 }
 
             data = {
@@ -522,6 +579,7 @@ class BranchApplicationDetailAPI(APIView):
                 'email': customer.email,
                 'adhar_number': customer.adhar_number,
                 'pan_number': customer.pan_number,
+                'voter_number':customer.voter_number,
                 'status': loan_app.status,
                 'submitted_at': loan_app.submitted_at,
                 'branch_rejection_reason': customer.branch_rejection_reason,

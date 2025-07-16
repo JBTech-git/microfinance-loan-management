@@ -442,7 +442,12 @@
                 if (fieldName.includes('_proof') || fieldName === 'photo' || fieldName === 'signature' || fieldName === 'collaterol' || fieldName === 'residential_proof_file') {
                     // For file fields, show the filename
                     const fileInput = document.getElementById(fieldName);
-                    if (fileInput && fileInput.files.length > 0) {
+                    if (
+                        fileInput &&
+                        fileInput.type === "file" &&
+                        fileInput.files &&
+                        fileInput.files.length > 0
+                    ) {
                         previewField.value = fileInput.files[0].name;
                     } else {
                         previewField.value = 'No file selected';
@@ -575,43 +580,43 @@
         setupCurrentAddressToggle();
         setupPreviewModal();
         
-            // Add event listeners to permanent address fields to update current address when checkbox is checked
-    const permanentAddressFields = ['address_line_1', 'address_line_2', 'landmark', 'post_office', 'city_or_town', 'district', 'state', 'country', 'post_code'];
-    permanentAddressFields.forEach(fieldName => {
-        const field = document.getElementById(fieldName);
-        if (field) {
-            field.addEventListener('input', function() {
-                const sameAddressCheckbox = document.getElementById('same-address');
-                if (sameAddressCheckbox && sameAddressCheckbox.checked) {
-                    updateCurrentAddress();
-                }
-            });
-        }
-    });
-    
-    // Add event listeners to current address fields to prevent auto-fill when manually editing
-    const currentAddressFields = ['current_post_office', 'current_city_or_town', 'current_district', 'current_state'];
-    currentAddressFields.forEach(fieldName => {
-        const field = document.getElementById(fieldName);
-        if (field) {
-            field.addEventListener('input', function() {
-                // If user manually edits a field, don't let auto-fill override it
-                this.dataset.manuallyEdited = 'true';
-                this.classList.remove('auto-filled');
-            });
-        }
-    });
-    
-    // Add event listeners to permanent address fields to remove auto-filled class when manually edited
-    const permanentAddressFieldsForAutoFill = ['post_office', 'city_or_town', 'district', 'state'];
-    permanentAddressFieldsForAutoFill.forEach(fieldName => {
-        const field = document.getElementById(fieldName);
-        if (field) {
-            field.addEventListener('input', function() {
-                this.classList.remove('auto-filled');
-            });
-        }
-    });
+        // Add event listeners to permanent address fields to update current address when checkbox is checked
+        const permanentAddressFields = ['address_line_1', 'address_line_2', 'landmark', 'post_office', 'city_or_town', 'district', 'state', 'country', 'post_code'];
+        permanentAddressFields.forEach(fieldName => {
+            const field = document.getElementById(fieldName);
+            if (field) {
+                field.addEventListener('input', function() {
+                    const sameAddressCheckbox = document.getElementById('same-address');
+                    if (sameAddressCheckbox && sameAddressCheckbox.checked) {
+                        updateCurrentAddress();
+                    }
+                });
+            }
+        });
+        
+        // Add event listeners to current address fields to prevent auto-fill when manually editing
+        const currentAddressFields = ['current_post_office', 'current_city_or_town', 'current_district', 'current_state'];
+        currentAddressFields.forEach(fieldName => {
+            const field = document.getElementById(fieldName);
+            if (field) {
+                field.addEventListener('input', function() {
+                    // If user manually edits a field, don't let auto-fill override it
+                    this.dataset.manuallyEdited = 'true';
+                    this.classList.remove('auto-filled');
+                });
+            }
+        });
+        
+        // Add event listeners to permanent address fields to remove auto-filled class when manually edited
+        const permanentAddressFieldsForAutoFill = ['post_office', 'city_or_town', 'district', 'state'];
+        permanentAddressFieldsForAutoFill.forEach(fieldName => {
+            const field = document.getElementById(fieldName);
+            if (field) {
+                field.addEventListener('input', function() {
+                    this.classList.remove('auto-filled');
+                });
+            }
+        });
         
         var continueBtn = document.getElementById('continue-btn');
         var form = document.getElementById('loan-application-form');
@@ -627,6 +632,48 @@
                 // If valid, show the preview modal
                 showPreviewModal();
             });
+        }
+        
+        // Save as Draft checkbox logic: if checked on submit, save draft
+        const saveDraftCheckbox = document.getElementById('save-draft-checkbox');
+        const submitPreviewBtn = document.getElementById('submit-preview');
+        if (submitPreviewBtn && saveDraftCheckbox) {
+            // Use a flag to prevent double toast on modal open
+            let lastDraftChecked = saveDraftCheckbox.checked;
+            saveDraftCheckbox.addEventListener('change', function() {
+                if (saveDraftCheckbox.checked) {
+                    const form = document.getElementById('loan-application-form');
+                    const formData = new FormData(form);
+                    localStorage.setItem('loanApplicationDraft', JSON.stringify(Object.fromEntries(formData.entries())));
+                    // Only show toast if this is a real user change (not just modal open)
+                    if (!lastDraftChecked) {
+                        showToast('Application saved as draft! You can resume your application later from this device.', 'success');
+                    }
+                } else {
+                    localStorage.removeItem('loanApplicationDraft');
+                    // No toast when unchecked
+                }
+                lastDraftChecked = saveDraftCheckbox.checked;
+            });
+        }
+        // On page load, check for draft and prefill form
+        const draft = localStorage.getItem('loanApplicationDraft');
+        if (draft) {
+            const data = JSON.parse(draft);
+            Object.keys(data).forEach(key => {
+                const field = document.querySelector(`[name='${key}']`);
+                if (field) {
+                    if (field.type === 'file') {
+                        // Cannot set file input value programmatically except to empty string
+                        field.value = '';
+                        // Optionally, show a message to the user that a file was previously uploaded
+                        // e.g., document.getElementById('file-info-' + key).textContent = 'File previously uploaded';
+                    } else {
+                        field.value = data[key];
+                    }
+                }
+            });
+            // showToast('A saved draft was loaded. You can continue your application or submit as draft.', 'info');
         }
     });
 })(); 

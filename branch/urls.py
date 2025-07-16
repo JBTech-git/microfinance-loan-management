@@ -13,6 +13,7 @@ from .views import (
     BranchManagerLoginAPIView,
     branch_login_page,
     branch_logout,
+    NewLaonApplication,
     PendingApplicationView,
     DocumentRequestHq,
     branchApplicationRejectView,
@@ -29,6 +30,7 @@ from .views import (
     BranchApplicationApprovedViewByHQAPI,
     BranchApplicationRejectedViewByHQAPI,
 )
+from loan.views import NewLoanApplicationAPI
 
 app_name = 'branch'
 
@@ -63,13 +65,14 @@ urlpatterns = [
     path('api/agent/update/<str:agent_id>/', AgentUpdateAPIView.as_view(), name='api_agent_update'),
 
     # loan application #
-
+    path('new-application/', NewLaonApplication.as_view(), name='new_loan_application'),
     path('loan-pending/', PendingApplicationView.as_view(), name='loan_pending_application'),
     path('document-request/', DocumentRequestHq.as_view(), name='document_request_Hq'),
     path('application-detail/<str:customer_id>/', ApplicationDetailView.as_view(), name='application_detail'),
     path('reject-application/', branchApplicationRejectView.as_view(), name='branch_application_reject_view'),
     path('approve-application/', branchApplicationApproveView.as_view(), name='branch_application_approve_view'),
     
+    path('api/application/', NewLoanApplicationAPI.as_view(), name='api_loan_application'),
     path('api/pending-applications/', PendingApplicationsAPI.as_view(), name='api_pending_applications'),
     path('api/document-request/', DocumentRequestAPIView.as_view(), name='api_document_request'),
     path('api/document-review/', DocumentReviewAPIView.as_view(), name='api_document_review'),

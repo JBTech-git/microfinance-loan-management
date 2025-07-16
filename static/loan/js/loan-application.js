@@ -29,6 +29,7 @@
         try {
             const response = await fetch(`https://api.postalpincode.in/pincode/${pincode}`);
             const data = await response.json();
+            // console.log('data---',data);
             
             if (data && data.length > 0 && data[0].Status === 'Success' && data[0].PostOffice && data[0].PostOffice.length > 0) {
                 const postOffice = data[0].PostOffice[0];
@@ -287,12 +288,30 @@
         }
     }
     
+    // Utility: Format date/time as 'd F Y, H:i' in IST
+    function formatDateTimeIST(dateInput) {
+        // Accepts a Date object or a string
+        let dateObj = (dateInput instanceof Date) ? dateInput : new Date(dateInput);
+        // Convert to IST (UTC+5:30)
+        let utc = dateObj.getTime() + (dateObj.getTimezoneOffset() * 60000);
+        let istOffset = 5.5 * 60 * 60000;
+        let istDate = new Date(utc + istOffset);
+        // Format: 24 July 2024, 14:30
+        const day = istDate.getDate().toString().padStart(2, '0');
+        const month = istDate.toLocaleString('en-IN', { month: 'long' });
+        const year = istDate.getFullYear();
+        const hour = istDate.getHours().toString().padStart(2, '0');
+        const minute = istDate.getMinutes().toString().padStart(2, '0');
+        return `${day} ${month} ${year}, ${hour}:${minute}`;
+    }
+    
     // Make functions available globally if needed
     window.calculateEMI = calculateEMI;
     window.updateEMI = updateEMI;
     window.tenureToInterest = tenureToInterest;
     window.fetchAddressFromPincode = fetchAddressFromPincode;
     window.autoFillAddressFields = autoFillAddressFields;
+    window.formatDateTimeIST = formatDateTimeIST;
     
     // Initialize when DOM is ready
     if (document.readyState === 'loading') {

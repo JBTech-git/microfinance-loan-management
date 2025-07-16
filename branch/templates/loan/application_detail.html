@@ -259,19 +259,53 @@
         </div>
     </div>
 </div>
+
+<!-- Approve Application Confirmation Modal -->
+<div id="approveApplicationModal" class="fixed inset-0 z-99999 bg-gray-400/50 backdrop-blur-[32px] hidden">
+    <div class="absolute inset-0 bg-black bg-opacity-50"></div>
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">Approve Application</h3>
+                    <button onclick="closeApproveModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="mb-6">
+                    <p class="text-gray-700 dark:text-gray-300">Are you sure you want to approve this application?</p>
+                    <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">This action cannot be undone.</p>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="closeApproveModal()" 
+                            class="flex-1 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-200 dark:hover:bg-gray-600 transition">
+                        Cancel
+                    </button>
+                    <button onclick="submitApproveApplication()" 
+                            class="flex-1 px-4 py-2 text-sm font-medium text-white bg-success-500 border border-transparent rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition">
+                        Approve Application
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <!-- Include application_tracking.js -->
 <script src="{% static 'application_tracking.js' %}"></script>
+<script src="/static/loan/js/loan-application.js"></script>
 
 <script>
 
-function formatDateTime(dt) {
-    if (!dt) return '';
-    const d = new Date(dt);
-    return d.toLocaleString();
+// Make docRequestBtn globally available
+function docRequestBtn(type, label, customerId) {
+    return `<button onclick="openDocumentRequestModal('${type}','${label}','${customerId}')" class="inline-flex items-center justify-center w-auto px-3 py-2 text-sm font-medium text-white dark:text-white bg-brand-500 dark:bg-brand-500 border border-red-200 dark:border-gray-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">Request Document</button>`;
 }
+
 // Ensure this function is defined before any code that uses it
 function getCustomerIdFromUrl() {
     const parts = window.location.pathname.split('/');
@@ -572,7 +606,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
             errorDiv.classList.add('hidden');
-            let html = `<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            let html = `<div class="grid grid-cols-1 gap-6 ${data.agent ? 'lg:grid-cols-2' :'lg:grid-cols-1'}">
             <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
                 <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
                     <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Customer Information</h3>
@@ -587,8 +621,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Email</label><p class="text-sm text-gray-800 dark:text-white">${data.email || '-'}</p></div>
                         <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Aadhar Number</label><p class="text-sm text-gray-800 dark:text-white">${data.adhar_number}</p></div>
                         <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">PAN Number</label><p class="text-sm text-gray-800 dark:text-white">${data.pan_number}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Voter ID</label><p class="text-sm text-gray-800 dark:text-white">${data.voter_number}</p></div>
                         <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Status</label><p class="text-sm text-gray-800 dark:text-white">${data.status}</p></div>
-                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted At</label><p class="text-sm text-gray-800 dark:text-white">${data.submitted_at ? data.submitted_at : '-'}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted At</label><p class="text-sm text-gray-800 dark:text-white">${data.submitted_at ? formatDateTimeIST(data.submitted_at) : '-'}</p></div>
                     </div>
                 </div>
             </div>`;
@@ -609,6 +644,58 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>`;
             }
             html += `</div>`;
+
+            // Address Information
+            if (data.address) {
+                html += `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+                <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Address Information</h3>
+                </div>
+                <div class="p-5 space-y-4 sm:p-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Permanent Address</h4>
+                            <hr class="w-[30%] pb-3 border-gray-300 dark:border-gray-700">
+                            <div class="space-y-1">
+                                <p class="text-sm text-gray-800 dark:text-white">${data.address.address_line_1 || ''},</p>
+                                ${data.address.address_line_2 ? `<p class="text-sm text-gray-800 dark:text-white">${data.address.address_line_2},</p>` : ''}
+                                <p class="text-sm text-gray-800 dark:text-white">${data.address.landmark || ''},</p>
+                                <p class="text-sm text-gray-800 dark:text-white">${data.address.post_office || ''} - ${data.address.post_code || ''},</p>
+                                <p class="text-sm text-gray-800 dark:text-white">${data.address.city_or_town || '-'}, ${data.address.district || '-'}, ${data.address.state || '-'}, ${data.address.country || '-'}</p>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Current Address</h4>
+                            <hr class="w-[30%] pb-3 border-gray-300 dark:border-gray-700">
+                            <div class="space-y-1">
+                                <p class="text-sm text-gray-800 dark:text-white">${data.address.current_address_line_1 || ''},</p>
+                                ${data.address.current_address_line_2 ? `<p class="text-sm text-gray-800 dark:text-white">${data.address.current_address_line_2},</p>` : ''}
+                                <p class="text-sm text-gray-800 dark:text-white">${data.address.current_landmark || ''},</p>
+                                <p class="text-sm text-gray-800 dark:text-white">${data.address.current_post_office || ''} - ${data.address.current_post_code || ''},</p>
+                                <p class="text-sm text-gray-800 dark:text-white">${data.address.current_city_or_town || '-'}, ${data.address.current_district || '-'}, ${data.address.current_state || '-'}, ${data.address.current_country || '-'}</p>
+                            </div>
+                            ${data.documents.residential_proof_file ? `
+                            <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mt-4">Residential Proof</h4>
+                                <hr class="w-[30%] pb-3 border-gray-300 dark:border-gray-700">
+                                <div class="space-y-1">
+                                    <div class="grid grid-cols-2 gap-2">
+                                    <div class="grid grid-cols-2">
+                                        <img src="${data.documents.residential_proof_file}" alt="Customer residential proof" class="w-16 h-16 object-cover rounded-lg border border-gray-200 dark:border-gray-700">
+                                        <a href="${data.documents.residential_proof_file}" target="_blank" class="inline-flex items-center justify-center flex-1 my-4 px-3 py-2 text-sm font-medium text-brand-500 dark:text-white bg-brand-50 dark:bg-gray-700 border border-brand-200 dark:border-gray-700 rounded-md hover:bg-brand-500 hover:text-white dark:hover:bg-gray-600 transition"><svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>View</a>
+                                    </div>
+                                    <div class="my-4">
+                                        ${data.agent ? docRequestBtn('residential_proof_file','Residential Proof', data.customer_id) : ''}
+                                    </div>    
+                                    </div>
+                                    <p class="text-sm text-gray-800 dark:text-white">${data.address.residential_proof_type || ''}</p>
+                                </div>` : ''}
+
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+            }
+
             // Loan Information
             if (data.loans && data.loans.length > 0) {
                 html += `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
@@ -624,45 +711,13 @@ document.addEventListener('DOMContentLoaded', function () {
                         <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Interest Rate (%)</label><p class="text-sm text-gray-800 dark:text-white">${loan.interest_rate}</p></div>
                         <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">EMI Amount</label><p class="text-sm text-gray-800 dark:text-white">₹${loan.emi_amount}</p></div>
                         <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Purpose</label><p class="text-sm text-gray-800 dark:text-white">${loan.loan_purpose}</p></div>
-                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted At</label><p class="text-sm text-gray-800 dark:text-white">${loan.submitted_at ? loan.submitted_at : '-'}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Submitted At</label><p class="text-sm text-gray-800 dark:text-white">${loan.submitted_at ? formatDateTimeIST(loan.submitted_at) : '-'}</p></div>
                     </div>`).join('')}
-                </div>
-            </div>`;
-            }
-            // Address Information
-            if (data.address) {
-                html += `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-                <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
-                    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Address Information</h3>
-                </div>
-                <div class="p-5 space-y-4 sm:p-6">
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        <div>
-                            <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Permanent Address</h4>
-                            <div class="space-y-1">
-                                <p class="text-sm text-gray-800 dark:text-white">${data.address.address_line_1 || ''}</p>
-                                ${data.address.address_line_2 ? `<p class="text-sm text-gray-800 dark:text-white">${data.address.address_line_2}</p>` : ''}
-                                <p class="text-sm text-gray-800 dark:text-white">${data.address.state || ''} - ${data.address.post_code || ''}</p>
-                            </div>
-                        </div>
-                        <div>
-                            <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Current Address</h4>
-                            <div class="space-y-1">
-                                <p class="text-sm text-gray-800 dark:text-white">${data.address.current_address_line_1 || ''}</p>
-                                ${data.address.current_address_line_2 ? `<p class="text-sm text-gray-800 dark:text-white">${data.address.current_address_line_2}</p>` : ''}
-                                <p class="text-sm text-gray-800 dark:text-white">${data.address.current_state || ''} - ${data.address.current_post_code || ''}</p>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>`;
             }
             // Documents Information
             if (data.documents) {
-                // Helper for request button
-                function docRequestBtn(type, label, customerId) {
-                    return `<button onclick="openDocumentRequestModal('${type}','${label}','${customerId}')" class="inline-flex items-center justify-center w-auto px-3 py-2 mt-2 text-sm font-medium text-white dark:text-white bg-brand-500 dark:bg-brand-500 border border-red-200 dark:border-gray-800 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 transition">Request Document</button>`;
-                }
                 html += `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
                 <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
                     <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Documents</h3>
@@ -679,7 +734,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             </div>
                             <div class="flex gap-2">
                                 ${data.documents.id_proof ? `<a href="${data.documents.id_proof}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 dark:text-white bg-brand-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-800 rounded-md hover:bg-brand-500 hover:text-white dark:hover:bg-gray-900 transition">View Document</a>` : ''}
-                                ${docRequestBtn('id_proof','ID Proof (Aadhar/PAN)', data.customer_id)}
+                                ${data.agent ? docRequestBtn('id_proof','ID Proof (Aadhar/PAN)', data.customer_id) : ''}
                             </div>
                         </div>
                         </div>
@@ -693,7 +748,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             </div>
                             <div class="flex gap-2">
                                 ${data.documents.income_proof ? `<a href="${data.documents.income_proof}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 dark:text-white bg-brand-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-800 rounded-md hover:bg-brand-500 hover:text-white dark:hover:bg-gray-900 transition">View Document</a>` : ''}
-                                ${docRequestBtn('income_proof','Income Proof', data.customer_id)}
+                                ${data.agent ? docRequestBtn('income_proof','Income Proof', data.customer_id) : ''}
                             </div>
                         </div>
                         </div>
@@ -708,7 +763,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             <div class="flex items-center space-x-3">
                                 ${data.documents.photo ? `<img src="${data.documents.photo}" alt="Customer Photo" class="w-16 h-16 object-cover rounded-lg border border-gray-200 dark:border-gray-700">` : ''}
                                 ${data.documents.photo ? `<a href="${data.documents.photo}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 dark:text-white bg-brand-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-800 rounded-md hover:bg-brand-500 hover:text-white dark:hover:bg-gray-900 transition">View</a>` : ''}
-                                ${docRequestBtn('photo','Passport Photo', data.customer_id)}
+                                ${data.agent ? docRequestBtn('photo','Passport Photo', data.customer_id) : ''}
                             </div>
                         </div>
                         </div>
@@ -722,7 +777,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             </div>
                             <div class="flex gap-2">
                                 ${data.documents.signature ? `<a href="${data.documents.signature}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 dark:text-white bg-brand-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-800 rounded-md hover:bg-brand-500 hover:text-white dark:hover:bg-gray-900 transition">View Document</a>` : ''}
-                                ${docRequestBtn('signature','Digital Signature', data.customer_id)}
+                                ${data.agent ? docRequestBtn('signature','Digital Signature', data.customer_id) : ''}
                             </div>
                         </div>
                         <div>
@@ -736,7 +791,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             </div>
                             <div class="flex gap-2">
                                 ${data.documents.collateral ? `<a href="${data.documents.collateral}" target="_blank" class="inline-flex items-center justify-center flex-1 px-3 py-2 text-sm font-medium text-brand-500 dark:text-white bg-brand-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-800 rounded-md hover:bg-brand-500 hover:text-white dark:hover:bg-gray-900 transition">View Document</a>` : ''}
-                                ${docRequestBtn('collateral','Collateral Documents', data.customer_id)}
+                                ${data.agent ? docRequestBtn('collateral','Collateral Documents', data.customer_id) : ''}
                             </div>
                         </div>
                         </div>
@@ -746,38 +801,18 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             // Re-uploaded Documents Section
-            if (data.document_reuploads && data.document_reuploads.length > 0) {
-                let reuploadHtml = `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-                    <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
-                        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Re-uploaded Documents - Pending Review</h3>
-                    </div>
-                    <div class="p-5 space-y-4 sm:p-6">`;
-                data.document_reuploads.forEach(reupload => {
+            const agentReuploads = (data.document_reuploads || []).filter(r => r.uploaded_by);
+            if (agentReuploads.length > 0) {
+                let reuploadHtml = `<div class=\"mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]\">\n        <div class=\"p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6\">\n            <h3 class=\"text-base font-medium text-gray-800 dark:text-white/90\">Re-uploaded Documents - Pending Review</h3>\n        </div>\n        <div class=\"p-5 space-y-4 sm:p-6\">`;
+                agentReuploads.forEach(reupload => {
                     if (!reupload.reviews || reupload.reviews.length === 0) {
-                        reuploadHtml += `
-                        <div class="border border-blue-200 dark:border-blue-800 rounded-lg p-4 bg-blue-50 dark:bg-blue-900/20">
-                            <div class="flex items-start justify-between">
-                                <div class="flex-1">
-                                    <div class="flex items-center gap-2 mb-2">
-                                        <span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
-                                            Pending Review
-                                        </span>
-                                        <span class="text-sm text-gray-600 dark:text-gray-400">${reupload.uploaded_at ? new Date(reupload.uploaded_at).toLocaleString() : ''}</span>
-                                    </div>
-                                    <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-1">
-                                        ${reupload.document_type.replace('_', ' ').toUpperCase()}
-                                    </h4>
-                                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
-                                        <strong>Uploaded by:</strong> ${reupload.uploaded_by || '-'}
-                                    </p>
-                                    ${reupload.agent_note ? `<p class="text-sm text-gray-600 dark:text-gray-400 mb-3"><strong>Agent Note:</strong> ${reupload.agent_note}</p>` : ''}
-                                    <div class="flex gap-2">
-                                        ${reupload.uploaded_file ? `<a href="${reupload.uploaded_file}" target="_blank" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">View Document</a>` : ''}
-                                        <button onclick="openDocumentReviewModal('${reupload.id}', '${reupload.document_type.replace('_', ' ').toUpperCase()}')" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-white bg-brand-500 border border-transparent rounded-md hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition">Review Document</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>`;
+                        let loanInfo = '';
+                        if (data.loans && data.loans.length > 0) {
+                            loanInfo = data.loans.map(loan =>
+                                `<div class='text-xs text-gray-500 dark:text-gray-400'>Loan: <b>${loan.loan_category}</b> - ₹${loan.loan_amount}</div>`
+                            ).join('');
+                        }
+                        reuploadHtml += `\n <div class=\"border border-blue-200 dark:border-blue-800 rounded-lg p-4 bg-blue-50 dark:bg-blue-900/20\">\n <div class=\"flex items-start justify-between\">\n <div class=\"flex-1\">\n  <div class=\"flex items-center gap-2 mb-2\">\n                            <span class=\"inline-block px-2 py-1 text-xs font-semibold rounded bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300\">\n                                Pending Review\n                            </span>\n                            <span class=\"text-sm text-gray-600 dark:text-gray-400\">${reupload.uploaded_at ? new Date(reupload.uploaded_at).toLocaleString() : ''}</span>\n                        </div>\n                        <h4 class=\"text-sm font-medium text-gray-900 dark:text-white mb-1\">\n                            ${reupload.document_type.replace('_', ' ').toUpperCase()}\n                        </h4>\n                        <div class=\"mb-1\">${loanInfo}</div>\n                        <p class=\"text-sm text-gray-600 dark:text-gray-400 mb-2\">\n                            <strong>Uploaded by:</strong> Agent: ${reupload.uploaded_by}\n                        </p>\n                        ${reupload.agent_note ? `<p class=\"text-sm text-gray-600 dark:text-gray-400 mb-3\"><strong>Agent Note:</strong> ${reupload.agent_note}</p>` : ''}\n                        <div class=\"flex gap-2\">\n                            ${reupload.uploaded_file ? `<a href=\"${reupload.uploaded_file}\" target=\"_blank\" class=\"inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition\">View Document</a>` : ''}\n                            <button onclick=\"openDocumentReviewModal('${reupload.id}', '${reupload.document_type.replace('_', ' ').toUpperCase()}')\" class=\"inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-white bg-brand-500 border border-transparent rounded-md hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition\">Review Document</button>\n                        </div>\n                    </div>\n                </div>\n            </div>`;
                     }
                 });
                 reuploadHtml += `</div></div>`;
@@ -786,39 +821,43 @@ document.addEventListener('DOMContentLoaded', function () {
 
             // Document Review History
             if (data.document_reviews && data.document_reviews.length > 0) {
-                let reviewHtml = `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-                    <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
-                        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Document Review History</h3>
-                    </div>
-                    <div class="p-5 space-y-4 sm:p-6">`;
-                data.document_reviews.forEach(review => {
-                    let bgClass = 'bg-gray-50 dark:bg-gray-900/20';
-                    if (review.decision === 'approved') bgClass = 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800';
-                    else if (review.decision === 'rejected' || review.decision === 'request_again') bgClass = 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800';
-                    else if (review.decision === 'reject_application') bgClass = 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800';
-                    reviewHtml += `
-                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4 ${bgClass}">
-                        <div class="flex items-start justify-between">
-                            <div class="flex-1">
-                                <div class="flex items-center gap-2 mb-2">
-                                    <span class="inline-block px-2 py-1 text-xs font-semibold rounded ${bgClass}">
-                                        ${review.decision.replace('_', ' ').toUpperCase()}
-                                    </span>
-                                    <span class="text-sm text-gray-600 dark:text-gray-400">${review.reviewed_at ? new Date(review.reviewed_at).toLocaleString() : ''}</span>
-                                </div>
-                                <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-1">
-                                    ${review.document_type ? review.document_type.replace('_', ' ').toUpperCase() : ''}
-                                </h4>
-                                <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
-                                    <strong>Reviewed by:</strong> ${review.reviewed_by || '-'}
-                                </p>
-                                ${review.review_comment ? `<p class="text-sm text-gray-600 dark:text-gray-400"><strong>Review Comment:</strong> ${review.review_comment}</p>` : ''}
-                            </div>
+                // Only agent reviews: reviewed_by is not null/empty
+                const agentReviews = data.document_reviews.filter(review => review.reviewed_by);
+                if (agentReviews.length > 0) {
+                    let reviewHtml = `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+                        <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Document Review History</h3>
                         </div>
-                    </div>`;
-                });
-                reviewHtml += `</div></div>`;
-                html += reviewHtml;
+                        <div class="p-5 space-y-4 sm:p-6">`;
+                    agentReviews.forEach(review => {
+                        let bgClass = 'bg-gray-50 dark:bg-gray-900/20';
+                        if (review.decision === 'approved') bgClass = 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800';
+                        else if (review.decision === 'rejected' || review.decision === 'request_again') bgClass = 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800';
+                        else if (review.decision === 'reject_application') bgClass = 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800';
+                        reviewHtml += `
+                        <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4 ${bgClass}">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <span class="inline-block px-2 py-1 text-xs font-semibold rounded ${bgClass}">
+                                            ${review.decision.replace('_', ' ').toUpperCase()}
+                                        </span>
+                                        <span class="text-sm text-gray-600 dark:text-gray-400">${review.reviewed_at ? new Date(review.reviewed_at).toLocaleString() : ''}</span>
+                                    </div>
+                                    <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-1">
+                                        ${review.document_type ? review.document_type.replace('_', ' ').toUpperCase() : ''}
+                                    </h4>
+                                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                                        <strong>Reviewed by:</strong> ${review.reviewed_by || '-'}
+                                    </p>
+                                    ${review.review_comment ? `<p class="text-sm text-gray-600 dark:text-gray-400"><strong>Review Comment:</strong> ${review.review_comment}</p>` : ''}
+                                </div>
+                            </div>
+                        </div>`;
+                    });
+                    reviewHtml += `</div></div>`;
+                    html += reviewHtml;
+                }
             }
 
             // Show rejection reason if rejected_by_branch
@@ -830,13 +869,14 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             // Approve/Reject Application Buttons (only if not already approved/rejected)
-            if (!["rejected_by_branch", "reject", "branch_approved", "hq_approved", "success", "active"].includes(data.status)) {
-                html += `<div class="mt-6 flex justify-end gap-4">
+            html += `<div class="mt-6 flex justify-end gap-4">`;
+            if (!["rejected_by_branch", "reject", "branch_approved", "hq_resubmitted", "document_requested_by_hq", "hq_approved", "success", "active"].includes(data.status)) {
+                html += `
                     <button id="approveApplicationBtn" class="inline-flex items-center justify-center rounded-md bg-success-500 px-6 py-2 text-sm font-medium text-white hover:bg-green-700 transition">Approve Application</button>
-                    <button id="rejectApplicationBtn" class="inline-flex items-center justify-center rounded-md bg-error-500 px-6 py-2 text-sm font-medium text-white hover:bg-red-700 transition">Reject Application</button>
-                    <a href="{% url 'branch:loan_pending_application' %}" class="inline-flex items-center justify-center rounded-md bg-gray-500 px-6 py-2 text-sm font-medium text-white hover:bg-gray-700 transition">Back to Pending Applications</a>
-                </div>`;
+                    <button id="rejectApplicationBtn" class="inline-flex items-center justify-center rounded-md bg-error-500 px-6 py-2 text-sm font-medium text-white hover:bg-red-700 transition">Reject Application</button>`;
             }
+            html +=`<a href="{% url 'branch:loan_pending_application' %}" class="inline-flex items-center justify-center rounded-md bg-gray-500 px-6 py-2 text-sm font-medium text-white hover:bg-gray-700 transition">Back to Pending Applications</a>
+            </div>`;
 
             content.innerHTML = html;
 
@@ -844,29 +884,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const approveBtn = document.getElementById('approveApplicationBtn');
             if (approveBtn) {
                 approveBtn.addEventListener('click', function() {
-                    if (!confirm('Are you sure you want to approve this application?')) return;
-                    fetch('{% url "branch:api_approve_application" %}', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                        },
-                        body: JSON.stringify({
-                            customer_id: data.customer_id
-                        })
-                    })
-                    .then(response => response.json())
-                    .then(resp => {
-                        if (resp.success) {
-                            alert('Application approved!');
-                            window.location.reload();
-                        } else {
-                            alert('Error: ' + resp.detail);
-                        }
-                    })
-                    .catch(error => {
-                        alert('An error occurred while approving the application.');
-                    });
+                    openApproveModal(data.customer_id);
                 });
             }
             const rejectBtn = document.getElementById('rejectApplicationBtn');
@@ -922,6 +940,46 @@ function openDocumentReviewModal(reuploadId, documentType) {
 function closeDocumentReviewModal() {
     document.getElementById('documentReviewModal').classList.add('hidden');
     document.getElementById('documentReviewForm').reset();
+}
+
+// Add approve modal JS
+let approveCustomerId = null;
+function openApproveModal(customerId) {
+    approveCustomerId = customerId;
+    document.getElementById('approveApplicationModal').classList.remove('hidden');
+}
+function closeApproveModal() {
+    document.getElementById('approveApplicationModal').classList.add('hidden');
+    approveCustomerId = null;
+}
+function submitApproveApplication() {
+    if (!approveCustomerId) {
+        window.showToast('Error: Customer ID is missing. Cannot approve application.', 'error');
+        return;
+    }
+    fetch('{% url "branch:api_approve_application" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({
+            customer_id: approveCustomerId
+        })
+    })
+    .then(response => response.json())
+    .then(resp => {
+        if (resp.success) {
+            closeApproveModal();
+            window.showToast('Application approved!', 'success');
+            setTimeout(() => window.location.reload(), 1200);
+        } else {
+            window.showToast('Error: ' + resp.detail, 'error');
+        }
+    })
+    .catch(error => {
+        window.showToast('An error occurred while approving the application.', 'error');
+    });
 }
 </script>
 {% endblock %}

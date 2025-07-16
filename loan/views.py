@@ -46,13 +46,16 @@ class NewLoanApplicationAPI(APIView):
                 'full_name', 'date_of_birth', 'gender', 'contact', 'adhar_number', 'pan_number', 'voter_number',
                 'address_line_1', 'state', 'post_code',
                 'loan_category', 'loan_amount', 'tenure_months', 'loan_purpose', 'interest_rate', 'emi_amount',
-                'id_proof', 'income_proof', 'photo', 'signature', 'collaterol',
+            ]
+            required_file_fields = [
+                'id_proof', 'income_proof', 'photo', 'signature', 'collaterol'
             ]
             if not same_address:
-                required_fields.extend(['current_address_line_1', 'current_state', 'current_post_code'])
+                required_fields.extend(['current_address_line_1', 'current_state', 'current_post_code', 'residential_proof_type'])
+                required_file_fields.append('residential_proof_file')
             errors = {}
             for f in required_fields:
-                if f in ['id_proof', 'income_proof', 'photo', 'signature', 'collaterol']:
+                if f in required_file_fields:
                     if not files.get(f):
                         errors[f] = 'This file is required.'
                 else:
@@ -95,12 +98,25 @@ class NewLoanApplicationAPI(APIView):
                     errors['current_post_code'] = 'Current post code must be exactly 6 digits.'
             if errors:
                 return Response({'success': False, 'errors': errors}, status=400)
+
             agent_id = request.session.get('agent_id')
-            try:
+            branch_manager_id = request.session.get('branch_manager_id')
+            agent = None
+            branch = None
+            created_by_agent = None
+            created_by_branch_manager = None
+            if agent_id:
                 agent = Agent.objects.get(agent_id=agent_id)
-            except Agent.DoesNotExist:
-                return Response({'success': False, 'message': 'Agent not found'}, status=400)
-            branch = agent.branch
+                branch = agent.branch
+                created_by_agent = agent
+            elif branch_manager_id:
+                from branch.models import BranchManager
+                branch_manager = BranchManager.objects.get(id=branch_manager_id)
+                branch = branch_manager.branch
+                created_by_branch_manager = branch_manager
+            else:
+                return Response({'success': False, 'message': 'Authentication required.'}, status=400)
+
             if same_address:
                 current_address_line_1 = data['address_line_1']
                 current_address_line_2 = data.get('address_line_2')
@@ -111,18 +127,8 @@ class NewLoanApplicationAPI(APIView):
                 current_address_line_2 = data.get('current_address_line_2')
                 current_state = data['current_state']
                 current_post_code = data['current_post_code']
-            # 1. Create LoanApplication (master)
-            loan_application = LoanApplication.objects.create(
-                customer=None,  # will set after creating CustomerDetail
-                status='pending',
-                branch=branch,
-                agent=agent,
-                rejection_reason='',
-                document_request_reason='',
-            )
-            # 2. Create CustomerDetail
-            customer = CustomerDetail.objects.create(
-                loan_application=loan_application,
+            # We'll create the customer first, then the LoanApplication, to avoid a dummy/undefined application
+            customer_kwargs = dict(
                 full_name=data['full_name'],
                 date_of_birth=data['date_of_birth'],
                 gender=data['gender'],
@@ -131,29 +137,61 @@ class NewLoanApplicationAPI(APIView):
                 adhar_number=data['adhar_number'],
                 pan_number=data['pan_number'],
                 voter_number=data['voter_number'],
-                agent=agent,
                 branch=branch,
             )
-            # Set customer in loan_application
-            loan_application.customer = customer
-            loan_application.save()
+            if agent:
+                customer_kwargs['agent'] = agent
+            customer = CustomerDetail.objects.create(**customer_kwargs)
+
+            loan_application_kwargs = dict(
+                customer=customer,
+                status='pending',
+                branch=branch,
+                rejection_reason='',
+                document_request_reason='',
+            )
+            # Only include agent fields if created by agent
+            if agent_id and agent:
+                loan_application_kwargs['agent'] = agent
+                loan_application_kwargs['created_by_agent'] = created_by_agent
+            # Only include branch manager field if created by branch manager
+            if branch_manager_id and created_by_branch_manager:
+                loan_application_kwargs['created_by_branch_manager'] = created_by_branch_manager
+            loan_application = LoanApplication.objects.create(**loan_application_kwargs)
+
+            # Link customer to loan_application
+            customer.loan_application = loan_application
+            customer.save()
             # 3. Create CustomerAddress
-            CustomerAddress.objects.create(
+            address_kwargs = dict(
                 loan_application=loan_application,
                 customer=customer,
                 address_line_1=data['address_line_1'],
                 address_line_2=data.get('address_line_2'),
+                landmark=data.get('landmark'),
+                post_office=data.get('post_office'),
+                city_or_town=data.get('city_or_town'),
+                district=data.get('district'),
                 state=data['state'],
+                country=data.get('country', 'India'),
                 post_code=data['post_code'],
                 current_address_line_1=current_address_line_1,
                 current_address_line_2=current_address_line_2,
+                current_landmark=data.get('current_landmark'),
+                current_post_office=data.get('current_post_office'),
+                current_city_or_town=data.get('current_city_or_town'),
+                current_district=data.get('current_district'),
                 current_state=current_state,
+                current_country=data.get('current_country', 'India'),
                 current_post_code=current_post_code,
-                agent=agent,
+                residential_proof_type=data.get('residential_proof_type'),
                 branch=branch
             )
+            if agent:
+                address_kwargs['agent'] = agent
+            CustomerAddress.objects.create(**address_kwargs)
             # 4. Create CustomerLoanDetail
-            CustomerLoanDetail.objects.create(
+            loan_detail_kwargs = dict(
                 loan_application=loan_application,
                 loan_category=data['loan_category'],
                 loan_amount=data['loan_amount'],
@@ -161,21 +199,31 @@ class NewLoanApplicationAPI(APIView):
                 loan_purpose=data['loan_purpose'],
                 interest_rate=data['interest_rate'],
                 emi_amount=data['emi_amount'],
-                agent=agent,
                 branch=branch
             )
+            if agent:
+                loan_detail_kwargs['agent'] = agent
+            CustomerLoanDetail.objects.create(**loan_detail_kwargs)
             # 5. Create CustomerDocument
-            CustomerDocument.objects.create(
+            document_kwargs = dict(
                 loan_application=loan_application,
                 id_proof=files.get('id_proof'),
                 income_proof=files.get('income_proof'),
                 photo=files.get('photo'),
                 signature=files.get('signature'),
                 collateral=files.get('collaterol'),
-                agent=agent,
+                residential_proof_file=files.get('residential_proof_file'),
                 branch=branch
             )
-            return Response({'success': True, 'message': 'Loan application submitted successfully', 'loan_ref_no': loan_application.loan_ref_no})
+            if agent:
+                document_kwargs['agent'] = agent
+            CustomerDocument.objects.create(**document_kwargs)
+            return Response({
+                'success': True,
+                'message': 'Loan application submitted successfully',
+                'loan_ref_no': loan_application.loan_ref_no,
+                'customer_id': customer.customer_id,
+            })
         except Exception as e:
             import traceback
             print(traceback.format_exc())
@@ -299,16 +347,23 @@ class AgentApplicationDetailAPI(APIView):
         # Helper to get latest document reupload or original
         from loan.models import DocumentReupload
         def get_latest_document(loan_application, doc_type, original_file):
-            reupload = DocumentReupload.objects.filter(
-                loan_application=loan_application,
-                document_type=doc_type
-            ).order_by('-uploaded_at').first()
+            # Special handling for residential proof: check both possible doc_type values
+            if doc_type in ['residential_proof', 'residential_proof_file']:
+                reupload = DocumentReupload.objects.filter(
+                    loan_application=loan_application,
+                    document_type__in=['residential_proof', 'residential_proof_file']
+                ).order_by('-uploaded_at').first()
+            else:
+                reupload = DocumentReupload.objects.filter(
+                    loan_application=loan_application,
+                    document_type=doc_type
+                ).order_by('-uploaded_at').first()
             if reupload and reupload.uploaded_file:
                 try:
                     return reupload.uploaded_file.url
                 except Exception:
                     return None
-            return original_file.url if original_file else None
+            return getattr(original_file, 'url', None) if original_file else None
 
         documents_data = None
         if documents:
@@ -318,6 +373,7 @@ class AgentApplicationDetailAPI(APIView):
                 'photo': get_latest_document(loan_app, 'photo', documents.photo),
                 'signature': get_latest_document(loan_app, 'signature', documents.signature),
                 'collateral': get_latest_document(loan_app, 'collateral', documents.collateral),
+                'residential_proof_file': get_latest_document(loan_app, 'residential_proof', documents.residential_proof_file),
             }
 
         # Get document reuploads and reviews for history
@@ -335,6 +391,7 @@ class AgentApplicationDetailAPI(APIView):
             'email': customer.email if customer else '',
             'adhar_number': customer.adhar_number if customer else '',
             'pan_number': customer.pan_number if customer else '',
+            'voter_number': customer.voter_number if customer else '',
             'status': loan_app.status,
             'submitted_at': loan_app.submitted_at,
             'agent': AgentSerializer(agent).data if agent else None,

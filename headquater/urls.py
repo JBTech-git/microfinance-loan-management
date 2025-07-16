@@ -5,7 +5,7 @@ from .views import (
     register_role_user, user_list, create_role, edit_role, role_list, edit_user,
     permission_denied_view, get_user_data, delete_user, branch_list, register_branch,
     get_branch_data, edit_branch, delete_branch, HQLoanListView, HQLoanDetailView, HQLoanApproveRejectView,
-    HQDocumentRequestAPI
+    HQDocumentRequestAPI, HQDocumentReviewAPI
 )
 
 app_name = 'hq'
@@ -40,6 +40,8 @@ urlpatterns = [
     path('loan-applications/<str:loan_ref_no>/', HQLoanDetailView.as_view(), name='hq_loan_detail'),
     path('loan-applications/<str:loan_ref_no>/review/', HQLoanApproveRejectView.as_view(), name='hq_loan_review'),
     path('api/document-request/', HQDocumentRequestAPI.as_view(), name='hq_document_request_api'),
+
+    path('api/document-review/', HQDocumentReviewAPI.as_view(), name='hq_api_document_review'),
 ]
 
 urlpatterns += [

@@ -26,7 +26,7 @@ from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_http_methods
 import logging
 import sys
-from loan.models import LoanApplication, DocumentRequest, DocumentReupload
+from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q
 
@@ -601,7 +601,7 @@ class HQLoanListView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         context['loan_applications'] = LoanApplication.objects.filter(
             Q(status='branch_approved') |
-            Q(status__in=['branch_document_accepted', 'document_requested_by_hq', 'hq_approved', 'hq_rejected', 'resubmitted'], ever_branch_approved=True)
+            Q(status__in=['branch_document_accepted', 'branch_resubmitted', 'hq_document_accepted', 'hq_resubmitted', 'document_requested_by_hq', 'hq_approved', 'hq_rejected', 'resubmitted'], ever_branch_approved=True)
         ).select_related('customer', 'branch', 'agent')
         return context
 
@@ -617,26 +617,52 @@ class HQLoanDetailView(LoginRequiredMixin, TemplateView):
         # Provide documents dict: latest approved reupload or original
         documents = getattr(app, 'documents', None)
         def get_approved_document(loan_application, doc_type, original_file):
-            reuploads = (
-                DocumentReupload.objects
-                .filter(loan_application=loan_application, document_type=doc_type)
-                .order_by('-uploaded_at')
-            )
-            for r in reuploads:
-                review = r.reviews.order_by('-reviewed_at').first()
-                if review and review.decision == 'approved':
-                    return r.uploaded_file.name if r.uploaded_file else None
-            return original_file.name if original_file else None
-        documents_data = None
-        if documents:
-            documents_data = {
-                'id_proof': get_approved_document(app, 'id_proof', documents.id_proof),
-                'income_proof': get_approved_document(app, 'income_proof', documents.income_proof),
-                'photo': get_approved_document(app, 'photo', documents.photo),
-                'signature': get_approved_document(app, 'signature', documents.signature),
-                'collateral': get_approved_document(app, 'collateral', documents.collateral),
-            }
-        context['documents'] = documents_data
+            # Special handling for residential proof: check both possible doc_type values
+            if doc_type in ['residential_proof', 'residential_proof_file']:
+                reuploads = (
+                    DocumentReupload.objects
+                    .filter(loan_application=loan_application, document_type__in=['residential_proof', 'residential_proof_file'])
+                    .order_by('-uploaded_at')
+                )
+            else:
+                reuploads = (
+                    DocumentReupload.objects
+                    .filter(loan_application=loan_application, document_type=doc_type)
+                    .order_by('-uploaded_at')
+                )
+            # Try latest approved
+            for reupload in reuploads:
+                if reupload.reviews.filter(decision='approved').exists():
+                    return reupload.uploaded_file
+            # If none approved, show latest reupload
+            latest = reuploads.first()
+            if latest and latest.uploaded_file:
+                return latest.uploaded_file
+            # Fallback to original
+            return original_file
+        # Use get_approved_document for all document fields
+        context['documents'] = {
+            'id_proof': get_approved_document(app, 'id_proof', documents.id_proof if documents else None),
+            'income_proof': get_approved_document(app, 'income_proof', documents.income_proof if documents else None),
+            'photo': get_approved_document(app, 'photo', documents.photo if documents else None),
+            'signature': get_approved_document(app, 'signature', documents.signature if documents else None),
+            'collateral': get_approved_document(app, 'collateral', documents.collateral if documents else None),
+            'residential_proof_file': get_approved_document(app, 'residential_proof', documents.residential_proof_file if documents else None),
+        }
+
+        # Only branch reuploads that are still pending review (no review with decision 'approved' or 'request_again')
+        branch_reuploads = DocumentReupload.objects.filter(
+            loan_application=app,
+            uploaded_by__isnull=True
+        ).order_by('-uploaded_at')
+        pending_branch_reuploads = [
+            r for r in branch_reuploads
+            if not r.reviews.filter(decision__in=['approved', 'request_again']).exists()
+        ]
+        context['branch_reuploads'] = pending_branch_reuploads
+
+        # All document reviews for this application
+        context['document_reviews'] = app.document_reviews.all().order_by('-reviewed_at')
         return context
 
 @method_decorator(csrf_exempt, name='dispatch')
@@ -701,3 +727,65 @@ def hq_approved_applications_list(request):
 def hq_rejected_applications_list(request):
     loan_applications = LoanApplication.objects.filter(status='hq_rejected').select_related('customer', 'branch', 'agent')
     return render(request, 'loan/rejected_applications.html', {'loan_applications': loan_applications})
+
+@method_decorator(csrf_exempt, name='dispatch')
+class HQDocumentReviewAPI(View):
+    def post(self, request):
+        if not request.user.is_authenticated:
+            return JsonResponse({'success': False, 'error': 'Authentication required.'}, status=403)
+        import json
+        data = json.loads(request.body.decode('utf-8'))
+        reupload_id = data.get('reupload_id')
+        decision = data.get('decision')
+        review_comment = data.get('review_comment', '')
+        if not reupload_id or not decision:
+            return JsonResponse({'success': False, 'error': 'Missing required fields.'}, status=400)
+        try:
+            reupload = DocumentReupload.objects.get(id=reupload_id)
+            loan_app = reupload.loan_application
+            # HQ-specific status update
+            if decision == 'approved':
+                loan_app.status = 'hq_document_accepted'
+                # Update the corresponding field in CustomerDocument
+                customer_document = getattr(loan_app, 'documents', None)
+                field_map = {
+                    'id_proof': 'id_proof',
+                    'income_proof': 'income_proof',
+                    'photo': 'photo',
+                    'signature': 'signature',
+                    'collateral': 'collateral',
+                    'residential_proof': 'residential_proof_file',
+                }
+                doc_type = reupload.document_type
+                field_name = field_map.get(doc_type)
+                if customer_document and field_name:
+                    setattr(customer_document, field_name, reupload.uploaded_file)
+                    customer_document.save()
+            elif decision == 'request_again':
+                loan_app.status = 'hq_resubmitted'
+            loan_app.save()
+            review = DocumentReview.objects.create(
+                document_reupload=reupload,
+                loan_application=loan_app,
+                decision=decision,
+                review_comment=review_comment,
+                reviewed_by=None,  # Optionally set to HQ user if you have a model for it
+                branch=None  # Optionally set to HQ branch if needed
+            )
+            # If decision is to request again, create a new document request
+            if decision == 'request_again':
+                from loan.models import DocumentRequest
+                DocumentRequest.objects.create(
+                    loan_application=loan_app,
+                    document_type=reupload.document_type,
+                    reason='other',
+                    comment=f"Re-requested after HQ review. Previous comment: {review_comment}",
+                    requested_by=None,
+                    requested_by_hq=request.user,
+                    branch=loan_app.branch
+                )
+            return JsonResponse({'success': True, 'message': 'Document review completed successfully'})
+        except DocumentReupload.DoesNotExist:
+            return JsonResponse({'success': False, 'error': 'Document reupload not found.'}, status=404)
+        except Exception as e:
+            return JsonResponse({'success': False, 'error': str(e)}, status=500)
