@@ -1,66 +1,105 @@
 // Dynamic step configuration based on status
 function getDynamicSteps(status, applicationData = null) {
-    const baseSteps = [
-        {
-            id: 'agent',
-            name: 'Agent Submission',
-            description: 'Application submitted by agent',
-            status: 'completed',
-            timestamp: applicationData?.submitted_at || null,
-            category: 'agent',
-            details: null
-        }
-    ];
+    const isBranchCreated = applicationData && (!applicationData.agent || applicationData.created_by_branch);
+    let baseSteps;
+    if (isBranchCreated) {
+        baseSteps = [
+            {
+                id: 'branch',
+                name: 'Branch Submission',
+                description: 'Application submitted by branch',
+                status: 'completed',
+                timestamp: applicationData?.submitted_at || null,
+                category: 'branch',
+                details: null
+            }
+        ];
+    } else {
+        baseSteps = [
+            {
+                id: 'agent',
+                name: 'Agent Submission',
+                description: 'Application submitted by agent',
+                status: 'completed',
+                timestamp: applicationData?.submitted_at || null,
+                category: 'agent',
+                details: null
+            }
+        ];
+    }
     
     // Get status-specific description
     function getStatusDescription(status) {
         const descriptions = {
-            'pending': 'Application submitted and pending review',
-            'active': 'Application is active and under processing',
-            'document_requested': 'Branch has requested additional documents',
-            'resubmitted': 'Documents resubmitted - awaiting branch review',
-            'branch_document_accepted': 'Documents accepted by branch - pending approval',
-            'branch_approved': 'Branch approved - forwarded to headquarters',
-            'rejected_by_branch': 'Application rejected by branch',
-            'document_requested_by_hq': 'Headquarters has requested additional documents',
+            'pending': isBranchCreated ? 'Application submitted by branch and pending HQ review' : 'Application submitted and pending review',
+            'active': isBranchCreated ? 'Application is active and under HQ processing' : 'Application is active and under processing',
+            'document_requested': isBranchCreated ? 'HQ has requested additional documents' : 'Branch has requested additional documents',
+            'document_requested_by_hq': 'HQ has requested additional documents',
+            'resubmitted': isBranchCreated ? 'Documents resubmitted by branch - awaiting HQ review' : 'Documents resubmitted - awaiting branch review',
+            'branch_document_accepted': isBranchCreated ? 'Documents accepted by HQ - pending approval' : 'Documents accepted by branch - pending approval',
+            'branch_approved': isBranchCreated ? 'Branch approved application - forwarded to headquarters' : 'Branch approved - forwarded to headquarters',
+            'rejected_by_branch': isBranchCreated ? 'Application rejected by branch' : 'Application rejected by branch',
             'hq_approved': 'Application approved by headquarters',
             'hq_rejected': 'Application rejected by headquarters',
             'success': 'Application successfully processed',
             'reject': 'Application rejected',
             'inactive': 'Application marked as inactive'
         };
-        return descriptions[status] || 'Application under review';
+        return descriptions[status] || (isBranchCreated ? 'Application under HQ review' : 'Application under review');
     }
     
     // Build complete history from application data
     function buildCompleteHistory(applicationData) {
         const history = [];
-        
-        // Add agent submission
+        // Add submission
         if (applicationData?.submitted_at) {
             history.push({
-                id: 'agent_submission',
-                name: 'Agent Submission',
-                description: 'Application submitted by agent',
+                id: isBranchCreated ? 'branch_submission' : 'agent_submission',
+                name: isBranchCreated ? 'Branch Submission' : 'Agent Submission',
+                description: isBranchCreated ? 'Application submitted by branch' : 'Application submitted by agent',
                 status: 'completed',
                 timestamp: applicationData.submitted_at,
-                category: 'agent',
-                details: {
+                category: isBranchCreated ? 'branch' : 'agent',
+                details: isBranchCreated ? {
+                    branch: applicationData.branch_name || applicationData.branch || '',
+                    submitted_at: applicationData.submitted_at
+                } : {
                     agent: applicationData.agent?.full_name,
                     submitted_at: applicationData.submitted_at
                 }
             });
         }
-        
-        // Add document requests (both branch and HQ)
-        if (applicationData?.document_requests) {
+        // Add HQ document requests (for branch-created)
+        if (isBranchCreated && applicationData?.document_requests) {
+            applicationData.document_requests.forEach((request, index) => {
+                const requestStatus = request.is_resolved ? 'completed' : 'current';
+                const category = 'hq';
+                history.push({
+                    id: `hq_document_request_${index}`,
+                    name: 'HQ Document Request',
+                    description: `${request.document_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())} requested - ${request.reason.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}`,
+                    status: requestStatus,
+                    timestamp: request.requested_at,
+                    category: category,
+                    details: {
+                        document_type: request.document_type,
+                        reason: request.reason,
+                        comment: request.comment,
+                        requested_by: request.requested_by || request.requested_by_hq,
+                        requested_at: request.requested_at,
+                        is_resolved: request.is_resolved,
+                        resolved_at: request.resolved_at
+                    }
+                });
+            });
+        } else if (applicationData?.document_requests) {
+            // Agent-created: keep original logic
             applicationData.document_requests.forEach((request, index) => {
                 const requestStatus = request.is_resolved ? 'completed' : 'current';
                 const category = request.category || (request.requested_by_hq ? 'hq' : 'branch');
-                
                 history.push({
                     id: `document_request_${index}`,
-                    name: 'Document Request',
+                    name: (category === 'branch') ? 'Branch Document Request' : 'HQ Document Request',
                     description: `${request.document_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())} requested - ${request.reason.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}`,
                     status: requestStatus,
                     timestamp: request.requested_at,
@@ -77,11 +116,27 @@ function getDynamicSteps(status, applicationData = null) {
                 });
             });
         }
-        
-        // Add document reuploads and reviews
-        if (applicationData?.document_reuploads) {
+        // Add branch resubmission (for branch-created)
+        if (isBranchCreated && applicationData?.document_reuploads) {
             applicationData.document_reuploads.forEach((reupload, index) => {
-                // Add document reupload
+                history.push({
+                    id: `branch_resubmission_${index}`,
+                    name: 'Branch Re-uploaded',
+                    description: `${reupload.document_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())} re-uploaded`,
+                    status: 'completed',
+                    timestamp: reupload.uploaded_at,
+                    category: 'branch',
+                    details: {
+                        document_type: reupload.document_type,
+                        agent_note: reupload.agent_note,
+                        uploaded_by: reupload.uploaded_by,
+                        uploaded_at: reupload.uploaded_at
+                    }
+                });
+            });
+        } else if (applicationData?.document_reuploads) {
+            // Agent-created: keep original logic
+            applicationData.document_reuploads.forEach((reupload, index) => {
                 history.push({
                     id: `document_reupload_${index}`,
                     name: 'Document Reupload',
@@ -96,39 +151,34 @@ function getDynamicSteps(status, applicationData = null) {
                         uploaded_at: reupload.uploaded_at
                     }
                 });
-                
-                // Add document reviews
-                if (reupload.reviews && reupload.reviews.length > 0) {
-                    reupload.reviews.forEach((review, reviewIndex) => {
-                        const reviewStatus = review.decision === 'approved' ? 'completed' : 
-                                           review.decision === 'rejected' || review.decision === 'request_again' ? 'failed' : 'current';
-                        
-                        history.push({
-                            id: `document_review_${index}_${reviewIndex}`,
-                            name: 'Document Review',
-                            description: `${reupload.document_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())} - ${review.decision.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}`,
-                            status: reviewStatus,
-                            timestamp: review.reviewed_at,
-                            category: 'branch',
-                            details: {
-                                document_type: reupload.document_type,
-                                decision: review.decision,
-                                review_comment: review.review_comment,
-                                reviewed_by: review.reviewed_by,
-                                reviewed_at: review.reviewed_at
-                            }
-                        });
-                    });
-                }
             });
         }
-        
-        // Add document reviews (if separate from reuploads)
-        if (applicationData?.document_reviews) {
+        // Add HQ document reviews (for branch-created)
+        if (isBranchCreated && applicationData?.document_reviews) {
             applicationData.document_reviews.forEach((review, index) => {
                 const reviewStatus = review.decision === 'approved' ? 'completed' : 
                                    review.decision === 'rejected' || review.decision === 'request_again' ? 'failed' : 'current';
-                
+                history.push({
+                    id: `hq_document_review_${index}`,
+                    name: 'HQ Document Review',
+                    description: `${review.document_type ? review.document_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) + ' - ' : ''}${review.decision.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}`,
+                    status: reviewStatus,
+                    timestamp: review.reviewed_at,
+                    category: 'hq',
+                    details: {
+                        document_type: review.document_type,
+                        decision: review.decision,
+                        review_comment: review.review_comment,
+                        reviewed_by: review.reviewed_by,
+                        reviewed_at: review.reviewed_at
+                    }
+                });
+            });
+        } else if (applicationData?.document_reviews) {
+            // Agent-created: keep original logic
+            applicationData.document_reviews.forEach((review, index) => {
+                const reviewStatus = review.decision === 'approved' ? 'completed' : 
+                                   review.decision === 'rejected' || review.decision === 'request_again' ? 'failed' : 'current';
                 history.push({
                     id: `standalone_review_${index}`,
                     name: 'Document Review',
@@ -146,92 +196,279 @@ function getDynamicSteps(status, applicationData = null) {
                 });
             });
         }
-        
-        // Add branch approval/rejection actions based on current status
-        if (applicationData?.status) {
-            const status = applicationData.status;
-            if (status === 'branch_approved') {
-                history.push({
-                    id: 'branch_approval',
-                    name: 'Branch Approval',
-                    description: 'Application approved by branch',
-                    status: 'completed',
-                    timestamp: applicationData.branch_approved_at || applicationData.updated_at || applicationData.submitted_at,
-                    category: 'branch',
-                    details: {
-                        action: 'approved',
-                        status: status,
-                        approved_by: applicationData.branch_approver || null
-                    }
-                });
-            } else if (status === 'rejected_by_branch') {
-                history.push({
-                    id: 'branch_rejection',
-                    name: 'Branch Rejection',
-                    description: 'Application rejected by branch',
-                    status: 'failed',
-                    timestamp: applicationData.submitted_at, // Using submitted_at as fallback since no specific timestamp
-                    category: 'branch',
-                    details: {
-                        action: 'rejected',
-                        status: status
-                    }
-                });
-            }
+        // Add branch approval (for branch-created)
+        if (isBranchCreated && applicationData?.status === 'branch_approved') {
+            history.push({
+                id: 'branch_approval',
+                name: 'Branch Approval',
+                description: 'Application approved by branch',
+                status: 'completed',
+                timestamp: applicationData.branch_approved_at || applicationData.updated_at || applicationData.submitted_at,
+                category: 'branch',
+                details: {
+                    action: 'approved',
+                    status: applicationData.status,
+                    approved_by: applicationData.branch_approver || null
+                }
+            });
+        } else if (applicationData?.status === 'branch_approved') {
+            // Agent-created: keep original logic
+            history.push({
+                id: 'branch_approval',
+                name: 'Branch Approval',
+                description: 'Application approved by branch',
+                status: 'completed',
+                timestamp: applicationData.branch_approved_at || applicationData.updated_at || applicationData.submitted_at,
+                category: 'branch',
+                details: {
+                    action: 'approved',
+                    status: applicationData.status,
+                    approved_by: applicationData.branch_approver || null
+                }
+            });
         }
-        
-        // Add headquarters approval/rejection actions based on current status
-        if (applicationData?.status) {
-            const status = applicationData.status;
-            if (status === 'hq_approved') {
-                history.push({
-                    id: 'hq_approval',
-                    name: 'Headquarters Approval',
-                    description: 'Application approved by headquarters',
-                    status: 'completed',
-                    timestamp: applicationData.hq_approved_at || applicationData.updated_at || applicationData.submitted_at,
-                    category: 'hq',
-                    details: {
-                        action: 'approved',
-                        status: status,
-                        approved_by: applicationData.hq_approver || null
-                    }
-                });
-            } else if (status === 'hq_rejected') {
-                history.push({
-                    id: 'hq_rejection',
-                    name: 'Headquarters Rejection',
-                    description: 'Application rejected by headquarters',
-                    status: 'failed',
-                    timestamp: applicationData.submitted_at, // Using submitted_at as fallback since no specific timestamp
-                    category: 'hq',
-                    details: {
-                        action: 'rejected',
-                        status: status
-                    }
-                });
-            }
-
-            if (status === 'hq_approved' || status === 'success') {
-                history.push({
-                    id: 'final_approval',
-                    name: 'Application Approved',
-                    description: 'Application fully approved and completed',
-                    status: 'completed',
-                    timestamp: applicationData.hq_approved_at || applicationData.updated_at || applicationData.submitted_at,
-                    category: 'system',
-                    details: {
-                        action: 'approved',
-                        status: status
-                    }
-                });
-            }
+        // Add HQ approval/rejection
+        if (applicationData?.status === 'hq_approved') {
+            history.push({
+                id: 'hq_approval',
+                name: 'HQ Approval',
+                description: 'Application approved by headquarters',
+                status: 'completed',
+                timestamp: applicationData.hq_approved_at || applicationData.updated_at || applicationData.submitted_at,
+                category: 'hq',
+                details: {
+                    action: 'approved',
+                    status: applicationData.status,
+                    approved_by: applicationData.hq_approver || null
+                }
+            });
+        } else if (applicationData?.status === 'hq_rejected') {
+            history.push({
+                id: 'hq_rejection',
+                name: 'HQ Rejection',
+                description: 'Application rejected by headquarters',
+                status: 'failed',
+                timestamp: applicationData.submitted_at,
+                category: 'hq',
+                details: {
+                    action: 'rejected',
+                    status: applicationData.status
+                }
+            });
         }
-        
+        // Final approval (success)
+        if (applicationData?.status === 'hq_approved' || applicationData?.status === 'success') {
+            history.push({
+                id: 'final_approval',
+                name: 'Application Approved',
+                description: 'Application fully approved and completed',
+                status: 'completed',
+                timestamp: applicationData.hq_approved_at || applicationData.updated_at || applicationData.submitted_at,
+                category: 'system',
+                details: {
+                    action: 'approved',
+                    status: applicationData.status
+                }
+            });
+        }
+        // Rejected/inactive
+        if (applicationData?.status === 'reject' || applicationData?.status === 'inactive') {
+            history.push({
+                id: 'application_rejected',
+                name: 'Application Rejected',
+                description: 'Application rejected or inactive',
+                status: 'failed',
+                timestamp: applicationData.updated_at || applicationData.submitted_at,
+                category: 'system',
+                details: {
+                    action: 'rejected',
+                    status: applicationData.status
+                }
+            });
+        }
         return history;
     }
-    
     // Define status progression and their corresponding steps
+    if (isBranchCreated) {
+        const statusFlow = {
+            'pending': {
+                steps: baseSteps,
+                currentStep: 'branch',
+                history: applicationData ? buildCompleteHistory(applicationData) : []
+            },
+            'active': {
+                steps: baseSteps,
+                currentStep: 'branch',
+                history: applicationData ? buildCompleteHistory(applicationData) : []
+            },
+            'document_requested_by_hq': {
+                steps: [
+                    ...baseSteps,
+                    {
+                        id: 'hq_document_request',
+                        name: 'HQ Document Request',
+                        description: getStatusDescription('document_requested_by_hq'),
+                        status: 'current',
+                        timestamp: null,
+                        category: 'hq',
+                        details: null
+                    }
+                ],
+                currentStep: 'hq_document_request',
+                history: applicationData ? buildCompleteHistory(applicationData) : []
+            },
+            'resubmitted': {
+                steps: [
+                    ...baseSteps,
+                    {
+                        id: 'branch_resubmission',
+                        name: 'Branch Re-uploaded',
+                        description: getStatusDescription('resubmitted'),
+                        status: 'current',
+                        timestamp: null,
+                        category: 'branch',
+                        details: null
+                    }
+                ],
+                currentStep: 'branch_resubmission',
+                history: applicationData ? buildCompleteHistory(applicationData) : []
+            },
+            'branch_approved': {
+                steps: [
+                    ...baseSteps,
+                    {
+                        id: 'branch_approval',
+                        name: 'Branch Approval',
+                        description: getStatusDescription('branch_approved'),
+                        status: 'completed',
+                        timestamp: null,
+                        category: 'branch',
+                        details: null
+                    },
+                    {
+                        id: 'hq_review',
+                        name: 'HQ Review',
+                        description: 'HQ reviewing application',
+                        status: 'current',
+                        timestamp: null,
+                        category: 'hq',
+                        details: null
+                    }
+                ],
+                currentStep: 'hq_review',
+                history: applicationData ? buildCompleteHistory(applicationData) : []
+            },
+            'hq_approved': {
+                steps: [
+                    ...baseSteps,
+                    {
+                        id: 'branch_approval',
+                        name: 'Branch Approval',
+                        description: getStatusDescription('branch_approved'),
+                        status: 'completed',
+                        timestamp: null,
+                        category: 'branch',
+                        details: null
+                    },
+                    {
+                        id: 'hq_approval',
+                        name: 'HQ Approval',
+                        description: getStatusDescription('hq_approved'),
+                        status: 'current',
+                        timestamp: null,
+                        category: 'hq',
+                        details: null
+                    }
+                ],
+                currentStep: 'hq_approval',
+                history: applicationData ? buildCompleteHistory(applicationData) : []
+            },
+            'hq_rejected': {
+                steps: [
+                    ...baseSteps,
+                    {
+                        id: 'branch_approval',
+                        name: 'Branch Approval',
+                        description: getStatusDescription('branch_approved'),
+                        status: 'completed',
+                        timestamp: null,
+                        category: 'branch',
+                        details: null
+                    },
+                    {
+                        id: 'hq_rejection',
+                        name: 'HQ Rejection',
+                        description: getStatusDescription('hq_rejected'),
+                        status: 'current',
+                        timestamp: null,
+                        category: 'hq',
+                        details: null
+                    }
+                ],
+                currentStep: 'hq_rejection',
+                history: applicationData ? buildCompleteHistory(applicationData) : []
+            },
+            'success': {
+                steps: [
+                    ...baseSteps,
+                    {
+                        id: 'branch_approval',
+                        name: 'Branch Approval',
+                        description: getStatusDescription('branch_approved'),
+                        status: 'completed',
+                        timestamp: null,
+                        category: 'branch',
+                        details: null
+                    },
+                    {
+                        id: 'hq_approval',
+                        name: 'HQ Approval',
+                        description: getStatusDescription('hq_approved'),
+                        status: 'completed',
+                        timestamp: null,
+                        category: 'hq',
+                        details: null
+                    }
+                ],
+                currentStep: 'hq_approval',
+                history: applicationData ? buildCompleteHistory(applicationData) : []
+            },
+            'reject': {
+                steps: [
+                    ...baseSteps,
+                    {
+                        id: 'application_rejected',
+                        name: 'Application Rejected',
+                        description: getStatusDescription('reject'),
+                        status: 'failed',
+                        timestamp: null,
+                        category: 'system',
+                        details: null
+                    }
+                ],
+                currentStep: 'application_rejected',
+                history: applicationData ? buildCompleteHistory(applicationData) : []
+            },
+            'inactive': {
+                steps: [
+                    ...baseSteps,
+                    {
+                        id: 'application_inactive',
+                        name: 'Application Inactive',
+                        description: getStatusDescription('inactive'),
+                        status: 'failed',
+                        timestamp: null,
+                        category: 'system',
+                        details: null
+                    }
+                ],
+                currentStep: 'application_inactive',
+                history: applicationData ? buildCompleteHistory(applicationData) : []
+            }
+        };
+        return statusFlow[status] || statusFlow['pending'];
+    }
+    // Agent-created and default: keep original statusFlow logic
     const statusFlow = {
         'pending': {
             steps: baseSteps,
@@ -249,7 +486,7 @@ function getDynamicSteps(status, applicationData = null) {
                 {
                     id: 'branch_review',
                     name: 'Branch Review',
-                    description: getStatusDescription(status),
+                    description: getStatusDescription('document_requested'),
                     status: 'current',
                     timestamp: null,
                     category: 'branch',
@@ -265,7 +502,7 @@ function getDynamicSteps(status, applicationData = null) {
                 {
                     id: 'branch_review',
                     name: 'Branch Review',
-                    description: getStatusDescription(status),
+                    description: getStatusDescription('resubmitted'),
                     status: 'current',
                     timestamp: null,
                     category: 'branch',
@@ -290,7 +527,7 @@ function getDynamicSteps(status, applicationData = null) {
                 {
                     id: 'branch_approval',
                     name: 'Branch Approval',
-                    description: getStatusDescription(status),
+                    description: getStatusDescription('branch_document_accepted'),
                     status: 'current',
                     timestamp: null,
                     category: 'branch',
@@ -324,7 +561,7 @@ function getDynamicSteps(status, applicationData = null) {
                 {
                     id: 'hq_review',
                     name: 'Headquarter Review',
-                    description: getStatusDescription(status),
+                    description: 'HQ reviewing application',
                     status: 'current',
                     timestamp: null,
                     category: 'hq',
@@ -340,7 +577,7 @@ function getDynamicSteps(status, applicationData = null) {
                 {
                     id: 'branch_review',
                     name: 'Branch Review',
-                    description: getStatusDescription(status),
+                    description: getStatusDescription('rejected_by_branch'),
                     status: 'failed',
                     timestamp: null,
                     category: 'branch',
@@ -374,7 +611,7 @@ function getDynamicSteps(status, applicationData = null) {
                 {
                     id: 'hq_review',
                     name: 'Headquarter Review',
-                    description: getStatusDescription(status),
+                    description: getStatusDescription('document_requested_by_hq'),
                     status: 'current',
                     timestamp: null,
                     category: 'hq',
@@ -417,7 +654,7 @@ function getDynamicSteps(status, applicationData = null) {
                 {
                     id: 'final_approval',
                     name: 'Final Approval',
-                    description: getStatusDescription(status),
+                    description: getStatusDescription('hq_approved'),
                     status: 'current',
                     timestamp: null,
                     category: 'hq',
@@ -451,7 +688,7 @@ function getDynamicSteps(status, applicationData = null) {
                 {
                     id: 'hq_review',
                     name: 'Headquarter Review',
-                    description: getStatusDescription(status),
+                    description: getStatusDescription('hq_rejected'),
                     status: 'failed',
                     timestamp: null,
                     category: 'hq',
@@ -494,7 +731,7 @@ function getDynamicSteps(status, applicationData = null) {
                 {
                     id: 'final_approval',
                     name: 'Final Approval',
-                    description: getStatusDescription(status),
+                    description: getStatusDescription('hq_approved'),
                     status: 'completed',
                     timestamp: null,
                     category: 'hq',
@@ -510,7 +747,7 @@ function getDynamicSteps(status, applicationData = null) {
                 {
                     id: 'application_rejected',
                     name: 'Application Rejected',
-                    description: getStatusDescription(status),
+                    description: getStatusDescription('reject'),
                     status: 'failed',
                     timestamp: null,
                     category: 'system',
@@ -526,7 +763,7 @@ function getDynamicSteps(status, applicationData = null) {
                 {
                     id: 'application_inactive',
                     name: 'Application Inactive',
-                    description: getStatusDescription(status),
+                    description: getStatusDescription('inactive'),
                     status: 'failed',
                     timestamp: null,
                     category: 'system',
@@ -537,7 +774,6 @@ function getDynamicSteps(status, applicationData = null) {
             history: applicationData ? buildCompleteHistory(applicationData) : []
         }
     };
-    
     return statusFlow[status] || statusFlow['pending'];
 }
 
