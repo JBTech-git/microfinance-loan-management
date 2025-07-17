@@ -1,5 +1,61 @@
 {% load static %}
 <aside
+  x-data="{
+    selected: '',
+    getPage() {
+      try {
+        const bodyComponent = Alpine.$data(document.body);
+        return bodyComponent.page || 'dashboard';
+      } catch (e) {
+        console.error('Error getting page:', e);
+        return 'dashboard';
+      }
+    },
+    menuMap: {
+      'dashboard': 'Dashboard',
+      'agent': 'RecoveryAgentManagement',
+      'viewAgentCollectionList': 'RecoveryAgentManagement',
+      'agentPerformance': 'RecoveryAgentManagement',
+      'loanNewApplications': 'LoanApplications',
+      'loanPendingApplications': 'LoanApplications',
+      'loanDocumentRequests': 'LoanApplications',
+      'loanHQApprovedApplications': 'LoanApplications',
+      'loanRejectedApplications': 'LoanApplications',
+      'disbursedByHQ': 'DisbursementManagement',
+      'confirmReleaseFunds': 'DisbursementManagement',
+      'onHoldDisbursements': 'DisbursementManagement',
+      'viewRepayments': 'RepaymentManagement',
+      'pendingVerifications': 'RepaymentManagement',
+      'overdueLoans': 'RepaymentManagement',
+      'lateFeeApplications': 'RepaymentManagement',
+      'lateFeeWaiverRequests': 'ExceptionHandling',
+      'approvedExceptions': 'ExceptionHandling',
+      'rejectedExceptions': 'ExceptionHandling',
+      'loanSummaryReport': 'ReportsLogs',
+      'collectionReport': 'ReportsLogs',
+      'waiverReport': 'ReportsLogs',
+      'auditTrail': 'ReportsLogs',
+      'sentToAgents': 'Notifications',
+      'sentToCustomers': 'Notifications',
+      'manualMessageCenter': 'Notifications',
+    },
+    init() {
+      let persisted = localStorage.getItem('branchSidebarSelected');
+      const page = this.getPage();
+      if (persisted) {
+        this.selected = persisted;
+      } else if (this.menuMap[page]) {
+        this.selected = this.menuMap[page];
+      } else {
+        this.selected = 'Dashboard';
+      }
+    },
+    selectMenu(item) {
+      this.selected = this.selected === item ? '' : item;
+      localStorage.setItem('branchSidebarSelected', this.selected);
+    }
+  }"
+  x-init="init()"
   :class="sidebarToggle ? 'translate-x-0 lg:w-[90px]' : '-translate-x-full'"
   class="sidebar fixed left-0 top-0 z-9999 flex h-screen w-[290px] flex-col overflow-y-hidden border-r border-gray-200 bg-white px-5 dark:border-gray-800 dark:bg-black lg:static lg:translate-x-0"
 >
@@ -35,20 +91,9 @@
   >
     <!-- Sidebar Menu -->
     <!-- Navigation with Alpine.js Persist -->
-<nav x-data="{
-  init() {
-    // Initialize with persisted value or default to 'Dashboard'
-    this.selected = this.$persist('Dashboard');
-    console.log('Sidebar initialized with selected:', this.selected);
-  },
-  selected: 'Dashboard',
-  
-  // Method to handle menu item selection
-  selectMenu(item) {
-    this.selected = this.selected === item ? '' : item;
-    console.log('Menu selected:', this.selected);
-  }
-}" @alpine:init="init()">
+<nav>
+      <!-- DEBUG: Show current selected menu and current page for troubleshooting -->
+      <!-- <span style="color: red; font-size: 12px;">DEBUG: selected = <span x-text="selected"></span>, page = <span x-text="getPage()"></span></span> -->
       <!-- Menu Group -->
       <div>
         <h3 class="mb-4 text-xs uppercase leading-[20px] text-gray-400">
@@ -84,10 +129,10 @@
               href="{% url 'branch:dashboard' %}"
               @click="selectMenu('Dashboard')"
               class="menu-item group"
-              :class=" (selected === 'Dashboard') || (page === 'ecommerce' || page === 'analytics' || page === 'marketing' || page === 'crm' || page === 'stocks') ? 'menu-item-active' : 'menu-item-inactive'"
+              :class=" (selected === 'Dashboard') ? 'menu-item-active' : 'menu-item-inactive'"
             >
               <svg
-                :class="(selected === 'Dashboard') || (page === 'ecommerce' || page === 'analytics' || page === 'marketing' || page === 'crm' || page === 'stocks') ? 'menu-item-icon-active'  :'menu-item-icon-inactive'"
+                :class="(selected === 'Dashboard') ? 'menu-item-icon-active'  :'menu-item-icon-inactive'"
                 width="24"
                 height="24"
                 viewBox="0 0 24 24"
@@ -108,24 +153,6 @@
               >
                 Dashboard
               </span>
-
-              <!-- <svg
-                class="menu-item-arrow"
-                :class="[(selected === 'Dashboard') ? 'menu-item-arrow-active' : 'menu-item-arrow-inactive', sidebarToggle ? 'lg:hidden' : '' ]"
-                width="20"
-                height="20"
-                viewBox="0 0 20 20"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585"
-                  stroke=""
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg> -->
             </a>
           </li>
           <!-- Menu Item Dashboard -->
@@ -141,9 +168,9 @@
             </a>
             <div class="overflow-hidden transform translate" :class="(selected === 'RecoveryAgentManagement') ? 'block' :'hidden'">
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
-                <li><a href="{% url 'branch:agent' %}" class="menu-dropdown-item group" :class="page === 'Agents' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Agents</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'viewAgentCollectionList' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">View Agent Collection List</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'agentPerformance' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Agent Performance</a></li>
+                <li><a href="{% url 'branch:agent' %}" class="menu-dropdown-item group" :class="['agent','agent_create'].includes(getPage()) ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Agents</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'viewAgentCollectionList' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">View Agent Collection List</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'agentPerformance' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Agent Performance</a></li>
               </ul>
             </div>
           </li>
@@ -160,13 +187,13 @@
               <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">Loan Applications</span>
               <svg class="menu-item-arrow" :class="[(selected === 'LoanApplications') ? 'menu-item-arrow-active' : 'menu-item-arrow-inactive', sidebarToggle ? 'lg:hidden' : '' ]" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
-            <div class="overflow-hidden transform translate" :class="(selected === 'LoanApplications') ? 'block' :'hidden'">
+            <div class="overflow-hidden transform translate" :class="(selected === 'LoanApplications' || ['loanNewApplications','loanPendingApplications','loanDocumentRequests','loanHQApprovedApplications','loanRejectedApplications'].includes(getPage())) ? 'block' :'hidden'">
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
-                <li><a href="{% url 'branch:new_loan_application' %}" class="menu-dropdown-item group" :class="page === 'loanNewApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">New Applications</a></li>
-                <li><a href="{% url 'branch:loan_pending_application' %}" class="menu-dropdown-item group" :class="page === 'loanPendingApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Loan Applications</a></li>
-                <li><a href="{% url 'branch:document_request_Hq' %}" class="menu-dropdown-item group" :class="page === 'loanDocumentRequests' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Document Requests</a></li>
-                <li><a href="{% url 'branch:branch_application_approve_view' %}" class="menu-dropdown-item group" :class="page === 'loanHQApprovedApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Approved Applications</a></li>
-                <li><a href="{% url 'branch:branch_application_reject_view' %}" class="menu-dropdown-item group" :class="page === 'loanRejectedApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Rejected Applications</a></li>
+                <li><a href="{% url 'branch:new_loan_application' %}" class="menu-dropdown-item group" :class="getPage() === 'loanNewApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">New Applications</a></li>
+                <li><a href="{% url 'branch:loan_pending_application' %}" class="menu-dropdown-item group" :class="getPage() === 'loanPendingApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Loan Applications</a></li>
+                <li><a href="{% url 'branch:document_request_Hq' %}" class="menu-dropdown-item group" :class="getPage() === 'loanDocumentRequests' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Document Requests</a></li>
+                <li><a href="{% url 'branch:branch_application_approve_view' %}" class="menu-dropdown-item group" :class="getPage() === 'loanHQApprovedApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Approved Applications</a></li>
+                <li><a href="{% url 'branch:branch_application_reject_view' %}" class="menu-dropdown-item group" :class="getPage() === 'loanRejectedApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Rejected Applications</a></li>
               </ul>
             </div>
           </li>
@@ -183,9 +210,9 @@
             </a>
             <div class="overflow-hidden transform translate" :class="(selected === 'DisbursementManagement') ? 'block' :'hidden'">
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'disbursedByHQ' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Disbursed by HQ</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'confirmReleaseFunds' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Confirm/Release Funds</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'onHoldDisbursements' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">On-Hold Disbursements</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'disbursedByHQ' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Disbursed by HQ</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'confirmReleaseFunds' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Confirm/Release Funds</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'onHoldDisbursements' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">On-Hold Disbursements</a></li>
               </ul>
             </div>
           </li>
@@ -203,10 +230,10 @@
             </a>
             <div class="overflow-hidden transform translate" :class="(selected === 'RepaymentManagement') ? 'block' :'hidden'">
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'viewRepayments' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">View Repayments</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'pendingVerifications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Pending Verifications</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'overdueLoans' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Overdue Loans</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'lateFeeApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Late Fee Applications</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'viewRepayments' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">View Repayments</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'pendingVerifications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Pending Verifications</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'overdueLoans' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Overdue Loans</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'lateFeeApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Late Fee Applications</a></li>
               </ul>
             </div>
           </li>
@@ -224,9 +251,9 @@
             </a>
             <div class="overflow-hidden transform translate" :class="(selected === 'ExceptionHandling') ? 'block' :'hidden'">
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'lateFeeWaiverRequests' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Late Fee Waiver Requests</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'approvedExceptions' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Approved Exceptions</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'rejectedExceptions' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Rejected Exceptions</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'lateFeeWaiverRequests' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Late Fee Waiver Requests</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'approvedExceptions' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Approved Exceptions</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'rejectedExceptions' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Rejected Exceptions</a></li>
               </ul>
             </div>
           </li>
@@ -243,10 +270,10 @@
             </a>
             <div class="overflow-hidden transform translate" :class="(selected === 'ReportsLogs') ? 'block' :'hidden'">
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'loanSummaryReport' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Loan Summary Report</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'collectionReport' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Collection Report</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'waiverReport' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Waiver Report</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'auditTrail' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Audit Trail</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'loanSummaryReport' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Loan Summary Report</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'collectionReport' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Collection Report</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'waiverReport' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Waiver Report</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'auditTrail' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Audit Trail</a></li>
               </ul>
             </div>
           </li>
@@ -261,9 +288,9 @@
             </a>
             <div class="overflow-hidden transform translate" :class="(selected === 'Notifications') ? 'block' :'hidden'">
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'sentToAgents' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Sent to Agents</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'sentToCustomers' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Sent to Customers</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'manualMessageCenter' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Manual Message Center</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'sentToAgents' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Sent to Agents</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'sentToCustomers' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Sent to Customers</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'manualMessageCenter' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Manual Message Center</a></li>
               </ul>
             </div>
           </li>

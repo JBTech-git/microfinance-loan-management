@@ -1,5 +1,62 @@
 {% load static %}
 <aside
+
+x-data="{
+  selected: '',
+  getPage() {
+    try {
+      const bodyComponent = Alpine.$data(document.body);
+      return bodyComponent.page || 'dashboard';
+    } catch (e) {
+      console.error('Error getting page:', e);
+      return 'dashboard';
+    }
+  },
+  menuMap: {
+    'dashboard': 'Dashboard',
+    'agent': 'RecoveryAgentManagement',
+    'viewAgentCollectionList': 'RecoveryAgentManagement',
+    'agentPerformance': 'RecoveryAgentManagement',
+    'loanNewApplications': 'LoanApplications',
+    'loanPendingApplications': 'LoanApplications',
+    'loanDocumentRequests': 'LoanApplications',
+    'loanHQApprovedApplications': 'LoanApplications',
+    'loanRejectedApplications': 'LoanApplications',
+    'disbursedByHQ': 'DisbursementManagement',
+    'confirmReleaseFunds': 'DisbursementManagement',
+    'onHoldDisbursements': 'DisbursementManagement',
+    'viewRepayments': 'RepaymentManagement',
+    'pendingVerifications': 'RepaymentManagement',
+    'overdueLoans': 'RepaymentManagement',
+    'lateFeeApplications': 'RepaymentManagement',
+    'lateFeeWaiverRequests': 'ExceptionHandling',
+    'approvedExceptions': 'ExceptionHandling',
+    'rejectedExceptions': 'ExceptionHandling',
+    'loanSummaryReport': 'ReportsLogs',
+    'collectionReport': 'ReportsLogs',
+    'waiverReport': 'ReportsLogs',
+    'auditTrail': 'ReportsLogs',
+    'sentToAgents': 'Notifications',
+    'sentToCustomers': 'Notifications',
+    'manualMessageCenter': 'Notifications',
+  },
+  init() {
+    let persisted = localStorage.getItem('branchSidebarSelected');
+    const page = this.getPage();
+    if (persisted) {
+      this.selected = persisted;
+    } else if (this.menuMap[page]) {
+      this.selected = this.menuMap[page];
+    } else {
+      this.selected = 'Dashboard';
+    }
+  },
+  selectMenu(item) {
+    this.selected = this.selected === item ? '' : item;
+    localStorage.setItem('branchSidebarSelected', this.selected);
+  }
+}"
+x-init="init()"
   :class="sidebarToggle ? 'translate-x-0 lg:w-[90px]' : '-translate-x-full'"
   class="sidebar fixed left-0 top-0 z-9999 flex h-screen w-[290px] flex-col overflow-y-hidden border-r border-gray-200 bg-white px-5 dark:border-gray-800 dark:bg-black lg:static lg:translate-x-0"
 >
@@ -35,13 +92,13 @@
   >
     <!-- Sidebar Menu -->
     <!-- Navigation with Alpine.js Persist -->
-<nav x-data="{
+<!-- <nav x-data="{
   selected: 'Dashboard',
   selectMenu(item) {
     this.selected = this.selected === item ? '' : item;
     console.log('Menu selected:', this.selected);
   }
-}">
+}"> -->
       <!-- Menu Group -->
       <div>
         <h3 class="mb-4 text-xs uppercase leading-[20px] text-gray-400">
