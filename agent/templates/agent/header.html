@@ -614,21 +614,9 @@
           @click.prevent="dropdownOpen = ! dropdownOpen"
         >
           <span class="mr-3 h-11 w-11 overflow-hidden rounded-full">
-            {% if agent.photo %}
-            <img src="{{ agent.photo.url }}" alt="User" />
-            {% else %}
-              <img src="{% static 'agent/images/user/user-01.jpg' %}" alt="Default User" />
-            {% endif %}
+            <img id="agent-photo" src="{% static 'agent/images/user/user-01.jpg' %}" alt="User" />
           </span>
-
-          <span class="text-theme-sm mr-1 block font-medium"> 
-            {% if agent.full_name %}
-              {{ agent.full_name }}
-            {% else %}
-              {{ agent.email }}
-            {% endif %}
-          </span>
-
+          <span class="text-theme-sm mr-1 block font-medium" id="agent-identity"></span>
           <svg
             :class="dropdownOpen && 'rotate-180'"
             class="stroke-gray-500 dark:stroke-gray-400"
@@ -654,30 +642,7 @@
           class="shadow-theme-lg dark:bg-gray-dark absolute right-0 mt-[17px] flex w-[260px] flex-col rounded-2xl border border-gray-200 bg-white p-3 dark:border-gray-800"
         >
           <div>
-            <span
-              class="text-theme-sm block font-medium text-gray-700 dark:text-gray-400"
-            >
-              {% if agent.full_name or agent_manager.last_name %}
-                {{ agent.full_name }}
-              {% else %}
-                {{ agent.email }}
-              {% endif %}
-            </span>
-            <span
-              class="text-theme-xs mt-0.5 block text-gray-500 dark:text-gray-400"
-            >
-              {{ agent.email }}
-            </span>
-            <span
-              class="text-theme-xs mt-0.5 block text-blue-600 dark:text-blue-400 font-medium"
-            >
-              Agent Manager
-            </span>
-            {% if agent %}
-            <span class="text-theme-xs mt-0.5 block text-gray-500 dark:text-gray-400">
-              {{ agent.agent_name }}
-            </span>
-            {% endif %}
+            <span class="text-theme-sm block font-medium text-gray-700 dark:text-gray-400" id="agent-dropdown-identity"></span>
           </div>
 
           <ul
@@ -759,3 +724,26 @@
     </div>
   </div>
 </header>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/agent/api/agent-info/')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('agent-identity').textContent = data.agent.full_name ? data.agent.full_name : data.agent.email;
+                if (data.agent.photo_url) {
+                    document.getElementById('agent-photo').src = data.agent.photo_url;
+                }
+                var dropdownIdentity = document.getElementById('agent-dropdown-identity');
+                if (dropdownIdentity) {
+                    if (data.agent.full_name) {
+                        dropdownIdentity.innerHTML = `<span>${data.agent.full_name}</span><br><span class='text-theme-xs mt-0.5 block text-gray-500 dark:text-gray-400'>${data.agent.email}</span>`;
+                    } else {
+                        dropdownIdentity.textContent = data.agent.email;
+                    }
+                }
+            }
+        });
+});
+</script>

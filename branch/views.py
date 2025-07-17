@@ -16,6 +16,7 @@ from loan.models import LoanApplication, CustomerDetail, CustomerAddress, Custom
 from loan.serializers import LoanApplicationListSerializer, CustomerDetailSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, CustomerDocumentSerializer, DocumentRequestSerializer
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.views.decorators.csrf import csrf_exempt
+from django.http import JsonResponse
 
 # Create your views here.
 
@@ -97,18 +98,18 @@ class BranchDashboardView(TemplateView):
 class BranchProfileView(TemplateView):
     template_name = 'branch/profile.html'
     
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        # Add branch manager info to context
-        branch_manager_id = self.request.session.get('branch_manager_id')
-        if branch_manager_id:
-            try:
-                branch_manager = BranchManager.objects.get(id=branch_manager_id)
-                context['branch_manager'] = branch_manager
-                context['branch'] = branch_manager.branch
-            except BranchManager.DoesNotExist:
-                pass
-        return context
+    # def get_context_data(self, **kwargs):
+    #     context = super().get_context_data(**kwargs)
+    #     # Add branch manager info to context
+    #     branch_manager_id = self.request.session.get('branch_manager_id')
+    #     if branch_manager_id:
+    #         try:
+    #             branch_manager = BranchManager.objects.get(id=branch_manager_id)
+    #             context['branch_manager'] = branch_manager
+    #             context['branch'] = branch_manager.branch
+    #         except BranchManager.DoesNotExist:
+    #             pass
+    #     return context
 
 ##### for agent ####
 @method_decorator(branch_manager_required, name='dispatch')
@@ -677,6 +678,26 @@ class BranchApplicationApprovedViewByHQAPI(APIView):
             return Response({'details':'Branch manager not found'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'detail': f'Internal server error: {str(e)}'}, status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+def branch_manager_info_api(request):
+    branch_manager_id = request.session.get('branch_manager_id')
+    if branch_manager_id:
+        try:
+            # from branch.models import BranchManager
+            manager = BranchManager.objects.get(id=branch_manager_id)
+            full_name = f"{manager.first_name} {manager.last_name}".strip()
+            photo_url = manager.photo.url if hasattr(manager, 'photo') and manager.photo else None
+            return JsonResponse({
+                'success': True,
+                'manager': {
+                    'full_name': full_name if full_name else None,
+                    'email': manager.email,
+                    'photo_url': photo_url,
+                }
+            })
+        except BranchManager.DoesNotExist:
+            pass
+    return JsonResponse({'success': False, 'error': 'Not logged in'}, status=401)
 
 
 

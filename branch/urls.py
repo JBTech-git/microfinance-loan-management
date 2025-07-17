@@ -29,6 +29,7 @@ from .views import (
     DocumentReuploadBranchAPI,
     BranchApplicationApprovedViewByHQAPI,
     BranchApplicationRejectedViewByHQAPI,
+    branch_manager_info_api,
 )
 from loan.views import NewLoanApplicationAPI
 
@@ -48,6 +49,7 @@ urlpatterns = [
 
     # Branch manager login API
     path('api/branch_manager/login/', BranchManagerLoginAPIView.as_view(), name='api_branch_manager_login'),
+     path('api/manager-info/', branch_manager_info_api, name='branch_manager_info_api'),
     
     # Dashboard (requires authentication)
     path('dashboard/', BranchDashboardView.as_view(), name='dashboard'),

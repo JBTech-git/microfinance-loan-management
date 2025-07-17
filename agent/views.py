@@ -13,6 +13,7 @@ from django.core.files.base import ContentFile
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 from rest_framework.parsers import MultiPartParser, FormParser
+from django.http import JsonResponse
 
 class AgentDashboardView(AgentSessionRequiredMixin, TemplateView):
     template_name = 'agent/dashboard.html'
@@ -31,12 +32,12 @@ class AgentDashboardView(AgentSessionRequiredMixin, TemplateView):
 class AgentProfileView(AgentSessionRequiredMixin, TemplateView):
     template_name = 'agent/profile.html'
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        agent_id = self.request.session.get('agent_id')
-        if agent_id:
-            context['agent'] = Agent.objects.get(agent_id=agent_id)
-        return context
+    # def get_context_data(self, **kwargs):
+    #     context = super().get_context_data(**kwargs)
+    #     agent_id = self.request.session.get('agent_id')
+    #     if agent_id:
+    #         context['agent'] = Agent.objects.get(agent_id=agent_id)
+    #     return context
 
 # Show login page for GET requests
 class AgentLoginPageView(TemplateView):
@@ -75,3 +76,21 @@ class AgentLogoutView(View):
     def get(self, request):
         request.session.flush()
         return redirect('/agent/login/')
+
+def agent_info_api(request):
+    agent_id = request.session.get('agent_id')
+    if agent_id:
+        try:
+            from agent.models import Agent
+            agent = Agent.objects.get(agent_id=agent_id)
+            return JsonResponse({
+                'success': True,
+                'agent': {
+                    'full_name': agent.full_name,
+                    'email': agent.email,
+                    'photo_url': agent.photo.url if agent.photo else None,
+                }
+            })
+        except Agent.DoesNotExist:
+            pass
+    return JsonResponse({'success': False, 'error': 'Not logged in'}, status=401)
