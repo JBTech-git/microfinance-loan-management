@@ -1,0 +1,280 @@
+{% extends 'hq/base.html' %}
+{% load static %}
+
+{% block title %}Loan Management - Headquarters{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-(--breakpoint-2xl) p-4 md:p-6">
+    <h2 class="text-title-md2 font-bold text-black dark:text-white mb-6">Loan Management</h2>
+
+    <!-- Categories Section -->
+    <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] mb-10">
+        <div class="px-5 py-4 sm:px-6 sm:py-5 flex justify-between">
+            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Loan Categories</h3>
+            <a href="?add=1" class="bg-brand-500 text-white px-4 py-2 rounded">Add Category</a>
+        </div>
+        <div class="border-t border-gray-100 p-5 sm:p-6 dark:border-gray-800">
+            <div class="overflow-hidden bg-white dark:border-gray-800 dark:bg-white[0.03] ">
+                <div class="max-w-full overflow-x-auto custom-scrollbar">
+            <table class="w-full min-w-[1102px]">
+                <thead>
+                    <tr class="border-b border-gray-100 dark:border-gray-800">
+                        <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">ID</p></th>
+                        <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Name</p></th>
+                        <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p></th>
+                        <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Actions</p></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for category in categories %}
+                    <tr class="border-b border-gray-100 dark:border-gray-800">
+                        <td class="px-5 py-4 sm:px-6"><p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ category.category_id }}</p></td>
+                        <td class="px-5 py-4 sm:px-6"><p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ category.name }}</p></td>
+                        <td class="px-5 py-4 sm:px-6">
+                            <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                            {% if category.is_active %}
+                                <span class="text-success-700 bg-success-50 dark:bg-success-500/15 dark:text-success-500 inline-block rounded-full px-2 py-0.5 font-medium">Active</span>
+                            {% else %}
+                                <span class="bg-error-50 text-theme-xs text-error-700 dark:bg-error-500/15 dark:text-error-500 inline-block rounded-full px-2 py-0.5 font-medium">Inactive</span>
+                            {% endif %}
+                            </p>
+                        </td>
+                        <td class="px-5 py-4 sm:px-6">
+                            <a href="?edit={{ category.category_id }}" class="text-brand-500">Edit</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td class="px-5 py-4 sm:px-6 text-center text-gray-400" colspan="4">No categories found.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>  
+        </div>
+        </div>
+    </div>
+
+    <!-- Interest Rates Section -->
+    <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] mb-10">
+        <div class="px-5 py-4 sm:px-6 sm:py-5 flex justify-between">
+            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Interest Rates</h3>
+            <a href="?add_interest=1" class="bg-brand-500 text-white px-4 py-2 rounded">Add Interest Rate</a>
+        </div>
+        <div class="border-t border-gray-100 p-5 sm:p-6 dark:border-gray-800">
+            <div class="overflow-hidden bg-white dark:border-gray-800 dark:bg-white[0.03] ">
+                <div class="max-w-full overflow-x-auto custom-scrollbar">
+            <table class="w-full min-w-[1102px]">
+                <thead>
+                    <tr class="border-b border-gray-100 dark:border-gray-800">
+                        <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">ID</p></th>
+                        <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Rate (%)</p></th>
+                        <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Description</p></th>
+                        <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p></th>
+                        <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Actions</p></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for interest in interests %}
+                    <tr class="border-b border-gray-100 dark:border-gray-800">
+                        <td class="px-5 py-4 sm:px-6"><p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ interest.interest_id }}</p></td>
+                        <td class="px-5 py-4 sm:px-6"><p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ interest.rate_of_interest }}</p></td>
+                        <td class="px-5 py-4 sm:px-6"><p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ interest.description|default:"-" }}</p></td>
+                        <td class="px-5 py-4 sm:px-6">
+                            <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                            {% if interest.is_active %}
+                                <span class="text-success-700 bg-success-50 dark:bg-success-500/15 dark:text-success-500 inline-block rounded-full px-2 py-0.5 font-medium">Active</span>
+                            {% else %}
+                                <span class="text--700 bg--50 dark:bg--500/15 dark:text--500 inline-block rounded-full px-2 py-0.5 font-medium">Inactive</span>
+                            {% endif %}
+                            </p>
+                        </td>
+                        <td class="px-5 py-4 sm:px-6">
+                            <a href="?edit_interest={{ interest.interest_id }}" class="text-brand-500">Edit</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td class="px-5 py-4 sm:px-6 text-center text-gray-400" colspan="5">No interest rates found.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tenures Section -->
+    <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="px-5 py-4 sm:px-6 sm:py-5 flex justify-between">
+            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Loan Tenures</h3>
+            <a href="?add_tenure=1" class="bg-brand-500 text-white px-4 py-2 rounded">Add Tenure</a>
+        </div>
+        <div class="border-t border-gray-100 p-5 sm:p-6 dark:border-gray-800">
+            <div class="overflow-hidden bg-white dark:border-gray-800 dark:bg-white[0.03] ">
+                <div class="max-w-full overflow-x-auto custom-scrollbar">
+            <table class="w-full min-w-[1102px]">
+                <thead>
+                    <tr class="border-b border-gray-100 dark:border-gray-800">
+                        <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">ID</p></th>
+                        <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Duration</p></th>
+                        <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Interest Rate</p></th>
+                        <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p></th>
+                        <th class="px-5 py-3 text-left sm:px-6"><p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Actions</p></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for tenure in tenures %}
+                    <tr class="border-b border-gray-100 dark:border-gray-800">
+                        <td class="px-5 py-4 sm:px-6"><p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ tenure.tenure_id }}</p></td>
+                        <td class="px-5 py-4 sm:px-6"><p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ tenure.value }} {{ tenure.unit }}</p></td>
+                        <td class="px-5 py-4 sm:px-6"><p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ tenure.interest_rate.rate_of_interest }}%</p></td>
+                        <td class="px-5 py-4 sm:px-6">
+                            <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                            {% if tenure.is_active %}
+                                <span class="text-success-700 bg-success-50 dark:bg-success-500/15 dark:text-success-500 inline-block rounded-full px-2 py-0.5 font-medium">Active</span>
+                            {% else %}
+                                <span class="text-error-700 bg-error-50 dark:bg-error-500/15 dark:text-error-500 inline-block rounded-full px-2 py-0.5 font-medium">Inactive</span>
+                            {% endif %}
+                            </p>
+                        </td>
+                        <td class="px-5 py-4 sm:px-6">
+                            <a href="?edit_tenure={{ tenure.tenure_id }}" class="text-brand-500">Edit</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td class="px-5 py-4 sm:px-6 text-center text-gray-400" colspan="5">No tenures found.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if show_modal %}
+<div id="categoryModal" class="fixed inset-0 z-99999 flex items-center justify-center bg-black bg-opacity-40 bg-gray-400/50 backdrop-blur-[32px]">
+  <div class="bg-white dark:bg-gray-900 rounded-lg shadow-lg w-full max-w-md p-6 relative">
+    <a href="{% url 'hq:loan_management' %}" class="absolute top-2 right-4 text-gray-400 hover:text-gray-700 text-2xl">&times;</a>
+    <h3 class="text-lg font-semibold mb-4 dark:text-gray-400">{{ modal_title }}</h3>
+    <form method="post" action="{% url 'hq:loan_management' %}">
+      {% csrf_token %}
+      {% if edit_category_id %}
+        <input type="hidden" name="category_id" value="{{ edit_category_id }}">
+      {% endif %}
+      <div class="mb-4">
+        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Category Name</label>
+        {{ form.name }}
+        {% for error in form.name.errors %}
+          <div class="text-red-600 text-xs">{{ error }}</div>
+        {% endfor %}
+      </div>
+      <div class="mb-4 flex items-center">
+        {{ form.is_active }}<label for="id_is_active" class="ml-2 text-sm text-success-700 bg-success-50 dark:bg-success-500/15 dark:text-success-500 rounded-full px-2 py-0.5 font-medium">Active</label>
+        {% for error in form.is_active.errors %}
+          <div class="text-red-600 text-xs">{{ error }}</div>
+        {% endfor %}
+      </div>
+      <div class="flex gap-2 justify-between">
+        <a href="{% url 'hq:loan_management' %}" class="bg-gray-300 text-gray-800 px-4 py-2 rounded">Cancel</a>
+        <button type="submit" class="bg-brand-500 text-white px-4 py-2 rounded">{{ modal_action }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if show_interest_modal %}
+<div id="interestModal" class="fixed inset-0 z-99999 flex items-center justify-center bg-black bg-opacity-40 bg-gray-400/50 backdrop-blur-[32px]">
+  <div class="bg-white dark:bg-gray-900 rounded-lg shadow-lg w-full max-w-md p-6 relative">
+    <a href="{% url 'hq:loan_management' %}" class="absolute top-2 right-4 text-gray-400 hover:text-gray-700 text-2xl">&times;</a>
+    <h3 class="text-lg font-semibold mb-4 dark:text-gray-400">{{ interest_modal_title }}</h3>
+    <form method="post" action="{% url 'hq:loan_management' %}">
+      {% csrf_token %}
+      {% if edit_interest_id %}
+        <input type="hidden" name="interest_id" value="{{ edit_interest_id }}">
+      {% endif %}
+      <div class="mb-4">
+        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Interest Rate (%)</label>
+        {{ interest_form.rate_of_interest }}
+        {% for error in interest_form.rate_of_interest.errors %}
+          <div class="text-red-600 text-xs">{{ error }}</div>
+        {% endfor %}
+      </div>
+      <div class="mb-4">
+        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Description</label>
+        {{ interest_form.description }}
+        {% for error in interest_form.description.errors %}
+          <div class="text-red-600 text-xs">{{ error }}</div>
+        {% endfor %}
+      </div>
+      <div class="mb-4 flex items-center">
+        {{ interest_form.is_active }}<label for="id_is_active" class="ml-2 text-sm text-success-700 bg-success-50 dark:bg-success-500/15 dark:text-success-500 rounded-full px-2 py-0.5 font-medium">Active</label>
+        {% for error in interest_form.is_active.errors %}
+          <div class="text-red-600 text-xs">{{ error }}</div>
+        {% endfor %}
+      </div>
+      <div class="flex gap-2 justify-between">
+        <a href="{% url 'hq:loan_management' %}" class="bg-gray-300 text-gray-800 px-4 py-2 rounded">Cancel</a>
+        <button type="submit" class="bg-brand-500 text-white px-4 py-2 rounded">{{ interest_modal_action }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if show_tenure_modal %}
+<div id="tenureModal" class="fixed inset-0 z-99999 flex items-center justify-center bg-black bg-opacity-40 bg-gray-400/50 backdrop-blur-[32px]">
+  <div class="bg-white dark:bg-gray-900 rounded-lg shadow-lg w-full max-w-md p-6 relative">
+    <a href="{% url 'hq:loan_management' %}" class="absolute top-2 right-4 text-gray-400 hover:text-gray-700 text-2xl">&times;</a>
+    <h3 class="text-lg font-semibold mb-4 dark:text-gray-400">{{ tenure_modal_title }}</h3>
+    <form method="post" action="{% url 'hq:loan_management' %}">
+      {% csrf_token %}
+      {% if edit_tenure_id %}
+        <input type="hidden" name="tenure_id" value="{{ edit_tenure_id }}">
+      {% endif %}
+      <div class="mb-4">
+        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Interest Rate</label>
+        {{ tenure_form.interest_rate }}
+        {% for error in tenure_form.interest_rate.errors %}
+          <div class="text-red-600 text-xs">{{ error }}</div>
+        {% endfor %}
+      </div>
+      <div class="mb-4 flex gap-2">
+        <div class="w-1/2">
+          <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Value</label>
+          {{ tenure_form.value }}
+          {% for error in tenure_form.value.errors %}
+            <div class="text-red-600 text-xs">{{ error }}</div>
+          {% endfor %}
+        </div>
+        <div class="w-1/2">
+          <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Unit</label>
+          {{ tenure_form.unit }}
+          {% for error in tenure_form.unit.errors %}
+            <div class="text-red-600 text-xs">{{ error }}</div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="mb-4 flex items-center">
+        {{ tenure_form.is_active }}<label for="id_is_active" class="ml-2 text-sm text-success-700 bg-success-50 dark:bg-success-500/15 dark:text-success-500 rounded-full px-2 py-0.5 font-medium">Active</label>
+        {% for error in tenure_form.is_active.errors %}
+          <div class="text-red-600 text-xs">{{ error }}</div>
+        {% endfor %}
+      </div>
+      <div class="flex gap-2 justify-between">
+        <a href="{% url 'hq:loan_management' %}" class="bg-gray-300 text-gray-800 px-4 py-2 rounded">Cancel</a>
+        <button type="submit" class="bg-brand-500 text-white px-4 py-2 rounded">{{ tenure_modal_action }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if messages %}
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      var toasts = JSON.parse('[{% for message in messages %}{"msg": "{{ message|escapejs }}", "type": "{{ message.tags|default:"success" }}"}{% if not forloop.last %},{% endif %}{% endfor %}]');
+      toasts.forEach(function(t) { showToast(t.msg, t.type); });
+    });
+  </script>
+{% endif %}
+{% endblock %}

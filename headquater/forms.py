@@ -4,6 +4,7 @@ from django.contrib.auth import authenticate
 from .models import HeadquarterEmployee, Role, Branch
 from branch.models import BranchManager
 from django.contrib.auth.hashers import make_password
+from loan.models import LoanCategory, LoanInterest, LoanTenure
 
 class HQEmployeeRegistrationForm(UserCreationForm):
     class Meta:
@@ -414,3 +415,95 @@ class BranchManagerForm(forms.ModelForm):
         if commit:
             instance.save()
         return instance
+
+# Loan Management Forms
+class LoanCategoryForm(forms.ModelForm):
+    class Meta:
+        model = LoanCategory
+        fields = ['name', 'is_active']
+        widgets = {
+            'name': forms.TextInput(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                'placeholder': 'Enter loan category name (e.g., Personal Loan, Business Loan)',
+            }),
+            'is_active': forms.CheckboxInput(attrs={
+                'class': 'form-checkbox h-5 w-5 text-primary rounded border-gray-300 focus:ring-primary dark:border-form-strokedark dark:bg-form-input',
+            }),
+        }
+
+    def clean_name(self):
+        name = self.cleaned_data.get('name')
+        if name:
+            # Check if name exists, excluding current instance
+            if self.instance and self.instance.pk:
+                if LoanCategory.objects.filter(name=name).exclude(pk=self.instance.pk).exists():
+                    raise forms.ValidationError("A loan category with this name already exists.")
+            else:
+                if LoanCategory.objects.filter(name=name).exists():
+                    raise forms.ValidationError("A loan category with this name already exists.")
+        return name
+
+
+class LoanInterestForm(forms.ModelForm):
+    class Meta:
+        model = LoanInterest
+        fields = ['rate_of_interest', 'description', 'is_active']
+        widgets = {
+            'rate_of_interest': forms.NumberInput(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                'placeholder': 'Enter interest rate (e.g., 12.50 for 12.5%)',
+                'step': '0.01',
+                'min': '0',
+                'max': '100',
+            }),
+            'description': forms.TextInput(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                'placeholder': 'Optional description for this interest rate',
+            }),
+            'is_active': forms.CheckboxInput(attrs={
+                'class': 'form-checkbox h-5 w-5 text-primary rounded border-gray-300 focus:ring-primary dark:border-form-strokedark dark:bg-form-input',
+            }),
+        }
+
+    def clean_rate_of_interest(self):
+        rate = self.cleaned_data.get('rate_of_interest')
+        if rate is not None:
+            if rate <= 0:
+                raise forms.ValidationError("Interest rate must be greater than 0.")
+            if rate > 100:
+                raise forms.ValidationError("Interest rate cannot exceed 100%.")
+        return rate
+
+
+class LoanTenureForm(forms.ModelForm):
+    UNIT_CHOICES = [
+        ('days', 'Days'),
+        ('weeks', 'Weeks'),
+        ('months', 'Months'),
+        ('years', 'Years'),
+    ]
+    unit = forms.ChoiceField(choices=UNIT_CHOICES)
+    class Meta:
+        model = LoanTenure
+        fields = ['interest_rate', 'value', 'unit', 'is_active']
+        widgets = {
+            'interest_rate': forms.Select(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            }),
+            'value': forms.NumberInput(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                'placeholder': 'Enter duration value (e.g., 90 for 90 days)',
+                'min': '1',
+            }),
+            'unit': forms.Select(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            }),
+            'is_active': forms.CheckboxInput(attrs={
+                'class': 'form-checkbox h-5 w-5 text-primary rounded border-gray-300 focus:ring-primary dark:border-form-strokedark dark:bg-form-input',
+            }),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['interest_rate'].queryset = LoanInterest.objects.filter(is_active=True)
+        self.fields['interest_rate'].empty_label = "Select an interest rate"

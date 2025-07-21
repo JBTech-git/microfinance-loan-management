@@ -348,6 +348,25 @@ x-init="init()"
               </ul>
             </div>
           </li>
+
+          <li>
+            <a href="#" @click="selectMenu('Management')" class="menu-item group" :class="(selected === 'Management') ? 'menu-item-active' : 'menu-item-inactive'">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="menu-item-icon-active">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M12 22C13.1046 22 14 21.1046 14 20H10C10 21.1046 10.8954 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M18 16V11C18 7.68629 15.3137 5 12 5C8.68629 5 6 7.68629 6 11V16L4 18V19H20V18L18 16Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+              <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">Management</span>
+              <svg class="menu-item-arrow" :class="[(selected === 'Management') ? 'menu-item-arrow-active' : 'menu-item-arrow-inactive', sidebarToggle ? 'lg:hidden' : '' ]" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <div class="overflow-hidden transform translate" :class="(selected === 'Management') ? 'block' :'hidden'">
+              <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
+                <li><a href="{% url 'hq:loan_management' %}" class="menu-dropdown-item group" :class="page === 'LoanManagement' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Loan Management</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="page === 'RoleManagement' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Role Management</a></li>
+                <li><a href="#" class="menu-dropdown-item group" :class="page === 'EmployeeManagement' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Employee Management</a></li>
+              </ul>
+            </div>
+          </li>
+
           <li>
             <a href="#" @click="selectMenu('Notifications')" class="menu-item group" :class="(selected === 'Notifications') ? 'menu-item-active' : 'menu-item-inactive'">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="menu-item-icon-active">

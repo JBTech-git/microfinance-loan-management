@@ -13,7 +13,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.contrib.auth.hashers import make_password
 from .models import HeadquarterEmployee, Role, Branch
-from .forms import HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, HQAuthenticationForm, RoleForm, UserEditForm, BranchForm, BranchManagerForm
+from .forms import HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, HQAuthenticationForm, RoleForm, UserEditForm, BranchForm, BranchManagerForm, LoanCategoryForm, LoanInterestForm, LoanTenureForm
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from .decorators import (
@@ -26,7 +26,7 @@ from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_http_methods
 import logging
 import sys
-from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview
+from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q
 
@@ -785,3 +785,281 @@ class HQDocumentReviewAPI(View):
             return JsonResponse({'success': False, 'error': 'Document reupload not found.'}, status=404)
         except Exception as e:
             return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+# Loan Management Views
+@login_required
+def loan_category_list(request):
+    """List all loan categories"""
+    categories = LoanCategory.objects.all().order_by('name')
+    return render(request, 'hq/loan/category_list.html', {
+        'categories': categories,
+        'title': 'Loan Categories'
+    })
+
+@login_required
+def loan_category_create(request):
+    """Create a new loan category"""
+    if request.method == 'POST':
+        form = LoanCategoryForm(request.POST)
+        if form.is_valid():
+            category = form.save(commit=False)
+            category.created_by = request.user
+            category.save()
+            messages.success(request, f'Loan category "{category.name}" has been created successfully.')
+            return redirect('hq:loan_category_list')
+    else:
+        form = LoanCategoryForm()
+    
+    return render(request, 'hq/loan/category_form.html', {
+        'form': form,
+        'title': 'Create Loan Category',
+        'action': 'Create'
+    })
+
+@login_required
+def loan_category_edit(request, category_id):
+    """Edit an existing loan category"""
+    category = get_object_or_404(LoanCategory, category_id=category_id)
+    if request.method == 'POST':
+        form = LoanCategoryForm(request.POST, instance=category)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Loan category "{category.name}" has been updated successfully.')
+            return redirect('hq:loan_category_list')
+    else:
+        form = LoanCategoryForm(instance=category)
+    
+    return render(request, 'hq/loan/category_form.html', {
+        'form': form,
+        'title': f'Edit Loan Category: {category.name}',
+        'action': 'Update',
+        'category': category
+    })
+
+@login_required
+def loan_interest_list(request):
+    """List all loan interest rates"""
+    interests = LoanInterest.objects.all().order_by('rate_of_interest')
+    return render(request, 'hq/loan/interest_list.html', {
+        'interests': interests,
+        'title': 'Loan Interest Rates'
+    })
+
+@login_required
+def loan_interest_create(request):
+    """Create a new loan interest rate"""
+    if request.method == 'POST':
+        form = LoanInterestForm(request.POST)
+        if form.is_valid():
+            interest = form.save(commit=False)
+            interest.created_by = request.user
+            interest.save()
+            messages.success(request, f'Interest rate {interest.rate_of_interest}% has been created successfully.')
+            return redirect('hq:loan_interest_list')
+    else:
+        form = LoanInterestForm()
+    
+    return render(request, 'hq/loan/interest_form.html', {
+        'form': form,
+        'title': 'Create Interest Rate',
+        'action': 'Create'
+    })
+
+@login_required
+def loan_interest_edit(request, interest_id):
+    """Edit an existing loan interest rate"""
+    interest = get_object_or_404(LoanInterest, interest_id=interest_id)
+    if request.method == 'POST':
+        form = LoanInterestForm(request.POST, instance=interest)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Interest rate {interest.rate_of_interest}% has been updated successfully.')
+            return redirect('hq:loan_interest_list')
+    else:
+        form = LoanInterestForm(instance=interest)
+    
+    return render(request, 'hq/loan/interest_form.html', {
+        'form': form,
+        'title': f'Edit Interest Rate: {interest.rate_of_interest}%',
+        'action': 'Update',
+        'interest': interest
+    })
+
+@login_required
+def loan_tenure_list(request):
+    """List all loan tenures"""
+    tenures = LoanTenure.objects.all().order_by('value', 'unit')
+    return render(request, 'hq/loan/tenure_list.html', {
+        'tenures': tenures,
+        'title': 'Loan Tenures'
+    })
+
+@login_required
+def loan_tenure_create(request):
+    """Create a new loan tenure"""
+    if request.method == 'POST':
+        form = LoanTenureForm(request.POST)
+        if form.is_valid():
+            tenure = form.save(commit=False)
+            tenure.created_by = request.user
+            tenure.save()
+            messages.success(request, f'Tenure "{tenure.value} {tenure.unit}" has been created successfully.')
+            return redirect('hq:loan_tenure_list')
+    else:
+        form = LoanTenureForm()
+    
+    return render(request, 'hq/loan/tenure_form.html', {
+        'form': form,
+        'title': 'Create Loan Tenure',
+        'action': 'Create'
+    })
+
+@login_required
+def loan_tenure_edit(request, tenure_id):
+    """Edit an existing loan tenure"""
+    tenure = get_object_or_404(LoanTenure, tenure_id=tenure_id)
+    if request.method == 'POST':
+        form = LoanTenureForm(request.POST, instance=tenure)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Tenure "{tenure.value} {tenure.unit}" has been updated successfully.')
+            return redirect('hq:loan_tenure_list')
+    else:
+        form = LoanTenureForm(instance=tenure)
+    
+    return render(request, 'hq/loan/tenure_form.html', {
+        'form': form,
+        'title': f'Edit Tenure: {tenure.value} {tenure.unit}',
+        'action': 'Update',
+        'tenure': tenure
+    })
+
+@login_required
+def loan_management(request):
+    categories = LoanCategory.objects.all().order_by('name')
+    interests = LoanInterest.objects.all().order_by('rate_of_interest')
+    tenures = LoanTenure.objects.all().order_by('value', 'unit')
+
+    # Category modal logic
+    show_modal = False
+    form = None
+    modal_action = ''
+    modal_title = ''
+    category_id = request.GET.get('edit')
+    if request.method == 'POST' and ('name' in request.POST):
+        if request.POST.get('category_id'):
+            category = get_object_or_404(LoanCategory, category_id=request.POST['category_id'])
+            form = LoanCategoryForm(request.POST, instance=category)
+            modal_action = 'Edit'
+            modal_title = 'Edit Loan Category'
+        else:
+            form = LoanCategoryForm(request.POST)
+            modal_action = 'Add'
+            modal_title = 'Add Loan Category'
+        show_modal = True
+        if form.is_valid():
+            cat = form.save(commit=False)
+            cat.created_by = request.user
+            cat.save()
+            return redirect('hq:loan_management')
+    elif category_id:
+        category = get_object_or_404(LoanCategory, category_id=category_id)
+        form = LoanCategoryForm(instance=category)
+        modal_action = 'Edit'
+        modal_title = 'Edit Loan Category'
+        show_modal = True
+    elif request.GET.get('add') == '1':
+        form = LoanCategoryForm()
+        modal_action = 'Add'
+        modal_title = 'Add Loan Category'
+        show_modal = True
+
+    # Interest modal logic
+    show_interest_modal = False
+    interest_form = None
+    interest_modal_action = ''
+    interest_modal_title = ''
+    interest_id = request.GET.get('edit_interest')
+    if request.method == 'POST' and ('rate_of_interest' in request.POST):
+        if request.POST.get('interest_id'):
+            interest = get_object_or_404(LoanInterest, interest_id=request.POST['interest_id'])
+            interest_form = LoanInterestForm(request.POST, instance=interest)
+            interest_modal_action = 'Edit'
+            interest_modal_title = 'Edit Interest Rate'
+        else:
+            interest_form = LoanInterestForm(request.POST)
+            interest_modal_action = 'Add'
+            interest_modal_title = 'Add Interest Rate'
+        show_interest_modal = True
+        if interest_form.is_valid():
+            obj = interest_form.save(commit=False)
+            obj.created_by = request.user
+            obj.save()
+            return redirect('hq:loan_management')
+    elif interest_id:
+        interest = get_object_or_404(LoanInterest, interest_id=interest_id)
+        interest_form = LoanInterestForm(instance=interest)
+        interest_modal_action = 'Edit'
+        interest_modal_title = 'Edit Interest Rate'
+        show_interest_modal = True
+    elif request.GET.get('add_interest') == '1':
+        interest_form = LoanInterestForm()
+        interest_modal_action = 'Add'
+        interest_modal_title = 'Add Interest Rate'
+        show_interest_modal = True
+
+    # Tenure modal logic
+    show_tenure_modal = False
+    tenure_form = None
+    tenure_modal_action = ''
+    tenure_modal_title = ''
+    tenure_id = request.GET.get('edit_tenure')
+    if request.method == 'POST' and ('value' in request.POST and 'unit' in request.POST):
+        if request.POST.get('tenure_id'):
+            tenure = get_object_or_404(LoanTenure, tenure_id=request.POST['tenure_id'])
+            tenure_form = LoanTenureForm(request.POST, instance=tenure)
+            tenure_modal_action = 'Edit'
+            tenure_modal_title = 'Edit Loan Tenure'
+        else:
+            tenure_form = LoanTenureForm(request.POST)
+            tenure_modal_action = 'Add'
+            tenure_modal_title = 'Add Loan Tenure'
+        show_tenure_modal = True
+        if tenure_form.is_valid():
+            obj = tenure_form.save(commit=False)
+            obj.created_by = request.user
+            obj.save()
+            return redirect('hq:loan_management')
+    elif tenure_id:
+        tenure = get_object_or_404(LoanTenure, tenure_id=tenure_id)
+        tenure_form = LoanTenureForm(instance=tenure)
+        tenure_modal_action = 'Edit'
+        tenure_modal_title = 'Edit Loan Tenure'
+        show_tenure_modal = True
+    elif request.GET.get('add_tenure') == '1':
+        tenure_form = LoanTenureForm()
+        tenure_modal_action = 'Add'
+        tenure_modal_title = 'Add Loan Tenure'
+        show_tenure_modal = True
+
+    context = {
+        'categories': categories,
+        'interests': interests,
+        'tenures': tenures,
+        'form': form,
+        'show_modal': show_modal,
+        'modal_action': modal_action,
+        'modal_title': modal_title,
+        'edit_category_id': category_id,
+        'interest_form': interest_form,
+        'show_interest_modal': show_interest_modal,
+        'interest_modal_action': interest_modal_action,
+        'interest_modal_title': interest_modal_title,
+        'edit_interest_id': interest_id,
+        'tenure_form': tenure_form,
+        'show_tenure_modal': show_tenure_modal,
+        'tenure_modal_action': tenure_modal_action,
+        'tenure_modal_title': tenure_modal_title,
+        'edit_tenure_id': tenure_id,
+    }
+    return render(request, 'hq/loan/loan_management.html', context)

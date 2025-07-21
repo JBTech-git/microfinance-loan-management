@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from agent.models import Agent
-from loan.models import CustomerDetail, CustomerAddress, CustomerLoanDetail, CustomerDocument, DocumentRequest, DocumentReupload, LoanApplication
+from loan.models import CustomerDetail, CustomerAddress, CustomerLoanDetail, CustomerDocument, DocumentRequest, DocumentReupload, LoanApplication, LoanPeriod, LoanTenure
 from agent.decorators import AgentSessionRequiredMixin
 from django.views.generic import TemplateView
 from django.views.decorators.csrf import csrf_exempt
@@ -12,9 +12,10 @@ from rest_framework.parsers import MultiPartParser, FormParser
 from .serializers import LoanApplicationSerializer, CustomerDetailSerializer, DocumentRequestSerializer, LoanApplicationDetailSerializer, LoanApplicationListSerializer
 from .serializers import CustomerLoanDetailSerializer, CustomerAddressSerializer, CustomerDocumentSerializer, AgentSerializer,LoanRejectedSerializer, LoanApprovedSerializer
 from agent.models import Agent
-from loan.models import CustomerDetail, DocumentRequest
+from loan.models import CustomerDetail, DocumentRequest, LoanCategory, LoanInterest
 import re
 from django.db import transaction, IntegrityError
+from decimal import Decimal, InvalidOperation
 
 # Loan Application Views
 class NewLoanApplication(AgentSessionRequiredMixin, TemplateView):
@@ -73,20 +74,16 @@ class NewLoanApplicationAPI(APIView):
                 if voter_number and CustomerDetail.objects.filter(voter_number=voter_number).exists():
                     errors['voter_number'] = 'A customer with this Voter ID already exists.'
                 try:
-                    float(data.get('loan_amount', ''))
-                except (TypeError, ValueError):
+                    loan_amount_decimal = Decimal(str(data.get('loan_amount', '')))
+                except (TypeError, ValueError, InvalidOperation):
                     errors['loan_amount'] = 'Loan amount must be a number.'
                 try:
-                    int(data.get('tenure_months', ''))
-                except (TypeError, ValueError):
-                    errors['tenure_months'] = 'Tenure months must be an integer.'
+                    interest_instance = LoanInterest.objects.get(interest_id=data['interest_rate']) if data.get('interest_rate') else None
+                except LoanInterest.DoesNotExist:
+                    errors['interest_rate'] = 'Invalid interest rate.'
                 try:
-                    float(data.get('interest_rate', ''))
-                except (TypeError, ValueError):
-                    errors['interest_rate'] = 'Interest rate must be a number.'
-                try:
-                    float(data.get('emi_amount', ''))
-                except (TypeError, ValueError):
+                    emi_amount_decimal = Decimal(str(data.get('emi_amount', '')))
+                except (TypeError, ValueError, InvalidOperation):
                     errors['emi_amount'] = 'EMI amount must be a number.'
                 post_code = data.get('post_code')
                 current_post_code = data.get('current_post_code')
@@ -97,9 +94,34 @@ class NewLoanApplicationAPI(APIView):
                 if not same_address:
                     if current_post_code is None or not (current_post_code.isdigit() and len(current_post_code) == 6):
                         errors['current_post_code'] = 'Current post code must be exactly 6 digits.'
+                # Validate ForeignKeys
+                loan_category_instance = None
+                interest_instance = None
+                tenure_instance = None
+                if not errors:
+                    try:
+                        loan_category_instance = LoanCategory.objects.get(category_id=data['loan_category'])
+                    except LoanCategory.DoesNotExist:
+                        errors['loan_category'] = 'Invalid loan category.'
+                    try:
+                        interest_instance = LoanInterest.objects.get(interest_id=data['interest_rate']) if data.get('interest_rate') else None
+                    except LoanInterest.DoesNotExist:
+                        errors['interest_rate'] = 'Invalid interest rate.'
+                    try:
+                        tenure_instance = LoanTenure.objects.get(tenure_id=data['tenure_months'])
+                    except (LoanTenure.DoesNotExist, ValueError, TypeError):
+                        errors['tenure_months'] = 'Invalid loan tenure.'
+                # Set rate_of_interest_decimal from interest_instance
+                rate_of_interest_decimal = interest_instance.rate_of_interest if interest_instance else None
+                # Check required document files
+                required_doc_files = ['id_proof', 'income_proof', 'photo', 'signature']
+                missing_files = [f for f in required_doc_files if not files.get(f)]
+                if missing_files:
+                    errors['documents'] = f'Missing required document files: {", ".join(missing_files)}'
                 if errors:
                     return Response({'success': False, 'errors': errors}, status=400)
 
+                # All validation passed, now create objects
                 agent_id = request.session.get('agent_id')
                 branch_manager_id = request.session.get('branch_manager_id')
                 agent = None
@@ -128,7 +150,6 @@ class NewLoanApplicationAPI(APIView):
                     current_address_line_2 = data.get('current_address_line_2')
                     current_state = data['current_state']
                     current_post_code = data['current_post_code']
-                # We'll create the customer first, then the LoanApplication, to avoid a dummy/undefined application
                 customer_kwargs = dict(
                     full_name=data['full_name'],
                     date_of_birth=data['date_of_birth'],
@@ -151,19 +172,15 @@ class NewLoanApplicationAPI(APIView):
                     rejection_reason='',
                     document_request_reason='',
                 )
-                # Only include agent fields if created by agent
                 if agent_id and agent:
                     loan_application_kwargs['agent'] = agent
                     loan_application_kwargs['created_by_agent'] = created_by_agent
-                # Only include branch manager field if created by branch manager
                 if branch_manager_id and created_by_branch_manager:
                     loan_application_kwargs['created_by_branch_manager'] = created_by_branch_manager
                 loan_application = LoanApplication.objects.create(**loan_application_kwargs)
 
-                # Link customer to loan_application
                 customer.loan_application = loan_application
                 customer.save()
-                # 3. Create CustomerAddress
                 address_kwargs = dict(
                     loan_application=loan_application,
                     customer=customer,
@@ -191,21 +208,29 @@ class NewLoanApplicationAPI(APIView):
                 if agent:
                     address_kwargs['agent'] = agent
                 CustomerAddress.objects.create(**address_kwargs)
-                # 4. Create CustomerLoanDetail
+
                 loan_detail_kwargs = dict(
                     loan_application=loan_application,
-                    loan_category=data['loan_category'],
-                    loan_amount=data['loan_amount'],
-                    tenure_months=data['tenure_months'],
+                    loan_category=loan_category_instance,
+                    loan_amount=loan_amount_decimal,
+                    tenure=tenure_instance,
                     loan_purpose=data['loan_purpose'],
-                    interest_rate=data['interest_rate'],
-                    emi_amount=data['emi_amount'],
+                    interest_rate=interest_instance,
+                    emi_amount=emi_amount_decimal,
                     branch=branch
                 )
                 if agent:
                     loan_detail_kwargs['agent'] = agent
                 CustomerLoanDetail.objects.create(**loan_detail_kwargs)
-                # 5. Create CustomerDocument
+
+                LoanPeriod.objects.create(
+                    loan_application=loan_application,
+                    loan_amount=loan_amount_decimal,
+                    rate_of_interest=rate_of_interest_decimal,
+                    installment_size=emi_amount_decimal,
+                    realizable_amount=emi_amount_decimal * Decimal(tenure_instance.value),
+                    number_of_installments=tenure_instance.value
+                )
                 document_kwargs = dict(
                     loan_application=loan_application,
                     id_proof=files.get('id_proof'),
@@ -469,3 +494,31 @@ class ApplicationTrackingAPI(APIView):
             return Response({'detail': 'Not found.'}, status=404)
         serializer = LoanApplicationSerializer(application)
         return Response(serializer.data)
+
+
+# for category select 
+class LoanCategoryListAPI(APIView):
+    def get(self, request):
+        categories = LoanCategory.objects.filter(is_active=True).order_by('name')
+        data = [
+            {"id": cat.category_id, "name": cat.name}
+            for cat in categories
+        ]
+        return Response(data)
+
+# for tenure select 
+class LoanTenureListAPI(APIView):
+    def get(self, request):
+        tenures = LoanTenure.objects.filter(is_active=True).order_by('value', 'unit')
+        data = [
+            {
+                "id": tenure.tenure_id,
+                "value": tenure.value,
+                "unit": tenure.unit,
+                "interest_rate": float(tenure.interest_rate.rate_of_interest) if tenure.interest_rate else None,
+                "interest_id": tenure.interest_rate.interest_id if tenure.interest_rate else None,
+                "display": f"{tenure.value} {tenure.unit} ({tenure.interest_rate.rate_of_interest if tenure.interest_rate else ''}%)"
+            }
+            for tenure in tenures
+        ]
+        return Response(data)

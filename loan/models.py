@@ -121,11 +121,11 @@ class CustomerAddress(models.Model):
 
 class CustomerLoanDetail(models.Model):
     loan_application = models.ForeignKey('LoanApplication', on_delete=models.CASCADE, null=True, blank=True, related_name='loan_details')
-    loan_category = models.CharField(max_length=100)
+    loan_category = models.ForeignKey('LoanCategory', on_delete=models.SET_NULL, null=True, related_name='loan_applications')
     loan_amount = models.DecimalField(max_digits=12, decimal_places=2)
-    tenure_months = models.PositiveIntegerField()
+    tenure = models.ForeignKey('LoanTenure', on_delete=models.SET_NULL, null=True, related_name='loan_applications')
     loan_purpose = models.CharField(max_length=255)
-    interest_rate = models.DecimalField(max_digits=5, decimal_places=2)
+    interest_rate = models.ForeignKey('LoanInterest', on_delete=models.SET_NULL, null=True, related_name='loan_applications')
     emi_amount = models.DecimalField(max_digits=12, decimal_places=2)
     agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, related_name='customer_loans')
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='customer_loans')
@@ -235,6 +235,106 @@ class DocumentReview(models.Model):
         # Status update logic removed; handled in the view instead
         super().save(*args, **kwargs)
 
+class LoanCategory(models.Model):
+    category_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
+    name = models.CharField(max_length=100, unique=True)
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(HeadquarterEmployee, on_delete=models.SET_NULL, null=True, related_name='created_loan_categories')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        verbose_name = "Loan Category"
+        verbose_name_plural = "Loan Categories"
+        ordering = ['name']
+    
+    def save(self, *args, **kwargs):
+        if not self.category_id:
+            short_uuid = str(uuid.uuid4())[:8].upper()
+            self.category_id = f"LoanCAT-{short_uuid}"
+        super().save(*args, **kwargs)
+    
+    def __str__(self):
+        return f"{self.category_id} - {self.name}"
+
+
+class LoanInterest(models.Model):
+    interest_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
+    rate_of_interest = models.DecimalField(max_digits=5, decimal_places=2, help_text="Interest rate in percentage (e.g., 12.50 for 12.5%)")
+    description = models.CharField(max_length=255, blank=True, null=True, help_text="Optional description for this interest rate")
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(HeadquarterEmployee, on_delete=models.SET_NULL, null=True, related_name='created_loan_interests')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        verbose_name = "Loan Interest Rate"
+        verbose_name_plural = "Loan Interest Rates"
+        ordering = ['rate_of_interest']
+    
+    def save(self, *args, **kwargs):
+        if not self.interest_id:
+            short_uuid = str(uuid.uuid4())[:8].upper()
+            self.interest_id = f"LoanINT-{short_uuid}"
+        super().save(*args, **kwargs)
+    
+    def __str__(self):
+        return f"{self.interest_id} - {self.rate_of_interest}%"
+
+
+class LoanTenure(models.Model):
+    UNIT_CHOICES = [
+        ('days', 'Days'),
+        ('weeks', 'Weeks'),
+        ('months', 'Months'),
+        ('years', 'Years'),
+    ]
+    tenure_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
+    interest_rate = models.ForeignKey(LoanInterest, on_delete=models.CASCADE, related_name='tenures')
+    value = models.PositiveIntegerField(help_text="Duration value (e.g., 90 for 90 days)")
+    unit = models.CharField(
+        max_length=20,
+        choices=UNIT_CHOICES,
+        help_text="Unit of duration (e.g., 'days', 'weeks', 'months', 'years')"
+    )
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(HeadquarterEmployee, on_delete=models.SET_NULL, null=True, related_name='created_loan_tenures')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        verbose_name = "Loan Tenure"
+        verbose_name_plural = "Loan Tenures"
+        ordering = ['value', 'unit']
+        unique_together = [('interest_rate', 'value', 'unit')]
+    
+    def save(self, *args, **kwargs):
+        if not self.tenure_id:
+            short_uuid = str(uuid.uuid4())[:8].upper()
+            self.tenure_id = f"TEN-{short_uuid}"
+        super().save(*args, **kwargs)
+    
+    def __str__(self):
+        return f"{self.tenure_id} - {self.value} {self.unit} ({self.interest_rate.rate_of_interest}%)"
+    
+    @property
+    def display_name(self):
+        """Return a user-friendly display name"""
+        return f"{self.value} {self.unit} ({self.interest_rate.rate_of_interest}%)"
+
+
+
+class LoanPeriod(models.Model):
+    loan_application = models.ForeignKey('LoanApplication', on_delete=models.CASCADE, related_name='periods')
+    loan_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    rate_of_interest = models.DecimalField(max_digits=5, decimal_places=2, help_text="Interest rate in percentage (e.g., 12.50 for 12.5%)")
+    installment_size = models.DecimalField(max_digits=12, decimal_places=2, help_text="EMI or installment amount")
+    realizable_amount = models.DecimalField(max_digits=12, decimal_places=2, help_text="Total amount to be realized (principal + interest)")
+    number_of_installments = models.PositiveIntegerField(help_text="Number of installments")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"LoanPeriod for {self.loan_application.loan_ref_no} - {self.number_of_installments} installments"
 
 
 ##### for loan disbursed #####

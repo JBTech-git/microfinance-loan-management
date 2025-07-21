@@ -3,23 +3,31 @@
     'use strict';
     
     // Interest rate mapping based on tenure
-    const tenureToInterest = {
-        6: 10,
-        12: 11,
-        18: 12,
-        24: 13,
-        36: 14,
-        48: 15,
-        60: 16
-    };
+    // const tenureToInterest = {
+    //     6: 10,
+    //     12: 11,
+    //     18: 12,
+    //     24: 13,
+    //     36: 14,
+    //     48: 15,
+    //     60: 16
+    // };
+
+    const tenureToInterest = 0;
     
     // EMI calculation function
     function calculateEMI(principal, rate, time) {
         // Convert annual rate to monthly rate
-        const monthlyRate = rate / 12 / 100;
+        // const monthlyRate = rate / 12 / 100;
+
+        const rate_of_interest = ((principal * rate / 100) / 3);
+        console.log('rate_of_interest-', rate_of_interest);
+        const realizable_amount = principal + (rate_of_interest * (time/30));
+        console.log('totalRepayment-', realizable_amount);
+        const emi = realizable_amount / time;
+        // console.log('emi--', emi);
         
-        // Calculate EMI using the formula: EMI = P * r * (1 + r)^n / ((1 + r)^n - 1)
-        const emi = principal * monthlyRate * Math.pow(1 + monthlyRate, time) / (Math.pow(1 + monthlyRate, time) - 1);
+        
         
         return Math.round(emi);
     }
@@ -165,7 +173,9 @@
             // Clean the loan amount value and parse it
             let loanAmountStr = loanAmountField.value.replace(/,/g, '').replace(/[^\d.]/g, '');
             const loanAmount = parseFloat(loanAmountStr) || 0;
-            const tenure = parseInt(tenureField.value) || 0;
+            // Get the numeric tenure value from the selected option
+            const selectedOption = tenureField.options[tenureField.selectedIndex];
+            const tenure = selectedOption ? parseInt(selectedOption.dataset.tenureValue) : 0;
             const interestRate = parseFloat(interestField.value) || 0;
             
             // Clear EMI if any required value is missing or invalid
@@ -318,10 +328,79 @@
         document.addEventListener('DOMContentLoaded', function() {
             initializeEMICalculator();
             setupPincodeAutoFill();
+            populateLoanCategorySelect();
+            populateLoanTenureSelect();
         });
     } else {
         initializeEMICalculator();
         setupPincodeAutoFill();
+        populateLoanCategorySelect();
+        populateLoanTenureSelect();
     }
-    
+
+    // Dynamically populate the loan category select field
+    function populateLoanCategorySelect() {
+        const select = document.getElementById('loan_category');
+        if (!select) return;
+        // API endpoint for loan categories
+        fetch('/agent/api/loan-category')
+            .then(response => {
+                if (!response.ok) throw new Error('Network response was not ok');
+                return response.json();
+            })
+            .then(categories => {
+                // Remove all options except the first (placeholder)
+                select.options.length = 1;
+                categories.forEach(cat => {
+                    const option = document.createElement('option');
+                    option.value = cat.id;
+                    option.textContent = cat.name;
+                    select.appendChild(option);
+                });
+            })
+            .catch(error => {
+                console.error('Error loading loan categories:', error);
+            });
+    }
+
+    // Dynamically populate the loan tenure select field
+    function populateLoanTenureSelect() {
+        const select = document.getElementById('tenure_months');
+        const interestField = document.getElementById('interest_rate');
+        const interestIdField = document.getElementById('interest_rate_id');
+        if (!select) return;
+        fetch('/agent/api/loan-tenure')
+            .then(response => {
+                if (!response.ok) throw new Error('Network response was not ok');
+                return response.json();
+            })
+            .then(tenures => {
+                // Remove all options except the first (placeholder)
+                select.options.length = 1;
+                tenures.forEach(tenure => {
+                    const option = document.createElement('option');
+                    option.value = tenure.id; // Use tenure_id for form submission
+                    option.textContent = tenure.display;
+                    option.dataset.interestRate = tenure.interest_rate;
+                    option.dataset.interestId = tenure.interest_id;
+                    option.dataset.tenureValue = tenure.value; // Store numeric value for EMI calculation
+                    select.appendChild(option);
+                });
+                // Update interest rate when tenure changes
+                select.addEventListener('change', function() {
+                    const selected = select.options[select.selectedIndex];
+                    if (selected && selected.dataset.interestRate && interestField) {
+                        interestField.value = selected.dataset.interestRate;
+                        // Set the hidden field with the interest_id
+                        if (interestIdField) {
+                            interestIdField.value = selected.dataset.interestId || '';
+                        }
+                        updateEMI();
+                    }
+                });
+            })
+            .catch(error => {
+                console.error('Error loading loan tenures:', error);
+            });
+    }
 })();

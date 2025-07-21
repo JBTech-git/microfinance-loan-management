@@ -42,7 +42,7 @@
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Loan Ref No</th>
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Customer Name</th>
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Loan Amount</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tenure (Months)</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tenure</th>
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Interest Rate (%)</th>
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">EMI</th>
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
@@ -106,7 +106,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.loan_ref_no}</p></td>
                         <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.full_name}</p></td>
                         <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">₹         ${loan ? loan.loan_amount : '-'}</p></td>
-                        <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${loan ? loan.tenure_months : '-'}</p></td>
+                        <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${loan ? loan.tenure_display : '-'}</p></td>
                         <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${loan ? loan.interest_rate : '-'}</p></td>
                         <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">₹${loan ? loan.emi_amount : '-'}</p></td>
                         <td class="px-4 py-2">${statusHtml}</td>

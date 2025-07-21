@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, CustomerDocument, Agent
+from .models import LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, CustomerDocument, Agent, LoanTenure
 
 
 class LoanApplicationSerializer(serializers.ModelSerializer):
@@ -13,9 +13,24 @@ class CustomerDetailSerializer(serializers.ModelSerializer):
         fields = '__all__'
         
 class CustomerLoanDetailSerializer(serializers.ModelSerializer):
+    tenure = serializers.SerializerMethodField()
+    tenure_display = serializers.SerializerMethodField()
+    interest_rate = serializers.SerializerMethodField()
+
     class Meta:
         model = CustomerLoanDetail
         fields = '__all__'
+
+    def get_tenure(self, obj):
+        return obj.tenure.value if obj.tenure else None
+
+    def get_tenure_display(self, obj):
+        if obj.tenure:
+            return f"{obj.tenure.value} {obj.tenure.unit}"
+        return None
+
+    def get_interest_rate(self, obj):
+        return float(obj.interest_rate.rate_of_interest) if obj.interest_rate else None
 
 class CustomerAddressSerializer(serializers.ModelSerializer):
     class Meta:
@@ -58,13 +73,17 @@ class LoanApprovedSerializer(serializers.ModelSerializer):
         model = LoanApplication
         fields = '__all__'
     
-
+class LoanTenureSerializer(serializers.ModelSerializer):
+    class Meta: 
+        model = LoanTenure
+        fields = '__all__'
 class LoanApplicationDetailSerializer(serializers.ModelSerializer):
     document_requests = DocumentRequestSerializer(many=True, read_only=True)
     loans = CustomerLoanDetailSerializer(many=True, read_only=True)
     address = CustomerAddressSerializer(read_only=True)
     documents = CustomerDocumentSerializer(read_only=True)
     agent = AgentSerializer(read_only=True)
+    tenure = LoanTenureSerializer(read_only=True)
     class Meta:
         model = CustomerDetail
         fields = '__all__' 
