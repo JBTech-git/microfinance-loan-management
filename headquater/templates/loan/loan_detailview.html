@@ -184,8 +184,8 @@
                 <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Ref No</label><p class="text-sm text-gray-800 dark:text-white">{{ app.loan_ref_no }}</p></div>
                 <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Category</label><p class="text-sm text-gray-800 dark:text-white">{{ app.loan_details.first.loan_category|default:'-' }}</p></div>
                 <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Amount</label><p class="text-sm text-gray-800 dark:text-white">₹{{ app.loan_details.first.loan_amount|default:'-' }}</p></div>
-                <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Tenure (Months)</label><p class="text-sm text-gray-800 dark:text-white">{{ app.loan_details.first.tenure_months|default:'-' }}</p></div>
-                <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Interest Rate (%)</label><p class="text-sm text-gray-800 dark:text-white">{{ app.loan_details.first.interest_rate|default:'-' }}</p></div>
+                <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Tenure </label><p class="text-sm text-gray-800 dark:text-white">{{ app.loan_details.first.tenure.value|default:'-' }} {{ app.loan_details.first.tenure.unit|default:'-' }}</p></div>
+                <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Interest Rate (%)</label><p class="text-sm text-gray-800 dark:text-white">{{ app.loan_details.first.interest_rate.rate_of_interest|floatformat:0|default:'-' }}</p></div>
                 <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">EMI Amount</label><p class="text-sm text-gray-800 dark:text-white">₹{{ app.loan_details.first.emi_amount|default:'-' }}</p></div>
                 <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Purpose</label><p class="text-sm text-gray-800 dark:text-white">{{ app.loan_details.first.loan_purpose|default:'-' }}</p></div>
             </div>

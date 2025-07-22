@@ -36,6 +36,8 @@ x-data="{
     'collectionReport': 'ReportsLogs',
     'waiverReport': 'ReportsLogs',
     'auditTrail': 'ReportsLogs',
+    'LoanManagement': 'Management',
+    'LoanMonitoring': 'Management',
     'sentToAgents': 'Notifications',
     'sentToCustomers': 'Notifications',
     'manualMessageCenter': 'Notifications',
@@ -361,6 +363,7 @@ x-init="init()"
             <div class="overflow-hidden transform translate" :class="(selected === 'Management') ? 'block' :'hidden'">
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
                 <li><a href="{% url 'hq:loan_management' %}" class="menu-dropdown-item group" :class="page === 'LoanManagement' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Loan Management</a></li>
+                <li><a href="{% url 'hq:loan_monitoring' %}" class="menu-dropdown-item group" :class="page === 'LoanMonitoring' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Loan Monitoring</a></li>
                 <li><a href="#" class="menu-dropdown-item group" :class="page === 'RoleManagement' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Role Management</a></li>
                 <li><a href="#" class="menu-dropdown-item group" :class="page === 'EmployeeManagement' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Employee Management</a></li>
               </ul>

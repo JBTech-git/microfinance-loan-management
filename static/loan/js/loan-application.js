@@ -16,18 +16,36 @@
     const tenureToInterest = 0;
     
     // EMI calculation function
-    function calculateEMI(principal, rate, time) {
-        // Convert annual rate to monthly rate
-        // const monthlyRate = rate / 12 / 100;
+    function calculateEMI(principal, rate, time, unit) {
 
-        const rate_of_interest = ((principal * rate / 100) / 3);
-        console.log('rate_of_interest-', rate_of_interest);
-        const realizable_amount = principal + (rate_of_interest * (time/30));
-        console.log('totalRepayment-', realizable_amount);
-        const emi = realizable_amount / time;
+        // console.log('time-',time)
+        // console.log('unit-', unit)
+
+        // const rate_of_interest = ((principal * rate / 100) / 3);
+        // console.log('rate_of_interest-', rate_of_interest);
+        // const realizable_amount = principal + (rate_of_interest * (time/30));    
+        // console.log('totalRepayment-', realizable_amount);
+        // const emi = realizable_amount / time;
         // console.log('emi--', emi);
-        
-        
+
+        let emi = 0, totalInterest = 0, totalRepayment = 0;
+        if (unit === 'weeks'){
+            const interestRatePerMonth = principal * rate / 100;
+            // console.log('interestRatePerMonth-', interestRatePerMonth)
+            totalRepayment = principal + interestRatePerMonth;
+            // console.log('totalRepayment-', totalRepayment)
+            emi = totalRepayment / time;  
+            // console.log('Weekly EMI:', emi.toFixed(2));   
+        }else{
+            const interestRatePerMonth = (rate / 100) / 3; 
+            // console.log('interestRatePerMonth-', interestRatePerMonth)
+            totalInterest = principal * interestRatePerMonth * (time / 30);
+            // console.log('Total Interest:', totalInterest.toFixed(2)); 
+            totalRepayment = principal + totalInterest;
+            // console.log('Total Repayment:', totalRepayment.toFixed(2)); 
+            emi = totalRepayment / time;
+            // console.log('Daily EMI:', emi.toFixed(2));
+        }
         
         return Math.round(emi);
     }
@@ -175,7 +193,10 @@
             const loanAmount = parseFloat(loanAmountStr) || 0;
             // Get the numeric tenure value from the selected option
             const selectedOption = tenureField.options[tenureField.selectedIndex];
+            // console.log(selectedOption)
             const tenure = selectedOption ? parseInt(selectedOption.dataset.tenureValue) : 0;
+            const tenureUnit = selectedOption ? (selectedOption.dataset.tenureUnit) : '';
+            // console.log(tenureUnit)
             const interestRate = parseFloat(interestField.value) || 0;
             
             // Clear EMI if any required value is missing or invalid
@@ -185,7 +206,7 @@
             }
             
             // Calculate EMI
-            const emi = calculateEMI(loanAmount, interestRate, tenure);
+            const emi = calculateEMI(loanAmount, interestRate, tenure, tenureUnit);
             
             // Check if calculation resulted in a valid number
             if (isNaN(emi) || emi <= 0) {
@@ -378,12 +399,14 @@
                 // Remove all options except the first (placeholder)
                 select.options.length = 1;
                 tenures.forEach(tenure => {
+                    // console.log(tenure)
                     const option = document.createElement('option');
                     option.value = tenure.id; // Use tenure_id for form submission
                     option.textContent = tenure.display;
                     option.dataset.interestRate = tenure.interest_rate;
                     option.dataset.interestId = tenure.interest_id;
                     option.dataset.tenureValue = tenure.value; // Store numeric value for EMI calculation
+                    option.dataset.tenureUnit  = tenure.unit;
                     select.appendChild(option);
                 });
                 // Update interest rate when tenure changes

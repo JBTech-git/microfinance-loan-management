@@ -26,7 +26,7 @@ from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_http_methods
 import logging
 import sys
-from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure
+from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q
 
@@ -1063,3 +1063,10 @@ def loan_management(request):
         'edit_tenure_id': tenure_id,
     }
     return render(request, 'hq/loan/loan_management.html', context)
+
+
+def loan_monitoring(request):
+    periodList = LoanPeriod.objects.all()
+    return render(request, 'hq/loan/loan_monitoring.html', {
+        'periodList': periodList,
+    })
