@@ -398,14 +398,6 @@ select{
   bottom: 0px;
 }
 
-.-left-\[19\%\]{
-  left: -19%;
-}
-
-.-left-\[32\%\]{
-  left: -32%;
-}
-
 .-right-\[240px\]{
   right: -240px;
 }
@@ -418,8 +410,8 @@ select{
   bottom: 1.5rem;
 }
 
-.bottom-\[4\%\]{
-  bottom: 4%;
+.bottom-\[-17\%\]{
+  bottom: -17%;
 }
 
 .left-0{
@@ -436,6 +428,14 @@ select{
 
 .left-4{
   left: 1rem;
+}
+
+.left-\[17\%\]{
+  left: 17%;
+}
+
+.left-\[7\%\]{
+  left: 7%;
 }
 
 .right-0{
@@ -494,8 +494,8 @@ select{
   top: 1.25rem;
 }
 
-.top-\[10\%\]{
-  top: 10%;
+.top-\[-19\%\]{
+  top: -19%;
 }
 
 .top-\[85\%\]{
@@ -504,42 +504,6 @@ select{
 
 .top-full{
   top: 100%;
-}
-
-.left-\[-25\%\]{
-  left: -25%;
-}
-
-.left-\[-18\%\]{
-  left: -18%;
-}
-
-.left-\[-39\%\]{
-  left: -39%;
-}
-
-.left-\[-31\%\]{
-  left: -31%;
-}
-
-.left-\[-27\%\]{
-  left: -27%;
-}
-
-.left-\[7\%\]{
-  left: 7%;
-}
-
-.top-\[-19\%\]{
-  top: -19%;
-}
-
-.bottom-\[-17\%\]{
-  bottom: -17%;
-}
-
-.left-\[17\%\]{
-  left: 17%;
 }
 
 .z-10{
@@ -863,10 +827,6 @@ select{
   height: 372px;
 }
 
-.h-\[400px\]{
-  height: 400px;
-}
-
 .h-\[450px\]{
   height: 450px;
 }
@@ -887,6 +847,10 @@ select{
   height: 68px;
 }
 
+.h-\[90px\]{
+  height: 90px;
+}
+
 .h-auto{
   height: auto;
 }
@@ -902,26 +866,6 @@ select{
 
 .h-screen{
   height: 100vh;
-}
-
-.h-\[250px\]{
-  height: 250px;
-}
-
-.h-\[120px\]{
-  height: 120px;
-}
-
-.h-\[100px\]{
-  height: 100px;
-}
-
-.h-\[0px\]{
-  height: 0px;
-}
-
-.h-\[90px\]{
-  height: 90px;
 }
 
 .max-h-\[195px\]{
@@ -996,6 +940,14 @@ select{
   width: 2rem;
 }
 
+.w-\[16px\]{
+  width: 16px;
+}
+
+.w-\[200px\]{
+  width: 200px;
+}
+
 .w-\[23\%\]{
   width: 23%;
 }
@@ -1012,20 +964,12 @@ select{
   width: 30%;
 }
 
-.w-\[30px\]{
-  width: 30px;
-}
-
 .w-\[350px\]{
   width: 350px;
 }
 
 .w-\[40\%\]{
   width: 40%;
-}
-
-.w-\[400px\]{
-  width: 400px;
 }
 
 .w-\[46px\]{
@@ -1075,30 +1019,6 @@ select{
 
 .w-screen{
   width: 100vw;
-}
-
-.w-\[250px\]{
-  width: 250px;
-}
-
-.w-\[200px\]{
-  width: 200px;
-}
-
-.w-\[180px\]{
-  width: 180px;
-}
-
-.w-\[18px\]{
-  width: 18px;
-}
-
-.w-\[1px\]{
-  width: 1px;
-}
-
-.w-\[16px\]{
-  width: 16px;
 }
 
 .min-w-\[1000px\]{
@@ -1343,10 +1263,6 @@ select{
 
 .grid-cols-2{
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.flex-row{
-  flex-direction: row;
 }
 
 .flex-row-reverse{
@@ -1954,10 +1870,6 @@ select{
   padding: 0.25rem;
 }
 
-.p-12{
-  padding: 3rem;
-}
-
 .p-2{
   padding: 0.5rem;
 }
@@ -2100,24 +2012,14 @@ select{
   padding-bottom: 2rem;
 }
 
-.py-\[0\.8rem\]{
-  padding-top: 0.8rem;
-  padding-bottom: 0.8rem;
+.py-\[0\.5rem\]{
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
 }
 
 .py-\[4\.5px\]{
   padding-top: 4.5px;
   padding-bottom: 4.5px;
-}
-
-.py-\[0\.\]{
-  padding-top: 0.;
-  padding-bottom: 0.;
-}
-
-.py-\[0\.5rem\]{
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
 }
 
 .pb-11{
@@ -2302,8 +2204,12 @@ select{
   line-height: 2.25rem;
 }
 
-.text-\[1\.3rem\]{
-  font-size: 1.3rem;
+.text-\[1\.1rem\]{
+  font-size: 1.1rem;
+}
+
+.text-\[1rem\]{
+  font-size: 1rem;
 }
 
 .text-base{
@@ -2339,22 +2245,6 @@ select{
 .text-xs{
   font-size: 0.75rem;
   line-height: 1rem;
-}
-
-.text-\[0\.8rem\]{
-  font-size: 0.8rem;
-}
-
-.text-\[1rem\]{
-  font-size: 1rem;
-}
-
-.text-\[1\.2rem\]{
-  font-size: 1.2rem;
-}
-
-.text-\[1\.1rem\]{
-  font-size: 1.1rem;
 }
 
 .font-bold{
@@ -2525,10 +2415,6 @@ select{
 .text-white{
   --tw-text-opacity: 1;
   color: rgb(255 255 255 / var(--tw-text-opacity, 1));
-}
-
-.text-\[rem\]{
-  color: rem;
 }
 
 .underline{
@@ -3298,20 +3184,20 @@ body{
 }
 
 @media (min-width: 475px){
-  .xs\:left-\[-27\%\]{
-    left: -27%;
-  }
-
-  .xs\:top-\[10\%\]{
-    top: 10%;
+  .xs\:-left-\[19\%\]{
+    left: -19%;
   }
 
   .xs\:bottom-\[4\%\]{
     bottom: 4%;
   }
 
-  .xs\:-left-\[19\%\]{
-    left: -19%;
+  .xs\:left-\[-27\%\]{
+    left: -27%;
+  }
+
+  .xs\:top-\[10\%\]{
+    top: 10%;
   }
 
   .xs\:mb-0{
@@ -3534,10 +3420,6 @@ body{
 }
 
 @media (min-width: 768px){
-  .md\:left-\[-39\%\]{
-    left: -39%;
-  }
-
   .md\:left-\[-31\%\]{
     left: -31%;
   }
@@ -3586,48 +3468,28 @@ body{
     order: 2;
   }
 
-  .slg\:h-\[250px\]{
-    height: 250px;
-  }
-
-  .slg\:h-\[200px\]{
-    height: 200px;
-  }
-
-  .slg\:h-\[px\]{
-    height: px;
-  }
-
   .slg\:h-\[140px\]{
     height: 140px;
   }
 
-  .slg\:w-\[250px\]{
-    width: 250px;
+  .slg\:h-\[250px\]{
+    height: 250px;
   }
 
   .slg\:w-1\/2{
     width: 50%;
   }
 
-  .slg\:w-\[30px\]{
-    width: 30px;
-  }
-
-  .slg\:w-\[2px\]{
-    width: 2px;
-  }
-
   .slg\:w-\[22px\]{
     width: 22px;
   }
 
-  .slg\:flex-row{
-    flex-direction: row;
+  .slg\:w-\[250px\]{
+    width: 250px;
   }
 
-  .slg\:flex-col{
-    flex-direction: column;
+  .slg\:flex-row{
+    flex-direction: row;
   }
 
   .slg\:flex-nowrap{
@@ -3650,6 +3512,10 @@ body{
     text-align: start;
   }
 
+  .slg\:text-\[1\.2rem\]{
+    font-size: 1.2rem;
+  }
+
   .slg\:text-h1-lg{
     font-size: 3.3rem;
     line-height: 1.1;
@@ -3659,14 +3525,6 @@ body{
     font-size: 1.25rem;
     line-height: 1.5;
   }
-
-  .slg\:text-\[1rem\]{
-    font-size: 1rem;
-  }
-
-  .slg\:text-\[1\.2rem\]{
-    font-size: 1.2rem;
-  }
 }
 
 @media (min-width: 1024px){
@@ -3674,20 +3532,12 @@ body{
     position: static;
   }
 
-  .lg\:right-0{
-    right: 0px;
-  }
-
   .lg\:left-\[-25\%\]{
     left: -25%;
   }
 
-  .lg\:order-1{
-    order: 1;
-  }
-
-  .lg\:order-2{
-    order: 2;
+  .lg\:right-0{
+    right: 0px;
   }
 
   .lg\:col-span-1{
@@ -3726,26 +3576,6 @@ body{
     height: 2.75rem;
   }
 
-  .lg\:h-\[320px\]{
-    height: 320px;
-  }
-
-  .lg\:h-\[0px\]{
-    height: 0px;
-  }
-
-  .lg\:h-\[250px\]{
-    height: 250px;
-  }
-
-  .lg\:h-\[200px\]{
-    height: 200px;
-  }
-
-  .lg\:h-\[00px\]{
-    height: 00px;
-  }
-
   .lg\:w-1\/2{
     width: 50%;
   }
@@ -3760,18 +3590,6 @@ body{
 
   .lg\:w-auto{
     width: auto;
-  }
-
-  .lg\:w-\[320px\]{
-    width: 320px;
-  }
-
-  .lg\:w-\[0px\]{
-    width: 0px;
-  }
-
-  .lg\:w-\[250px\]{
-    width: 250px;
   }
 
   .lg\:translate-x-0{
@@ -3858,6 +3676,11 @@ body{
     padding-right: 2rem;
   }
 
+  .lg\:py-0{
+    padding-top: 0px;
+    padding-bottom: 0px;
+  }
+
   .lg\:py-4{
     padding-top: 1rem;
     padding-bottom: 1rem;
@@ -3868,41 +3691,9 @@ body{
     padding-bottom: 120px;
   }
 
-  .lg\:py-12{
-    padding-top: 3rem;
-    padding-bottom: 3rem;
-  }
-
-  .lg\:py-0{
-    padding-top: 0px;
-    padding-bottom: 0px;
-  }
-
   .lg\:text-2xl{
     font-size: 1.5rem;
     line-height: 2rem;
-  }
-
-  .lg\:text-h1-lg{
-    font-size: 3.3rem;
-    line-height: 1.1;
-  }
-
-  .lg\:text-p-lg{
-    font-size: 1.25rem;
-    line-height: 1.5;
-  }
-
-  .lg\:text-\[1\.3rem\]{
-    font-size: 1.3rem;
-  }
-
-  .lg\:text-\[1rem\]{
-    font-size: 1rem;
-  }
-
-  .lg\:text-\[1\.2rem\]{
-    font-size: 1.2rem;
   }
 
   .lg\:shadow-none{
@@ -3914,23 +3705,9 @@ body{
   .dark\:lg\:bg-transparent:is(.dark *){
     background-color: transparent;
   }
-
-  @media (min-width: 1280px){
-    .lg\:xl\:w-\[320px\]{
-      width: 320px;
-    }
-
-    .lg\:xl\:h-\[320px\]{
-      height: 320px;
-    }
-  }
 }
 
 @media (min-width: 1280px){
-  .xl\:left-\[-25\%\]{
-    left: -25%;
-  }
-
   .xl\:order-2{
     order: 2;
   }
@@ -3951,48 +3728,28 @@ body{
     display: block;
   }
 
-  .xl\:h-\[400px\]{
-    height: 400px;
+  .xl\:h-\[155px\]{
+    height: 155px;
   }
 
   .xl\:h-\[320px\]{
     height: 320px;
   }
 
-  .xl\:h-\[200px\]{
-    height: 200px;
-  }
-
-  .xl\:h-\[0px\]{
-    height: 0px;
-  }
-
-  .xl\:h-\[1550px\]{
-    height: 1550px;
-  }
-
-  .xl\:h-\[155px\]{
-    height: 155px;
-  }
-
   .xl\:w-\[300px\]{
     width: 300px;
   }
 
-  .xl\:w-\[430px\]{
-    width: 430px;
-  }
-
-  .xl\:w-\[400px\]{
-    width: 400px;
+  .xl\:w-\[30px\]{
+    width: 30px;
   }
 
   .xl\:w-\[320px\]{
     width: 320px;
   }
 
-  .xl\:w-\[30px\]{
-    width: 30px;
+  .xl\:w-\[430px\]{
+    width: 430px;
   }
 
   .xl\:min-w-full{
@@ -4062,6 +3819,10 @@ body{
     text-align: left;
   }
 
+  .xl\:text-\[1\.3rem\]{
+    font-size: 1.3rem;
+  }
+
   .xl\:text-h1-xl{
     font-size: 3.8rem;
     line-height: 1;
@@ -4071,35 +3832,15 @@ body{
     font-size: 1.5rem;
     line-height: 1.5;
   }
-
-  .xl\:text-\[1\.3rem\]{
-    font-size: 1.3rem;
-  }
 }
 
 @media (min-width: 1368px){
-  .xll\:left-\[-\]{
-    left: -;
-  }
-
-  .xll\:left-\[-25\%\]{
-    left: -25%;
+  .xll\:h-\[170px\]{
+    height: 170px;
   }
 
   .xll\:h-\[400px\]{
     height: 400px;
-  }
-
-  .xll\:h-\[200px\]{
-    height: 200px;
-  }
-
-  .xll\:h-\[1700px\]{
-    height: 1700px;
-  }
-
-  .xll\:h-\[170px\]{
-    height: 170px;
   }
 
   .xll\:w-\[400px\]{
