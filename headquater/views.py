@@ -1062,11 +1062,82 @@ def loan_management(request):
         'tenure_modal_title': tenure_modal_title,
         'edit_tenure_id': tenure_id,
     }
-    return render(request, 'hq/loan/loan_management.html', context)
+    return render(request, 'loan-manage/loan_management.html', context)
 
 
 def loan_monitoring(request):
     periodList = LoanPeriod.objects.all()
-    return render(request, 'hq/loan/loan_monitoring.html', {
+    return render(request, 'loan-manage/loan_monitoring.html', {
         'periodList': periodList,
     })
+
+
+
+class LoanDisbursementList(LoginRequiredMixin, TemplateView):
+    template_name = 'loan-disbursement/disbursement.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['loan_disbursement'] = LoanApplication.objects.filter(status='hq_approved').select_related('customer', 'branch', 'agent',).prefetch_related('loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate')
+        return context
+
+
+# class LoanDisbursementDetail(LoginRequiredMixin, TemplateView):
+#     template_name = 'loan-disbursement/disbursementDetail.html'
+
+class LoanDisbursementDetail(LoginRequiredMixin, TemplateView):
+    template_name = 'loan-disbursement/disbursementDetail.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        loan_ref_no = self.kwargs.get('loan_ref_no')
+        try:
+            loan_application = LoanApplication.objects.select_related(
+                'customer', 'branch', 'agent'
+            ).prefetch_related(
+                'loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate', 'periods'
+            ).get(loan_ref_no=loan_ref_no)
+            context['app'] = loan_application
+            context['title'] = f'Loan Disbursement Details - {loan_ref_no}'
+        except LoanApplication.DoesNotExist:
+            context['error'] = 'Loan application not found.'
+            context['app'] = None
+        return context
+
+    def post(self, request, *args, **kwargs):
+        loan_ref_no = self.kwargs.get('loan_ref_no')
+        try:
+            loan_app = LoanApplication.objects.get(loan_ref_no=loan_ref_no)
+            if loan_app.status != 'hq_approved':
+                messages.error(request, 'Loan is not approved for disbursement.')
+                return self.render_to_response(self.get_context_data(**kwargs))
+            
+            # Update loan status to 'disbursed'
+            loan_app.status = 'disbursed'
+            loan_app.disbursed_at = timezone.now()
+            loan_app.save()
+
+            # Create DisbursementLog entry
+            DisbursementLog.objects.create(
+                loan_id=loan_app,
+                disbursed_by=request.user,
+                disbursed_to=loan_app.customer.full_name or 'N/A',
+                amount=loan_app.loan_details.first().loan_amount,
+                mode=request.POST.get('mode', 'bank_transfer'),
+                type='BTC',
+                note=request.POST.get('note', 'Loan disbursed to customer account')
+            )
+
+            messages.success(request, 'Loan disbursed successfully.')
+            return redirect('hq:loan_disbursement_list')
+        except LoanApplication.DoesNotExist:
+            context = self.get_context_data(**kwargs)
+            context['error'] = 'Loan application not found.'
+            messages.error(request, context['error'])
+            return self.render_to_response(context)
+        except Exception as e:
+            context = self.get_context_data(**kwargs)
+            context['error'] = f'Error disbursing loan: {str(e)}'
+            messages.error(request, context['error'])
+            return self.render_to_response(context)
+    
