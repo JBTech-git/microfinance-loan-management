@@ -1,66 +1,102 @@
 {% block content %}
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sundaram</title>
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body>
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-        <div class="container">
-            <a class="navbar-brand" href="{% url 'landing' %}">Sundaram</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
+
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'main/css/output.css' %}" />
+  </head>
+  <body class="m-0">
+    <section
+      class="flex justify-center items-center min-h-screen h-auto px-6 lg:py-0 py-12"
+    >
+      <div class="container mx-auto flex slg:flex-nowrap flex-wrap">
+        <div class="slg:w-1/2 w-full slg:order-1 order-2 transition-all duration-300 ease-in-out">
+          <h1
+            class="slg:text-start text-center text-h1-xs sm:text-h1-sm md:text-h1-md slg:text-h1-lg lgg:text-h1-lgg xl:text-h1-xl 2xl:text-h1-2xl font-bold mb-4"
+          >
+            Simplify all your banking and loan methods.
+          </h1>
+          <p
+            class="slg:text-start text-center text-p-xs sm:text-p-sm md:text-p-md slg:text-p-lg lgg:text-p-lgg xl:text-p-xl 2xl:text-p-2xl"
+          >
+            Our team of experts uses a methodology to identify the credit cards
+            most.
+          </p>
+          <form
+            action=""
+            class="flex gap-3 slg:justify-start justify-center md:flex-nowrap flex-wrap mt-4 mb-6"
+          >
+            <input
+              class="rounded-[15px] border border-[#313131] xll:py-[0.8rem] py-[0.5rem] px-6"
+              id="email"
+              type="email"
+              placeholder="Enter Your Email"
+            />
+            <button
+              type="submit"
+              class="cursor-pointer transition-colors duration-300 ease-in-out hover:bg-white hover:border-black hover:border-[1px] bg-[#9CD4FB] border-0 px-6 rounded-[15px] xll:text-xl text-[1.1rem] py-2 font-medium"
+            >
+              Submit
             </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    {% if user.is_authenticated %}
-                        <li class="nav-item">
-                            <span class="nav-link">Welcome, {{ user.username }}</span>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="#">Logout</a>
-                        </li>
-                    {% else %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="#">Login</a>
-                        </li>
-                    {% endif %}
-                </ul>
+          </form>
+          <div
+            class="flex slg:flex-nowrap slg:flex-row flex-col slg:justify-start justify-center items-center gap-3"
+          >
+            <div class="flex flex-nowrap items-center gap-2">
+              <img
+                class="xl:w-[30px] slg:w-[22px] w-[16px]"
+                src="static/main/images/point.png"
+                alt=""
+              /><span
+                class="xl:text-[1.3rem] slg:text-[1.2rem] text-[1rem] font-semibold"
+                >Get 30 day free trial</span
+              >
             </div>
-        </div>
-    </nav>
-
-    <!-- Main Content -->
-    <main class="container py-4">
-        <div class="container py-5">
-            <div class="row justify-content-center">
-                <div class="col-md-8 text-center">
-                    <h1>Welcome to Sundaram</h1>
-                    <p class="lead">A comprehensive loan management system</p>
-                    <div class="mt-4">
-                        <a href="{% url 'hq:dashboard' %}" class="btn btn-primary btn-lg">Headquarter Dashboard</a>
-                        <a href="{% url 'branch:dashboard' %}" class="btn btn-success btn-lg ms-3">Branch Dashboard</a>
-                        <a href="{% url 'agent:dashboard' %}" class="btn btn-info btn-lg ms-3">Agent Dashboard</a>
-                    </div>
-                </div>
+            <div class="flex flex-nowrap items-center gap-2">
+              <img
+                class="xl:w-[30px] slg:w-[22px] w-[16px]"
+                src="static/main/images/point.png"
+                alt=""
+              /><span
+                class="xl:text-[1.3rem] slg:text-[1.2rem] text-[1rem] font-semibold"
+                >Get 30 day free trial</span
+              >
             </div>
+          </div>
         </div>
-    </main>
-
-    <!-- Footer -->
-    <footer class="bg-light py-4 mt-5">
-        <div class="container text-center">
-            <p>&copy; 2025 Sundaram. All rights reserved.</p>
+        <div
+          class="slg:w-1/2 w-full slg:order-2 order-1 flex slg:justify-end justify-center items-center xs:mb-0 mb-8 transition-all duration-300 ease-in-out"
+        >
+          <div
+            class="xll:h-[400px] xl:h-[320px] slg:h-[250px] h-[200px] xll:w-[400px] xl:w-[320px] slg:w-[250px] w-[200px] bg-[#9CD4FB] rounded-[20px] slg:p-12 p-6 relative"
+          >
+            <img
+              class="absolute z-10 2xl:h-[200px] xll:h-[170px] xl:h-[155px] slg:h-[140px] md:h-[100px] h-[90px] w-auto 2xl:-left-[32%] lg:left-[-25%] md:left-[-31%] xs:left-[-27%] top-[-19%] left-[7%] border-[1px] border-black/30 rounded-[20px] xs:top-[10%]"
+              src="static/main/images/hero-shape-01.png 1.png"
+              alt=""
+            />
+            <img
+              class="absolute z-10 2xl:h-[200px] xll:h-[170px] xl:h-[155px] slg:h-[140px] md:h-[100px] h-[90px] w-auto xs:-left-[19%] border border-black/30 rounded-[20px] xs:bottom-[4%] left-[17%] bottom-[-17%]"
+              src="static/main/images/hero-shape-02 1.png"
+              alt=""
+            />
+            <div class="overflow-hidden rounded-[12px] w-full h-full relative">
+              <img
+                class="h-full object-cover w-full aspect-square"
+                src="static/main/images/girl-image.jpg"
+                alt=""
+              />
+            </div>
+          </div>
         </div>
-    </footer>
+      </div>
+    </section>
 
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
+    <section></section>
+  </body>
 </html>
 {% endblock %}
