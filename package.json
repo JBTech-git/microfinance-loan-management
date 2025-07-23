@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host",
+     "dev": "npx tailwindcss -i ./static/main/css/input.css -o ./static/main/css/output.css --watch",
     "build": "vite build",
     "preview": "vite preview",
     "tailwind:build": "npx tailwindcss -c tailwind.config.js -i ./static/agent/css/tailwind.css -o ./static/dist/css/tailwind.css --minify",
