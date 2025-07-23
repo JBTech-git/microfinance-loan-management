@@ -40,6 +40,7 @@ class LoanApplication(models.Model):
     rejection_reason = models.TextField(blank=True, null=True)
     document_request_reason = models.TextField(blank=True, null=True)
     submitted_at = models.DateTimeField(auto_now_add=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
     disbursed_at = models.DateTimeField(null=True, blank=True)
     ever_branch_approved = models.BooleanField(default=False)
 
@@ -339,26 +340,22 @@ class LoanPeriod(models.Model):
 
 ##### for loan disbursed #####
 
-# class DisbursementLog(models.Model):
-#     DISBURSEMENT_TYPE_CHOICES = [
-#         ('HTB', 'HQ_TO_BRANCH'),
-#         ('BTC', 'BRANCH_TO_CUSTOMER'),
-#     ]
-#     id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
-#     loan_id = models.ForeignKey(LoanApplication, on_delete=models.CASCADE, related_name='disbursement_logs')
-#     disbursed_by = models.ForeignKey(HeadquarterEmployee, on_delete=models.SET_NULL, null=True, related_name='disbursed_loans')
-#     disbursed_to = models.CharField(max_length=255)
-#     disbursed_date = models.DateTimeField(default=timezone.now)
-#     amount = models.DecimalField(max_digits=12, decimal_places=2)
-#     mode = models.CharField(max_length=50)
-#     type = models.CharField(max_length=20, choices=DISBURSEMENT_TYPE_CHOICES)
-#     note = models.TextField(blank=True, null=True)
+class DisbursementLog(models.Model):
+    loan_id = models.ForeignKey(LoanApplication, on_delete=models.CASCADE)
+    disbursed_by = models.ForeignKey(HeadquarterEmployee, on_delete=models.CASCADE)
+    disbursed_to = models.CharField(max_length=255)
+    amount = models.DecimalField(max_digits=15, decimal_places=2)
+    mode = models.CharField(max_length=50, choices=[
+        ('bank_transfer', 'Bank Transfer'),
+        ('cash', 'Cash'),
+        ('cheque', 'Cheque'),
+    ])
+    type = models.CharField(max_length=3, choices=[
+        ('BTC', 'Branch To Customer'),
+        ('HTB', 'HQ To Branch'),
+    ])
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
-#     def save(self, *args, **kwargs):
-#         if not self.id:
-#             short_uuid = str(uuid.uuid4())[:8].upper()
-#             self.id = f"DISB-{short_uuid}"
-#         super().save(*args, **kwargs)
-
-#     def __str__(self):
-#         return f"Disbursement {self.id} for Loan {self.loan_id.loan_ref_no}"
+    def __str__(self):
+        return f"Disbursement for {self.loan_id.loan_ref_no} by {self.disbursed_by}"
