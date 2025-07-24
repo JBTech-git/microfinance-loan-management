@@ -13,7 +13,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.contrib.auth.hashers import make_password
 from .models import HeadquarterEmployee, Role, Branch
-from .forms import HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, HQAuthenticationForm, RoleForm, UserEditForm, BranchForm, BranchManagerForm, LoanCategoryForm, LoanInterestForm, LoanTenureForm
+from .forms import HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, HQAuthenticationForm, RoleForm, UserEditForm, BranchForm, BranchManagerForm, LoanCategoryForm, LoanInterestForm, LoanTenureForm, TaxMasterForm
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from .decorators import (
@@ -26,7 +26,7 @@ from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_http_methods
 import logging
 import sys
-from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod
+from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, TaxMaster
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q
 
@@ -787,158 +787,159 @@ class HQDocumentReviewAPI(View):
             return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 # Loan Management Views
-@login_required
-def loan_category_list(request):
-    """List all loan categories"""
-    categories = LoanCategory.objects.all().order_by('name')
-    return render(request, 'hq/loan/category_list.html', {
-        'categories': categories,
-        'title': 'Loan Categories'
-    })
+# @login_required
+# def loan_category_list(request):
+#     """List all loan categories"""
+#     categories = LoanCategory.objects.all().order_by('name')
+#     return render(request, 'hq/loan/category_list.html', {
+#         'categories': categories,
+#         'title': 'Loan Categories'
+#     })
 
-@login_required
-def loan_category_create(request):
-    """Create a new loan category"""
-    if request.method == 'POST':
-        form = LoanCategoryForm(request.POST)
-        if form.is_valid():
-            category = form.save(commit=False)
-            category.created_by = request.user
-            category.save()
-            messages.success(request, f'Loan category "{category.name}" has been created successfully.')
-            return redirect('hq:loan_category_list')
-    else:
-        form = LoanCategoryForm()
+# @login_required
+# def loan_category_create(request):
+#     """Create a new loan category"""
+#     if request.method == 'POST':
+#         form = LoanCategoryForm(request.POST)
+#         if form.is_valid():
+#             category = form.save(commit=False)
+#             category.created_by = request.user
+#             category.save()
+#             messages.success(request, f'Loan category "{category.name}" has been created successfully.')
+#             return redirect('hq:loan_category_list')
+#     else:
+#         form = LoanCategoryForm()
     
-    return render(request, 'hq/loan/category_form.html', {
-        'form': form,
-        'title': 'Create Loan Category',
-        'action': 'Create'
-    })
+#     return render(request, 'hq/loan/category_form.html', {
+#         'form': form,
+#         'title': 'Create Loan Category',
+#         'action': 'Create'
+#     })
 
-@login_required
-def loan_category_edit(request, category_id):
-    """Edit an existing loan category"""
-    category = get_object_or_404(LoanCategory, category_id=category_id)
-    if request.method == 'POST':
-        form = LoanCategoryForm(request.POST, instance=category)
-        if form.is_valid():
-            form.save()
-            messages.success(request, f'Loan category "{category.name}" has been updated successfully.')
-            return redirect('hq:loan_category_list')
-    else:
-        form = LoanCategoryForm(instance=category)
+# @login_required
+# def loan_category_edit(request, category_id):
+#     """Edit an existing loan category"""
+#     category = get_object_or_404(LoanCategory, category_id=category_id)
+#     if request.method == 'POST':
+#         form = LoanCategoryForm(request.POST, instance=category)
+#         if form.is_valid():
+#             form.save()
+#             messages.success(request, f'Loan category "{category.name}" has been updated successfully.')
+#             return redirect('hq:loan_category_list')
+#     else:
+#         form = LoanCategoryForm(instance=category)
     
-    return render(request, 'hq/loan/category_form.html', {
-        'form': form,
-        'title': f'Edit Loan Category: {category.name}',
-        'action': 'Update',
-        'category': category
-    })
+#     return render(request, 'hq/loan/category_form.html', {
+#         'form': form,
+#         'title': f'Edit Loan Category: {category.name}',
+#         'action': 'Update',
+#         'category': category
+#     })
 
-@login_required
-def loan_interest_list(request):
-    """List all loan interest rates"""
-    interests = LoanInterest.objects.all().order_by('rate_of_interest')
-    return render(request, 'hq/loan/interest_list.html', {
-        'interests': interests,
-        'title': 'Loan Interest Rates'
-    })
+# @login_required
+# def loan_interest_list(request):
+#     """List all loan interest rates"""
+#     interests = LoanInterest.objects.all().order_by('rate_of_interest')
+#     return render(request, 'hq/loan/interest_list.html', {
+#         'interests': interests,
+#         'title': 'Loan Interest Rates'
+#     })
 
-@login_required
-def loan_interest_create(request):
-    """Create a new loan interest rate"""
-    if request.method == 'POST':
-        form = LoanInterestForm(request.POST)
-        if form.is_valid():
-            interest = form.save(commit=False)
-            interest.created_by = request.user
-            interest.save()
-            messages.success(request, f'Interest rate {interest.rate_of_interest}% has been created successfully.')
-            return redirect('hq:loan_interest_list')
-    else:
-        form = LoanInterestForm()
+# @login_required
+# def loan_interest_create(request):
+#     """Create a new loan interest rate"""
+#     if request.method == 'POST':
+#         form = LoanInterestForm(request.POST)
+#         if form.is_valid():
+#             interest = form.save(commit=False)
+#             interest.created_by = request.user
+#             interest.save()
+#             messages.success(request, f'Interest rate {interest.rate_of_interest}% has been created successfully.')
+#             return redirect('hq:loan_interest_list')
+#     else:
+#         form = LoanInterestForm()
     
-    return render(request, 'hq/loan/interest_form.html', {
-        'form': form,
-        'title': 'Create Interest Rate',
-        'action': 'Create'
-    })
+#     return render(request, 'hq/loan/interest_form.html', {
+#         'form': form,
+#         'title': 'Create Interest Rate',
+#         'action': 'Create'
+#     })
 
-@login_required
-def loan_interest_edit(request, interest_id):
-    """Edit an existing loan interest rate"""
-    interest = get_object_or_404(LoanInterest, interest_id=interest_id)
-    if request.method == 'POST':
-        form = LoanInterestForm(request.POST, instance=interest)
-        if form.is_valid():
-            form.save()
-            messages.success(request, f'Interest rate {interest.rate_of_interest}% has been updated successfully.')
-            return redirect('hq:loan_interest_list')
-    else:
-        form = LoanInterestForm(instance=interest)
+# @login_required
+# def loan_interest_edit(request, interest_id):
+#     """Edit an existing loan interest rate"""
+#     interest = get_object_or_404(LoanInterest, interest_id=interest_id)
+#     if request.method == 'POST':
+#         form = LoanInterestForm(request.POST, instance=interest)
+#         if form.is_valid():
+#             form.save()
+#             messages.success(request, f'Interest rate {interest.rate_of_interest}% has been updated successfully.')
+#             return redirect('hq:loan_interest_list')
+#     else:
+#         form = LoanInterestForm(instance=interest)
     
-    return render(request, 'hq/loan/interest_form.html', {
-        'form': form,
-        'title': f'Edit Interest Rate: {interest.rate_of_interest}%',
-        'action': 'Update',
-        'interest': interest
-    })
+#     return render(request, 'hq/loan/interest_form.html', {
+#         'form': form,
+#         'title': f'Edit Interest Rate: {interest.rate_of_interest}%',
+#         'action': 'Update',
+#         'interest': interest
+#     })
 
-@login_required
-def loan_tenure_list(request):
-    """List all loan tenures"""
-    tenures = LoanTenure.objects.all().order_by('value', 'unit')
-    return render(request, 'hq/loan/tenure_list.html', {
-        'tenures': tenures,
-        'title': 'Loan Tenures'
-    })
+# @login_required
+# def loan_tenure_list(request):
+#     """List all loan tenures"""
+#     tenures = LoanTenure.objects.all().order_by('value', 'unit')
+#     return render(request, 'hq/loan/tenure_list.html', {
+#         'tenures': tenures,
+#         'title': 'Loan Tenures'
+#     })
 
-@login_required
-def loan_tenure_create(request):
-    """Create a new loan tenure"""
-    if request.method == 'POST':
-        form = LoanTenureForm(request.POST)
-        if form.is_valid():
-            tenure = form.save(commit=False)
-            tenure.created_by = request.user
-            tenure.save()
-            messages.success(request, f'Tenure "{tenure.value} {tenure.unit}" has been created successfully.')
-            return redirect('hq:loan_tenure_list')
-    else:
-        form = LoanTenureForm()
+# @login_required
+# def loan_tenure_create(request):
+#     """Create a new loan tenure"""
+#     if request.method == 'POST':
+#         form = LoanTenureForm(request.POST)
+#         if form.is_valid():
+#             tenure = form.save(commit=False)
+#             tenure.created_by = request.user
+#             tenure.save()
+#             messages.success(request, f'Tenure "{tenure.value} {tenure.unit}" has been created successfully.')
+#             return redirect('hq:loan_tenure_list')
+#     else:
+#         form = LoanTenureForm()
     
-    return render(request, 'hq/loan/tenure_form.html', {
-        'form': form,
-        'title': 'Create Loan Tenure',
-        'action': 'Create'
-    })
+#     return render(request, 'hq/loan/tenure_form.html', {
+#         'form': form,
+#         'title': 'Create Loan Tenure',
+#         'action': 'Create'
+#     })
 
 @login_required
-def loan_tenure_edit(request, tenure_id):
-    """Edit an existing loan tenure"""
-    tenure = get_object_or_404(LoanTenure, tenure_id=tenure_id)
-    if request.method == 'POST':
-        form = LoanTenureForm(request.POST, instance=tenure)
-        if form.is_valid():
-            form.save()
-            messages.success(request, f'Tenure "{tenure.value} {tenure.unit}" has been updated successfully.')
-            return redirect('hq:loan_tenure_list')
-    else:
-        form = LoanTenureForm(instance=tenure)
+# def loan_tenure_edit(request, tenure_id):
+#     """Edit an existing loan tenure"""
+#     tenure = get_object_or_404(LoanTenure, tenure_id=tenure_id)
+#     if request.method == 'POST':
+#         form = LoanTenureForm(request.POST, instance=tenure)
+#         if form.is_valid():
+#             form.save()
+#             messages.success(request, f'Tenure "{tenure.value} {tenure.unit}" has been updated successfully.')
+#             return redirect('hq:loan_tenure_list')
+#     else:
+#         form = LoanTenureForm(instance=tenure)
     
-    return render(request, 'hq/loan/tenure_form.html', {
-        'form': form,
-        'title': f'Edit Tenure: {tenure.value} {tenure.unit}',
-        'action': 'Update',
-        'tenure': tenure
-    })
+#     return render(request, 'hq/loan/tenure_form.html', {
+#         'form': form,
+#         'title': f'Edit Tenure: {tenure.value} {tenure.unit}',
+#         'action': 'Update',
+#         'tenure': tenure
+#     })
 
 @login_required
 def loan_management(request):
     categories = LoanCategory.objects.all().order_by('name')
     interests = LoanInterest.objects.all().order_by('rate_of_interest')
     tenures = LoanTenure.objects.all().order_by('value', 'unit')
+    taxmaster = TaxMaster.objects.all().order_by('tax_type', 'tax_value')
 
     # Category modal logic
     show_modal = False
@@ -961,7 +962,10 @@ def loan_management(request):
             cat = form.save(commit=False)
             cat.created_by = request.user
             cat.save()
+            messages.success(request, f"Loan category {modal_action.lower()}ed successfully!")
             return redirect('hq:loan_management')
+        else:
+            messages.error(request, "Failed to save loan category. Please check the form.")
     elif category_id:
         category = get_object_or_404(LoanCategory, category_id=category_id)
         form = LoanCategoryForm(instance=category)
@@ -995,7 +999,10 @@ def loan_management(request):
             obj = interest_form.save(commit=False)
             obj.created_by = request.user
             obj.save()
+            messages.success(request, f"Interest rate {interest_modal_action.lower()}ed successfully!")
             return redirect('hq:loan_management')
+        else:
+            messages.error(request, "Failed to save interest rate. Please check the form.")
     elif interest_id:
         interest = get_object_or_404(LoanInterest, interest_id=interest_id)
         interest_form = LoanInterestForm(instance=interest)
@@ -1029,7 +1036,10 @@ def loan_management(request):
             obj = tenure_form.save(commit=False)
             obj.created_by = request.user
             obj.save()
+            messages.success(request, f"Loan tenure {tenure_modal_action.lower()}ed successfully!")
             return redirect('hq:loan_management')
+        else:
+            messages.error(request, "Failed to save loan tenure. Please check the form.")
     elif tenure_id:
         tenure = get_object_or_404(LoanTenure, tenure_id=tenure_id)
         tenure_form = LoanTenureForm(instance=tenure)
@@ -1042,10 +1052,48 @@ def loan_management(request):
         tenure_modal_title = 'Add Loan Tenure'
         show_tenure_modal = True
 
+    # Tax master modal logic
+    show_tax_modal = False
+    tax_form = None
+    tax_modal_action = ''
+    tax_modal_title = ''
+    tax_id = request.GET.get('edit_tax')
+    if request.method == 'POST' and ('tax_name' in request.POST and 'tax_type' in request.POST and 'tax_value' in request.POST):
+        if request.POST.get('tax_id'):
+            tax = get_object_or_404(TaxMaster, tax_id=request.POST['tax_id'])
+            tax_form = TaxMasterForm(request.POST, instance=tax)
+            tax_modal_action = 'Edit'
+            tax_modal_title = 'Edit Tax'
+        else:
+            tax_form = TaxMasterForm(request.POST)
+            tax_modal_action = 'Add'
+            tax_modal_title = 'Add Tax'
+        show_tax_modal = True
+        if tax_form.is_valid():
+            obj = tax_form.save(commit=False)
+            obj.created_by = request.user
+            obj.save()
+            messages.success(request, f"Tax {tax_modal_action.lower()}ed successfully!")
+            return redirect('hq:loan_management')
+        else:
+            messages.error(request, "Failed to save tax. Please check the form.")
+    elif tax_id:
+        tax = get_object_or_404(TaxMaster, tax_id=tax_id)
+        tax_form = TaxMasterForm(instance=tax)
+        tax_modal_action = 'Edit'
+        tax_modal_title = 'Edit Tax'
+        show_tax_modal = True
+    elif request.GET.get('add_tax') == '1':
+        tax_form = TaxMasterForm()
+        tax_modal_action = 'Add'
+        tax_modal_title = 'Add Tax'
+        show_tax_modal = True
+
     context = {
         'categories': categories,
         'interests': interests,
         'tenures': tenures,
+        'taxmaster': taxmaster,
         'form': form,
         'show_modal': show_modal,
         'modal_action': modal_action,
@@ -1061,6 +1109,11 @@ def loan_management(request):
         'tenure_modal_action': tenure_modal_action,
         'tenure_modal_title': tenure_modal_title,
         'edit_tenure_id': tenure_id,
+        'tax_form': tax_form,
+        'show_tax_modal': show_tax_modal,
+        'tax_modal_action': tax_modal_action,
+        'tax_modal_title': tax_modal_title,
+        'edit_tax_id': tax_id,
     }
     return render(request, 'loan-manage/loan_management.html', context)
 

@@ -24,6 +24,7 @@ class LoanApplication(models.Model):
         ('hq_resubmitted', 'HQ Requested Resubmission'),
         ('hq_approved', 'HQ Approved'),
         ('hq_rejected', 'HQ Rejected'),
+        ('disbursed', 'Disbursed'),
         ('document_requested_by_hq', 'Document Requested by HQ'),
     ]
     loan_ref_no = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
@@ -337,6 +338,30 @@ class LoanPeriod(models.Model):
     def __str__(self):
         return f"LoanPeriod for {self.loan_application.loan_ref_no} - {self.number_of_installments} installments"
 
+
+class TaxMaster(models.Model):
+    tax_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
+    tax_name = models.CharField(max_length=255)
+    tax_type = models.CharField(max_length=50, choices=[
+        ('percentage', 'percentage'),
+        ('fixed', 'fixed'),
+    ])
+    tax_value = models.DecimalField(max_digits=10, decimal_places=2)
+    tax_description = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(HeadquarterEmployee, on_delete=models.SET_NULL, null=True,
+    related_name='tax_masters_created', blank=True)
+    updated_by = models.ForeignKey(HeadquarterEmployee, on_delete=models.SET_NULL, null=True,
+    related_name='tax_masters_updated', blank=True)
+
+    def save(self, *args, **kwargs):
+        if not self.tax_id:
+            short_uuid = str(uuid.uuid4())[:8].upper()
+            self.tax_id = f"TX-{short_uuid}"
+        super().save(*args, **kwargs)
+    
 
 ##### for loan disbursed #####
 
