@@ -9,6 +9,7 @@
     {% load static %}
     <link rel="stylesheet" href="{% static 'main/css/output.css' %}" />
   </head>
+
   <body class="m-0">
     <section
       class="flex justify-center items-center min-h-screen h-auto px-6 slg:py-0 py-12"
@@ -239,26 +240,33 @@
       </div>
     </section>
 
-    <section class="px-4 py-12">
+    <section
+      class="px-4 py-12 min-h-[90vh] h-auto flex justify-center items-center"
+    >
       <div class="container mx-auto">
         <!-- Heading -->
-        <div class="text-center mb-10">
-          <p class="text-blue-600 uppercase font-medium tracking-wider">
-            Our Services
-          </p>
-          <h2 class="text-3xl font-bold text-gray-800">
-            What We Offer for You
-          </h2>
-        </div>
-
-        <!-- View All Button -->
-        <div class="flex justify-center mb-10">
-          <a
-            href="#"
-            class="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition"
+        <div
+          class="w-full flex flex-wrap justify-between xs:text-left text-center lg:py-6 py-4 slg:gap-0 gap-2 xs:flex-row flex-col xs:items-end items-center"
+        >
+          <div class="">
+            <span
+              class="xll:text-[1.3rem] lg:text-[1.2rem] text-[1.1rem] leading-[1.2rem]"
+              >Our Services</span
+            >
+            <h2
+              class="slg:text-left text-center text-h2-xs sm:text-h2-sm md:text-h2-md slg:text-h2-lg lgg:text-h2-lgg xl:text-h2-xl 2xl:text-h2-2xl slg:mb-4 mb-2"
+            >
+              What We Offer For You
+            </h2>
+            <div
+              class="slg:w-[190px] w-[120px] h-[4px] rounded-full mt-1 bg-[#018cd5] xs:mx-0 mx-auto"
+            ></div>
+          </div>
+          <button
+            class="lg:px-7 px-5 lg:py-4 py-2 text-white font-medium bg-[linear-gradient(276deg,rgb(0,64,255)_0%,rgba(0,183,255,0.66)_100%)] xl:text-[1.4rem] slg:text-[1.2rem] text-[1.1rem] leading-[1.2rem]"
           >
             View All
-          </a>
+          </button>
         </div>
 
         <!-- Services Grid -->
@@ -266,7 +274,7 @@
           <!-- Service Card -->
 
           <div
-            class="border-[#cacaca] border-[1px] rounded-[15px] p-6 flex gap-3 xs:flex-row flex-col"
+            class="border-[#cacaca] border-[1px] rounded-[10px] p-6 flex gap-3 xs:flex-row flex-col"
           >
             <div
               class="xs:h-full xl:min-w-[74px] xs:min-w-[64px] xl:max-w-[75px] xs:max-w-[65px] w-full h-[80px] p-2"
@@ -290,7 +298,7 @@
             </div>
           </div>
           <div
-            class="border-[#cacaca] border-[1px] rounded-[15px] p-6 flex gap-3 xs:flex-row flex-col"
+            class="border-[#cacaca] border-[1px] rounded-[10px] p-6 flex gap-3 xs:flex-row flex-col"
           >
             <div
               class="xs:h-full xl:min-w-[74px] xs:min-w-[64px] xl:max-w-[75px] xs:max-w-[65px] w-full h-[80px] p-2"
@@ -314,7 +322,7 @@
             </div>
           </div>
           <div
-            class="border-[#cacaca] border-[1px] rounded-[15px] p-6 flex gap-3 xs:flex-row flex-col"
+            class="border-[#cacaca] border-[1px] rounded-[10px] p-6 flex gap-3 xs:flex-row flex-col"
           >
             <div
               class="xs:h-full xl:min-w-[74px] xs:min-w-[64px] xl:max-w-[75px] xs:max-w-[65px] w-full h-[80px] p-2"
@@ -338,7 +346,7 @@
             </div>
           </div>
           <div
-            class="border-[#cacaca] border-[1px] rounded-[15px] p-6 flex gap-3 xs:flex-row flex-col"
+            class="border-[#cacaca] border-[1px] rounded-[10px] p-6 flex gap-3 xs:flex-row flex-col"
           >
             <div
               class="xs:h-full xl:min-w-[74px] xs:min-w-[64px] xl:max-w-[75px] xs:max-w-[65px] w-full h-[80px] p-2"
@@ -362,7 +370,7 @@
             </div>
           </div>
           <div
-            class="border-[#cacaca] border-[1px] rounded-[15px] p-6 flex gap-3 xs:flex-row flex-col"
+            class="border-[#cacaca] border-[1px] rounded-[10px] p-6 flex gap-3 xs:flex-row flex-col"
           >
             <div
               class="xs:h-full xl:min-w-[74px] xs:min-w-[64px] xl:max-w-[75px] xs:max-w-[65px] w-full h-[80px] p-2"
@@ -386,7 +394,7 @@
             </div>
           </div>
           <div
-            class="border-[#cacaca] border-[1px] rounded-[15px] p-6 flex gap-3 xs:flex-row flex-col"
+            class="border-[#cacaca] border-[1px] rounded-[10px] p-6 flex gap-3 xs:flex-row flex-col"
           >
             <div
               class="xs:h-full xl:min-w-[74px] xs:min-w-[64px] xl:max-w-[75px] xs:max-w-[65px] w-full h-[80px] p-2"
@@ -408,9 +416,551 @@
                 >Read More →</a
               >
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section
+      class="bg-gradient-to-r from-blue-500 to-blue-700 flex items-center justify-center py-8"
+    >
+      <div class="w-full max-w-6xl px-4">
+        <div
+          class="flex flex-wrap justify-center items-center xll:gap-10 gap-8"
+        >
+          <!-- Logo 1 -->
+          <img
+            src="static/main/images/logo-1.png"
+            alt="ELFA"
+            class="h-10 md:h-14 object-contain"
+          />
+
+          <!-- Logo 2 -->
+          <img
+            src="static/main/images/logo-1.png"
+            alt="Voiceware"
+            class="h-10 md:h-14 object-contain"
+          />
+
+          <!-- Logo 3 -->
+          <img
+            src="static/main/images/logo-1.png"
+            alt="Global Finance"
+            class="h-10 md:h-14 object-contain"
+          />
+
+          <!-- Logo 4 -->
+          <img
+            src="static/main/images/logo-1.png"
+            alt="Finance Strategy"
+            class="h-10 md:h-14 object-contain"
+          />
+
+          <!-- Logo 5 -->
+          <img
+            src="static/main/images/logo-1.png"
+            alt="Copixel"
+            class="h-10 md:h-14 object-contain"
+          />
+        </div>
+      </div>
+    </section>
+
+    <section
+      class="px-6 slg:py-24 py-10 bg-[#f9f9f9] min-h-screen h-auto flex justify-center items-center"
+    >
+      <div class="container mx-auto">
+        <!-- Heading and Description -->
+        <div
+          class="grid slg:grid-cols-2 slg:gap-8 gap-4 mb-10 slg:text-left text-center"
+        >
+          <div>
+            <span
+              class="lg:mb-3 slg:gap-3 mb-2 xll:text-[1.3rem] lg:text-[1.2rem] text-[1.1rem] leading-[1.2rem] slg:flex block slg:text-left text-center items-center"
+              >Get to Know About
+              <span
+                class="bg-[#018cd5] w-[50px] h-[4px] rounded-full block slg:mx-0 mx-auto slg:mt-0 mt-2"
+              ></span>
+            </span>
+            <h2
+              class="slg:text-left text-center text-h2-xs sm:text-h2-sm md:text-h2-md slg:text-h2-lg lgg:text-h2-lgg xl:text-h2-xl 2xl:text-h2-2xl slg:mb-4 mb-2 font-semibold"
+            >
+              Flexible and Quick Business Loans For You
+            </h2>
+          </div>
+          <div>
+            <p
+              class="slg:text-start text-center text-p-xs sm:text-p-sm md:text-p-md slg:text-p-lg lgg:text-p-lgg xl:text-p-xl 2xl:text-p-2xl"
+            >
+              Turpis cursus in hac habitasse platea dictumst quisque. Aenean
+              euismod elementum nisi quis eleifend quam adipiscing vitae proin.
+              There of available but the majority have suffered alteration in
+              some form, by injected humour or randomised words which don't look
+              even slightly believable. Nam aliquam sem et tortor consequat at
+              urna mattis pellentesque.
+            </p>
+          </div>
+        </div>
+
+        <!-- Features Boxes -->
+        <div
+          class="flex flex-wrap xl:gap-6 gap-3 justify-center slg:justify-between"
+        >
+          <!-- Box 1 -->
+          <div
+            class="bg-white rounded-lg shadow hover:shadow-lg p-6 flex slg:flex-row flex-col items-center text-center border-b-4 hover:border-blue-600 border-white transition-all duration-300 ease-in-out gap-3 w-full sm:w-[48%] xll:w-[28%] xl:w-[32%] lg:w-[30%] slg:w-[28%]"
+          >
+            <div
+              class="rounded-full slg:p-3 p-2 bg-[#EFF2F9] xll:w-[80px] xl:w-[70px] slg:w-[60px] w-[55px] xll:min-w-[80px] xl:min-w-[70px] slg:min-w-[60px] min-w-[55px] xll:h-[80px] xl:h-[70px] slg:h-[60px] h-[55px] xll:min-h-[80px] xl:min-h-[70px] slg:min-h-[60px] min-h-[55px]"
+            >
+              <img
+                class="w-full h-auto object-contain"
+                src="static/main/images/house (1).png"
+                alt=""
+              />
+            </div>
+            <h3 class="text-lg font-semibold text-gray-800">
+              Very Low Rates on All Loans
+            </h3>
           </div>
 
+          <div
+            class="bg-white rounded-lg shadow hover:shadow-lg p-6 flex slg:flex-row flex-col items-center text-center border-b-4 hover:border-blue-600 border-white transition-all duration-300 ease-in-out gap-3 w-full sm:w-[48%] xll:w-[28%] xl:w-[32%] lg:w-[30%] slg:w-[28%]"
+          >
+            <div
+              class="rounded-full slg:p-3 p-2 bg-[#EFF2F9] xll:w-[80px] xl:w-[70px] slg:w-[60px] w-[55px] xll:min-w-[80px] xl:min-w-[70px] slg:min-w-[60px] min-w-[55px] xll:h-[80px] xl:h-[70px] slg:h-[60px] h-[55px] xll:min-h-[80px] xl:min-h-[70px] slg:min-h-[60px] min-h-[55px]"
+            >
+              <img
+                class="w-full h-auto object-contain"
+                src="static/main/images/house (1).png"
+                alt=""
+              />
+            </div>
+            <h3 class="text-lg font-semibold text-gray-800">
+              Very Low Rates on All Loans
+            </h3>
+          </div>
 
+          <div
+            class="bg-white rounded-lg shadow hover:shadow-lg p-6 flex slg:flex-row flex-col items-center text-center border-b-4 hover:border-blue-600 border-white transition-all duration-300 ease-in-out gap-3 w-full sm:w-[48%] xll:w-[28%] xl:w-[32%] lg:w-[30%] slg:w-[28%]"
+          >
+            <div
+              class="rounded-full slg:p-3 p-2 bg-[#EFF2F9] xll:w-[80px] xl:w-[70px] slg:w-[60px] w-[55px] xll:min-w-[80px] xl:min-w-[70px] slg:min-w-[60px] min-w-[55px] xll:h-[80px] xl:h-[70px] slg:h-[60px] h-[55px] xll:min-h-[80px] xl:min-h-[70px] slg:min-h-[60px] min-h-[55px]"
+            >
+              <img
+                class="w-full h-auto object-contain"
+                src="static/main/images/house (1).png"
+                alt=""
+              />
+            </div>
+            <h3 class="text-lg font-semibold text-gray-800">
+              Very Low Rates on All Loans
+            </h3>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section
+      class="px-6 slg:py-24 py-10 bg-black min-h-screen h-auto flex justify-center items-center"
+    >
+      <div class="container mx-auto flex slg:flex-nowrap flex-wrap">
+        <div
+          class="text-white slg:w-auto w-full border-white slg:border-r-2 slg:border-b-0 border-b-2 xll:pr-24 xl:pr-20 lg:pr-16 slg:pr-10 slg:pb-0 pb-8"
+        >
+          <!-- Heading -->
+          <div class="mb-8">
+            <h2
+              class="font-semibold slg:text-left text-center text-h2-xs sm:text-h2-sm md:text-h2-md slg:text-h2-lg lgg:text-h2-lgg xl:text-h2-xl 2xl:text-h2-2xl slg:mb-4 mb-2 text-white"
+            >
+              Your trusted partner for personalized loan solutions, expert
+              financial guidance
+            </h2>
+          </div>
+
+          <!-- Image -->
+          <div
+            class="w-full mb-12 slg:max-h-[400px] overflow-hidden rounded-lg"
+          >
+            <img
+              src="static/main/images/127118.jpg"
+              alt="Financial Discussion"
+              class="w-full h-auto object-cover object-center"
+            />
+          </div>
+
+          <!-- Features -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-8 text-center">
+            <!-- Feature 1 -->
+            <div class="flex flex-col items-center md:text-left text-center">
+              <div
+                class="flex items-center md:flex-row flex-col gap-3 w-full md:mb-3 mb-2"
+              >
+                <img
+                  src="https://img.icons8.com/ios/100/1E40AF/money-bag.png"
+                  alt="Personalized Loan"
+                  class="w-12 h-12"
+                />
+                <h3 class="text-lg md:text-start text-center font-semibold">
+                  Personalized Loan
+                </h3>
+              </div>
+              <p class="text-white text-sm">
+                We offer customized loan options tailored to meet your specific
+                financial requirements.
+              </p>
+            </div>
+
+            <!-- Feature 2 -->
+            <div class="flex flex-col items-center md:text-left text-center">
+              <div
+                class="flex items-center md:flex-row flex-col gap-3 w-full md:mb-3 mb-2"
+              >
+                <img
+                  src="https://img.icons8.com/ios/100/1E40AF/cheap-2.png"
+                  alt="Personalized Loan"
+                  class="w-12 h-12"
+                />
+                <h3 class="text-lg md:text-start text-center font-semibold">
+                  Competitive Rates
+                </h3>
+              </div>
+              <p class="text-white text-sm">
+                Benefit from loanlift competitive rates, designed to make your
+                loans more affordable.
+              </p>
+            </div>
+
+            <!-- Feature 3 -->
+            <div class="flex flex-col items-center md:text-left text-center">
+              <div
+                class="flex items-center md:flex-row flex-col gap-3 w-full md:mb-3 mb-2"
+              >
+                <img
+                  src="https://img.icons8.com/ios/100/1E40AF/handshake.png"
+                  alt="Personalized Loan"
+                  class="w-12 h-12"
+                />
+                <h3 class="text-lg md:text-start text-center font-semibold">
+                  Trusted Partner
+                </h3>
+              </div>
+              <p class="text-white text-sm">
+                With a commitment to transparency and personalized service, we
+                work with you every step of the way.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div
+          class="slg:w-auto slg:mt-0 mt-4 w-full xl:px-12 slg:px-7 flex slg:flex-col xs:flex-row xs:gap-0 gap-3 flex-col justify-between items-center"
+        >
+          <div class="slg:w-[230px] xs:w-[120px] w-full text-white">
+            <div class="flex flex-col xs:gap-2 gap-0">
+              <span
+                class="slg:text-[5.4rem] text-[3.4rem] block text-left slg:leading-[5.1rem] leading-[3.1rem]"
+                >25+</span
+              >
+              <span class="ml-auto block text-right">1</span>
+            </div>
+            <hr class="bg-white border-t-[2px] my-2" />
+            <p class="text-white slg:text-lg text-sm">
+              Years of trusted expertised.
+            </p>
+          </div>
+          <div class="slg:w-[230px] xs:w-[120px] w-full text-white">
+            <div class="flex flex-col xs:gap-2 gap-0">
+              <span
+                class="slg:text-[5.4rem] text-[3.4rem] block text-left slg:leading-[5.1rem] leading-[3.1rem]"
+                >25+</span
+              >
+              <span class="ml-auto block text-right">1</span>
+            </div>
+            <hr class="bg-white border-t-[2px] my-2" />
+            <p class="text-white slg:text-lg text-sm">
+              Years of trusted expertised.
+            </p>
+          </div>
+          <div class="slg:w-[230px] xs:w-[120px] w-full text-white">
+            <div class="flex flex-col xs:gap-2 gap-0">
+              <span
+                class="slg:text-[5.4rem] text-[3.4rem] block text-left slg:leading-[5.1rem] leading-[3.1rem]"
+                >25+</span
+              >
+              <span class="ml-auto block text-right">1</span>
+            </div>
+            <hr class="bg-white border-t-[2px] my-2" />
+            <p class="text-white slg:text-lg text-sm">
+              Years of trusted expertised.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section
+      class="px-6 slg:py-24 py-10 bg-white min-h-screen h-auto flex justify-center items-center"
+    >
+      <div class="container mx-auto">
+        <div class="flex slg:flex-nowrap flex-wrap">
+          <div class="slg:w-1/2 w-full slg:mb-0 mb-4">
+            <span
+              class="xll:text-[1.3rem] lg:text-[1.2rem] text-[1.1rem] leading-[1.2rem] text-[#018cd5] slg:text-left text-center slg:inline-block block"
+              >Our Process</span
+            >
+            <h2
+              class="slg:text-left text-center text-h2-xs sm:text-h2-sm md:text-h2-md slg:text-h2-lg lgg:text-h2-lgg xl:text-h2-xl 2xl:text-h2-2xl slg:mb-4 mb-2"
+            >
+              Consultation successful loan approval process
+            </h2>
+            <p
+              class="slg:text-start text-center text-p-xs sm:text-p-sm md:text-p-md slg:text-p-lg lgg:text-p-lgg xl:text-p-xl 2xl:text-p-2xl"
+            >
+              Our comprehensive process ensures a seamless journey from initial
+              consultation to successful loan approval. Experience personalized
+              guidance and expert support every step of the way.
+            </p>
+          </div>
+          <div class="slg:w-1/2 w-full slg:px-8 slg:py-4">
+            <div
+              class="w-full slg:max-w-full max-w-[500px] slg:mx-0 mx-auto slg:min-h-[320px] xs:h-[270px] h-[180px] overflow-hidden rounded-lg"
+            >
+              <img
+                class="w-full h-auto object-cover"
+                src="static/main/images/127118.jpg"
+                alt=""
+              />
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex slg:flex-nowrap flex-wrap items-center gap-4 slg:mt-0 mt-6"
+        >
+          <div
+            class="w-fit h-fit flex md:flex-nowrap flex-wrap slg:order-2 order-1"
+          >
+            <div class="md:w-[25%] xs:w-[50%] w-full">
+              <div
+                class="md:h-1/2 h-fit md:p-6 p-4 md:pb-8 pb-2 md:pl-0 border-b-2 border-[#999898] after:content-[''] after:block after:w-[20px] after:h-[20px] after:absolute after:bg-black md:after:left-0 after:left-[46%] after:bottom-[-11px] relative"
+              >
+                <div
+                  class="flex md:items-start items-center flex-col xs:gap-3 gap-0 w-full md:mb-3 mb-2"
+                >
+                  <img
+                    src="https://img.icons8.com/ios/100/1E40AF/money-bag.png"
+                    alt="Personalized Loan"
+                    class="w-12 h-12"
+                  />
+                  <h3 class="text-p-md md:text-start text-center font-semibold">
+                    Personalized Loan
+                  </h3>
+                </div>
+              </div>
+
+              <div class="md:h-1/2 h-fit md:p-6 p-4 md:pt-8 pt-2 md:pl-0">
+                <p class="text-black text-sm md:text-left text-center">
+                  With a commitment to transparency and personalized service, we
+                  work with you every step of the way.
+                </p>
+              </div>
+            </div>
+
+            <div class="md:w-[25%] xs:w-[50%] w-full">
+              <div
+                class="md:h-1/2 h-fit md:p-6 p-4 md:pb-8 pb-2 md:pl-0 border-b-2 border-[#999898] after:content-[''] after:block after:w-[20px] after:h-[20px] after:absolute after:bg-black md:after:left-0 after:left-[46%] after:bottom-[-11px] relative"
+              >
+                <div
+                  class="flex md:items-start items-center flex-col xs:gap-3 gap-0 w-full md:mb-3 mb-2"
+                >
+                  <img
+                    src="https://img.icons8.com/ios/100/1E40AF/money-bag.png"
+                    alt="Personalized Loan"
+                    class="w-12 h-12"
+                  />
+                  <h3 class="text-p-md md:text-start text-center font-semibold">
+                    Personalized Loan
+                  </h3>
+                </div>
+              </div>
+
+              <div class="md:h-1/2 h-fit md:p-6 p-4 md:pt-8 pt-2 md:pl-0">
+                <p class="text-black text-sm md:text-left text-center">
+                  With a commitment to transparency and personalized service, we
+                  work with you every step of the way.
+                </p>
+              </div>
+            </div>
+
+            <div class="md:w-[25%] xs:w-[50%] w-full">
+              <div
+                class="md:h-1/2 h-fit md:p-6 p-4 md:pb-8 pb-2 md:pl-0 border-b-2 border-[#999898] after:content-[''] after:block after:w-[20px] after:h-[20px] after:absolute after:bg-black md:after:left-0 after:left-[46%] after:bottom-[-11px] relative"
+              >
+                <div
+                  class="flex md:items-start items-center flex-col xs:gap-3 gap-0 w-full md:mb-3 mb-2"
+                >
+                  <img
+                    src="https://img.icons8.com/ios/100/1E40AF/money-bag.png"
+                    alt="Personalized Loan"
+                    class="w-12 h-12"
+                  />
+                  <h3 class="text-p-md md:text-start text-center font-semibold">
+                    Personalized Loan
+                  </h3>
+                </div>
+              </div>
+
+              <div class="md:h-1/2 h-fit md:p-6 p-4 md:pt-8 pt-2 md:pl-0">
+                <p class="text-black text-sm md:text-left text-center">
+                  With a commitment to transparency and personalized service, we
+                  work with you every step of the way.
+                </p>
+              </div>
+            </div>
+
+            <div class="md:w-[25%] xs:w-[50%] w-full">
+              <div
+                class="md:h-1/2 h-fit md:p-6 p-4 md:pb-8 pb-2 md:pl-0 border-b-2 border-[#999898] after:content-[''] after:block after:w-[20px] after:h-[20px] after:absolute after:bg-black md:after:left-0 after:left-[46%] after:bottom-[-11px] relative"
+              >
+                <div
+                  class="flex md:items-start items-center flex-col xs:gap-3 gap-0 w-full md:mb-3 mb-2"
+                >
+                  <img
+                    src="https://img.icons8.com/ios/100/1E40AF/money-bag.png"
+                    alt="Personalized Loan"
+                    class="w-12 h-12"
+                  />
+                  <h3 class="text-p-md md:text-start text-center font-semibold">
+                    Personalized Loan
+                  </h3>
+                </div>
+              </div>
+
+              <div class="md:h-1/2 h-fit md:p-6 p-4 md:pt-8 pt-2 md:pl-0">
+                <p class="text-black text-sm md:text-left text-center">
+                  With a commitment to transparency and personalized service, we
+                  work with you every step of the way.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="slg:w-fit w-full slg:order-1 order-2 slg:block hidden">
+            <div
+              class="xl:min-[300px] xl:w-[300px] lg:w-[240px] w-[200px] h-[500px] rounded-lg overflow-hidden"
+            >
+              <img
+                class="object-cover h-full w-auto"
+                src="static/main/images/127118.jpg"
+                alt=""
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="px-6 slg:pt-24 pt-10 pb-3 relative ">
+      <div class="w-1/2 h-[105%] absolute bg-blue-600 left-0 bottom-0"></div>
+      <div class="container mx-auto flex slg:flex-nowrap flex-wrap relative">
+        <div class="slg:w-1/2 w-full slg:order-2 order-1 slg:px-6">
+          <div>
+            <span
+              class="lg:mb-3 slg:gap-3 mb-2 xll:text-[1.3rem] lg:text-[1.2rem] text-[1.1rem] leading-[1.2rem] slg:flex block slg:text-left text-center items-center"
+              >Get to Know About
+              <span
+                class="bg-[#018cd5] w-[50px] h-[4px] rounded-full block slg:mx-0 mx-auto slg:mt-0 mt-2"
+              ></span>
+            </span>
+            <h2
+              class="slg:text-left text-center text-h2-xs sm:text-h2-sm md:text-h2-md slg:text-h2-lg lgg:text-h2-lgg xl:text-h2-xl 2xl:text-h2-2xl slg:mb-4 mb-2 font-semibold"
+            >
+              Flexible and Quick Business Loans For You
+            </h2>
+          </div>
+
+          <p
+            class="slg:text-start text-center text-p-xs sm:text-p-sm md:text-p-md slg:text-p-lg lgg:text-p-lgg xl:text-p-xl 2xl:text-p-2xl"
+          >
+            Provide your best loan services and our experience staff help you.
+            Less document and fast approve process of passages. Also we are
+            providing credit card facility to per day interest credit card lorem
+            Ipsum available, but the majority have suffered.
+          </p>
+
+          <div class="w-full py-4">
+            
+
+            <!-- Features -->
+            <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <h4 class="text-blue-700 font-semibold flex items-center gap-2">
+                  <span class="text-xl">▶</span> Professional Team
+                </h4>
+                <p class="text-gray-500 text-sm mt-2">
+                  Lorem ipsum dolor sit amet, consectetur notted.
+                </p>
+              </div>
+              <div>
+                <h4 class="text-blue-700 font-semibold flex items-center gap-2">
+                  <span class="text-xl">▶</span> Quick Payments
+                </h4>
+                <p class="text-gray-500 text-sm mt-2">
+                  Lorem ipsum dolor sit amet, consectetur notted.
+                </p>
+              </div>
+            </div>
+
+            <!-- Progress Bars -->
+            <div class="mt-10 space-y-6">
+              <!-- Loan Process -->
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="font-semibold text-gray-700">Loan Process</span>
+                  <span class="text-gray-500 font-medium">90%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                  <div
+                    class="bg-blue-500 h-2 rounded-full progress"
+                    data-percent="90"
+                  ></div>
+                </div>
+              </div>
+
+              <!-- Consultancy -->
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="font-semibold text-gray-700">Consultancy</span>
+                  <span class="text-gray-500 font-medium">80%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                  <div
+                    class="bg-blue-500 h-2 rounded-full progress"
+                    data-percent="80"
+                  ></div>
+                </div>
+              </div>
+
+              <!-- Payment Benefits -->
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span class="font-semibold text-gray-700"
+                    >Payment Benefits</span
+                  >
+                  <span class="text-gray-500 font-medium">85%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                  <div
+                    class="bg-blue-500 h-2 rounded-full progress"
+                    data-percent="85"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slg:w-1/2 w-full slg:order-1 order-2 px-6">
+          <div class="w-full h-full overflow-hidden">
+            <img class="h-full w-auto object-cover " src="static/main/images/127118.jpg" alt="">
+          </div>
         </div>
       </div>
     </section>
@@ -443,6 +993,18 @@
       loanAmount.addEventListener("input", updateValues);
       term.addEventListener("input", updateValues);
       updateValues();
+    </script>
+
+    <script>
+      // Animate Progress Bars
+      document.querySelectorAll(".progress").forEach((bar) => {
+        const percent = bar.getAttribute("data-percent");
+        bar.style.width = "0%";
+        setTimeout(() => {
+          bar.style.transition = "width 1s ease-in-out";
+          bar.style.width = percent + "%";
+        }, 200);
+      });
     </script>
   </body>
 </html>
