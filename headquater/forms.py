@@ -4,7 +4,7 @@ from django.contrib.auth import authenticate
 from .models import HeadquarterEmployee, Role, Branch
 from branch.models import BranchManager
 from django.contrib.auth.hashers import make_password
-from loan.models import LoanCategory, LoanInterest, LoanTenure
+from loan.models import LoanCategory, LoanInterest, LoanTenure, TaxMaster
 
 class HQEmployeeRegistrationForm(UserCreationForm):
     class Meta:
@@ -507,3 +507,34 @@ class LoanTenureForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['interest_rate'].queryset = LoanInterest.objects.filter(is_active=True)
         self.fields['interest_rate'].empty_label = "Select an interest rate"
+
+
+
+
+class TaxMasterForm(forms.ModelForm):
+    class Meta:
+        model = TaxMaster
+        fields = ['tax_name', 'tax_type', 'tax_value', 'tax_description', 'is_active']
+        widgets = {
+            'tax_name': forms.TextInput(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                'placeholder': 'Enter tax name',
+            }),
+            'tax_type': forms.Select(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            }),
+            'tax_value': forms.NumberInput(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                'placeholder': 'Enter tax value (e.g., 5.00)',
+                'step': '0.01',
+                'min': '0',
+            }),
+            'tax_description': forms.Textarea(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                'placeholder': 'Enter description (optional)',
+                'rows': 4,
+            }),
+            'is_active': forms.CheckboxInput(attrs={
+                'class': 'form-checkbox h-5 w-5 text-primary rounded border-gray-300 focus:ring-primary dark:border-form-strokedark dark:bg-form-input',
+            }),
+        }

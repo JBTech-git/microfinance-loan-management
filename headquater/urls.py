@@ -6,9 +6,9 @@ from .views import (
     permission_denied_view, get_user_data, delete_user, branch_list, register_branch,
     get_branch_data, edit_branch, delete_branch, HQLoanListView, HQLoanDetailView, HQLoanApproveRejectView,
     HQDocumentRequestAPI, HQDocumentReviewAPI,
-    loan_category_list, loan_category_create, loan_category_edit,
-    loan_interest_list, loan_interest_create, loan_interest_edit,
-    loan_tenure_list, loan_tenure_create, loan_tenure_edit,
+    # loan_category_list, loan_category_create, loan_category_edit,
+    # loan_interest_list, loan_interest_create, loan_interest_edit,
+    # loan_tenure_list, loan_tenure_create, loan_tenure_edit,
     loan_management, loan_monitoring, LoanDisbursementList, LoanDisbursementDetail
 )
 
@@ -48,17 +48,17 @@ urlpatterns = [
     path('api/document-review/', HQDocumentReviewAPI.as_view(), name='hq_api_document_review'),
     
     # Loan Management URLs
-    path('loan/categories/', loan_category_list, name='loan_category_list'),
-    path('loan/categories/create/', loan_category_create, name='loan_category_create'),
-    path('loan/categories/<str:category_id>/edit/', loan_category_edit, name='loan_category_edit'),
+    # path('loan/categories/', loan_category_list, name='loan_category_list'),
+    # path('loan/categories/create/', loan_category_create, name='loan_category_create'),
+    # path('loan/categories/<str:category_id>/edit/', loan_category_edit, name='loan_category_edit'),
     
-    path('loan/interests/', loan_interest_list, name='loan_interest_list'),
-    path('loan/interests/create/', loan_interest_create, name='loan_interest_create'),
-    path('loan/interests/<str:interest_id>/edit/', loan_interest_edit, name='loan_interest_edit'),
+    # path('loan/interests/', loan_interest_list, name='loan_interest_list'),
+    # path('loan/interests/create/', loan_interest_create, name='loan_interest_create'),
+    # path('loan/interests/<str:interest_id>/edit/', loan_interest_edit, name='loan_interest_edit'),
     
-    path('loan/tenures/', loan_tenure_list, name='loan_tenure_list'),
-    path('loan/tenures/create/', loan_tenure_create, name='loan_tenure_create'),
-    path('loan/tenures/<str:tenure_id>/edit/', loan_tenure_edit, name='loan_tenure_edit'),
+    # path('loan/tenures/', loan_tenure_list, name='loan_tenure_list'),
+    # path('loan/tenures/create/', loan_tenure_create, name='loan_tenure_create'),
+    # path('loan/tenures/<str:tenure_id>/edit/', loan_tenure_edit, name='loan_tenure_edit'),
 ]
 
 urlpatterns += [
