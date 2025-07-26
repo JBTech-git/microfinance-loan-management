@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, CustomerDocument, Agent, LoanTenure
+from .models import LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, CustomerDocument, Agent, LoanTenure, LoanCategory, LoanPeriod, TaxMaster, DisbursementLog
 
 
 class LoanApplicationSerializer(serializers.ModelSerializer):
@@ -11,8 +11,14 @@ class CustomerDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomerDetail
         fields = '__all__'
-        
+
+class LoanCategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LoanCategory
+        fields = '__all__'
+
 class CustomerLoanDetailSerializer(serializers.ModelSerializer):
+    loan_category = LoanCategorySerializer(read_only=True)
     tenure = serializers.SerializerMethodField()
     tenure_display = serializers.SerializerMethodField()
     interest_rate = serializers.SerializerMethodField()
@@ -117,3 +123,53 @@ class LoanApplicationListSerializer(serializers.ModelSerializer):
             from .serializers import AgentSerializer
             return AgentSerializer(obj.agent).data
         return None 
+
+
+class LoanPeriodSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LoanPeriod
+        fields = '__all__'
+
+
+class TaxMasterSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TaxMaster
+        fields = '__all__'
+
+
+class DisbursementLogSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DisbursementLog
+        fields = '__all__'
+
+
+class LoanDisbursedListSerializer(serializers.ModelSerializer):
+    customer = CustomerDetailSerializer(read_only= True)
+    loans = serializers.SerializerMethodField()
+    agent = serializers.SerializerMethodField()
+    periods = serializers.SerializerMethodField()
+    taxmaster = serializers.SerializerMethodField()
+
+    class Meta:
+        model = LoanApplication
+        fields = '__all__'
+
+    def get_loans(self, obj):
+        from .models import CustomerLoanDetail
+        # loans = CustomerLoanDetail.objects.filter(loan_application=obj)
+        loans = CustomerLoanDetail.objects.filter(loan_application=obj).select_related('loan_category', 'tenure', 'interest_rate', 'agent', 'branch')
+        return CustomerLoanDetailSerializer(loans, many=True).data
+
+    def get_agent(self, obj):
+        if obj.agent:
+            from .serializers import AgentSerializer
+            return AgentSerializer(obj.agent).data
+        return None 
+    
+    def get_periods(self, obj):
+        periods = LoanPeriod.objects.filter(loan_application=obj)
+        return LoanPeriodSerializer(periods, many=True).data
+
+    def get_taxmaster(self, obj):
+        taxMaster = TaxMaster.objects.all()
+        return TaxMasterSerializer(taxMaster, many=True).data

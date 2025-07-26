@@ -26,9 +26,10 @@ from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_http_methods
 import logging
 import sys
-from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, TaxMaster
+from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, TaxMaster, DisbursementLog
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q
+from django.utils import timezone
 
 class HQDashboardView(LoginRequiredMixin, TemplateView):
     template_name = 'hq/dashboard.html'
@@ -601,7 +602,7 @@ class HQLoanListView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         context['loan_applications'] = LoanApplication.objects.filter(
             Q(status='branch_approved') |
-            Q(status__in=['branch_document_accepted', 'branch_resubmitted', 'hq_document_accepted', 'hq_resubmitted', 'document_requested_by_hq', 'hq_approved', 'hq_rejected', 'resubmitted'], ever_branch_approved=True)
+            Q(status__in=['branch_document_accepted', 'branch_resubmitted', 'hq_document_accepted', 'hq_resubmitted', 'document_requested_by_hq', 'hq_approved', 'hq_rejected', 'resubmitted',], ever_branch_approved=True)
         ).select_related('customer', 'branch', 'agent')
         return context
 
@@ -670,6 +671,7 @@ class HQLoanApproveRejectView(LoginRequiredMixin, View):
         loan_app = LoanApplication.objects.get(loan_ref_no=loan_ref_no)
         if action == 'approve':
             loan_app.status = 'hq_approved'
+            loan_app.approved_at = timezone.now()
             loan_app.save()
             return JsonResponse({'success': True, 'new_status': 'hq_approved'})
         elif action == 'reject':
@@ -1135,9 +1137,6 @@ class LoanDisbursementList(LoginRequiredMixin, TemplateView):
         return context
 
 
-# class LoanDisbursementDetail(LoginRequiredMixin, TemplateView):
-#     template_name = 'loan-disbursement/disbursementDetail.html'
-
 class LoanDisbursementDetail(LoginRequiredMixin, TemplateView):
     template_name = 'loan-disbursement/disbursementDetail.html'
 
@@ -1164,33 +1163,50 @@ class LoanDisbursementDetail(LoginRequiredMixin, TemplateView):
             if loan_app.status != 'hq_approved':
                 messages.error(request, 'Loan is not approved for disbursement.')
                 return self.render_to_response(self.get_context_data(**kwargs))
-            
+
+            # Ensure loan_details exists
+            loan_detail = loan_app.loan_details.first()
+            if not loan_detail:
+                messages.error(request, 'Loan details not found for this application.')
+                return self.render_to_response(self.get_context_data(**kwargs))
+
+            if not isinstance(request.user, HeadquarterEmployee):
+                messages.error(request, 'User is not authorized to disburse loans. Must be a Headquarter Employee.')
+                return self.render_to_response(self.get_context_data(**kwargs))
+
             # Update loan status to 'disbursed'
             loan_app.status = 'disbursed'
             loan_app.disbursed_at = timezone.now()
             loan_app.save()
 
-            # Create DisbursementLog entry
-            DisbursementLog.objects.create(
-                loan_id=loan_app,
-                disbursed_by=request.user,
-                disbursed_to=loan_app.customer.full_name or 'N/A',
-                amount=loan_app.loan_details.first().loan_amount,
-                mode=request.POST.get('mode', 'bank_transfer'),
-                type='BTC',
-                note=request.POST.get('note', 'Loan disbursed to customer account')
-            )
+            # # Create DisbursementLog entry (HQ to Branch)
+            # DisbursementLog.objects.create(
+            #     loan_id=loan_app,
+            #     disbursed_by=request.user,
+            #     disbursed_to=loan_app.branch.branch_id or 'N/A',
+            #     amount=loan_detail.loan_amount,
+            #     type='HTB'  # Always HQ to Branch
+            # )
 
-            messages.success(request, 'Loan disbursed successfully.')
-            return redirect('hq:loan_disbursement_list')
+            messages.success(request, 'Loan disbursed successfully to branch.')
+            return redirect('hq:loan_disbursement')
         except LoanApplication.DoesNotExist:
             context = self.get_context_data(**kwargs)
             context['error'] = 'Loan application not found.'
             messages.error(request, context['error'])
             return self.render_to_response(context)
         except Exception as e:
+            # logger.error(f"Error disbursing loan {loan_ref_no}: {str(e)}", exc_info=True)
             context = self.get_context_data(**kwargs)
             context['error'] = f'Error disbursing loan: {str(e)}'
             messages.error(request, context['error'])
             return self.render_to_response(context)
-    
+
+
+class DisbursedAndFundRelease(LoginRequiredMixin, TemplateView):
+    template_name = 'loan-disbursement/disbursedFundRelease.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['disbursement_releaseFund'] = LoanApplication.objects.filter(status='disbursed_fund_released').select_related('customer', 'branch', 'agent').prefetch_related('loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate')
+        return context

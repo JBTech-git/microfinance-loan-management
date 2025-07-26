@@ -15,10 +15,12 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
     <!-- Alpine.js Persist Plugin -->
     <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.14.9/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 
     <!-- Custom CSS -->
     <link href="{% static 'branch/css/style.css' %}" rel="stylesheet">
-    <link href="{% static 'branch/css/input.css' %}" rel="stylesheet">
+    <!-- <link href="{% static 'branch/css/input.css' %}" rel="stylesheet"> -->
+    <link rel="stylesheet" href="{% static 'main/css/output.css' %}" />
 
 </head>
 
@@ -99,14 +101,14 @@
         toastContainer.appendChild(toast);
 
         // Remove after 3 seconds
-        // setTimeout(() => {
-        //     toast.classList.add('opacity-0');
-        //     setTimeout(() => {
-        //         if (toast.parentNode) {
-        //             toast.remove();
-        //         }
-        //     }, 300);
-        // }, 3000);
+        setTimeout(() => {
+            toast.classList.add('opacity-0');
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.remove();
+                }
+            }, 500);
+        }, 5000);
     }
     </script>
     {% block extra_js %}{% endblock %}

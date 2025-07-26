@@ -83,6 +83,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 else if (app.status === 'hq_resubmitted') statusHtml = '<a href="{% url "branch:document_request_Hq" %}"><span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-brand-50 text-brand-500">HQ Requested Resubmission</span></a>';
                 else if (app.status === 'hq_approved') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-success-500 text-white">HQ Approved</span>';
                 else if (app.status === 'hq_rejected') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-error-500 text-white">HQ Rejected</span>';
+                else if (app.status === 'disbursed') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-success-500 text-white">HQ Disbursed</span>';
                 else if (app.status === 'active' || app.status === 'success') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-green-100 text-green-800">Success</span>';
                 else if (app.status === 'reject') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-red-100 text-red-800">Rejected</span>';
                 else statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-gray-200 text-gray-700">Inactive</span>';
@@ -106,7 +107,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <p class="text-gray-500 text-theme-sm dark:text-gray-400">${loan ? '₹' + loan.loan_amount : 'No loan details'}</p>
                         </td>
                         <td class="px-4 py-2">
-                            <p class="text-gray-500 text-theme-sm dark:text-gray-400">${loan ? loan.loan_category : '-'}</p>
+                            <p class="text-gray-500 text-theme-sm dark:text-gray-400">${loan && loan.loan_category ? loan.loan_category.name : '-'}</p>
                         </td>
                         <td class="px-4 py-2">${statusHtml}</td>
                         <td class="px-4 py-2">

@@ -30,6 +30,15 @@ from .views import (
     BranchApplicationApprovedViewByHQAPI,
     BranchApplicationRejectedViewByHQAPI,
     branch_manager_info_api,
+    #### for disbursement ###
+    DisbursedByHQView,
+    DisbursedDetailByHQView,
+    DisbursedFundRelease,
+    DisbursedByHQAPI,
+    DisbursedDetailByHQAPI,
+    DisbursementSubmitAPIView,
+    DisbursedFundReleaseAPI,
+
 )
 from loan.views import NewLoanApplicationAPI
 
@@ -87,5 +96,18 @@ urlpatterns = [
     path('api/hq_approved_applications/', BranchApplicationApprovedViewByHQAPI.as_view(),
     name='api_hq_approved_applications'),
     path('api/hq-rejected-applications/', BranchApplicationRejectedViewByHQAPI.as_view(), name='api_hq_rejected_applications'),
-    
+]
+
+# disbursement url & api #
+
+urlpatterns +=[
+    path('disbursement/', DisbursedByHQView.as_view(), name='disbursement_list'),
+    path('disbursement-details/<str:loan_ref_no>/', DisbursedDetailByHQView.as_view(), name='disbursement_detail'),
+    path('disbursed-fund-release/', DisbursedFundRelease.as_view(), name='disbursed_fund_relese'),
+
+    # API #
+    path('api/disbursedbyhq/', DisbursedByHQAPI.as_view(), name='api_disbursed_by_hq'),
+    path('api/disbursement-details/<str:loan_ref_no>/', DisbursedDetailByHQAPI.as_view(), name='api_disbursement_detail'),
+    path('api/disbursement-submit/', DisbursementSubmitAPIView.as_view(), name='api_disbursement_submit'),
+    path('api/disbursed-fund-release/', DisbursedFundReleaseAPI.as_view(), name='api_disbursed_fund_release')
 ]
