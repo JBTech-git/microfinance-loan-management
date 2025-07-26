@@ -2,8 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url(https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap) layer(base);
+@import url(https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap)
+layer(base);
 
-body{
-    font-family: Outfit, sans-serif !important;
+body {
+  font-family: "Poppins", sans-serif !important;
 }
