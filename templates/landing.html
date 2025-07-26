@@ -23,8 +23,142 @@
   </head>
 
   <body class="m-0">
+    <!-- Navbar -->
+    <nav class="bg-white shadow fixed w-full top-0 left-0 z-50">
+      <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-fit py-2">
+          <!-- Logo -->
+          <div class="flex items-center space-x-3">
+            <img
+              src="static/main/images/company-logo.png"
+              class="md:h-14 h-10 md:w-14 w-10"
+              alt="Logo"
+            />
+            <div>
+              <h1 class="text-xl font-bold">Sundaram</h1>
+              <p class="text-xs text-gray-500">Finance Service</p>
+            </div>
+          </div>
+
+          <!-- Desktop Menu -->
+          <div class="hidden slg:flex items-center space-x-8">
+            <a href="#" class="text-blue-600 font-semibold">Home</a>
+            <a id="about-us-link" href="#about-us" class="hover:text-blue-600"
+              >About Us</a
+            >
+            <a href="#contact-us" class="block hover:text-blue-600"
+              >Contact Us</a
+            >
+          </div>
+
+          <!-- Contact -->
+          <div class="hidden slg:flex items-center space-x-3">
+            <div class="bg-blue-600 p-2 rounded">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke-width="2"
+                stroke="white"
+                class="w-6 h-6"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M8 10h.01M12 10h.01M16 10h.01M21 16.5a2.5 2.5 0 00-2.5-2.5H5.5A2.5 2.5 0 003 16.5v2A2.5 2.5 0 005.5 21h13a2.5 2.5 0 002.5-2.5v-2z"
+                />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs text-gray-500">Contact for support</p>
+              <p class="font-bold">+123 456 789</p>
+            </div>
+          </div>
+
+          <!-- Mobile Hamburger -->
+          <div class="flex slg:hidden items-center">
+            <button id="menu-btn" class="focus:outline-none">
+              <svg
+                class="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M4 6h16M4 12h16m-7 6h7"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <!-- Overlay -->
+    <div
+      id="overlay"
+      class="fixed inset-0 bg-black bg-opacity-50 hidden z-40"
+    ></div>
+
+    <!-- Mobile Sidebar -->
+    <div
+      id="mobile-menu"
+      class="fixed top-0 left-0 w-64 h-full bg-white shadow-lg transform -translate-x-full transition-transform duration-300 ease-in-out z-50"
+    >
+      <div class="p-4 flex justify-between items-center border-b">
+        <h2 class="text-xl font-bold">Menu</h2>
+        <button id="close-menu" class="focus:outline-none">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-6 w-6"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          </svg>
+        </button>
+      </div>
+      <nav class="p-4 space-y-4">
+        <a href="#" class="block text-blue-600 font-semibold">Home</a>
+        <a href="#about-us" class="block hover:text-blue-600">About Us</a>
+        <a href="#contact-us" class="block hover:text-blue-600">Contact Us</a>
+      </nav>
+      <div class="p-4 mt-4 border-t">
+        <div class="flex items-center space-x-3">
+          <div class="bg-blue-600 p-2 rounded">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="2"
+              stroke="white"
+              class="w-6 h-6"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M8 10h.01M12 10h.01M16 10h.01M21 16.5a2.5 2.5 0 00-2.5-2.5H5.5A2.5 2.5 0 003 16.5v2A2.5 2.5 0 005.5 21h13a2.5 2.5 0 002.5-2.5v-2z"
+              />
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs text-gray-500">Contact for support</p>
+            <p class="font-bold">+123 456 789</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <section
-      class="flex justify-center items-center min-h-screen h-auto px-6 slg:py-0 py-12"
+      class="flex justify-center items-center min-h-screen h-auto px-6 slg:pt-16 pt-[8rem] pb-[5rem]"
     >
       <div class="container mx-auto flex slg:flex-nowrap flex-wrap">
         <div
@@ -46,7 +180,7 @@
             class="flex gap-3 slg:justify-start justify-center md:flex-nowrap flex-wrap mt-4 mb-6"
           >
             <input
-              class="rounded-[15px] border border-[#313131] xll:py-[0.8rem] py-[0.5rem] px-6"
+              class="rounded-[15px] border border-[#313131] xll:py-[0.8rem] py-[0.5rem] px-6 sm:w-fit w-full"
               id="email"
               type="email"
               placeholder="Enter Your Email"
@@ -84,7 +218,7 @@
           </div>
         </div>
         <div
-          class="slg:w-1/2 w-full slg:order-2 order-1 flex slg:justify-end justify-center items-center xs:mb-0 mb-8 transition-all duration-300 ease-in-out"
+          class="slg:w-1/2 w-full slg:order-2 order-1 flex slg:justify-end justify-center items-center slg:mb-0 xs:mb-4 mb-12 transition-all duration-300 ease-in-out"
         >
           <div
             class="xll:h-[400px] xl:h-[360px] slg:h-[300px] xs:h-[250px] h-[200px] xll:w-[400px] xl:w-[360px] slg:w-[300px] xs:w-[250px] w-[200px] bg-[#9CD4FB] rounded-[20px] xl:p-12 p-6 relative"
@@ -137,16 +271,22 @@
               class="slg:w-[50%] w-fit flex items-center xs:flex-row flex-col xs:p-0 p-4 xs:text-left text-center mb-2 slg:justify-start justify-center gap-2 px-1"
             >
               <div
-                class="rounded-full bg-[#EFF2F9] xll:w-[80px] xl:w-[70px] slg:w-[60px] w-[55px] xll:min-w-[80px] xl:min-w-[70px] slg:min-w-[60px] min-w-[55px] xll:h-[80px] xl:h-[70px] slg:h-[60px] h-[55px] xll:min-h-[80px] xl:min-h-[70px] slg:min-h-[60px] min-h-[55px]"
-              ></div>
+                class="rounded-full slg:p-3 p-1 bg-[#EFF2F9] xll:w-[80px] xl:w-[70px] slg:w-[60px] w-[55px] xll:min-w-[80px] xl:min-w-[70px] slg:min-w-[60px] min-w-[55px] xll:h-[80px] xl:h-[70px] slg:h-[60px] h-[55px] xll:min-h-[80px] xl:min-h-[70px] slg:min-h-[60px] min-h-[55px]"
+              >
+                <img
+                  class="w-full h-full"
+                  src="static/main/images/house (1).png"
+                  alt=""
+                />
+              </div>
               <div>
                 <h5
-                  class="xll:text-[1.6rem] leading-relaxed slg:text-[1.3rem] sm:text-[1.2rem] text-[1.1rem] m-0 font-medium"
+                  class="xll:text-[1.3rem] leading-relaxed slg:text-[1.1rem] sm:text-[1rem] text-[1rem] m-0 font-medium"
                 >
                   Award Wining
                 </h5>
                 <p
-                  class="m-0 xll:text-[1.2rem] leading-[1.3rem] slg:text-[1rem] text-[0.9rem]"
+                  class="m-0 xll:text-[1.1rem] leading-[1.1rem] slg:text-[0.9rem] text-[0.8rem]"
                 >
                   Finance categories winning more than 10 awards
                 </p>
@@ -156,16 +296,22 @@
               class="slg:w-[50%] w-fit flex items-center xs:flex-row flex-col xs:p-0 p-4 xs:text-left text-center mb-2 slg:justify-start justify-center gap-2 px-1"
             >
               <div
-                class="rounded-full bg-[#EFF2F9] xll:w-[80px] xl:w-[70px] slg:w-[60px] w-[55px] xll:min-w-[80px] xl:min-w-[70px] slg:min-w-[60px] min-w-[55px] xll:h-[80px] xl:h-[70px] slg:h-[60px] h-[55px] xll:min-h-[80px] xl:min-h-[70px] slg:min-h-[60px] min-h-[55px]"
-              ></div>
+                class="rounded-full slg:p-3 p-1 bg-[#EFF2F9] xll:w-[80px] xl:w-[70px] slg:w-[60px] w-[55px] xll:min-w-[80px] xl:min-w-[70px] slg:min-w-[60px] min-w-[55px] xll:h-[80px] xl:h-[70px] slg:h-[60px] h-[55px] xll:min-h-[80px] xl:min-h-[70px] slg:min-h-[60px] min-h-[55px]"
+              >
+                <img
+                  class="w-full h-full"
+                  src="static/main/images/house (1).png"
+                  alt=""
+                />
+              </div>
               <div>
                 <h5
-                  class="xll:text-[1.6rem] leading-relaxed slg:text-[1.3rem] sm:text-[1.2rem] text-[1.1rem] m-0 font-medium"
+                  class="xll:text-[1.3rem] leading-relaxed slg:text-[1.1rem] sm:text-[1rem] text-[1rem] m-0 font-medium"
                 >
                   Award Wining
                 </h5>
                 <p
-                  class="m-0 xll:text-[1.2rem] leading-[1.3rem] slg:text-[1rem] text-[0.9rem]"
+                  class="m-0 xll:text-[1.1rem] leading-[1.1rem] slg:text-[0.9rem] text-[0.8rem]"
                 >
                   Finance categories winning more than 10 awards
                 </p>
@@ -275,7 +421,7 @@
             ></div>
           </div>
           <button
-            class="lg:px-7 px-5 lg:py-4 py-2 text-white font-medium bg-[linear-gradient(276deg,rgb(0,64,255)_0%,rgba(0,183,255,0.66)_100%)] xl:text-[1.4rem] slg:text-[1.2rem] text-[1.1rem] leading-[1.2rem]"
+            class="lg:px-7 px-5 lg:py-4 py-2 transition-all duration-300 ease-in-out hover:bg-[linear-gradient(151deg,rgb(0,64,255)_0%,rgba(0,183,255,0.66)_100%)] text-white font-medium bg-[linear-gradient(276deg,rgb(0,64,255)_0%,rgba(0,183,255,0.66)_100%)] xl:text-[1.4rem] slg:text-[1.2rem] text-[1.1rem] leading-[1.2rem]"
           >
             View All
           </button>
@@ -283,8 +429,32 @@
 
         <!-- Services Grid -->
         <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          <!-- Service Card -->
+          <!-- Service Card 1 -->
+          <div
+            class="border-[#cacaca] border-[1px] rounded-[10px] p-6 flex gap-3 xs:flex-row flex-col"
+          >
+            <div
+              class="xs:h-full xl:min-w-[74px] xs:min-w-[64px] xl:max-w-[75px] xs:max-w-[65px] w-full h-[80px] p-2"
+            >
+              <img
+                class="xs:w-full w-auto xs:h-auto h-full xs:mx-0 mx-auto"
+                src="static/main/images/house (1).png"
+                alt=""
+              />
+            </div>
+            <div class="w-fit xs:text-left text-center">
+              <h3 class="text-xl font-semibold mt-[0.5rem] mb-2">Home Loans</h3>
+              <p class="text-gray-600 mb-4">
+                Competitive rates for your dream home with flexible repayment
+                options
+              </p>
+              <a href="#" class="text-blue-600 font-medium hover:underline">
+                Learn More →
+              </a>
+            </div>
+          </div>
 
+          <!-- Service Card 2 -->
           <div
             class="border-[#cacaca] border-[1px] rounded-[10px] p-6 flex gap-3 xs:flex-row flex-col"
           >
@@ -299,16 +469,18 @@
             </div>
             <div class="w-fit xs:text-left text-center">
               <h3 class="text-xl font-semibold mt-[0.5rem] mb-2">
-                Financial Planning
+                Business Financing
               </h3>
               <p class="text-gray-600 mb-4">
-                Strategy experience and analytical expertise combine
+                Growth capital and equipment financing for your business needs
               </p>
-              <a href="#" class="text-blue-600 font-medium hover:underline"
-                >Read More →</a
-              >
+              <a href="#" class="text-blue-600 font-medium hover:underline">
+                Explore Options →
+              </a>
             </div>
           </div>
+
+          <!-- Service Card 3 -->
           <div
             class="border-[#cacaca] border-[1px] rounded-[10px] p-6 flex gap-3 xs:flex-row flex-col"
           >
@@ -323,16 +495,18 @@
             </div>
             <div class="w-fit xs:text-left text-center">
               <h3 class="text-xl font-semibold mt-[0.5rem] mb-2">
-                Financial Planning
+                Personal Loans
               </h3>
               <p class="text-gray-600 mb-4">
-                Strategy experience and analytical expertise combine
+                Quick approval for your personal needs with transparent terms
               </p>
-              <a href="#" class="text-blue-600 font-medium hover:underline"
-                >Read More →</a
-              >
+              <a href="#" class="text-blue-600 font-medium hover:underline">
+                Apply Now →
+              </a>
             </div>
           </div>
+
+          <!-- Service Card 4 -->
           <div
             class="border-[#cacaca] border-[1px] rounded-[10px] p-6 flex gap-3 xs:flex-row flex-col"
           >
@@ -347,16 +521,19 @@
             </div>
             <div class="w-fit xs:text-left text-center">
               <h3 class="text-xl font-semibold mt-[0.5rem] mb-2">
-                Financial Planning
+                Auto Financing
               </h3>
               <p class="text-gray-600 mb-4">
-                Strategy experience and analytical expertise combine
+                Drive away with your perfect vehicle through our auto loan
+                programs
               </p>
-              <a href="#" class="text-blue-600 font-medium hover:underline"
-                >Read More →</a
-              >
+              <a href="#" class="text-blue-600 font-medium hover:underline">
+                Get Approved →
+              </a>
             </div>
           </div>
+
+          <!-- Service Card 5 -->
           <div
             class="border-[#cacaca] border-[1px] rounded-[10px] p-6 flex gap-3 xs:flex-row flex-col"
           >
@@ -371,16 +548,18 @@
             </div>
             <div class="w-fit xs:text-left text-center">
               <h3 class="text-xl font-semibold mt-[0.5rem] mb-2">
-                Financial Planning
+                Education Loans
               </h3>
               <p class="text-gray-600 mb-4">
-                Strategy experience and analytical expertise combine
+                Invest in your future with our student and education financing
               </p>
-              <a href="#" class="text-blue-600 font-medium hover:underline"
-                >Read More →</a
-              >
+              <a href="#" class="text-blue-600 font-medium hover:underline">
+                Start Planning →
+              </a>
             </div>
           </div>
+
+          <!-- Service Card 6 -->
           <div
             class="border-[#cacaca] border-[1px] rounded-[10px] p-6 flex gap-3 xs:flex-row flex-col"
           >
@@ -395,38 +574,15 @@
             </div>
             <div class="w-fit xs:text-left text-center">
               <h3 class="text-xl font-semibold mt-[0.5rem] mb-2">
-                Financial Planning
+                Debt Consolidation
               </h3>
               <p class="text-gray-600 mb-4">
-                Strategy experience and analytical expertise combine
+                Simplify your payments and reduce interest with our
+                consolidation loans
               </p>
-              <a href="#" class="text-blue-600 font-medium hover:underline"
-                >Read More →</a
-              >
-            </div>
-          </div>
-          <div
-            class="border-[#cacaca] border-[1px] rounded-[10px] p-6 flex gap-3 xs:flex-row flex-col"
-          >
-            <div
-              class="xs:h-full xl:min-w-[74px] xs:min-w-[64px] xl:max-w-[75px] xs:max-w-[65px] w-full h-[80px] p-2"
-            >
-              <img
-                class="xs:w-full w-auto xs:h-auto h-full xs:mx-0 mx-auto"
-                src="static/main/images/house (1).png"
-                alt=""
-              />
-            </div>
-            <div class="w-fit xs:text-left text-center">
-              <h3 class="text-xl font-semibold mt-[0.5rem] mb-2">
-                Financial Planning
-              </h3>
-              <p class="text-gray-600 mb-4">
-                Strategy experience and analytical expertise combine
-              </p>
-              <a href="#" class="text-blue-600 font-medium hover:underline"
-                >Read More →</a
-              >
+              <a href="#" class="text-blue-600 font-medium hover:underline">
+                Reduce Debt →
+              </a>
             </div>
           </div>
         </div>
@@ -721,7 +877,7 @@
               >Our Process</span
             >
             <h2
-              class="slg:text-left text-center text-h2-xs sm:text-h2-sm md:text-h2-md slg:text-h2-lg lgg:text-h2-lgg xl:text-h2-xl 2xl:text-h2-2xl slg:mb-4 mb-2"
+              class="slg:text-left text-center text-h2-xs sm:text-h2-sm md:text-h2-md slg:text-h2-lg lgg:text-h2-lgg xl:text-h2-xl 2xl:text-h2-2xl slg:mb-4 mb-2 font-semibold"
             >
               Consultation successful loan approval process
             </h2>
@@ -870,7 +1026,7 @@
       </div>
     </section>
 
-    <section class="px-6 slg:pt-24 pt-10 pb-0 relative">
+    <section id="about-us" class="px-6 slg:pt-24 pt-10 pb-0 relative">
       <div
         class="w-1/2 h-[105%] absolute bg-blue-600 left-0 bottom-0 slg:block hidden"
       ></div>
@@ -1001,7 +1157,12 @@
       </div>
     </section>
 
-    <section class="bg-blue-500 text-white py-12 mt-6">
+    <section class="bg-blue-500 text-white py-12 mt-6 relative overflow-hidden">
+      <img
+        class="absolute w-full top-[-150px] left-0 opacity-[0.13]"
+        src="static/main/images/laptop-3196481_1280.jpg"
+        alt=""
+      />
       <div class="container mx-auto">
         <div
           class="flex justify-center xl:gap-16 slg:gap-8 gap-4 text-center md:flex-nowrap flex-wrap"
@@ -1040,17 +1201,34 @@
       class="px-6 slg:py-24 py-10 bg-[#f8f8f8] min-h-screen h-auto flex justify-center items-center"
     >
       <div class="container mx-auto">
-        <div class="flex slg:flex-nowrap">
-          <div
-            class="bg-white slg:w-[33.33%] min-[700px] flex flex-col-reverse"
+        <div class="w-full slg:mb-14 mb-6">
+          <span
+            class="w-fit mx-auto uppercase xll:text-[1.3rem] lg:text-[1.2rem] text-[1.1rem] leading-[1.2rem] text-[#018cd5] slg:text-left text-center block"
+            >Latest News</span
           >
-            <div class="px-4 slg:py-6 py-4 w-full h-1/2 flex content-between flex-wrap">
+          <h2
+            class="text-center text-h2-xs sm:text-h2-sm md:text-h2-md slg:text-h2-lg lgg:text-h2-lgg xl:text-h2-xl 2xl:text-h2-2xl slg:mb-4 mb-2 font-semibold"
+          >
+            Our Latest Insights
+          </h2>
+        </div>
+        <div
+          class="flex sm:flex-nowrap flex-wrap sm:gap-0 gap-8 sm:justify-start justify-center"
+        >
+          <div
+            class="bg-white sm:w-[33.33%] min-[700px] flex flex-col-reverse xs:w-[300px] w-[250px] shadow-[0_0_22px_#ccc8c8] sm:shadow-none"
+          >
+            <div
+              class="px-4 slg:py-6 py-4 w-full h-1/2 flex content-between flex-wrap"
+            >
               <div class="w-full">
                 <span
-                  class="xll:text-[1.3rem] xl:text-[1.2rem]  text-[1rem] leading-[1.2rem] text-[#018cd5] slg:text-left text-center block xl:mb-3 mb-2"
+                  class="xll:text-[1.3rem] xl:text-[1.2rem] text-[1rem] leading-[1.2rem] text-[#018cd5] slg:text-left text-center block xl:mb-3 mb-2"
                   >Advices</span
                 >
-                <h3 class="xl:text-[2rem]  slg:text-[1.4rem] text-[1rem] xl:leading-[2.4rem] slg:leading-[1.5rem] leading-[1.3rem]  slg:mb-4 mb-2">
+                <h3
+                  class="xl:text-[2rem] slg:text-[1.4rem] text-[1rem] xl:leading-[2.4rem] slg:leading-[1.5rem] leading-[1.3rem] slg:mb-4 mb-2"
+                >
                   How to Appear More Confident And Attractive
                 </h3>
               </div>
@@ -1058,15 +1236,19 @@
               <div
                 class="border-black border-t-[1px] xl:py-5 slg:py-3 pt-2 flex justify-between w-full"
               >
-                <a class="w-fit flex gap-3 xl:text-[1.4rem] slg:text-[1rem] text-[0.8rem] items-center"
+                <a
+                  href="#"
+                  class="w-fit flex gap-3 xl:text-[1.4rem] slg:text-[1rem] text-[0.8rem] items-center"
                   >Read More
-                  <i class="fa-solid fa-arrow-right-long slg:text-[1.4rem] text-[1rem]"></i>
+                  <i
+                    class="fa-solid fa-arrow-right-long slg:text-[1.4rem] text-[1rem]"
+                  ></i>
                 </a>
                 <div class="flex items-center gap-2">
                   <i
                     class="fa-solid fa-comment xl:text-[1.7rem] slg:text-[1.2rem] text-[1rem] text-white drop-shadow-[0_0_1px_black]"
                   ></i
-                  ><span class="xl:text-[1.2rem]  text-[0.8rem]">3</span>
+                  ><span class="xl:text-[1.2rem] text-[0.8rem]">3</span>
                 </div>
               </div>
             </div>
@@ -1081,15 +1263,19 @@
             </div>
           </div>
           <div
-            class="bg-white slg:w-[33.33%] min-[700px] flex flex-col"
+            class="bg-white sm:w-[33.33%] min-[700px] flex sm:flex-col flex-col-reverse xs:w-[300px] w-[250px] shadow-[0_0_22px_#ccc8c8] sm:shadow-none"
           >
-            <div class="px-4 slg:py-6 py-4 w-full h-1/2 flex content-between flex-wrap">
+            <div
+              class="px-4 slg:py-6 py-4 w-full h-1/2 flex content-between flex-wrap"
+            >
               <div class="w-full">
                 <span
-                  class="xll:text-[1.3rem] xl:text-[1.2rem]  text-[1rem] leading-[1.2rem] text-[#018cd5] slg:text-left text-center block xl:mb-3 mb-2"
+                  class="xll:text-[1.3rem] xl:text-[1.2rem] text-[1rem] leading-[1.2rem] text-[#018cd5] slg:text-left text-center block xl:mb-3 mb-2"
                   >Advices</span
                 >
-                <h3 class="xl:text-[2rem]  slg:text-[1.4rem] text-[1rem] xl:leading-[2.4rem] slg:leading-[1.5rem] leading-[1.3rem]  slg:mb-4 mb-2">
+                <h3
+                  class="xl:text-[2rem] slg:text-[1.4rem] text-[1rem] xl:leading-[2.4rem] slg:leading-[1.5rem] leading-[1.3rem] slg:mb-4 mb-2"
+                >
                   How to Appear More Confident And Attractive
                 </h3>
               </div>
@@ -1097,15 +1283,19 @@
               <div
                 class="border-black border-t-[1px] xl:py-5 slg:py-3 pt-2 flex justify-between w-full"
               >
-                <a class="w-fit flex gap-3 xl:text-[1.4rem] slg:text-[1rem] text-[0.8rem] items-center"
+                <a
+                  href="#"
+                  class="w-fit flex gap-3 xl:text-[1.4rem] slg:text-[1rem] text-[0.8rem] items-center"
                   >Read More
-                  <i class="fa-solid fa-arrow-right-long slg:text-[1.4rem] text-[1rem]"></i>
+                  <i
+                    class="fa-solid fa-arrow-right-long slg:text-[1.4rem] text-[1rem]"
+                  ></i>
                 </a>
                 <div class="flex items-center gap-2">
                   <i
                     class="fa-solid fa-comment xl:text-[1.7rem] slg:text-[1.2rem] text-[1rem] text-white drop-shadow-[0_0_1px_black]"
                   ></i
-                  ><span class="xl:text-[1.2rem]  text-[0.8rem]">3</span>
+                  ><span class="xl:text-[1.2rem] text-[0.8rem]">3</span>
                 </div>
               </div>
             </div>
@@ -1120,15 +1310,19 @@
             </div>
           </div>
           <div
-            class="bg-white slg:w-[33.33%] min-[700px] flex flex-col-reverse"
+            class="bg-white sm:w-[33.33%] min-[700px] flex flex-col-reverse xs:w-[300px] w-[250px] shadow-[0_0_22px_#ccc8c8] sm:shadow-none"
           >
-            <div class="px-4 slg:py-6 py-4 w-full h-1/2 flex content-between flex-wrap">
+            <div
+              class="px-4 slg:py-6 py-4 w-full h-1/2 flex content-between flex-wrap"
+            >
               <div class="w-full">
                 <span
-                  class="xll:text-[1.3rem] xl:text-[1.2rem]  text-[1rem] leading-[1.2rem] text-[#018cd5] slg:text-left text-center block xl:mb-3 mb-2"
+                  class="xll:text-[1.3rem] xl:text-[1.2rem] text-[1rem] leading-[1.2rem] text-[#018cd5] slg:text-left text-center block xl:mb-3 mb-2"
                   >Advices</span
                 >
-                <h3 class="xl:text-[2rem]  slg:text-[1.4rem] text-[1rem] xl:leading-[2.4rem] slg:leading-[1.5rem] leading-[1.3rem]  slg:mb-4 mb-2">
+                <h3
+                  class="xl:text-[2rem] slg:text-[1.4rem] text-[1rem] xl:leading-[2.4rem] slg:leading-[1.5rem] leading-[1.3rem] slg:mb-4 mb-2"
+                >
                   How to Appear More Confident And Attractive
                 </h3>
               </div>
@@ -1136,15 +1330,19 @@
               <div
                 class="border-black border-t-[1px] xl:py-5 slg:py-3 pt-2 flex justify-between w-full"
               >
-                <a class="w-fit flex gap-3 xl:text-[1.4rem] slg:text-[1rem] text-[0.8rem] items-center"
+                <a
+                  href="#"
+                  class="w-fit flex gap-3 xl:text-[1.4rem] slg:text-[1rem] text-[0.8rem] items-center"
                   >Read More
-                  <i class="fa-solid fa-arrow-right-long slg:text-[1.4rem] text-[1rem]"></i>
+                  <i
+                    class="fa-solid fa-arrow-right-long slg:text-[1.4rem] text-[1rem]"
+                  ></i>
                 </a>
                 <div class="flex items-center gap-2">
                   <i
                     class="fa-solid fa-comment xl:text-[1.7rem] slg:text-[1.2rem] text-[1rem] text-white drop-shadow-[0_0_1px_black]"
                   ></i
-                  ><span class="xl:text-[1.2rem]  text-[0.8rem]">3</span>
+                  ><span class="xl:text-[1.2rem] text-[0.8rem]">3</span>
                 </div>
               </div>
             </div>
@@ -1158,12 +1356,292 @@
               />
             </div>
           </div>
-          
-          
-          
         </div>
       </div>
     </section>
+
+    <section class="bg-blue-600 text-white py-12 px-6 relative overflow-hidden">
+      <img
+        class="absolute w-full top-[-150px] left-0 opacity-[0.13]"
+        src="static/main/images/laptop-3196481_1280.jpg"
+        alt=""
+      />
+      <div
+        class="container mx-auto flex flex-col md:flex-row items-center justify-between gap-6 relative z-10"
+      >
+        <!-- Left Content -->
+        <div class="text-center md:text-left">
+          <p class="text-sm font-medium mb-2">Simple / Transparent / Secure</p>
+          <h2
+            class="text-h2-xs sm:text-h2-sm md:text-h2-md slg:text-h2-lg lgg:text-h2-lgg xl:text-h2-xl 2xl:text-h2-2xl font-semibold"
+          >
+            Get a Business Loans Quickly
+          </h2>
+        </div>
+
+        <!-- Right Button -->
+        <div class="flex justify-center md:justify-end">
+          <a
+            href="#"
+            class="bg-blue-400 hover:bg-blue-500 text-white font-semibold slg:px-6 px-4 py-3 slg:text-p-md text-p-xs rounded-md transition duration-300"
+          >
+            Apply For Loan
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bg-[#0a1e3f] text-white">
+      <div class="max-w-[100rem] mx-auto px-6 py-12">
+        <div
+          class="flex flex-col md:flex-row flex-wrap md:items-start items-center gap-10"
+        >
+          <!-- Company Info -->
+          <div
+            class="flex-1 min-w-[250px] max-w-[400px] text-center md:text-left"
+          >
+            <div
+              class="flex flex-col md:flex-row md:items-center space-y-3 md:space-y-0 md:space-x-3 justify-center md:justify-start"
+            >
+              <img
+                src="static/main/images/company-logo.png"
+                alt="Logo"
+                class="w-16 h-16 mx-auto md:mx-0"
+              />
+              <h2 class="text-2xl font-semibold">Sundaram</h2>
+            </div>
+            <p class="mt-4 text-gray-300 text-base leading-6 mb-3">
+              Welcome to pylon loan company we are provide loan as very
+              reasonably interest and you can provide document etur labore.
+            </p>
+            <hr class="mx-auto md:mx-0 w-3/4 md:w-full" />
+            <div class="mt-3">
+              <p class="uppercase text-sm text-gray-400 mb-1">Call Anytime</p>
+              <a
+                href="tel:+198123100000"
+                class="text-lg font-bold hover:text-blue-400 transition block"
+                >+1 9812310000</a
+              >
+            </div>
+          </div>
+
+          <!-- Explore Links -->
+          <div
+            class="flex-1 min-w-[200px] max-w-[300px] text-center md:text-left"
+          >
+            <h3 class="text-xl font-semibold mb-4">Explore</h3>
+            <ul class="space-y-2 text-gray-300 text-base">
+              <li>
+                <a
+                  href="#"
+                  class="hover:text-blue-400 w-fit md:mx-0 mx-auto flex-row flex gap-2 items-center hover:pl-2 transition-all duration-300 ease-in-out"
+                >
+                  <i class="fa-solid fa-arrow-right text-white"></i>About</a
+                >
+              </li>
+              <li>
+                <a
+                  href="#"
+                  class="hover:text-blue-400 w-fit md:mx-0 mx-auto flex-row flex gap-2 items-center hover:pl-2 transition-all duration-300 ease-in-out"
+                >
+                  <i class="fa-solid fa-arrow-right text-white"></i> Our
+                  Services</a
+                >
+              </li>
+              <li>
+                <a
+                  href="#"
+                  class="hover:text-blue-400 w-fit md:mx-0 mx-auto flex-row flex gap-2 items-center hover:pl-2 transition-all duration-300 ease-in-out"
+                >
+                  <i class="fa-solid fa-arrow-right text-white"></i> Latest
+                  News</a
+                >
+              </li>
+              <li>
+                <a
+                  href="#"
+                  class="hover:text-blue-400 w-fit md:mx-0 mx-auto flex-row flex gap-2 items-center hover:pl-2 transition-all duration-300 ease-in-out"
+                >
+                  <i class="fa-solid fa-arrow-right text-white"></i>
+                  Testimonials</a
+                >
+              </li>
+              <li>
+                <a
+                  href="#"
+                  class="hover:text-blue-400 w-fit md:mx-0 mx-auto flex-row flex gap-2 items-center hover:pl-2 transition-all duration-300 ease-in-out"
+                >
+                  <i class="fa-solid fa-arrow-right text-white"></i>Contact</a
+                >
+              </li>
+              <li>
+                <a
+                  href="#"
+                  class="hover:text-blue-400 w-fit md:mx-0 mx-auto flex-row flex gap-2 items-center hover:pl-2 transition-all duration-300 ease-in-out"
+                >
+                  <i class="fa-solid fa-arrow-right text-white"></i> Loan
+                  Calculator</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <!-- Latest News -->
+          <div
+            class="flex-1 min-w-[250px] max-w-[400px] text-center md:text-left"
+          >
+            <h3 class="text-xl font-semibold mb-4">Latest News</h3>
+            <div class="space-y-4">
+              <div
+                class="flex flex-col md:flex-row items-center md:items-start space-y-3 md:space-y-0 md:space-x-4"
+              >
+                <img
+                  src="static/main/images/girl-image.jpg"
+                  alt="News"
+                  class="w-16 h-16 rounded object-cover"
+                />
+                <div>
+                  <p class="text-blue-400 text-sm">October 16, 2023</p>
+                  <p
+                    class="text-base hover:text-blue-400 transition cursor-pointer"
+                  >
+                    We're Providing the Quality Services
+                  </p>
+                </div>
+              </div>
+              <div
+                class="flex flex-col md:flex-row items-center md:items-start space-y-3 md:space-y-0 md:space-x-4"
+              >
+                <img
+                  src="static/main/images/girl-image.jpg"
+                  alt="News"
+                  class="w-16 h-16 rounded object-cover"
+                />
+                <div>
+                  <p class="text-blue-400 text-sm">October 16, 2023</p>
+                  <p
+                    class="text-base hover:text-blue-400 transition cursor-pointer"
+                  >
+                    We're Providing the Quality Services
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Contact Info -->
+          <div
+            class="flex-1 min-w-[250px] max-w-[400px] bg-[#08192b] p-6 rounded-lg text-center md:text-left"
+          >
+            <h3 class="text-xl font-semibold mb-4">Contact</h3>
+            <ul class="space-y-3 text-gray-300 text-base">
+              <li
+                class="flex flex-col md:flex-row items-center md:items-start space-y-2 md:space-y-0 md:space-x-3"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-5 w-5 text-blue-400 flex-shrink-0"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M16 12h2a2 2 0 012 2v6H4v-6a2 2 0 012-2h2m4 0V6a4 4 0 014-4 4 4 0 014 4v6z"
+                  />
+                </svg>
+                <span>needhelp@company.com</span>
+              </li>
+              <li
+                class="flex flex-col md:flex-row items-center md:items-start space-y-2 md:space-y-0 md:space-x-3"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-5 w-5 text-blue-400 flex-shrink-0"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+                <span>Mon - Sat 8:00 AM - 6:00 PM</span>
+              </li>
+              <li
+                class="flex flex-col md:flex-row items-center md:items-start space-y-2 md:space-y-0 md:space-x-3"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-5 w-5 text-blue-400 flex-shrink-0"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M17.657 16.657L13.414 12.414m0 0L9.172 8.172m4.242 4.242L9.172 16.657m4.242-4.242l4.243-4.243"
+                  />
+                </svg>
+                <span>80 Broklyn Golden Street, New York, USA</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom -->
+      <div class="bg-[#08192b]">
+        <div
+          class="mt-12 py-4 flex flex-col md:flex-row justify-between items-center px-6 max-w-7xl mx-auto text-gray-400 text-lg"
+        >
+          <p
+            class="text-lg md:text-[17px] md:text-left text-center font-semibold"
+          >
+            © Copyright 2023 by Company.com
+          </p>
+          <div class="flex space-x-4 mt-5 md:mt-0">
+            <a
+              href="#"
+              class="hover:text-blue-400 transition text-xl w-10 h-10 flex justify-center items-center rounded-full bg-[#2d424d] text-white"
+            >
+              <i class="fab fa-facebook-f"></i>
+            </a>
+            <a
+              href="#"
+              class="hover:text-blue-400 transition text-xl w-10 h-10 flex justify-center items-center rounded-full bg-[#2d424d] text-white"
+            >
+              <i class="fab fa-twitter"></i>
+            </a>
+            <a
+              href="#"
+              class="hover:text-blue-400 transition text-xl w-10 h-10 flex justify-center items-center rounded-full bg-[#2d424d] text-white"
+            >
+              <i class="fab fa-pinterest-p"></i>
+            </a>
+            <a
+              href="#"
+              class="hover:text-blue-400 transition text-xl w-10 h-10 flex justify-center items-center rounded-full bg-[#2d424d] text-white"
+            >
+              <i class="fab fa-instagram"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Font Awesome for Social Icons -->
+    <script
+      src="https://kit.fontawesome.com/your-kit-code.js"
+      crossorigin="anonymous"
+    ></script>
 
     <script>
       const loanAmount = document.getElementById("loanAmount");
@@ -1290,6 +1768,78 @@
           }, 16);
         }
       });
+    </script>
+
+    <script>
+      const menuBtn = document.getElementById("menu-btn");
+      const closeBtn = document.getElementById("close-menu");
+      const mobileMenu = document.getElementById("mobile-menu");
+      const overlay = document.getElementById("overlay");
+
+      menuBtn.addEventListener("click", () => {
+        mobileMenu.classList.remove("-translate-x-full");
+        overlay.classList.remove("hidden");
+      });
+
+      closeBtn.addEventListener("click", () => {
+        mobileMenu.classList.add("-translate-x-full");
+        overlay.classList.add("hidden");
+      });
+
+      overlay.addEventListener("click", () => {
+        mobileMenu.classList.add("-translate-x-full");
+        overlay.classList.add("hidden");
+      });
+    </script>
+
+    <script>
+      // Function to handle smooth scrolling
+      function smoothScrollTo(targetId, offset) {
+        const targetSection = document.getElementById(targetId);
+        if (targetSection) {
+          window.scrollTo({
+            top: targetSection.offsetTop - offset,
+            behavior: "smooth",
+          });
+        }
+      }
+
+      // Function to handle initial page load with hash
+      function handleInitialHash() {
+        // Remove the hash from URL without scrolling
+        if (window.location.hash) {
+          const hash = window.location.hash.substring(1); // Remove the #
+          const offset =
+            hash === "about-us" ? 80 : hash === "contact-us" ? 120 : 0;
+
+          // Scroll after a tiny delay to ensure DOM is ready
+          setTimeout(() => {
+            smoothScrollTo(hash, offset);
+          }, 10);
+
+          // Clear the hash (optional - keeps URL clean)
+          history.replaceState(null, null, " ");
+        }
+      }
+
+      // Add event listeners to all links
+      document.querySelectorAll('a[href="#about-us"]').forEach((link) => {
+        link.addEventListener("click", (e) => {
+          e.preventDefault();
+          smoothScrollTo("about-us", 80);
+        });
+      });
+
+      document.querySelectorAll('a[href="#contact-us"]').forEach((link) => {
+        link.addEventListener("click", (e) => {
+          e.preventDefault();
+          smoothScrollTo("contact-us", 120);
+        });
+      });
+
+      // Handle initial page load
+      window.addEventListener("load", handleInitialHash);
+      window.addEventListener("DOMContentLoaded", handleInitialHash);
     </script>
   </body>
 </html>
