@@ -25,6 +25,7 @@ class LoanApplication(models.Model):
         ('hq_approved', 'HQ Approved'),
         ('hq_rejected', 'HQ Rejected'),
         ('disbursed', 'Disbursed'),
+        ('disbursed_fund_released', 'Disbursed - Fund Released'),
         ('document_requested_by_hq', 'Document Requested by HQ'),
     ]
     loan_ref_no = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
@@ -366,21 +367,46 @@ class TaxMaster(models.Model):
 ##### for loan disbursed #####
 
 class DisbursementLog(models.Model):
-    loan_id = models.ForeignKey(LoanApplication, on_delete=models.CASCADE)
-    disbursed_by = models.ForeignKey(HeadquarterEmployee, on_delete=models.CASCADE)
-    disbursed_to = models.CharField(max_length=255)
+    MODE_CHOICES = [
+        ('Cash', 'Cash'),
+        ('Bank Transfer', 'Bank Transfer'),
+        ('UPI', 'UPI'),
+        ('Cheque', 'Cheque'),
+    ]
+
+    dis_id = models.CharField(
+        primary_key=True, max_length=50, editable=False, unique=True
+    )
+    loan_id = models.ForeignKey(
+        'LoanApplication',
+        on_delete=models.CASCADE,
+        related_name='disbursement_logs' 
+    )
     amount = models.DecimalField(max_digits=15, decimal_places=2)
-    mode = models.CharField(max_length=50, choices=[
-        ('bank_transfer', 'Bank Transfer'),
-        ('cash', 'Cash'),
-        ('cheque', 'Cheque'),
-    ])
-    type = models.CharField(max_length=3, choices=[
-        ('BTC', 'Branch To Customer'),
-        ('HTB', 'HQ To Branch'),
-    ])
-    note = models.TextField(blank=True)
+    disb_mode = models.CharField(max_length=20, choices=MODE_CHOICES)
+    bank_name = models.CharField(max_length=255, blank=True)
+    account_number = models.CharField(max_length=50, blank=True)  
+    net_amount_cust = models.DecimalField(max_digits=12, decimal_places=2)
+    tax_charges = models.DecimalField(max_digits=12, decimal_places=2)
+    disburse_proof = models.CharField(max_length=255, blank=True)
+    remarks = models.CharField(max_length=255, blank=True)
+    disbursed_by = models.ForeignKey(Branch, on_delete=models.CASCADE, related_name='disbursements_made')
+    disbursed_to = models.ForeignKey(
+        'LoanApplication',
+        on_delete=models.CASCADE,
+        related_name='disbursements_received'  
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def save(self, *args, **kwargs):
+        if not self.dis_id:
+            short_uuid = str(uuid.uuid4())[:8].upper()
+            self.dis_id = f"DIS-{short_uuid}"
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"Disbursement for {self.loan_id.loan_ref_no} by {self.disbursed_by}"
+        return f"Disbursement {self.dis_id} for {self.loan_id.loan_ref_no} by {self.disbursed_by}"
+
+    class Meta:
+        verbose_name = "Disbursement Log"
+        verbose_name_plural = "Disbursement Logs"

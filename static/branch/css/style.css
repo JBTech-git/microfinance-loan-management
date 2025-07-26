@@ -3865,7 +3865,7 @@ span.flatpickr-weekday {
 
   .menu-dropdown-item-active {
     background-color: var(--color-brand-50);
-    color: var(--color-brand-500);
+    color: var(--color-brand-500) !important;
 
     &:is(.dark *) {
       background-color: color-mix(in oklab, var(--color-brand-500) 12%, transparent);
@@ -3899,8 +3899,8 @@ span.flatpickr-weekday {
   }
 
   .menu-item-active {
-    background-color: var(--color-brand-50);
-    color: var(--color-brand-500);
+    background-color: var(--color-brand-50) !important;
+    color: var(--color-brand-500) !important;
 
     &:is(.dark *) {
       background-color: color-mix(in oklab, var(--color-brand-500) 12%, transparent);
@@ -3982,7 +3982,7 @@ span.flatpickr-weekday {
   }
 
   .bg-brand-500 {
-    background-color: var(--color-brand-500);
+    background-color: var(--color-brand-500) !important;
   }
 
   .bg-brand-500\/\[0\.08\] {

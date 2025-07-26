@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from .serializers import AgentSerializer
 from loan.models import LoanApplication, CustomerDetail, CustomerAddress, CustomerLoanDetail, CustomerDocument, DocumentReupload, DocumentReview
-from loan.serializers import LoanApplicationListSerializer, CustomerDetailSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, CustomerDocumentSerializer, DocumentRequestSerializer
+from loan.serializers import LoanApplicationListSerializer, CustomerDetailSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, CustomerDocumentSerializer, DocumentRequestSerializer, LoanDisbursedListSerializer
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.views.decorators.csrf import csrf_exempt
 from django.http import JsonResponse
@@ -310,7 +310,7 @@ class PendingApplicationsAPI(APIView):
         branch_manager = BranchManager.objects.get(id=branch_manager_id)
         branch = branch_manager.branch
         # Fetch pending loan applications for this branch
-        pending_statuses = ['pending', 'document_requested', 'resubmitted', 'rejected_by_branch', 'branch_document_accepted', 'branch_approved', 'branch_resubmitted', 'hq_resubmitted', 'hq_document_accepted', 'document_requested_by_hq', 'hq_approved', 'hq_rejected',]
+        pending_statuses = ['pending', 'document_requested', 'resubmitted', 'rejected_by_branch', 'branch_document_accepted', 'branch_approved', 'branch_resubmitted', 'hq_resubmitted', 'hq_document_accepted', 'document_requested_by_hq', 'hq_approved', 'hq_rejected']
         applications = LoanApplication.objects.filter(branch=branch, status__in=pending_statuses).select_related('customer', 'agent')
         serializer = LoanApplicationListSerializer(applications, many=True)
         return Response(serializer.data)
@@ -700,6 +700,154 @@ def branch_manager_info_api(request):
     return JsonResponse({'success': False, 'error': 'Not logged in'}, status=401)
 
 
+########### disbursement by HQ ############
+@method_decorator(branch_manager_required, name='dispatch')
+class DisbursedByHQView(TemplateView):
+    template_name = 'loan-disbursed/loan-disbursedList.html'
+
+@method_decorator(branch_manager_required, name='dispatch')
+class DisbursedDetailByHQView(TemplateView):
+    template_name = 'loan-disbursed/loan-disbursedDetails.html'
 
 
-    
+class DisbursedByHQAPI(APIView):
+    def get(self, request, *args, **kwargs):
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        # from branch.models import BranchManager
+        branch_manager = BranchManager.objects.get(id=branch_manager_id)
+        branch = branch_manager.branch
+        # Fetch pending loan applications for this branch
+        pending_statuses = ['disbursed']
+        applications = LoanApplication.objects.filter(branch=branch, status__in=pending_statuses).select_related('customer', 'agent')
+        serializer = LoanDisbursedListSerializer(applications, many=True)
+        return Response(serializer.data)
+
+
+class DisbursedDetailByHQAPI(APIView):
+    def get(self, request, loan_ref_no, *args, **kwargs):
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'details': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        branch_manager = BranchManager.objects.get(id=branch_manager_id)
+        branch = branch_manager.branch
+        pending_statuses = ['disbursed']
+        applications = LoanApplication.objects.filter(branch=branch, status__in=pending_statuses).select_related('customer', 'agent')
+        serializer = LoanDisbursedListSerializer(applications, many=True)
+        return Response(serializer.data)
+
+
+class DisbursementSubmitAPIView(APIView):
+    def post(self, request, *args, **kwargs):
+        try:
+            branch_manager_id = request.session.get('branch_manager_id')
+            if not branch_manager_id:
+                return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+            
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            data = request.data
+            
+            # Validate required fields
+            required_fields = ['loan_ref_no', 'disbursement_mode', 'disbursed_amount', 'net_amount', 'disbursement_date']
+            for field in required_fields:
+                if field not in data:
+                    return Response({'detail': f'{field} is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            # Validate disbursement date
+            from datetime import datetime
+            try:
+                disbursement_date = datetime.strptime(data['disbursement_date'], '%Y-%m-%d').date()
+                if disbursement_date > timezone.now().date():
+                    return Response({'detail': 'Disbursement date cannot be in the future.'}, status=status.HTTP_400_BAD_REQUEST)
+            except ValueError:
+                return Response({'detail': 'Invalid disbursement date format.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            # Validate amounts
+            try:
+                disbursed_amount = float(data['disbursed_amount'])
+                net_amount = float(data['net_amount'])
+                if disbursed_amount <= 0:
+                    return Response({'detail': 'Disbursed amount must be greater than 0.'}, status=status.HTTP_400_BAD_REQUEST)
+                if net_amount < 0:
+                    return Response({'detail': 'Net amount cannot be negative.'}, status=status.HTTP_400_BAD_REQUEST)
+                if net_amount > disbursed_amount:
+                    return Response({'detail': 'Net amount cannot be greater than disbursed amount.'}, status=status.HTTP_400_BAD_REQUEST)
+            except ValueError:
+                return Response({'detail': 'Invalid amount values.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            # Get loan application
+            from loan.models import LoanApplication, DisbursementLog
+            try:
+                loan_application = LoanApplication.objects.get(loan_ref_no=data['loan_ref_no'])
+            except LoanApplication.DoesNotExist:
+                return Response({'detail': 'Loan application not found.'}, status=status.HTTP_404_NOT_FOUND)
+            
+            # Check if loan is already disbursed
+            if loan_application.status == 'disbursed_fund_released':
+                return Response({'detail': 'Loan is already disbursed.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            # # Check if loan is approved for disbursement
+            # if loan_application.status != 'hq_approved':
+            #     return Response({'detail': 'Loan is not approved for disbursement.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            # Calculate tax charges
+            tax_charges = disbursed_amount - net_amount
+            
+            # Create disbursement log
+            disbursement_log = DisbursementLog.objects.create(
+                loan_id=loan_application,
+                amount=disbursed_amount,
+                disb_mode=data['disbursement_mode'],
+                bank_name=data.get('bank_name', ''),
+                account_number=data.get('account_upi', ''),
+                net_amount_cust=net_amount,
+                tax_charges=tax_charges,
+                disburse_proof=data.get('proof_of_disbursement', ''),
+                remarks=data.get('disbursement_remarks', ''),
+                disbursed_by=branch_manager.branch,
+                disbursed_to=loan_application
+            )
+            
+            # Update loan application status to "disbursed - fund release"
+            loan_application.status = 'disbursed_fund_released'
+            loan_application.disbursed_at = timezone.now()
+            loan_application.save()
+            
+            return Response({
+                'success': True,
+                'message': 'Loan disbursed successfully - Fund Released',
+                'disbursement_id': disbursement_log.dis_id,
+                'new_status': loan_application.status
+            }, status=status.HTTP_201_CREATED)
+            
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            import traceback
+            print('DisbursementSubmitAPIView error:', traceback.format_exc())
+            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@method_decorator(branch_manager_required, name='dispatch')
+class DisbursedFundRelease(TemplateView):
+    template_name = 'loan-disbursed/disbursed-fundRelease.html'
+
+class DisbursedFundReleaseAPI(APIView):
+    def get(self, request, *args, **kwargs):
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch = branch_manager.branch
+            # Fetch loans with status 'disbursed_fund_released' for this branch
+            applications = LoanApplication.objects.filter(
+                branch=branch, 
+                status='disbursed_fund_released'
+            ).select_related('customer', 'agent')
+            serializer = LoanDisbursedListSerializer(applications, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

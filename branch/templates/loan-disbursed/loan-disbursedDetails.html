@@ -1,0 +1,317 @@
+{% extends "branch/base.html" %}
+{% load static %}
+{% block title %}loanPendingApplications{% endblock %}
+
+{% block page_id %}disbursedByHQ{% endblock %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+{% block content %}
+<div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
+    <!-- Breadcrumb Start -->
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 class="text-title-md2 font-bold text-black dark:text-white">
+            Loan Disbursement
+        </h2>
+        <nav>
+            <ol class="flex items-center gap-2">
+                <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+                        href="{% url 'branch:dashboard' %}">Dashboard <svg class="stroke-current" width="17" height="16"
+                            viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                            </path>
+                        </svg></a></li>
+                <li class="text-sm text-gray-800 dark:text-white/90">Loan Disbursement</li>
+            </ol>
+        </nav>
+    </div>
+
+    <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] mb-6">
+        <div class="p-5 grid grid-cols-1 md:grid-cols-3 sm:p-6 gap-6">
+            <div>
+                <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300" for="">Loan ID:</label>
+                <p id='loanId'></p>
+            </div>
+            <div>
+                <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300" for="">Customer Name:</label>
+                <p id='customerName'></p>
+            </div>
+            <div>
+                <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300" for="">HQ Disbursed On:</label>
+                <p id='disburseDate'></p>
+            </div>
+            <div>
+                <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300" for="">Tenure:</label>
+                <p id='tenure'></p>
+            </div>
+            <div>
+                <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300" for="">EMI:</label>
+                <p id='emi'></p>
+            </div>
+            <div>
+                <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300" for="">Interest Rate:</label>
+                <p id='interestRate'></p>
+            </div>
+            <div>
+                <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300" for="">Loan Amount:</label>
+                <p id='loanAmount'></p>
+            </div>
+            <div>
+                <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300" for="">Realisable Amount:</label>
+                <p id='realisableAmount'></p>
+            </div>
+        </div>
+    </div>
+    <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <form id="disbursement-details-form" class="p-5 sm:p-6 space-y-6" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Disbursement Details</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Disbursement Mode -->
+                <div>
+                    <label for="disbursement_mode" class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">Disbursement Mode</label>
+                    <select id="disbursement_mode" name="disbursement_mode" required
+                        class="block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white sm:text-sm">
+                        <option value="">Select mode</option>
+                        <option value="Cash">Cash</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="UPI">UPI</option>
+                        <option value="Cheque">Cheque</option>
+                    </select>
+                </div>
+                <!-- Bank Name -->
+                <div>
+                    <label for="bank_name" class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">Bank Name (if applicable)</label>
+                    <input type="text" id="bank_name" name="bank_name"
+                        class="block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white sm:text-sm" />
+                </div>
+                <!-- Account Number / UPI ID -->
+                <div>
+                    <label for="account_upi" class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">Account Number / UPI ID</label>
+                    <input type="text" id="account_upi" name="account_upi" required
+                        class="block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white sm:text-sm" />
+                </div>
+                <!-- Disbursed Amount -->
+                <div>
+                    <label for="disbursed_amount" class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">Disbursed Amount (₹)</label>
+                    <input type="number" id="disbursed_amount" name="disbursed_amount" value="" min="0" step="0.01" required
+                        class="block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white sm:text-sm" />
+                </div>
+                <!-- Disbursement Date -->
+                <div>
+                    <label for="disbursement_date" class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">Disbursement Date</label>
+                    <input type="date" id="disbursement_date" name="disbursement_date" required
+                        class="block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white sm:text-sm" />
+                </div>
+                <!-- Tax Master -->
+                <div id='taxmaster-div'>
+                </div>
+                <!-- Net Amount to Customer -->
+                <div>
+                    <label for="net_amount" class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">Net Amount to Customer (₹)</label>
+                    <input type="number" id="net_amount" name="net_amount" readonly
+                        class="block w-full rounded-md border border-gray-300 bg-gray-100 py-2 px-3 text-gray-900 shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white sm:text-sm" />
+                </div>
+                <!-- Upload Proof of Disbursement -->
+                <div class="">
+                    <label for="proof_of_disbursement" class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">Disbursement Proof</label>
+                    <input type="text" id="proof_of_disbursement" name="proof_of_disbursement"
+                        class="block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white sm:text-sm" />
+                </div>
+                <!-- Disbursement Remarks -->
+                <div class="">
+                    <label for="disbursement_remarks" class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">Disbursement Remarks</label>
+                    <textarea id="disbursement_remarks" name="disbursement_remarks" rows="3" placeholder="Transferred via UPI - successful"
+                        class="block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white sm:text-sm"></textarea>
+                </div>
+            </div>
+            <div class="pt-4 flex justify-end">
+                <button type="submit" class="inline-block px-3 py-1 text-sm rounded bg-blue-500 text-white hover:bg-brand-600 transition">Submit</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function getLoanIdFromUrl() {
+    const parts = window.location.pathname.split('/');
+    return parts[parts.length - 2] || '';
+}
+
+// Function to calculate net amount
+function calculateNetAmount() {
+    const disbursedAmount = parseFloat(document.getElementById('disbursed_amount').value) || 0;
+    const taxCheckboxes = document.querySelectorAll('#taxmaster-div input[type="checkbox"]');
+    let totalTax = 0;
+
+    taxCheckboxes.forEach(checkbox => {
+        if (checkbox.checked) {
+            const taxValue = parseFloat(checkbox.value) || 0;
+            const taxType = checkbox.nextElementSibling.textContent.includes('%') ? 'percentage' : 'fixed';
+            
+            if (taxType === 'percentage') {
+                totalTax += (disbursedAmount * taxValue) / 100;
+            } else {
+                totalTax += taxValue;
+            }
+        }
+    });
+
+    const netAmount = disbursedAmount - totalTax;
+    document.getElementById('net_amount').value = netAmount.toFixed(2);
+}
+
+// Function to handle form submission
+function handleDisbursementSubmit(event) {
+    event.preventDefault();
+    
+    const form = event.target;
+    const formData = new FormData(form);
+    
+    // Get loan ID from URL
+    const loanId = getLoanIdFromUrl();
+    
+    // Prepare data for API
+    const apiData = {
+        loan_ref_no: loanId,
+        disbursement_mode: formData.get('disbursement_mode'),
+        bank_name: formData.get('bank_name'),
+        account_upi: formData.get('account_upi'),
+        disbursed_amount: formData.get('disbursed_amount'),
+        disbursement_date: formData.get('disbursement_date'),
+        net_amount: formData.get('net_amount'),
+        proof_of_disbursement: formData.get('proof_of_disbursement'),
+        disbursement_remarks: formData.get('disbursement_remarks')
+    };
+    
+    // Validate required fields
+    const requiredFields = ['disbursement_mode', 'account_upi', 'disbursed_amount', 'disbursement_date'];
+    for (const field of requiredFields) {
+        if (!apiData[field]) {
+            alert(`Please fill in ${field.replace('_', ' ')}`);
+            return;
+        }
+    }
+    
+    
+    // Validate amounts
+    const disbursedAmount = parseFloat(apiData.disbursed_amount);
+    const netAmount = parseFloat(apiData.net_amount);
+    if (disbursedAmount <= 0) {
+        alert('Disbursed amount must be greater than 0.');
+        return;
+    }
+    if (netAmount < 0) {
+        alert('Net amount cannot be negative.');
+        return;
+    }
+    if (netAmount > disbursedAmount) {
+        alert('Net amount cannot be greater than disbursed amount.');
+        return;
+    }
+    
+    // Show loading state
+    const submitButton = form.querySelector('button[type="submit"]');
+    const originalText = submitButton.textContent;
+    submitButton.textContent = 'Processing...';
+    submitButton.disabled = true;
+    
+    // Call API
+    fetch('/branch/api/disbursement-submit/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify(apiData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Loan disbursed successfully - Fund Released!');
+            // Redirect to disbursement list
+            window.location.href = '/branch/disbursement/';
+        } else {
+            alert('Error: ' + (data.detail || 'Something went wrong'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error submitting disbursement. Please try again.');
+    })
+    .finally(() => {
+        // Reset button state
+        submitButton.textContent = originalText;
+        submitButton.disabled = false;
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const loanId = getLoanIdFromUrl();
+    
+    // Add form submit event listener
+    const form = document.getElementById('disbursement-details-form');
+    form.addEventListener('submit', handleDisbursementSubmit);
+    
+    // Initialize flatpickr for disbursement date after a short delay to ensure DOM is ready
+    setTimeout(() => {
+        setupDisbursementDatepicker();
+    }, 100);
+    
+    // Fetch disbursement details
+    fetch(`/branch/api/disbursement-details/${loanId}/`)
+        .then(response => response.json())
+        .then(data => {
+            console.log('disbursement details data-', data[0]);
+            const app = data[0];
+            
+            const loan = app.loans && app.loans.length > 0 ? app.loans[0] : null;
+            const period = app.periods && app.periods.length > 0 ? app.periods[0] : null;
+
+            // Populate fields
+            document.getElementById('loanId').textContent = app.loan_ref_no || 'N/A';
+            document.getElementById('customerName').textContent = app.customer.full_name || 'N/A';
+            document.getElementById('disburseDate').textContent = app.disbursed_at || 'N/A';
+            document.getElementById('tenure').textContent = loan.tenure_display || 'N/A';
+            document.getElementById('emi').textContent = '₹' + (loan.emi_amount || '0');
+            document.getElementById('interestRate').textContent = loan.interest_rate + '%' || 'N/A';
+            document.getElementById('loanAmount').textContent = '₹' + (loan.loan_amount || '0');
+            document.getElementById('realisableAmount').textContent = '₹' + (period.realizable_amount || '0');
+            
+            document.getElementById('disbursed_amount').value = loan.loan_amount || 0;
+
+            // Populate taxmaster
+            const taxmasterDiv = document.getElementById('taxmaster-div');
+            const taxmaster = app.taxmaster || [];
+            taxmaster.forEach(tax => {
+                taxmasterDiv.innerHTML += `
+                    <div class="flex flex-col space-y-2">
+                        <label class="inline-flex items-center">
+                            <input type="checkbox" name="${tax.tax_name}" value="${tax.tax_value}" class="form-checkbox text-brand-600 tax-checkbox"
+                                ${tax.is_active === true ? 'checked' : ''}>
+                            <span class="ml-2">${tax.tax_type !== 'percentage' ? '₹' : ''}${tax.tax_value}${tax.tax_type === 'percentage' ? '%' : ''} - ${tax.tax_name}</span>
+                        </label>
+                    </div>
+                `;
+            });
+
+            // Initial net amount calculation
+            calculateNetAmount();
+
+            // Add event listeners for disbursed amount and tax checkboxes
+            document.getElementById('disbursed_amount').addEventListener('input', calculateNetAmount);
+            taxmasterDiv.addEventListener('change', function(event) {
+                if (event.target.classList.contains('tax-checkbox')) {
+                    calculateNetAmount();
+                }
+            });
+        })
+        .catch(error => {
+            console.error('Error fetching disbursement details:', error);
+        });
+});
+</script>
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="/static/branch/js/formValidation.js"></script>
+{% endblock %}
+{% endblock %}

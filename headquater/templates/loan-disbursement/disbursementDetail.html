@@ -107,32 +107,7 @@
                         </dd>
                     </div>
                 </dl>
-                {% if app.status == 'hq_approved' %}
-                    <div class="mt-6">
-                        <form method="post" action="{% url 'hq:loan_disbursement_detail' app.loan_ref_no %}" onsubmit="return confirm('Are you sure you want to disburse this loan? This action cannot be undone.');">
-                            {% csrf_token %}
-                            <div class="mb-4">
-                                <label for="mode" class="text-sm font-medium text-gray-500 dark:text-gray-400">Disbursement Mode</label>
-                                <select name="mode" id="mode" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:ring-opacity-50">
-                                    <option value="bank_transfer">Bank Transfer</option>
-                                    <option value="cash">Cash</option>
-                                    <option value="cheque">Cheque</option>
-                                </select>
-                            </div>
-                            <div class="mb-4">
-                                <label for="note" class="text-sm font-medium text-gray-500 dark:text-gray-400">Note</label>
-                                <textarea name="note" id="note" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm  focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:ring-opacity-50" rows="4">Loan disbursed to customer account</textarea>
-                            </div>
-                            <button type="submit" class="inline-block px-4 py-2 text-sm font-medium rounded bg-brand-500 text-white hover:bg-brand-600 transition">Disburse Loan</button>
-                            <a href="{% url 'hq:loan_disbursement' %}" class="inline-block px-4 py-2 text-sm font-medium rounded bg-gray-500 text-white hover:bg-gray-600 transition ml-2">Back to List</a>
-                        </form>
-                    </div>
-                {% else %}
-                    <div class="mt-6">
-                        <p class="text-sm text-error-500">This loan cannot be disbursed as it is not in 'HQ Approved' status.</p>
-                        <a href="{% url 'hq:loan_disbursement' %}" class="inline-block px-4 py-2 text-sm font-medium rounded bg-gray-500 text-white hover:bg-gray-600 transition mt-2">Back to List</a>
-                    </div>
-                {% endif %}
+                
             {% else %}
                 <div class="p-4 bg-error-50 text-error-500 rounded-lg">
                     Loan application not found.
@@ -141,4 +116,28 @@
             {% endif %}
         </div>
     </div>
+
+    {% if app.status == 'hq_approved' %}
+    <div class="mt-6">
+        <form method="post" action="{% url 'hq:loan_disbursement_detail' app.loan_ref_no %}"
+            onsubmit="return confirm('Are you sure you want to disburse this loan to the branch? This action cannot be undone.');">
+            {% csrf_token %}
+            <div class="flex justify-between">
+                <a href="{% url 'hq:loan_disbursement' %}"
+                    class="inline-block px-4 py-2 text-sm font-medium rounded bg-gray-500 text-white hover:bg-gray-600 transition ml-2">Back
+                    to List</a>
+                <button type="submit"
+                    class="inline-block px-4 py-2 text-sm font-medium rounded bg-brand-500 text-white hover:bg-brand-600 transition">Disburse
+                    Loan to Branch</button>
+            </div>
+        </form>
+    </div>
+    {% else %}
+    <div class="mt-6">
+        <p class="text-sm text-error-500">This loan cannot be disbursed as it is not in 'HQ Approved' status.</p>
+        <a href="{% url 'hq:loan_disbursement' %}"
+            class="inline-block px-4 py-2 text-sm font-medium rounded bg-gray-500 text-white hover:bg-gray-600 transition mt-2">Back
+            to List</a>
+    </div>
+    {% endif %}
 {% endblock %}
