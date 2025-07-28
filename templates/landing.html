@@ -40,38 +40,40 @@
             </div>
           </div>
 
-          <!-- Desktop Menu -->
-          <div class="hidden slg:flex items-center space-x-8">
-            <a href="#" class="text-blue-600 font-semibold">Home</a>
-            <a id="about-us-link" href="#about-us" class="hover:text-blue-600"
-              >About Us</a
-            >
-            <a href="#contact-us" class="block hover:text-blue-600"
-              >Contact Us</a
-            >
-          </div>
-
-          <!-- Contact -->
-          <div class="hidden slg:flex items-center space-x-3">
-            <div class="bg-blue-600 p-2 rounded">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke-width="2"
-                stroke="white"
-                class="w-6 h-6"
+          <div class="flex gap-8">
+            <!-- Desktop Menu -->
+            <div class="hidden slg:flex items-center space-x-8">
+              <a href="#" class="text-blue-600 font-semibold">Home</a>
+              <a id="about-us-link" href="#about-us" class="hover:text-blue-600"
+                >About Us</a
               >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M8 10h.01M12 10h.01M16 10h.01M21 16.5a2.5 2.5 0 00-2.5-2.5H5.5A2.5 2.5 0 003 16.5v2A2.5 2.5 0 005.5 21h13a2.5 2.5 0 002.5-2.5v-2z"
-                />
-              </svg>
+              <a href="#contact-us" class="block hover:text-blue-600"
+                >Contact Us</a
+              >
             </div>
-            <div>
-              <p class="text-xs text-gray-500">Contact for support</p>
-              <p class="font-bold">+123 456 789</p>
+
+            <!-- Contact -->
+            <div class="hidden slg:flex items-center space-x-3">
+              <div class="bg-blue-600 p-2 rounded">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke-width="2"
+                  stroke="white"
+                  class="w-6 h-6"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M8 10h.01M12 10h.01M16 10h.01M21 16.5a2.5 2.5 0 00-2.5-2.5H5.5A2.5 2.5 0 003 16.5v2A2.5 2.5 0 005.5 21h13a2.5 2.5 0 002.5-2.5v-2z"
+                  />
+                </svg>
+              </div>
+              <div>
+                <p class="text-xs text-gray-500">Contact for support</p>
+                <p class="font-bold">+123 456 789</p>
+              </div>
             </div>
           </div>
 
@@ -99,13 +101,13 @@
     <!-- Overlay -->
     <div
       id="overlay"
-      class="fixed inset-0 bg-black bg-opacity-50 hidden z-40"
+      class="fixed slg:hidden inset-0 bg-black bg-opacity-50 hidden z-40"
     ></div>
 
     <!-- Mobile Sidebar -->
     <div
       id="mobile-menu"
-      class="fixed top-0 left-0 w-64 h-full bg-white shadow-lg transform -translate-x-full transition-transform duration-300 ease-in-out z-50"
+      class="fixed slg:hidden block top-0 left-0 w-64 h-full bg-white shadow-lg transform -translate-x-full transition-transform duration-300 ease-in-out z-50"
     >
       <div class="p-4 flex justify-between items-center border-b">
         <h2 class="text-xl font-bold">Menu</h2>
@@ -1360,6 +1362,203 @@
       </div>
     </section>
 
+    <section id="contact-us" class="px-6 slg:py-24 py-10 bg-white">
+      <div class="container mx-auto">
+        <div class="grid lg:grid-cols-2 gap-8">
+          <!-- Left Section -->
+          <div>
+            <div>
+              <span
+                class="lg:mb-3 slg:gap-3 mb-2 xll:text-[1.3rem] lg:text-[1.2rem] text-[1.1rem] leading-[1.2rem] slg:flex block slg:text-left text-center items-center"
+                >Get in touch with us
+                <span
+                  class="bg-[#018cd5] w-[50px] h-[4px] rounded-full block slg:mx-0 mx-auto slg:mt-0 mt-2"
+                ></span>
+              </span>
+              <h2
+                class="slg:text-left text-center text-h2-xs sm:text-h2-sm md:text-h2-md slg:text-h2-lg lgg:text-h2-lgg xl:text-h2-xl 2xl:text-h2-2xl slg:mb-4 mb-2 font-semibold"
+              >
+                Ask for your query
+              </h2>
+            </div>
+
+            <!-- Contact Info -->
+            <div class="space-y-6">
+              <!-- Call -->
+              <div
+                class="flex slg:flex-row flex-col slg:text-left text-center items-center gap-4"
+              >
+                <div
+                  class="bg-blue-100 text-blue-600 slg:p-3 p-2 rounded-full slg:w-[60px] w-[50px] slg:h-[60px] h-[50px]"
+                >
+                  <img
+                    class="w-full h-full"
+                    src="static/main/images/phone.png"
+                    alt=""
+                  />
+                </div>
+                <div>
+                  <h5
+                    class="text-h5-xs sm:text-h5-sm md:text-h5-md slg:text-h5-lg lgg:text-h5-lgg font-semibold text-gray-800"
+                  >
+                    Call Anytime
+                  </h5>
+                  <p
+                    class="text-gray-600 text-p-xs sm:text-p-sm md:text-p-md slg:text-p-lg lgg:text-p-lgg"
+                  >
+                    92 666 888 0000
+                  </p>
+                </div>
+              </div>
+
+              <!-- Email -->
+              <div
+                class="flex slg:flex-row flex-col slg:text-left text-center items-center gap-4"
+              >
+                <div
+                  class="bg-blue-100 text-blue-600 slg:p-3 p-2 rounded-full slg:w-[60px] w-[50px] slg:h-[60px] h-[50px]"
+                >
+                  <img
+                    class="w-full h-full"
+                    src="static/main/images/email.png"
+                    alt=""
+                  />
+                </div>
+                <div>
+                  <h5
+                    class="text-h5-xs sm:text-h5-sm md:text-h5-md slg:text-h5-lg lgg:text-h5-lgg font-semibold text-gray-800"
+                  >
+                    Write Email
+                  </h5>
+                  <p
+                    class="text-gray-600 text-p-xs sm:text-p-sm md:text-p-md slg:text-p-lg lgg:text-p-lgg"
+                  >
+                    needhelp@company.com
+                  </p>
+                </div>
+              </div>
+
+              <!-- Office -->
+              <div
+                class="flex slg:flex-row flex-col slg:text-left text-center items-center gap-4"
+              >
+                <div
+                  class="bg-blue-100 text-blue-600 slg:p-3 p-2 rounded-full slg:w-[60px] w-[50px] slg:h-[60px] h-[50px]"
+                >
+                  <img
+                    class="w-full h-full"
+                    src="static/main/images/location.png"
+                    alt=""
+                  />
+                </div>
+                <div>
+                  <h5
+                    class="text-h5-xs sm:text-h5-sm md:text-h5-md slg:text-h5-lg lgg:text-h5-lgg font-semibold text-gray-800"
+                  >
+                    Visit Office
+                  </h5>
+                  <p
+                    class="text-gray-600 text-p-xs sm:text-p-sm md:text-p-md slg:text-p-lg lgg:text-p-lgg"
+                  >
+                    80 Marktin Colvel, Broklyn, New York, USA
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Form -->
+          <div class="sm:p-6 p-0">
+            <form id="contactForm" class="slg:space-y-6 space-y-4">
+              <!-- Name Field -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <input
+                    type="text"
+                    id="name"
+                    placeholder="Your Name"
+                    class="bg-[#f0f7ff] border-2 border-transparent h-[50px] rounded-md px-4 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none w-full"
+                  />
+                  <div
+                    id="nameError"
+                    class="text-red-500 pl-[10px] text-sm mt-1 hidden"
+                  ></div>
+                </div>
+
+                <!-- Email Field -->
+                <div>
+                  <input
+                    type="email"
+                    id="email-contact"
+                    placeholder="Your Email"
+                    class="bg-[#f0f7ff] border-2 border-transparent h-[50px] rounded-md px-4 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none w-full"
+                  />
+                  <div
+                    id="emailError"
+                    class="text-red-500 pl-[10px] text-sm mt-1 hidden"
+                  ></div>
+                </div>
+              </div>
+
+              <!-- Phone and Subject Fields -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <input
+                    type="text"
+                    id="phone"
+                    placeholder="Phone Number"
+                    class="bg-[#f0f7ff] border-2 border-transparent h-[50px] rounded-md px-4 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none w-full"
+                  />
+                  <div
+                    id="phoneError"
+                    class="text-red-500 pl-[10px] text-sm mt-1 hidden"
+                  ></div>
+                </div>
+                <div>
+                  <input
+                    type="text"
+                    id="subject"
+                    placeholder="Subject"
+                    class="bg-[#f0f7ff] border-2 border-transparent h-[50px] rounded-md px-4 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none w-full"
+                  />
+                  <div
+                    id="subjectError"
+                    class="text-red-500 pl-[10px] text-sm mt-1 hidden"
+                  ></div>
+                </div>
+              </div>
+
+              <!-- Message Field -->
+              <div>
+                <textarea
+                  id="message"
+                  placeholder="Write Message"
+                  rows="4"
+                  class="bg-[#f0f7ff] border-2 border-transparent w-full min-h-[210px] rounded-md px-4 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
+                ></textarea>
+                <div
+                  id="messageError"
+                  class="text-red-500 pl-[10px] text-sm mt-1 hidden"
+                ></div>
+              </div>
+
+              <!-- Submit Button -->
+              <div
+                class="flex slg:justify-start justify-center items-center w-full"
+              >
+                <button
+                  type="submit"
+                  class="hover:bg-[linear-gradient(151deg,rgb(0,64,255)_0%,rgba(0,183,255,0.66)_100%)] text-white font-medium bg-[linear-gradient(276deg,rgb(0,64,255)_0%,rgba(0,183,255,0.66)_100%)] px-6 py-2 rounded-md transition"
+                >
+                  Send A Message
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="bg-blue-600 text-white py-12 px-6 relative overflow-hidden">
       <img
         class="absolute w-full top-[-150px] left-0 opacity-[0.13]"
@@ -1840,6 +2039,119 @@
       // Handle initial page load
       window.addEventListener("load", handleInitialHash);
       window.addEventListener("DOMContentLoaded", handleInitialHash);
+    </script>
+
+    <!-- validation code  -->
+
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const form = document.getElementById("contactForm");
+        const inputs = {
+          name: document.getElementById("name"),
+          email: document.getElementById("email-contact"),
+          phone: document.getElementById("phone"),
+          subject: document.getElementById("subject"),
+          message: document.getElementById("message"),
+        };
+
+        // Add event listeners for real-time validation
+        Object.entries(inputs).forEach(([key, input]) => {
+          input.addEventListener("blur", () => validateField(key));
+          if (key === "phone") {
+            input.addEventListener("input", handlePhoneInput);
+          }
+          if (key === "email") {
+            input.addEventListener("input", () => validateField("email"));
+          }
+        });
+
+        // Form submission handler
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          let isFormValid = true;
+          Object.keys(inputs).forEach((key) => {
+            if (!validateField(key)) {
+              isFormValid = false;
+            }
+          });
+
+          if (isFormValid) {
+            alert("Form submitted successfully!");
+            form.reset();
+            clearErrors();
+          }
+        });
+
+        // Validation functions
+        function validateField(fieldName) {
+          const field = inputs[fieldName];
+          const value = field.value.trim();
+          let isValid = false;
+          let errorMessage = "";
+
+          switch (fieldName) {
+            case "name":
+              isValid = value.length >= 2;
+              errorMessage = "Name must be at least 2 characters";
+              break;
+            case "email":
+              isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+              errorMessage = "Please enter a valid email";
+              break;
+            case "phone":
+              isValid = /^\d{10}$/.test(value);
+              errorMessage = "Phone must be 10 digits";
+              break;
+            case "subject":
+            case "message":
+              isValid = value.length > 0;
+              errorMessage = `${
+                fieldName.charAt(0).toUpperCase() + fieldName.slice(1)
+              } is required`;
+              break;
+          }
+
+          showError(fieldName, isValid, errorMessage);
+          return isValid;
+        }
+
+        // Phone number input handler
+        function handlePhoneInput(e) {
+          e.target.value = e.target.value.replace(/\D/g, "").slice(0, 10);
+          validateField("phone");
+        }
+
+        // Error display function
+        function showError(fieldName, isValid, errorMessage) {
+          const field = inputs[fieldName];
+          const errorElement = document.getElementById(`${fieldName}Error`);
+
+          if (!isValid) {
+            field.classList.add("border-red-500");
+            field.classList.remove("border-transparent");
+            errorElement.textContent = errorMessage;
+            errorElement.classList.remove("hidden");
+          } else {
+            field.classList.remove("border-red-500");
+            field.classList.add("border-transparent");
+            errorElement.textContent = "";
+            errorElement.classList.add("hidden");
+          }
+        }
+
+        // Clear all errors
+        function clearErrors() {
+          Object.values(inputs).forEach((field) => {
+            field.classList.remove("border-red-500");
+            field.classList.add("border-transparent");
+          });
+          document.querySelectorAll('[id$="Error"]').forEach((el) => {
+            el.textContent = "";
+            el.classList.add("hidden");
+          });
+        }
+      });
     </script>
   </body>
 </html>
