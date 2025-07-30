@@ -18,6 +18,8 @@ from loan.serializers import LoanApplicationListSerializer, CustomerDetailSerial
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.views.decorators.csrf import csrf_exempt
 from django.http import JsonResponse
+from django.db.models import Sum
+from datetime import datetime, timedelta
 
 # Create your views here.
 
@@ -877,7 +879,7 @@ class DisbursedFundReleaseAPI(APIView):
 
 class WalletView(TemplateView):
     template_name = 'branch-wallet/wallet.html'
-
+    
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         branch_id = self.request.session.get('branch_id')
@@ -900,6 +902,17 @@ class WalletView(TemplateView):
         ).prefetch_related(
             'branch_transactions'  # Get related transactions using the correct related_name
         ).order_by('-created_at')    # Latest first
+        
+        # Calculate monthly expenses (debits) from disbursement logs
+        today = datetime.now().date()
+        first_day_of_month = today.replace(day=1)
+        monthly_disbursements = DisbursementLog.objects.filter(
+            disbursed_by_id=branch_id,
+            created_at__gte=first_day_of_month
+        )
+        context['monthly_expenses'] = sum(
+            log.net_amount_cust for log in monthly_disbursements
+        )
         
         return context
         

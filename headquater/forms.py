@@ -4,7 +4,7 @@ from django.contrib.auth import authenticate
 from .models import HeadquarterEmployee, Role, Branch, HeadquartersTransactions, HeadquartersWallet, FundTransfers
 from branch.models import BranchManager
 from django.contrib.auth.hashers import make_password
-from loan.models import LoanCategory, LoanInterest, LoanTenure, TaxMaster
+from loan.models import LoanCategory, LoanInterest, LoanTenure, Deductions
 
 class HQEmployeeRegistrationForm(UserCreationForm):
     class Meta:
@@ -511,25 +511,25 @@ class LoanTenureForm(forms.ModelForm):
 
 
 
-class TaxMasterForm(forms.ModelForm):
+class DeductionForm(forms.ModelForm):
     class Meta:
-        model = TaxMaster
-        fields = ['tax_name', 'tax_type', 'tax_value', 'tax_description', 'is_active']
+        model = Deductions
+        fields = ['deduction_name', 'deduction_type', 'deduction_value', 'deduction_description', 'is_active']
         widgets = {
-            'tax_name': forms.TextInput(attrs={
+            'deduction_name': forms.TextInput(attrs={
                 'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
-                'placeholder': 'Enter tax name',
+                'placeholder': 'Enter deduction name',
             }),
-            'tax_type': forms.Select(attrs={
+            'deduction_type': forms.Select(attrs={
                 'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
             }),
-            'tax_value': forms.NumberInput(attrs={
+            'deduction_value': forms.NumberInput(attrs={
                 'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
-                'placeholder': 'Enter tax value (e.g., 5.00)',
+                'placeholder': 'Enter deduction value (e.g., 5.00)',
                 'step': '0.01',
                 'min': '0',
             }),
-            'tax_description': forms.Textarea(attrs={
+            'deduction_description': forms.Textarea(attrs={
                 'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
                 'placeholder': 'Enter description (optional)',
                 'rows': 4,
@@ -538,6 +538,12 @@ class TaxMasterForm(forms.ModelForm):
                 'class': 'form-checkbox h-5 w-5 text-primary rounded border-gray-300 focus:ring-primary dark:border-form-strokedark dark:bg-form-input',
             }),
         }
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['deduction_type'].label = 'Deduction Type'
+        self.fields['deduction_value'].label = 'Deduction Value'
+        self.fields['deduction_description'].label = 'Description (optional)'
 
 
 

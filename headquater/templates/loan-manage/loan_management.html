@@ -209,11 +209,11 @@
   </div>
 
 
-  <!-- Tax Master Section -->
+  <!-- Deduction Master Section -->
   <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
     <div class="px-5 py-4 sm:px-6 sm:py-5 flex justify-between">
-      <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Tax Master</h3>
-      <a href="?add_tax=1" class="bg-brand-500 text-white px-4 py-2 rounded">Add Tax</a>
+      <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Deduction Master</h3>
+      <a href="?add_deduction=1" class="bg-brand-500 text-white px-4 py-2 rounded">Add Deduction</a>
     </div>
     <div class="border-t border-gray-100 p-5 sm:p-6 dark:border-gray-800">
       <div class="overflow-hidden bg-white dark:border-gray-800 dark:bg-white[0.03]">
@@ -245,24 +245,24 @@
               </tr>
             </thead>
             <tbody>
-              {% for tax in taxmaster %}
+              {% for deduction in deductions %}
               <tr class="border-b border-gray-100 dark:border-gray-800">
                 <td class="px-5 py-4 sm:px-6">
-                  <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ tax.tax_id|default:"N/A" }}</p>
+                  <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ deduction.deduction_id|default:"N/A" }}</p>
                 </td>
                 <td class="px-5 py-4 sm:px-6">
-                  <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ tax.tax_name|default:"N/A" }}</p>
+                  <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ deduction.deduction_name|default:"N/A" }}</p>
                 </td>
                 <td class="px-5 py-4 sm:px-6">
-                  <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ tax.tax_type|default:"N/A" }}</p>
+                  <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ deduction.deduction_type|default:"N/A" }}</p>
                 </td>
                 <td class="px-5 py-4 sm:px-6">
                   <p class="text-gray-500 text-theme-sm dark:text-gray-400">
-                     {% if tax.tax_value %}
-                      {% if tax.tax_type == 'percentage' %}
-                        {{ tax.tax_value }}%
+                     {% if deduction.deduction_value %}
+                      {% if deduction.deduction_type == 'percentage' %}
+                        {{ deduction.deduction_value }}%
                       {% else %}
-                        {{ tax.tax_value }}
+                        {{ deduction.deduction_value }}
                       {% endif %}
                     {% else %}
                       N/A
@@ -270,11 +270,11 @@
                   </p>
                 </td>
                 <td class="px-5 py-4 sm:px-6">
-                  <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ tax.tax_description|default:"N/A" }}</p>
+                  <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ deduction.deduction_description|default:"N/A" }}</p>
                 </td>
                 <td class="px-5 py-4 sm:px-6">
                   <p class="text-gray-500 text-theme-sm dark:text-gray-400">
-                    {% if tax.is_active %}
+                    {% if deduction.is_active %}
                     <span
                       class="text-success-700 bg-success-50 dark:bg-success-500/15 dark:text-success-500 inline-block rounded-full px-2 py-0.5 font-medium">Active</span>
                     {% else %}
@@ -284,12 +284,12 @@
                   </p>
                 </td>
                 <td class="px-5 py-4 sm:px-6">
-                  <a href="?edit_tax={{ tax.tax_id }}" class="text-brand-500">Edit</a>
+                  <a href="?edit_deduction={{ deduction.deduction_id }}" class="text-brand-500">Edit</a>
                 </td>
               </tr>
               {% empty %}
               <tr>
-                <td class="px-5 py-4 sm:px-6 text-center text-gray-400" colspan="7">No taxes found.</td>
+                <td class="px-5 py-4 sm:px-6 text-center text-gray-400" colspan="7">No deductions found.</td>
               </tr>
               {% endfor %}
             </tbody>
@@ -516,65 +516,65 @@
 
 
 
-{% if show_tax_modal %}
-<div id="taxModal"
+{% if show_deduction_modal %}
+<div id="deductionModal"
   class="fixed inset-0 z-99999 flex items-center justify-center bg-black bg-opacity-40 bg-gray-400/50 backdrop-blur-[32px]">
   <div class="bg-white dark:bg-gray-900 rounded-lg shadow-lg w-full max-w-md p-6 relative">
     <a href="{% url 'hq:loan_management' %}"
       class="absolute top-2 right-4 text-gray-400 hover:text-gray-700 text-2xl">×</a>
-    <h3 class="text-lg font-semibold mb-4 dark:text-gray-400">{{ tax_modal_title }}</h3>
+    <h3 class="text-lg font-semibold mb-4 dark:text-gray-400">{{ deduction_modal_title }}</h3>
     <form method="post" action="{% url 'hq:loan_management' %}">
       {% csrf_token %}
-      {% if edit_tax_id %}
-      <input type="hidden" name="tax_id" value="{{ edit_tax_id }}">
+      {% if edit_deduction_id %}
+      <input type="hidden" name="deduction_id" value="{{ edit_deduction_id }}">
       {% endif %}
       <div class="mb-4">
-        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Tax Name</label>
-        {{ tax_form.tax_name }}
-        {% for error in tax_form.tax_name.errors %}
+        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Deduction Name</label>
+        {{ deduction_form.deduction_name }}
+        {% for error in deduction_form.deduction_name.errors %}
         <div class="text-red-600 text-xs">{{ error }}</div>
         {% endfor %}
       </div>
       <div class="mb-4">
-        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Tax Type</label>
-        {{ tax_form.tax_type }}
-        {% for error in tax_form.tax_type.errors %}
+        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Deduction Type</label>
+        {{ deduction_form.deduction_type }}
+        {% for error in deduction_form.deduction_type.errors %}
         <div class="text-red-600 text-xs">{{ error }}</div>
         {% endfor %}
       </div>
       <div class="mb-4">
-        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Tax Value</label>
-        {{ tax_form.tax_value }}
-        {% for error in tax_form.tax_value.errors %}
+        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Deduction Value</label>
+        {{ deduction_form.deduction_value }}
+        {% for error in deduction_form.deduction_value.errors %}
         <div class="text-red-600 text-xs">{{ error }}</div>
         {% endfor %}
       </div>
       <div class="mb-4">
-        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Description(optional)</label>
-        {{ tax_form.tax_description }}
-        {% for error in tax_form.tax_description.errors %}
+        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Description (optional)</label>
+        {{ deduction_form.deduction_description }}
+        {% for error in deduction_form.deduction_description.errors %}
         <div class="text-red-600 text-xs">{{ error }}</div>
         {% endfor %}
       </div>
       <div class="mb-4 flex items-center">
-        {{ tax_form.is_active }}
+        {{ deduction_form.is_active }}
         <label for="id_is_active"
           class="ml-2 text-sm font-medium px-2 py-0.5 rounded-full
-          {% if tax_form.is_active.value or not edit_tax_id %}
+          {% if deduction_form.is_active.value or not edit_deduction_id %}
             text-success-700 bg-success-50 dark:bg-success-500/15 dark:text-success-500
           {% else %}
             text-error-700 bg-error-50 dark:bg-error-500/15 dark:text-error-500
           {% endif %}"
           id="is_active_label">
-          {% if tax_form.is_active.value or not edit_tax_id %}Active{% else %}Inactive{% endif %}
+          {% if deduction_form.is_active.value or not edit_deduction_id %}Active{% else %}Inactive{% endif %}
         </label>
-        {% for error in tax_form.is_active.errors %}
+        {% for error in deduction_form.is_active.errors %}
         <div class="text-red-600 text-xs">{{ error }}</div>
         {% endfor %}
       </div>
       <div class="flex gap-2 justify-between">
         <a href="{% url 'hq:loan_management' %}" class="bg-gray-300 text-gray-800 px-4 py-2 rounded">Cancel</a>
-        <button type="submit" class="bg-brand-500 text-white px-4 py-2 rounded">{{ tax_modal_action }}</button>
+        <button type="submit" class="bg-brand-500 text-white px-4 py-2 rounded">{{ deduction_modal_action }}</button>
       </div>
     </form>
   </div>

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, CustomerDocument, Agent, LoanTenure, LoanCategory, LoanPeriod, TaxMaster, DisbursementLog
+from .models import LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, CustomerDocument, Agent, LoanTenure, LoanCategory, LoanPeriod, Deductions, DisbursementLog
 
 
 class LoanApplicationSerializer(serializers.ModelSerializer):
@@ -131,9 +131,9 @@ class LoanPeriodSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class TaxMasterSerializer(serializers.ModelSerializer):
+class DeductionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = TaxMaster
+        model = Deductions
         fields = '__all__'
 
 
@@ -148,7 +148,7 @@ class LoanDisbursedListSerializer(serializers.ModelSerializer):
     loans = serializers.SerializerMethodField()
     agent = serializers.SerializerMethodField()
     periods = serializers.SerializerMethodField()
-    taxmaster = serializers.SerializerMethodField()
+    deductions = serializers.SerializerMethodField()
 
     class Meta:
         model = LoanApplication
@@ -170,6 +170,6 @@ class LoanDisbursedListSerializer(serializers.ModelSerializer):
         periods = LoanPeriod.objects.filter(loan_application=obj)
         return LoanPeriodSerializer(periods, many=True).data
 
-    def get_taxmaster(self, obj):
-        taxMaster = TaxMaster.objects.all()
-        return TaxMasterSerializer(taxMaster, many=True).data
+    def get_deductions(self, obj):
+        deductions = Deductions.objects.all()
+        return DeductionSerializer(deductions, many=True).data

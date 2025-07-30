@@ -103,7 +103,7 @@
                     <div>
                         <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Transactions</p>
                         <p class="mt-1 text-2xl font-semibold text-purple-600 dark:text-purple-400">
-                            {% with hqtransaction|length as total_transactions %}
+                            {% with transactions|length as total_transactions %}
                             {{ total_transactions|default:0 }}
                             {% endwith %}
                         </p>

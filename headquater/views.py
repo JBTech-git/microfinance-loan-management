@@ -17,7 +17,7 @@ import logging
 from .models import HeadquarterEmployee, Role, Branch, HeadquartersWallet, HeadquartersTransactions, FundTransfers
 from .forms import (HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, 
                    HQAuthenticationForm, RoleForm, UserEditForm, BranchForm, BranchManagerForm, 
-                   LoanCategoryForm, LoanInterestForm, LoanTenureForm, TaxMasterForm, 
+                   LoanCategoryForm, LoanInterestForm, LoanTenureForm, DeductionForm, 
                    WalletBalanceForm, BranchTransferForm)
 
 # BranchTransferForm
@@ -33,7 +33,7 @@ from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_http_methods
 import logging
 import sys
-from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, TaxMaster, DisbursementLog
+from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, DisbursementLog, Deductions
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q
 from django.utils import timezone
@@ -948,7 +948,7 @@ def loan_management(request):
     categories = LoanCategory.objects.all().order_by('name')
     interests = LoanInterest.objects.all().order_by('rate_of_interest')
     tenures = LoanTenure.objects.all().order_by('value', 'unit')
-    taxmaster = TaxMaster.objects.all().order_by('tax_type', 'tax_value')
+    deductions = Deductions.objects.all().order_by('deduction_name')
 
     # Category modal logic
     show_modal = False
@@ -1061,48 +1061,50 @@ def loan_management(request):
         tenure_modal_title = 'Add Loan Tenure'
         show_tenure_modal = True
 
-    # Tax master modal logic
-    show_tax_modal = False
-    tax_form = None
-    tax_modal_action = ''
-    tax_modal_title = ''
-    tax_id = request.GET.get('edit_tax')
-    if request.method == 'POST' and ('tax_name' in request.POST and 'tax_type' in request.POST and 'tax_value' in request.POST):
-        if request.POST.get('tax_id'):
-            tax = get_object_or_404(TaxMaster, tax_id=request.POST['tax_id'])
-            tax_form = TaxMasterForm(request.POST, instance=tax)
-            tax_modal_action = 'Edit'
-            tax_modal_title = 'Edit Tax'
-        else:
-            tax_form = TaxMasterForm(request.POST)
-            tax_modal_action = 'Add'
-            tax_modal_title = 'Add Tax'
-        show_tax_modal = True
-        if tax_form.is_valid():
-            obj = tax_form.save(commit=False)
-            obj.created_by = request.user
-            obj.save()
-            messages.success(request, f"Tax {tax_modal_action.lower()}ed successfully!")
-            return redirect('hq:loan_management')
-        else:
-            messages.error(request, "Failed to save tax. Please check the form.")
-    elif tax_id:
-        tax = get_object_or_404(TaxMaster, tax_id=tax_id)
-        tax_form = TaxMasterForm(instance=tax)
-        tax_modal_action = 'Edit'
-        tax_modal_title = 'Edit Tax'
-        show_tax_modal = True
-    elif request.GET.get('add_tax') == '1':
-        tax_form = TaxMasterForm()
-        tax_modal_action = 'Add'
-        tax_modal_title = 'Add Tax'
-        show_tax_modal = True
+    # Deduction master modal logic
+    show_deduction_modal = False
+    deduction_form = None
+    deduction_modal_action = ''
+    deduction_modal_title = ''
+    deduction_id = request.GET.get('edit_deduction')
+    if request.method == 'POST' and ('deduction_name' in request.POST and 'deduction_type' in request.POST and 'deduction_value' in request.POST):
+            if request.POST.get('deduction_id'):
+                deduction = get_object_or_404(Deductions, deduction_id=request.POST['deduction_id'])
+                deduction_form = DeductionForm(request.POST, instance=deduction)
+                deduction_modal_action = 'Edit'
+                deduction_modal_title = 'Edit Deduction'
+            else:
+                deduction_form = DeductionForm(request.POST)
+                deduction_modal_action = 'Add'
+                deduction_modal_title = 'Add Deduction'
+            show_deduction_modal = True
+            if deduction_form.is_valid():
+                obj = deduction_form.save(commit=False)
+                obj.created_by = request.user
+                obj.save()
+                messages.success(request, f"Deduction {deduction_modal_action.lower()}ed successfully!")
+                return redirect('hq:loan_management')
+            else:
+                messages.error(request, "Failed to save deduction. Please check the form.")
+    elif deduction_id:
+        deduction = get_object_or_404(Deductions, deduction_id=deduction_id)
+        deduction_form = DeductionForm(instance=deduction)
+        deduction_modal_action = 'Edit'
+        deduction_modal_title = 'Edit Deduction'
+        show_deduction_modal = True
+        # Pass the deduction_id to the template context
+        edit_deduction_id = deduction_id
+    elif request.GET.get('add_deduction') == '1':
+        deduction_form = DeductionForm()
+        deduction_modal_action = 'Add'
+        deduction_modal_title = 'Add Deduction'
+        show_deduction_modal = True
 
     context = {
         'categories': categories,
         'interests': interests,
         'tenures': tenures,
-        'taxmaster': taxmaster,
+        'deductions': deductions,
         'form': form,
         'show_modal': show_modal,
         'modal_action': modal_action,
@@ -1118,11 +1120,11 @@ def loan_management(request):
         'tenure_modal_action': tenure_modal_action,
         'tenure_modal_title': tenure_modal_title,
         'edit_tenure_id': tenure_id,
-        'tax_form': tax_form,
-        'show_tax_modal': show_tax_modal,
-        'tax_modal_action': tax_modal_action,
-        'tax_modal_title': tax_modal_title,
-        'edit_tax_id': tax_id,
+        'deduction_form': deduction_form,
+        'show_deduction_modal': show_deduction_modal,
+        'deduction_modal_action': deduction_modal_action,
+        'deduction_modal_title': deduction_modal_title,
+        'edit_deduction_id': deduction_id,
     }
     return render(request, 'loan-manage/loan_management.html', context)
 
