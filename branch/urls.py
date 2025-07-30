@@ -38,6 +38,8 @@ from .views import (
     DisbursedDetailByHQAPI,
     DisbursementSubmitAPIView,
     DisbursedFundReleaseAPI,
+    ### for wallet ###
+    WalletView,
 
 )
 from loan.views import NewLoanApplicationAPI
@@ -110,4 +112,10 @@ urlpatterns +=[
     path('api/disbursement-details/<str:loan_ref_no>/', DisbursedDetailByHQAPI.as_view(), name='api_disbursement_detail'),
     path('api/disbursement-submit/', DisbursementSubmitAPIView.as_view(), name='api_disbursement_submit'),
     path('api/disbursed-fund-release/', DisbursedFundReleaseAPI.as_view(), name='api_disbursed_fund_release')
+]
+
+# wallet #
+
+urlpatterns +=[
+    path('wallet/', WalletView.as_view(), name='branch_wallet'),
 ]

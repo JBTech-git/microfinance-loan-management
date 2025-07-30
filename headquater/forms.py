@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, PasswordChangeForm, AuthenticationForm
 from django.contrib.auth import authenticate
-from .models import HeadquarterEmployee, Role, Branch
+from .models import HeadquarterEmployee, Role, Branch, HeadquartersTransactions, HeadquartersWallet, FundTransfers
 from branch.models import BranchManager
 from django.contrib.auth.hashers import make_password
 from loan.models import LoanCategory, LoanInterest, LoanTenure, TaxMaster
@@ -538,3 +538,194 @@ class TaxMasterForm(forms.ModelForm):
                 'class': 'form-checkbox h-5 w-5 text-primary rounded border-gray-300 focus:ring-primary dark:border-form-strokedark dark:bg-form-input',
             }),
         }
+
+
+
+class WalletBalanceForm(forms.ModelForm):
+    TRANSACTION_TYPES = [
+        ('credit', 'Credit'),
+        ('debit', 'Debit'),
+    ]
+    
+    SOURCE_CHOICES = [
+        ('cash', 'Cash'),
+        ('bank_transfer', 'Bank Transfer'),
+        ('upi', 'UPI Payment'),
+        ('cheque', 'Cheque'),
+        ('other', 'Other'),
+    ]
+    
+    transaction_type = forms.ChoiceField(
+        choices=TRANSACTION_TYPES,
+        widget=forms.Select(attrs={
+            'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+        })
+    )
+    
+    source = forms.ChoiceField(
+        label='Source',
+        choices=SOURCE_CHOICES,
+        required=True,
+        widget=forms.Select(attrs={
+            'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            'onchange': 'toggleProofFields(this.value)'
+        })
+    )
+    
+    reference_number = forms.CharField(
+        label='Reference Number',
+        required=False,
+        widget=forms.TextInput(attrs={
+            'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            'placeholder': 'Enter reference number (e.g., UTR, Cheque number)',
+        })
+    )
+    
+    proof_document = forms.FileField(
+        label='Proof Document',
+        required=False,
+        widget=forms.FileInput(attrs={
+            'class': 'block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 dark:text-gray-400 focus:outline-none dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400',
+            'accept': '.pdf,.jpg,.jpeg,.png',
+        }),
+        help_text='Upload proof document (PDF, JPG, PNG) - required for non-cash transactions'
+    )
+    
+    amount = forms.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        min_value=0.01,
+        widget=forms.NumberInput(attrs={
+            'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            'placeholder': 'Enter amount (e.g., 1000.00)',
+            'step': '0.01',
+            'min': '0.01',
+        })
+    )
+    
+    description = forms.CharField(
+        required=False,
+        widget=forms.Textarea(attrs={
+            'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            'rows': 3,
+            'placeholder': 'Optional description',
+        })
+    )
+    
+    class Meta:
+        model = HeadquartersTransactions
+        fields = ['transaction_type', 'amount', 'description', 'source', 'reference_number', 'proof_document']
+        
+    def clean(self):
+        cleaned_data = super().clean()
+        source = cleaned_data.get('source')
+        proof_document = cleaned_data.get('proof_document')
+        reference_number = cleaned_data.get('reference_number')
+        
+        # For non-cash transactions, require either proof document or reference number
+        if source != 'cash' and not proof_document and not reference_number:
+            raise forms.ValidationError({
+                'proof_document': 'Either proof document or reference number is required for non-cash transactions.',
+                'reference_number': 'Either proof document or reference number is required for non-cash transactions.'
+            })
+            
+        return cleaned_data
+
+    def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop('user', None)
+        super().__init__(*args, **kwargs)
+        
+        # Set default description if not provided
+        if not self.initial.get('description'):
+            self.initial['description'] = 'Manual balance adjustment'
+
+    def clean_amount(self):
+        amount = self.cleaned_data.get('amount')
+        if amount is None or amount <= 0:
+            raise forms.ValidationError("Amount must be greater than 0.")
+        return amount
+
+    def clean(self):
+        cleaned_data = super().clean()
+        transaction_type = cleaned_data.get('transaction_type')
+        amount = cleaned_data.get('amount')
+        
+        if transaction_type == 'debit' and amount is not None:
+            wallet = HeadquartersWallet.objects.first()
+            if not wallet:
+                wallet = HeadquartersWallet.objects.create(balance=0.00)
+                
+            if wallet.balance < amount:
+                self.add_error('amount', "Insufficient balance for this debit transaction.")
+        
+        return cleaned_data
+        
+        return cleaned_data
+
+
+class BranchTransferForm(forms.ModelForm):
+    branch = forms.ModelChoiceField(
+        queryset=Branch.objects.none(),  # Will be set in __init__
+        label='Select Branch',
+        widget=forms.Select(attrs={
+            'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+        }),
+        empty_label="Select a branch"
+    )
+    
+    class Meta:
+        model = FundTransfers
+        fields = ['amount', 'purpose']
+        labels = {
+            'amount': 'Transfer Amount',
+            'purpose': 'Purpose (Optional)'
+        }
+        widgets = {
+            'amount': forms.NumberInput(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                'placeholder': 'Enter amount (e.g., 1000.00)',
+                'step': '0.01',
+                'min': '0.01',
+            }),
+            'purpose': forms.Textarea(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                'rows': 3,
+                'placeholder': 'Optional description',
+            }),
+        }
+
+    def __init__(self, *args, **kwargs):
+        self.request = kwargs.pop('request', None)
+        self.wallet = kwargs.pop('wallet', None)
+        super().__init__(*args, **kwargs)
+        
+        # Set the branch queryset to active branches only
+        if 'branch' in self.fields:
+            self.fields['branch'].queryset = Branch.objects.filter(status=True).order_by('branch_name')
+            
+        # Set required attribute for amount
+        self.fields['amount'].required = True
+        self.fields['purpose'].required = False
+        
+    def clean_amount(self):
+        amount = self.cleaned_data.get('amount')
+        if amount is not None and amount <= 0:
+            raise forms.ValidationError("Transfer amount must be greater than zero.")
+            
+        if self.wallet and amount > self.wallet.balance:
+            raise forms.ValidationError("Insufficient balance in HQ wallet.")
+            
+        return amount
+        
+    def clean(self):
+        cleaned_data = super().clean()
+        if not self.wallet:
+            raise forms.ValidationError("Wallet information is missing.")
+        return cleaned_data
+        
+    def save(self, commit=True):
+        # Don't save the form directly - we'll handle the save in the view
+        # where we can create the necessary HQ transaction and update the branch wallet
+        instance = super().save(commit=False)
+        instance.branch = self.cleaned_data['branch']
+        return instance

@@ -1,0 +1,681 @@
+{% extends 'hq/base.html' %}
+{% load static %}
+{% block title %}Wallet Dashboard{% endblock %}
+
+{% block page_id %}hqWallet{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
+    <!-- Header -->
+    <div class="mb-8">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Wallet Dashboard</h1>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage your wallet transactions and view balance history</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="document.getElementById('balanceModal').classList.remove('hidden')" 
+                        class="flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                    </svg>
+                    Add Funds
+                </button>
+                <button onclick="document.getElementById('transferModal').classList.remove('hidden')" 
+                        class="flex items-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                    </svg>
+                    Transfer to Branch
+                </button>
+            </div>
+        </div>
+        
+        <!-- Stats Cards -->
+        <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Total Balance -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Balance</p>
+                        <p class="mt-1 text-2xl font-semibold text-gray-900 dark:text-white">
+                            ₹{{ wallet.balance|default:"0.00"|floatformat:2 }}
+                        </p>
+                    </div>
+                    <div class="p-3 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                    </div>
+                </div>
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    Updated: {{ wallet.last_updated|date:"M d, Y H:i" }}
+                </p>
+            </div>
+            
+            <!-- Monthly Income -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Monthly Income</p>
+                        <p class="mt-1 text-2xl font-semibold text-green-600 dark:text-green-400">
+                            ₹{{ monthly_income|default:"0.00"|floatformat:2 }}
+                        </p>
+                    </div>
+                    <div class="p-3 rounded-full bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                        </svg>
+                    </div>
+                </div>
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    <span class="text-green-600 dark:text-green-400">+12%</span> from last month
+                </p>
+            </div>
+            
+            <!-- Monthly Expenses -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Monthly Expenses</p>
+                        <p class="mt-1 text-2xl font-semibold text-red-600 dark:text-red-400">
+                            ₹{{ monthly_expenses|default:"0.00"|floatformat:2 }}
+                        </p>
+                    </div>
+                    <div class="p-3 rounded-full bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" />
+                        </svg>
+                    </div>
+                </div>
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    <span class="text-red-600 dark:text-red-400">+5%</span> from last month
+                </p>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Transactions</p>
+                        <p class="mt-1 text-2xl font-semibold text-purple-600 dark:text-purple-400">
+                            {% with hqtransaction|length as total_transactions %}
+                            {{ total_transactions|default:0 }}
+                            {% endwith %}
+                        </p>
+                    </div>
+                    <div class="p-3 rounded-full bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                    </div>
+                </div>
+                <!-- <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    {{ pending_transactions|default:0 }} pending
+                </p> -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Transaction History Section -->
+    <div class="mt-8 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Recent Transactions</h3>
+            <a href="#" class="text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
+                View All
+            </a>
+        </div>
+        
+        {% if hqtransaction %}
+            <div class="divide-y divide-gray-200 dark:divide-gray-700">
+                {% for transaction in hqtransaction|slice:":10" %}
+                <div class="px-6 py-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <div class="p-2 rounded-lg {% if transaction.transaction_type == 'credit' %}bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400{% else %}bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400{% endif %}">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{% if transaction.transaction_type == 'credit' %}M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z{% else %}M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4{% endif %}" />
+                                </svg>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">
+                                    {{ transaction.get_transaction_type_display }}
+                                    {% if transaction.source %}
+                                        <span class="text-xs text-gray-500 dark:text-gray-400">via {{ transaction.get_source_display }}</span>
+                                    {% endif %}
+                                </p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">
+                                    {% if transaction.reference_number %}
+                                        <span class="ml-2 px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs rounded">
+                                            #{{ transaction.reference_number }}
+                                        </span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                        {% if transaction.description %}
+                        <div>
+                            <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                                {{ transaction.description }}
+                            </p>
+                        </div>
+                        {% else %}
+                        <div>
+                            <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                               -
+                            </p>
+                        </div>
+                        {% endif %}
+                        <div>
+                            <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                                {{ transaction.transaction_date|date:"M d, Y H:i" }}
+                            </p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-medium {% if transaction.transaction_type == 'credit' %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %}">
+                                {% if transaction.transaction_type == 'credit' %}+{% else %}-{% endif %}₹{{ transaction.amount|floatformat:2 }}
+                            </p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">
+                                Balance: ₹{{ transaction.balance_after|floatformat:2 }}
+                            </p>
+                        </div>
+                    </div>
+                    <!-- {% if transaction.description %}
+                    <div>
+                        <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                            {{ transaction.description }}
+                        </p>
+                    </div>
+                    {% endif %} -->
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="p-8 text-center">
+                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No transactions yet</h3>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Your transaction history will appear here.</p>
+                <div class="mt-4 flex justify-center space-x-3">
+                    <button onclick="document.getElementById('balanceModal').classList.remove('hidden')" 
+                            class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                        Add Funds
+                    </button>
+                    <button onclick="document.getElementById('transferModal').classList.remove('hidden')" 
+                            class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                        Transfer to Branch
+                    </button>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Recent Transfers Section -->
+    {% if recent_transfers %}
+    <div class="mt-8">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Recent Transfers</h3>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div class="divide-y divide-gray-200 dark:divide-gray-700">
+                {% for transfer in recent_transfers %}
+                <div class="p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <div class="p-2 rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                                </svg>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">
+                                    {% if transfer.branch_transaction_id %}
+                                        {% with branch_id=transfer.branch_transaction_id %}
+                                            {% with branch=transfer.branch_transaction.branch %}
+                                                To: {{ branch.branch_name }}
+                                            {% endwith %}
+                                        {% endwith %}
+                                    {% elif transfer.branch_transaction %}
+                                        To: {{ transfer.branch_transaction.branch.branch_name }}
+                                    {% else %}
+                                        To: Branch Transfer
+                                    {% endif %}
+                                </p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">
+                                    {{ transfer.transfer_date|date:"M d, Y H:i" }}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-medium text-gray-900 dark:text-white">
+                                -₹{{ transfer.amount|floatformat:2 }}
+                            </p>
+                            {% if transfer.description %}
+                            <p class="text-xs text-gray-500 dark:text-gray-400 truncate max-w-xs">
+                                {{ transfer.description }}
+                            </p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Transfer to Branch Modal -->
+    <div id="transferModal" class="hidden fixed inset-0 z-99999 bg-gray-400/50 backdrop-blur-[32px] overflow-y-auto h-full w-full flex items-center justify-center">
+        <div class="relative p-5 border w-full max-w-md shadow-lg rounded-2xl bg-white dark:bg-gray-800">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Transfer to Branch</h3>
+                <button type="button" onclick="closeTransferModal()" class="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-2xl">&times;</button>
+            </div>
+            
+            <form method="post" action="{% url 'hq:wallet' %}" id="transferForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="transfer_submit" value="1">
+                
+                <!-- Form Errors -->
+                {% if transfer_form.non_field_errors %}
+                    <div class="mb-4 p-3 bg-red-50 text-red-700 rounded-md text-sm">
+                        {% for error in transfer_form.non_field_errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                
+                <div class="space-y-4">
+                    <!-- Branch Selection -->
+                    <div>
+                        <label for="{{ transfer_form.branch.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            {{ transfer_form.branch.label }}
+                        </label>
+                        {{ transfer_form.branch }}
+                        {% if transfer_form.branch.errors %}
+                            <p class="mt-1 text-sm text-red-600">{{ transfer_form.branch.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Amount -->
+                    <div>
+                        <label for="{{ transfer_form.amount.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            {{ transfer_form.amount.label }}
+                        </label>
+                        <div class="relative rounded-md shadow-sm">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <span class="text-gray-500 sm:text-sm">₹</span>
+                            </div>
+                            {{ transfer_form.amount }}
+                        </div>
+                        {% if transfer_form.amount.errors %}
+                            <p class="mt-1 text-sm text-red-600">{{ transfer_form.amount.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Purpose -->
+                    <div>
+                        <label for="{{ transfer_form.purpose.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            {{ transfer_form.purpose.label }}
+                        </label>
+                        {{ transfer_form.purpose }}
+                        {% if transfer_form.purpose.errors %}
+                            <p class="mt-1 text-sm text-red-600">{{ transfer_form.purpose.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Submit Button -->
+                    <div class="pt-2">
+                        <button type="submit" name="transfer_submit" class="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                            Transfer Funds
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Balance Modal -->
+    <div id="balanceModal" class="hidden fixed inset-0 z-99999 bg-gray-400/50 backdrop-blur-[32px] overflow-y-auto h-full w-full flex items-center justify-center">
+        <div class="relative p-5 border w-full max-w-md shadow-lg rounded-2xl bg-white dark:bg-gray-800">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Add/Update Balance</h3>
+                <button type="button" onclick="closeBalanceModal()" class="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-2xl">&times;</button>
+            </div>
+            
+            <!-- Messages Display -->
+            {% if messages %}
+                <div class="mb-4">
+                    {% for message in messages %}
+                        <div class="p-3 rounded-md {% if message.tags == 'error' %}bg-red-100 text-red-800{% else %}bg-green-100 text-green-800{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            
+            <!-- Form with CSRF and prevent double submission -->
+            <form method="post" action="{% url 'hq:wallet' %}" id="balanceForm" onsubmit="return handleFormSubmit(this);" enctype="multipart/form-data">
+                {% csrf_token %}
+                
+                <!-- Form Errors -->
+                {% if form.non_field_errors %}
+                    <div class="mb-4 p-4 bg-red-50 text-red-700 rounded-lg">
+                        {% for error in form.non_field_errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                
+                <div class="space-y-4">
+                    <!-- Transaction Type -->
+                    <div>
+                        <label for="id_transaction_type" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Transaction Type
+                        </label>
+                        {{ form.transaction_type }}
+                        {% if form.transaction_type.errors %}
+                            <p class="mt-1 text-sm text-red-600">{{ form.transaction_type.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Amount -->
+                    <div>
+                        <label for="id_amount" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Amount
+                        </label>
+                        {{ form.amount }}
+                        {% if form.amount.errors %}
+                            <p class="mt-1 text-sm text-red-600">{{ form.amount.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Source -->
+                    <div>
+                        <label for="id_source" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Source
+                        </label>
+                        {{ form.source }}
+                        {% if form.source.errors %}
+                            <p class="mt-1 text-sm text-red-600">{{ form.source.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Reference Number (initially hidden) -->
+                    <div id="referenceNumberField" class="hidden">
+                        <label for="id_reference_number" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Reference Number
+                        </label>
+                        {{ form.reference_number }}
+                        {% if form.reference_number.errors %}
+                            <p class="mt-1 text-sm text-red-600">{{ form.reference_number.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Proof Document (initially hidden) -->
+                    <div id="proofDocumentField" class="hidden">
+                        <label for="id_proof_document" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Proof Document
+                        </label>
+                        {{ form.proof_document }}
+                        <p class="mt-1 text-xs text-gray-500">{{ form.proof_document.help_text }}</p>
+                        {% if form.proof_document.errors %}
+                            <p class="mt-1 text-sm text-red-600">{{ form.proof_document.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Description -->
+                    <div>
+                        <label for="id_description" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Description (Optional)
+                        </label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <p class="mt-1 text-sm text-red-600">{{ form.description.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Submit Button -->
+                    <div class="pt-2">
+                        <button type="submit" class="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-brand-500 hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500">
+                            Process Transaction
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // Track if form has been submitted to prevent double submission
+        let formSubmitted = false;
+        
+        // Format amount field to 2 decimal places
+        document.addEventListener('DOMContentLoaded', function() {
+            const amountField = document.querySelector('#{{ transfer_form.amount.id_for_label }}');
+            if (amountField) {
+                amountField.addEventListener('blur', function() {
+                    let value = parseFloat(this.value);
+                    if (!isNaN(value)) {
+                        this.value = value.toFixed(2);
+                    }
+                });
+            }
+        });
+        
+        // Function to toggle proof fields based on selected source
+        function toggleProofFields(source) {
+            const referenceField = document.getElementById('referenceNumberField');
+            const proofField = document.getElementById('proofDocumentField');
+            
+            if (source === 'cash') {
+                referenceField.classList.add('hidden');
+                proofField.classList.add('hidden');
+            } else {
+                referenceField.classList.remove('hidden');
+                proofField.classList.remove('hidden');
+            }
+        }
+        
+        async function handleFormSubmit(form) {
+            event.preventDefault();
+            
+            if (formSubmitted) {
+                return false;
+            }
+            
+            // Client-side validation
+            const source = form.querySelector('select[name="source"]').value;
+            const referenceNumber = form.querySelector('input[name="reference_number"]')?.value || '';
+            const proofFile = form.querySelector('input[name="proof_document"]')?.files[0];
+            const submitButton = form.querySelector('button[type="submit"]');
+            const originalButtonText = submitButton ? submitButton.innerHTML : '';
+            
+            try {
+                // For non-cash transactions, require either reference number or proof document
+                if (source !== 'cash' && !referenceNumber && !proofFile) {
+                    window.showToast('Please provide either a reference number or upload a proof document for non-cash transactions.', 'error');
+                    return false;
+                }
+                
+                // Disable submit button and show loading state
+                if (submitButton) {
+                    submitButton.disabled = true;
+                    submitButton.innerHTML = 'Processing...';
+                }
+                
+                formSubmitted = true;
+                
+                const formData = new FormData(form);
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Show success toast
+                    window.showToast(data.message || 'Funds added successfully!', 'success');
+                    
+                    // Update balance display if available
+                    const balanceElement = document.querySelector('.balance-amount');
+                    if (balanceElement && data.new_balance) {
+                        balanceElement.textContent = '₹' + parseFloat(data.new_balance).toLocaleString('en-IN', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        });
+                    }
+                    
+                    // Close modal and reset form
+                    closeBalanceModal();
+                    
+                    // Reload the page to update recent transactions
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    // Show error toast
+                    window.showToast(data.message || 'Failed to add funds. Please try again.', 'error');
+                }
+            } catch (error) {
+                console.error('Error adding funds:', error);
+                window.showToast('An unexpected error occurred. Please try again.', 'error');
+            } finally {
+                // Re-enable submit button
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    submitButton.innerHTML = originalButtonText;
+                }
+                formSubmitted = false;
+            }
+            
+            return false;
+        }
+        
+        // Function to close the modal and reset the form
+        function closeBalanceModal() {
+            const modal = document.getElementById('balanceModal');
+            const form = document.getElementById('balanceForm');
+            if (form) {
+                form.reset();
+                const submitButton = form.querySelector('button[type="submit"]');
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    submitButton.innerHTML = 'Process Transaction';
+                }
+                document.getElementById('referenceNumberField').classList.add('hidden');
+                document.getElementById('proofDocumentField').classList.add('hidden');
+            }
+            
+            const errorMessages = document.querySelectorAll('.text-red-600');
+            errorMessages.forEach(el => el.remove());
+            formSubmitted = false;
+            window.location.reload(true);
+            // modal.classList.add('hidden');
+        }
+        
+        // Function to close the transfer modal
+        function closeTransferModal() {
+            document.getElementById('transferModal').classList.add('hidden');
+            // Reset the form when closing
+            const form = document.getElementById('transferForm');
+            if (form) {
+                form.reset();
+            }
+        }
+        
+        // Using base.html's showToast function
+        // The function is already available in the global scope
+        
+        // Simple form submission - server handles the rest
+        function handleTransferSubmit(form) {
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = 'Transferring...';
+            }
+            return true;
+        }
+        
+        // Close modal when clicking outside
+        document.getElementById('transferModal')?.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeTransferModal();
+            }
+        });
+        
+        // Close modal with Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && !document.getElementById('transferModal').classList.contains('hidden')) {
+                closeTransferModal();
+            }
+        });
+        
+        // Initialize the form when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            const sourceSelect = document.querySelector('select[name="source"]');
+            if (sourceSelect) {
+                toggleProofFields(sourceSelect.value);
+                
+                sourceSelect.addEventListener('change', function() {
+                    toggleProofFields(this.value);
+                });
+            }
+            
+            // Initialize amount field with 2 decimal places
+            const amountField = document.getElementById('{{ transfer_form.amount.id_for_label }}');
+            if (amountField) {
+                amountField.addEventListener('change', function() {
+                    let value = parseFloat(this.value);
+                    if (!isNaN(value)) {
+                        this.value = value.toFixed(2);
+                    }
+                });
+            }
+        });
+    </script>
+
+    <!-- Transfer to Branch Modal -->
+    <div id="transferModal" class="hidden fixed inset-0 z-99999 bg-gray-400/50 backdrop-blur-[32px] overflow-y-auto h-full w-full flex items-center justify-center">
+        <div class="relative p-5 border w-full max-w-md shadow-lg rounded-2xl bg-white dark:bg-gray-800">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Transfer to Branch</h3>
+                <button onclick="document.getElementById('transferModal').classList.add('hidden')" class="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">&times;</button>
+            </div>
+            <form method="post" action="#">
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label for="id_branch" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Select Branch</label>
+                    {{ transfer_form.branch }}
+                </div>
+                <div class="mb-4">
+                    <label for="id_amount" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Transfer Amount</label>
+                    {{ transfer_form.amount }}
+                </div>
+                <div class="mb-4">
+                    <label for="id_description" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Description</label>
+                    {{ transfer_form.description }}
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="document.getElementById('transferModal').classList.add('hidden')" class="bg-gray-300 text-gray-800 px-4 py-2 rounded-md hover:bg-gray-400">Cancel</button>
+                    <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700">Transfer</button>
+                </div>
+            </form>
+            {% if messages %}
+                <div class="mt-4">
+                    {% for message in messages %}
+                        <div class="text-sm {% if message.tags == 'error' %}text-red-600{% else %}text-green-600{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+<!-- {% if user.is_headquater_admin or user.get_role_type in 'super_admin,finance_manager' %} -->
+ <!-- {% endif %} -->

@@ -1,0 +1,406 @@
+{% extends "branch/base.html" %}
+{% load static %}
+{% block title %}Wallet{% endblock %}
+
+{% block page_id %}wallet{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
+    <!-- Breadcrumb Start -->
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Wallet Dashboard</h1>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage your wallet transactions and view balance
+                history</p>
+        </div>
+        <nav>
+            <ol class="flex items-center gap-2">
+                <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+                        href="{% url 'branch:dashboard' %}">Dashboard <svg class="stroke-current" width="17" height="16"
+                            viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                            </path>
+                        </svg></a></li>
+                <li class="text-sm text-gray-800 dark:text-white/90">Wallet</li>
+            </ol>
+        </nav>
+    </div>
+
+    <!-- <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"> -->
+    <!-- <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6"> -->
+        <!-- Stats Cards -->
+        <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Total Balance -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Balance</p>
+                        <p class="mt-1 text-2xl font-semibold text-gray-900 dark:text-white">
+                            ₹{{ wallet.wallet_balance|default:"0.00"|floatformat:2 }}
+                        </p>
+                    </div>
+                    <div class="p-3 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                    </div>
+                </div>
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    Updated: {{ wallet.wallet_updated|date:"M d, Y H:i" }}
+                </p>
+            </div>
+
+            <!-- Monthly Income -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Monthly Income</p>
+                        <p class="mt-1 text-2xl font-semibold text-green-600 dark:text-green-400">
+                            ₹{{ wallet.monthly_income|default:"0.00"|floatformat:2 }}
+                        </p>
+                    </div>
+                    <div class="p-3 rounded-full bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                        </svg>
+                    </div>
+                </div>
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    <span class="text-green-600 dark:text-green-400">+12%</span> from last month
+                </p>
+            </div>
+
+            <!-- Monthly Expenses -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Monthly Expenses</p>
+                        <p class="mt-1 text-2xl font-semibold text-red-600 dark:text-red-400">
+                            ₹{{ monthly_expenses|default:"0.00"|floatformat:2 }}
+                        </p>
+                    </div>
+                    <div class="p-3 rounded-full bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" />
+                        </svg>
+                    </div>
+                </div>
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    <span class="text-red-600 dark:text-red-400">+5%</span> from last month
+                </p>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Transactions</p>
+                        <p class="mt-1 text-2xl font-semibold text-purple-600 dark:text-purple-400">
+                            {% with hqtransaction|length as total_transactions %}
+                            {{ total_transactions|default:0 }}
+                            {% endwith %}
+                        </p>
+                    </div>
+                    <div
+                        class="p-3 rounded-full bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                    </div>
+                </div>
+                <!-- <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    {{ pending_transactions|default:0 }} pending
+                </p> -->
+            </div>
+        </div>
+        <div id="no-applications-message" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] {% if disbursement_logs %}hidden{% endif %}">
+            <div class="text-center text-gray-500 py-8">No wallet transactions found</div>
+        </div>
+        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] mt-8">
+            <!-- <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6"> -->
+            <!-- Disbursement Logs Table -->
+            {% if disbursement_logs %}
+            <div class="p-5 space-y-6">
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Recent Disbursements</h2>
+                <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
+                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                    <thead class="bg-gray-50 dark:bg-gray-800">
+                        <tr>
+                            <!-- <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Type</th> -->
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                Date</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                Loan Ref</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                Customer</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                Amount</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                Tax Amount</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                Status</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                        {% for log in disbursement_logs %}
+                        <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
+                            <!-- <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                                    <div class="p-2 rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                                        </svg>
+                                    </div>
+                                </td> -->
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                                {{ log.created_at|date:"M d, Y" }}
+                            </td>
+                            <td
+                                class="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600 dark:text-blue-400">
+                                {{ log.loan_id.loan_ref_no|default:"N/A" }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                                {{ log.loan_id.customer.full_name|default:"N/A" }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                                ₹{{ log.amount|floatformat:2 }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                                ₹{{ log.tax_charges|floatformat:2 }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                {% for transaction in log.branch_transactions.all %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                                        {% if transaction.transaction_type == 'CREDIT' %}
+                                            bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200
+                                        {% else %}
+                                            bg-red-100 text-red-800 dark:bg-red-900 dark:text-white
+                                        {% endif %}">
+                                    {{ transaction.get_transaction_type_display }}
+                                </span>
+                                {% empty %}
+                                <span
+                                    class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300">
+                                    No Transactions
+                                </span>
+                                {% endfor %}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <button onclick="showTransactionDetails('{{ log.dis_id }}')"
+                                    class="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300">View</button>
+                            </td>
+                            <!-- Hidden div with transaction details -->
+                            <div id="transaction-{{ log.dis_id }}" class="hidden">
+                                <div class="space-y-4">
+                                    <!-- Header Section -->
+                                    <div class="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg mb-4">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <h4 class="text-lg font-semibold text-blue-800 dark:text-blue-200">
+                                                    Transaction #{{ log.dis_id }}</h4>
+                                                <p class="text-sm text-blue-600 dark:text-blue-300">{{ log.created_at|date:"M d, Y H:i" }}</p>
+                                            </div>
+                                            <span
+                                                class="px-3 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-600">
+                                                {{ log.get_disb_mode_display }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Amount Section -->
+                                    <div class="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg">
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Total
+                                                    Amount</p>
+                                                <p class="text-lg font-bold text-gray-900 dark:text-white">₹ 
+                                                    {{ log.amount|floatformat:2 }}</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Net to
+                                                    Customer</p>
+                                                <p class="text-lg font-semibold text-green-600 dark:text-green-400">₹ 
+                                                    {{ log.net_amount_cust|floatformat:2 }}</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Tax &
+                                                    Charges</p>
+                                                <p class="text-sm text-red-600 dark:text-red-400">- ₹
+                                                    {{ log.tax_charges|floatformat:2 }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Transaction Details -->
+                                    <div class="space-y-3">
+                                        <div
+                                            class="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700">
+                                            <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan
+                                                Reference</span>
+                                            <span class="text-sm font-medium text-gray-900 dark:text-white">
+                                                {{ log.loan_id.loan_ref_no|default:'N/A' }}</span>
+                                        </div>
+                                        <div
+                                            class="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700">
+                                            <span
+                                                class="text-sm font-medium text-gray-500 dark:text-gray-400">Customer</span>
+                                            <span class="text-sm font-medium text-gray-900 dark:text-white">
+                                                {{ log.loan_id.customer.full_name|default:'N/A' }}</span>
+                                        </div>
+                                        {% if log.bank_name %}
+                                        <div
+                                            class="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700">
+                                            <span
+                                                class="text-sm font-medium text-gray-500 dark:text-gray-400">Bank</span>
+                                            <span class="text-sm font-medium text-gray-900 dark:text-white">
+                                                {{ log.bank_name }}</span>
+                                        </div>
+                                        {% endif %}
+                                        {% if log.account_number %}
+                                        <div
+                                            class="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700">
+                                            <span
+                                                class="text-sm font-medium text-gray-500 dark:text-gray-400">Account/UPI</span>
+                                            <span class="text-sm font-medium text-gray-900 dark:text-white">
+                                                {{ log.account_number }}</span>
+                                        </div>
+                                        {% endif %}
+                                        {% if log.remarks %}
+                                        <div class="pt-2">
+                                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Remarks
+                                            </p>
+                                            <p
+                                                class="text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-800/50 p-3 rounded">
+                                                {{ log.remarks }}
+                                            </p>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if disbursement_logs.has_other_pages %}
+            <div class="mt-4 flex items-center justify-between">
+                <div class="text-sm text-gray-500 dark:text-gray-400">
+                    Showing page {{ disbursement_logs.number }} of {{ disbursement_logs.paginator.num_pages }}
+                </div>
+                <div class="flex space-x-2">
+                    {% if disbursement_logs.has_previous %}
+                    <a href="?page={{ disbursement_logs.previous_page_number }}"
+                        class="px-3 py-1 rounded-md border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">
+                        Previous
+                    </a>
+                    {% endif %}
+
+                    {% if disbursement_logs.has_next %}
+                    <a href="?page={{ disbursement_logs.next_page_number }}"
+                        class="px-3 py-1 rounded-md border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">
+                        Next
+                    </a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+</div>
+
+<!-- Transaction Details Modal -->
+<div id="transactionModal"
+    class="fixed inset-0 bg-gray-400/50 backdrop-blur-[32px] transition-opacity z-99999 hidden overflow-y-auto">
+    <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+        <div
+            class="relative transform overflow-hidden rounded-lg bg-white dark:bg-gray-800 text-left shadow-xl transition-all sm:my-8 w-full max-w-2xl">
+            <!-- Header -->
+            <div class="bg-white dark:bg-gray-800 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xl font-semibold leading-6 text-gray-900 dark:text-white" id="modal-title">
+                        Transaction Details
+                    </h3>
+                    <button type="button" onclick="closeModal()"
+                        class="rounded-md bg-white dark:bg-gray-800 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                        <span class="sr-only">Close</span>
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Content -->
+            <div class="px-6 py-4 max-h-[70vh] overflow-y-auto">
+                <div id="transactionDetails" class="space-y-6">
+                    <!-- Transaction details will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div
+                class="bg-gray-50 dark:bg-gray-800/50 px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end">
+                <button type="button" onclick="closeModal()"
+                    class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Show transaction details in modal
+    function showTransactionDetails(disbursementId) {
+        const transactionDetails = document.getElementById(`transaction-${disbursementId}`).innerHTML;
+        document.getElementById('transactionDetails').innerHTML = transactionDetails;
+        document.getElementById('transactionModal').classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+    }
+
+    // Close modal
+    function closeModal() {
+        document.getElementById('transactionModal').classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+    }
+
+    // Close modal when clicking outside of it
+    window.onclick = function (event) {
+        const modal = document.getElementById('transactionModal');
+        if (event.target === modal) {
+            closeModal();
+        }
+    }
+
+    // Close modal with Escape key
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            closeModal();
+        }
+    });
+</script>
+
+
+{% endblock %}

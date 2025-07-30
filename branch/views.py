@@ -5,7 +5,8 @@ from django.contrib import messages
 from django.urls import reverse
 from django.contrib.auth.hashers import check_password
 from django.utils import timezone
-from .models import BranchManager
+from .models import BranchManager, BranchTransaction
+from headquater.models import Branch
 from .decorators import branch_manager_required
 from agent.models import Agent
 from rest_framework.views import APIView
@@ -764,12 +765,13 @@ class DisbursementSubmitAPIView(APIView):
                 return Response({'detail': 'Invalid disbursement date format.'}, status=status.HTTP_400_BAD_REQUEST)
             
             # Validate amounts
+            from decimal import Decimal
             try:
-                disbursed_amount = float(data['disbursed_amount'])
-                net_amount = float(data['net_amount'])
-                if disbursed_amount <= 0:
+                disbursed_amount = Decimal(str(data['disbursed_amount']))
+                net_amount = Decimal(str(data['net_amount']))
+                if disbursed_amount <= Decimal('0'):
                     return Response({'detail': 'Disbursed amount must be greater than 0.'}, status=status.HTTP_400_BAD_REQUEST)
-                if net_amount < 0:
+                if net_amount < Decimal('0'):
                     return Response({'detail': 'Net amount cannot be negative.'}, status=status.HTTP_400_BAD_REQUEST)
                 if net_amount > disbursed_amount:
                     return Response({'detail': 'Net amount cannot be greater than disbursed amount.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -809,10 +811,30 @@ class DisbursementSubmitAPIView(APIView):
                 disbursed_to=loan_application
             )
             
+            # Create BranchTransaction record for the disbursement
+            from .models import BranchTransaction
+            BranchTransaction.objects.create(
+                branch=branch_manager.branch,
+                disbursement_log=disbursement_log,
+                transaction_type='DEBIT',
+                purpose='LOAN_PAYMENT',
+                amount=disbursed_amount,
+                description=f"Loan disbursement for {loan_application.loan_ref_no}",
+                created_by=branch_manager.branch
+            )
+            
             # Update loan application status to "disbursed - fund release"
             loan_application.status = 'disbursed_fund_released'
             loan_application.disbursed_at = timezone.now()
             loan_application.save()
+
+            # Update branch wallet balance
+            from django.db import transaction
+            with transaction.atomic():
+                branch_wallet = Branch.objects.select_for_update().get(branch_id=branch_manager.branch_id)
+                branch_wallet.wallet_balance -= Decimal(str(net_amount))
+                branch_wallet.wallet_updated = timezone.now()
+                branch_wallet.save()
             
             return Response({
                 'success': True,
@@ -851,3 +873,33 @@ class DisbursedFundReleaseAPI(APIView):
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class WalletView(TemplateView):
+    template_name = 'branch-wallet/wallet.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        branch_id = self.request.session.get('branch_id')
+        
+        # Get branch wallet details
+        context['wallet'] = Branch.objects.get(branch_id=branch_id)
+        
+        # Get all transactions for the branch
+        context['transactions'] = BranchTransaction.objects.filter(
+            branch_id=branch_id
+        ).select_related('disbursement_log')
+        
+        # Get all disbursement logs for the branch with related loan and transaction info
+        from loan.models import DisbursementLog
+        context['disbursement_logs'] = DisbursementLog.objects.filter(
+            disbursed_by_id=branch_id
+        ).select_related(
+            'loan_id__customer',  # Get customer details
+            'loan_id__agent'      # Get agent details
+        ).prefetch_related(
+            'branch_transactions'  # Get related transactions using the correct related_name
+        ).order_by('-created_at')    # Latest first
+        
+        return context
+        

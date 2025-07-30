@@ -2,6 +2,10 @@ from django.db import models
 from django.contrib.auth.models import AbstractUser, Permission
 from django.contrib.contenttypes.models import ContentType
 from django.conf import settings
+from django.core.files.storage import FileSystemStorage
+import os
+import uuid
+# from branch.models import BranchTransaction
 
 class Role(models.Model):
     ROLE_TYPES = [
@@ -136,6 +140,8 @@ class Branch(models.Model):
     email = models.EmailField(unique=True)
     manager_id = models.CharField(max_length=100, blank=True, null=True)  # You may want to use a ForeignKey to Headquarters or User if needed
     status = models.BooleanField(default=True)
+    wallet_balance = models.DecimalField(max_digits=15, decimal_places=2, default=0.00)
+    wallet_updated = models.DateTimeField(auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='branches_created')
@@ -146,3 +152,130 @@ class Branch(models.Model):
     class Meta:
         verbose_name = 'Branch'
         verbose_name_plural = 'Branches'
+
+
+class HeadquartersWallet(models.Model):
+    def generate_wallet_id():
+        return f"HQW-{str(uuid.uuid4())[:8].upper()}"
+    
+    wallet_id = models.CharField(primary_key=True, max_length=12, default=generate_wallet_id, editable=False)
+    balance = models.DecimalField(max_digits=15, decimal_places=2, default=0.00)
+    last_updated = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.wallet_id} - Balance: {self.balance}"
+
+    class Meta:
+        verbose_name = 'Headquarters Wallet'
+        verbose_name_plural = 'Headquarters Wallets'
+
+
+class HeadquartersTransactions(models.Model):
+    TRANSACTION_TYPES = [
+        ('credit', 'Credit'),
+        ('debit', 'Debit'),
+        ('transfer_in', 'Transfer In'),
+        ('transfer_out', 'Transfer Out'),
+        ('adjustment', 'Adjustment'),
+    ]
+    
+    SOURCE_CHOICES = [
+        ('cash', 'Cash'),
+        ('bank_transfer', 'Bank Transfer'),
+        ('upi', 'UPI Payment'),
+        ('cheque', 'Cheque'),
+        ('other', 'Other'),
+    ]
+    
+    def generate_transaction_id():
+        return f"HQT-{str(uuid.uuid4())[:8].upper()}"
+    
+    transaction_id = models.CharField(primary_key=True, max_length=12, default=generate_transaction_id, editable=False)
+    wallet = models.ForeignKey(HeadquartersWallet, on_delete=models.CASCADE, related_name='transactions')
+    transaction_type = models.CharField(max_length=20, choices=TRANSACTION_TYPES)
+    amount = models.DecimalField(max_digits=15, decimal_places=2)
+    description = models.TextField(blank=True, null=True)
+    source = models.CharField(
+        max_length=20, 
+        choices=SOURCE_CHOICES,
+        default='cash',
+        help_text='Source of the transaction (e.g., cash, bank transfer, etc.)'
+    )
+    proof_document = models.FileField(
+        upload_to='',
+        null=True,
+        blank=True,
+        help_text='Upload proof document for this transaction (e.g., bank receipt, UPI screenshot)',
+        storage=FileSystemStorage(location=os.path.join(settings.MEDIA_ROOT, 'hq/transaction_proof'))
+    )
+    reference_number = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        help_text='Reference number for the transaction (e.g., UTR, Cheque number)'
+    )
+    transaction_date = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='hq_transactions_created')
+
+    def __str__(self):
+        return f"{self.transaction_id} - {self.transaction_type} - {self.amount}"
+
+    class Meta:
+        verbose_name = 'Headquarters Transaction'
+        verbose_name_plural = 'Headquarters Transactions'
+        ordering = ['-transaction_date']
+
+
+
+class FundTransfers(models.Model):
+    def generate_transfer_id():
+        return f"TRAN-{str(uuid.uuid4())[:8].upper()}"
+
+    transfer_id = models.CharField(
+        primary_key=True,
+        max_length=13,
+        default=generate_transfer_id,
+        editable=False
+    )
+    hq_transaction = models.ForeignKey(
+        HeadquartersTransactions,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='fund_transfers'
+    )
+    branch_transaction = models.ForeignKey(
+        'branch.BranchTransaction',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='fund_transfers'
+    )
+    created_by = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        help_text="Stores the transaction_id (HQ or Branch) that initiated the transfer."
+    )
+    amount = models.DecimalField(max_digits=15, decimal_places=2)
+    transfer_date = models.DateTimeField(auto_now_add=True)
+    purpose = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        if not self.created_by:
+            if self.hq_transaction:
+                self.created_by = self.hq_transaction.transaction_id
+            elif self.branch_transaction:
+                self.created_by = self.branch_transaction.transaction_id
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.transfer_id} - {self.amount}"
+
+    class Meta:
+        verbose_name = 'Fund Transfer'
+        verbose_name_plural = 'Fund Transfers'
+        ordering = ['-transfer_date']

@@ -9,7 +9,8 @@ from .views import (
     # loan_category_list, loan_category_create, loan_category_edit,
     # loan_interest_list, loan_interest_create, loan_interest_edit,
     # loan_tenure_list, loan_tenure_create, loan_tenure_edit,
-    loan_management, loan_monitoring, LoanDisbursementList, LoanDisbursementDetail, DisbursedAndFundRelease,
+    loan_management, loan_monitoring, LoanDisbursementList, LoanDisbursementDetail, DisbursedAndFundRelease, HQWallet
+    # BranchTransferView
 )
 
 app_name = 'hq'
@@ -75,4 +76,10 @@ urlpatterns += [
     path('loan-disbursement/<str:loan_ref_no>/', LoanDisbursementDetail.as_view(),
     name='loan_disbursement_detail'),
     path('disbursed-fund-release/', DisbursedAndFundRelease.as_view(), name='disbursed_fund_release')
+]
+
+# for wallet 
+urlpatterns += [
+    path('wallet/', HQWallet.as_view(), name='wallet'),
+    # path('wallet/branch-transfer/', BranchTransferView.as_view(), name='branch_transfer'),
 ]

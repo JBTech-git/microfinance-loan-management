@@ -10,10 +10,17 @@ from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth import get_user_model
 from django.contrib import messages
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponseRedirect
 from django.contrib.auth.hashers import make_password
-from .models import HeadquarterEmployee, Role, Branch
-from .forms import HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, HQAuthenticationForm, RoleForm, UserEditForm, BranchForm, BranchManagerForm, LoanCategoryForm, LoanInterestForm, LoanTenureForm, TaxMasterForm
+from django.db import transaction
+import logging
+from .models import HeadquarterEmployee, Role, Branch, HeadquartersWallet, HeadquartersTransactions, FundTransfers
+from .forms import (HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, 
+                   HQAuthenticationForm, RoleForm, UserEditForm, BranchForm, BranchManagerForm, 
+                   LoanCategoryForm, LoanInterestForm, LoanTenureForm, TaxMasterForm, 
+                   WalletBalanceForm, BranchTransferForm)
+
+# BranchTransferForm
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from .decorators import (
@@ -1210,3 +1217,289 @@ class DisbursedAndFundRelease(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         context['disbursement_releaseFund'] = LoanApplication.objects.filter(status='disbursed_fund_released').select_related('customer', 'branch', 'agent').prefetch_related('loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate')
         return context
+
+
+
+############## for wallet ##############
+
+class HQWallet(LoginRequiredMixin, View):
+    template_name = 'hq-wallet/wallet.html'
+    balance_form_class = WalletBalanceForm
+    transfer_form_class = BranchTransferForm
+
+    def get(self, request, *args, **kwargs):
+        # Get or create HQ wallet
+        wallet, _ = HeadquartersWallet.objects.get_or_create(
+            defaults={'balance': 0.00}
+        )
+        
+        # Get recent transactions
+        hq_transactions = HeadquartersTransactions.objects.select_related('wallet') \
+                                                      .order_by('-transaction_date')[:50]
+        
+        # Initialize balance form
+        balance_form = self.balance_form_class(user=request.user)
+        
+        # Initialize transfer form with session data if available
+        transfer_form_data = request.session.pop('transfer_form_data', None)
+        transfer_form = self.transfer_form_class(
+            data=transfer_form_data,
+            request=request,
+            wallet=wallet
+        )
+        
+        # Get recent fund transfers with related data
+        recent_transfers = FundTransfers.objects.select_related(
+            'hq_transaction', 'branch_transaction__branch'
+        ).filter(
+            hq_transaction__isnull=False  # Only show transfers initiated from HQ
+        ).order_by('-transfer_date')[:10]
+        
+        # Calculate monthly income and expenses
+        from django.db.models import Sum
+        from datetime import datetime, timedelta
+        
+        # Get the first day of current month
+        today = datetime.now().date()
+        first_day_of_month = today.replace(day=1)
+        
+        # Calculate monthly income (credits)
+        monthly_income = HeadquartersTransactions.objects.filter(
+            transaction_type='credit',
+            transaction_date__gte=first_day_of_month
+        ).aggregate(total=Sum('amount'))['total'] or 0.00
+        
+        # Calculate monthly expenses (debits)
+        monthly_expenses = HeadquartersTransactions.objects.filter(
+            transaction_type='debit',
+            transaction_date__gte=first_day_of_month
+        ).aggregate(total=Sum('amount'))['total'] or 0.00
+        
+        # Prepare context
+        context = {
+            'wallet': wallet,
+            'form': balance_form,
+            'transfer_form': transfer_form,
+            'hqtransaction': hq_transactions,
+            'recent_transfers': recent_transfers,
+            'monthly_income': float(monthly_income) if monthly_income else 0.00,  # Convert to float to avoid Decimal issues
+            'monthly_expenses': float(monthly_expenses) if monthly_expenses else 0.00,  # Convert to float to avoid Decimal issues
+        }
+        
+        # Add any messages that might have been set
+        storage = messages.get_messages(request)
+        if storage:
+            context['messages'] = storage
+            
+        return render(request, self.template_name, context)
+
+
+    def post(self, request, *args, **kwargs):
+        # Check permissions
+        if not (request.user.is_superuser or 
+               (hasattr(request.user, 'role') and 
+                request.user.role.role_type in ['super_admin', 'finance_manager'])):
+            messages.error(request, 'You do not have permission to perform this action.')
+            return redirect('hq:wallet')
+
+        wallet, _ = HeadquartersWallet.objects.get_or_create(
+            defaults={'balance': 0.00}
+        )
+
+        # Check which form was submitted
+        if 'transfer_submit' in request.POST:
+            return self._handle_transfer(request, wallet)
+        else:
+            return self._handle_balance_update(request, wallet)
+    
+    def _handle_balance_update(self, request, wallet):
+        """Handle wallet balance update (deposit/withdraw)"""
+        form = self.balance_form_class(request.POST, request.FILES, user=request.user)
+        
+        if form.is_valid():
+            try:
+                transaction_type = form.cleaned_data['transaction_type']
+                amount = form.cleaned_data['amount']
+                description = form.cleaned_data.get('description', '')
+                
+                with transaction.atomic():
+                    # Update wallet balance
+                    if transaction_type == 'credit':
+                        wallet.balance += amount
+                        success_message = f'Successfully deposited ₹{amount:,.2f} to HQ wallet.'
+                    else:  # debit
+                        if wallet.balance < amount:
+                            messages.error(request, 'Insufficient balance for this transaction.')
+                            return self._render_wallet_page(request, wallet, form=form)
+                        wallet.balance -= amount
+                        success_message = f'Successfully withdrew ₹{amount:,.2f} from HQ wallet.'
+                    
+                    # Save wallet with updated balance
+                    wallet.save()
+                    
+                    # Create transaction record
+                    hq_transaction = HeadquartersTransactions.objects.create(
+                        wallet=wallet,
+                        transaction_type=transaction_type,
+                        amount=amount,
+                        description=description,
+                        source=form.cleaned_data.get('source', 'cash'),
+                        reference_number=form.cleaned_data.get('reference_number'),
+                        proof_document=request.FILES.get('proof_document'),
+                        created_by=request.user
+                    )
+                    
+                    messages.success(request, success_message + f' New balance: ₹{wallet.balance:,.2f}')
+                    return redirect('hq:wallet')
+                    
+            except Exception as e:
+                logger = logging.getLogger(__name__)
+                logger.error(f"Error in wallet transaction: {str(e)}")
+                messages.error(request, f'Failed to complete the transaction: {str(e)}. Please try again.')
+        
+        # If form is invalid or error occurred
+        return self._render_wallet_page(request, wallet, form=form)
+    
+    def _handle_transfer(self, request, wallet):
+        """Handle branch transfer"""
+        transfer_form = self.transfer_form_class(
+            request.POST,
+            request=request,
+            wallet=wallet
+        )
+        
+        if transfer_form.is_valid():
+            try:
+                branch = transfer_form.cleaned_data['branch']
+                amount = transfer_form.cleaned_data['amount']
+                purpose = transfer_form.cleaned_data.get('purpose', '')
+                
+                with transaction.atomic():
+                    # 1. Verify HQ wallet balance (double check)
+                    if wallet.balance < amount:
+                        messages.error(request, 'Insufficient balance for this transfer.')
+                        return redirect('hq:wallet')
+                    
+                    # 2. Create HQ transaction record (debit)
+                    hq_transaction = HeadquartersTransactions.objects.create(
+                        wallet=wallet,
+                        transaction_type='debit',
+                        amount=amount,
+                        description=f'Transfer to {branch.branch_name}: {purpose}',
+                        source='transfer_out',
+                        created_by=request.user
+                    )
+                    
+                    # 3. Update HQ wallet balance
+                    wallet.balance -= amount
+                    wallet.save(update_fields=['balance'])
+                    
+                    # 4. Update branch wallet balance
+                    branch.wallet_balance = (branch.wallet_balance or 0) + amount
+                    branch.wallet_updated = timezone.now()
+                    branch.save(update_fields=['wallet_balance', 'wallet_updated'])
+                    
+                    # 5. Create a minimal BranchTransaction record for the transfer
+                    # from branch.models import BranchTransaction
+                    
+                    # branch_transaction = BranchTransaction.objects.create(
+                    #     branch=branch,
+                    #     transaction_type='credit',
+                    #     amount=amount,
+                    #     description=f"Transfer from HQ: {purpose}",
+                    #     created_by=request.user
+                    # )
+                    
+                    # Create the fund transfer record with the branch transaction
+                    fund_transfer = FundTransfers.objects.create(
+                        hq_transaction=hq_transaction,
+                        branch_transaction=None,
+                        amount=amount,
+                        purpose=purpose,
+                        transfer_date=timezone.now(),
+                        created_by=str(request.user.id)  
+                    )
+                    
+                    # Refresh branch data
+                    branch.refresh_from_db()
+                    
+                    # Clear the form data from the session
+                    if request.session.get('transfer_form_data'):
+                        del request.session['transfer_form_data']
+                    
+                    # Show success message and redirect
+                    messages.success(
+                        request,
+                        f'Successfully transferred ₹{amount:,.2f} to {branch.branch_name}. ' +
+                        f'New HQ balance: ₹{wallet.balance:,.2f}. ' +
+                        f'Branch balance: ₹{branch.wallet_balance:,.2f}'
+                    )
+                    return redirect('hq:wallet')
+                    
+            except Exception as e:
+                # Log the error for debugging
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.error(f"Error in branch transfer: {str(e)}", exc_info=True)
+                
+                # Show error message
+                messages.error(request, f'Failed to complete transfer: {str(e)}. Please try again.')
+        
+        # If form is invalid or error occurred
+        return redirect('hq:wallet')
+    
+    def _render_wallet_page(self, request, wallet, form=None, transfer_form=None):
+        """Helper method to render the wallet page with forms"""
+        if form is None:
+            form = self.balance_form_class(user=request.user)
+        if transfer_form is None:
+            transfer_form = self.transfer_form_class(request=request, wallet=wallet)
+        
+        # Get recent transactions and convert Decimal values to float
+        hq_transactions = HeadquartersTransactions.objects.select_related('wallet') \
+                                                      .order_by('-transaction_date')[:50]
+        
+        # Get recent fund transfers with related data
+        recent_transfers = FundTransfers.objects.select_related(
+            'hq_transaction', 'branch_transaction__branch'
+        ).filter(
+            hq_transaction__isnull=False  # Only show transfers initiated from HQ
+        ).order_by('-transfer_date')[:10]
+        
+        # Calculate monthly income and expenses
+        from django.db.models import Sum
+        from datetime import datetime
+        
+        # Get the first day of current month
+        today = datetime.now().date()
+        first_day_of_month = today.replace(day=1)
+        
+        # Calculate monthly income (credits)
+        monthly_income = HeadquartersTransactions.objects.filter(
+            transaction_type='credit',
+            transaction_date__date__gte=first_day_of_month
+        ).aggregate(total=Sum('amount'))['total'] or 0.00
+        
+        # Calculate monthly expenses (debits)
+        monthly_expenses = HeadquartersTransactions.objects.filter(
+            transaction_type='debit',
+            transaction_date__date__gte=first_day_of_month
+        ).aggregate(total=Sum('amount'))['total'] or 0.00
+            
+        context = {
+            'wallet': {
+                'wallet_id': wallet.wallet_id,
+                'balance': float(wallet.balance) if wallet.balance is not None else 0.00,
+                'last_updated': wallet.last_updated,
+                'created_at': wallet.created_at
+            },
+            'form': form,
+            'transfer_form': transfer_form,
+            'hqtransaction': hq_transactions,
+            'recent_transfers': recent_transfers,
+            'monthly_income': float(monthly_income) if monthly_income else 0.00,
+            'monthly_expenses': float(monthly_expenses) if monthly_expenses else 0.00,
+        }
+        return render(request, self.template_name, context)
+
+
