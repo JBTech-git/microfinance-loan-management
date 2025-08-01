@@ -1511,6 +1511,31 @@ select {
   height: 100vh;
 }
 
+.h-80 {
+  height: 20rem;
+}
+
+.h-lvh {
+  height: 100lvh;
+}
+
+.h-svh {
+  height: 100svh;
+}
+
+.h-max {
+  height: -moz-max-content;
+  height: max-content;
+}
+
+.h-\[\] {
+  height: ;
+}
+
+.h-\[80vh\] {
+  height: 80vh;
+}
+
 .max-h-\[195px\] {
   max-height: 195px;
 }

@@ -67,7 +67,7 @@
             <form id="loan-application-form" enctype="multipart/form-data">
                 {% csrf_token %}
                 <div id="form-success" class="hidden mb-4 p-3 rounded bg-green-100 text-green-800"></div>
-                <div id="form-error" class="hidden mb-4 p-3 rounded bg-red-100 text-red-800"></div>
+                <!-- <div id="form-error" class="hidden mb-4 p-3 rounded bg-red-100 text-red-800"></div> -->
                 <div class="py-2 text-center">
                     <h3 class="text-base font-bold text-gray-800 dark:text-white/90">
                         Customer Details
@@ -550,98 +550,168 @@ function getCookie(name) {
 }
 
 document.getElementById('loan-application-form').addEventListener('submit', async function(e) {
-    e.preventDefault();
-    // Clear previous errors
-    document.querySelectorAll('[id^="error-"]').forEach(el => el.textContent = '');
-    document.getElementById('form-success').classList.add('hidden');
-    document.getElementById('form-error').classList.add('hidden');
-
-    const form = e.target;
-    const formData = new FormData(form);
+        e.preventDefault();
+            // Clear previous errors and messages
+            document.querySelectorAll('[id^="error-"]').forEach(el => {
+                el.textContent = '';
+                el.classList.remove('text-red-600');
+            });
+            document.getElementById('form-success').classList.add('hidden');
+            // const errorDiv = document.getElementById('form-error');
+            // errorDiv.classList.add('hidden');
+            // errorDiv.textContent = '';
     
-    // Clean formatted numbers before submission
-    const loanAmountField = document.getElementById('loan_amount');
-    const emiAmountField = document.getElementById('emi_amount');
-    const aadhaarField = document.getElementById('adhar_number');
-    
-    if (loanAmountField && loanAmountField.value) {
-        // Remove commas and convert to plain number
-        const cleanLoanAmount = loanAmountField.value.replace(/,/g, '');
-        formData.set('loan_amount', cleanLoanAmount);
-    }
-    
-    if (emiAmountField && emiAmountField.value) {
-        // Remove commas and convert to plain number
-        const cleanEmiAmount = emiAmountField.value.replace(/,/g, '');
-        formData.set('emi_amount', cleanEmiAmount);
-    }
-    
-    if (aadhaarField && aadhaarField.value) {
-        // Remove spaces from Aadhaar number
-        const cleanAadhaar = aadhaarField.value.replace(/\s/g, '');
-        formData.set('adhar_number', cleanAadhaar);
-    }
-    
-    // Check if the checkbox is checked
-    const sameAddressChecked = document.getElementById('same-address').checked;
-    // If same address is checked, copy permanent address to current address fields
-    if (sameAddressChecked) {
-        formData.set('current_address_line_1', formData.get('address_line_1'));
-        formData.set('current_address_line_2', formData.get('address_line_2'));
-        formData.set('current_landmark', formData.get('landmark'));
-        formData.set('current_post_office', formData.get('post_office'));
-        formData.set('current_city_or_town', formData.get('city_or_town'));
-        formData.set('current_district', formData.get('district'));
-        formData.set('current_state', formData.get('state'));
-        formData.set('current_country', formData.get('country'));
-        formData.set('current_post_code', formData.get('post_code'));
+        const form = e.target;
+        const formData = new FormData(form);
         
-        // Clear residential proof fields when same address is checked
-        formData.delete('residential_proof_type');
-        formData.delete('residential_proof_file');
+        // Clean formatted numbers before submission
+        const loanAmountField = document.getElementById('loan_amount');
+        const emiAmountField = document.getElementById('emi_amount');
+        const aadhaarField = document.getElementById('adhar_number');
         
-        // Clear the file input field
-        const residentialProofFileInput = document.getElementById('residential_proof_file');
-        if (residentialProofFileInput) {
-            residentialProofFileInput.value = '';
+        if (loanAmountField && loanAmountField.value) {
+            // Remove commas and convert to plain number
+            const cleanLoanAmount = loanAmountField.value.replace(/,/g, '');
+            formData.set('loan_amount', cleanLoanAmount);
         }
         
-        // Clear the select field
-        const residentialProofTypeSelect = document.getElementById('residential_proof_type');
-        if (residentialProofTypeSelect) {
-            residentialProofTypeSelect.selectedIndex = 0;
+        if (emiAmountField && emiAmountField.value) {
+            // Remove commas and convert to plain number
+            const cleanEmiAmount = emiAmountField.value.replace(/,/g, '');
+            formData.set('emi_amount', cleanEmiAmount);
         }
-    }
-    try {
-        const csrftoken = getCookie('csrftoken');
-        const response = await fetch('/agent/api/application/', {
-            method: 'POST',
-            body: formData,
-            headers: {
-                'X-CSRFToken': csrftoken
-            },
-            credentials: 'same-origin'
-        });
-        const result = await response.json();
-        if (result.success) {
-            showToast(result.message + ' (Customer ID: ' + result.customer_id + ')', 'success');
-            form.reset();
-            return;
-        } else if (result.errors) {
-            // Show field-specific errors
-            for (const [field, msg] of Object.entries(result.errors)) {
-                const errDiv = document.getElementById('error-' + field);
-                if (errDiv) errDiv.textContent = msg;
+        
+        if (aadhaarField && aadhaarField.value) {
+            // Remove spaces from Aadhaar number and convert to uppercase
+            const cleanAadhaar = aadhaarField.value.replace(/\s/g, '').toUpperCase();
+            formData.set('adhar_number', cleanAadhaar);
+        }
+        
+        // Check if the checkbox is checked
+        const sameAddressChecked = document.getElementById('same-address').checked;
+        // If same address is checked, copy permanent address to current address fields
+        if (sameAddressChecked) {
+            formData.set('current_address_line_1', formData.get('address_line_1'));
+            formData.set('current_address_line_2', formData.get('address_line_2'));
+            formData.set('current_landmark', formData.get('landmark'));
+            formData.set('current_post_office', formData.get('post_office'));
+            formData.set('current_city_or_town', formData.get('city_or_town'));
+            formData.set('current_district', formData.get('district'));
+            formData.set('current_state', formData.get('state'));
+            formData.set('current_country', formData.get('country'));
+            formData.set('current_post_code', formData.get('post_code'));
+            
+            // Clear residential proof fields when same address is checked
+            formData.delete('residential_proof_type');
+            formData.delete('residential_proof_file');
+            
+            // Clear the file input field
+            const residentialProofFileInput = document.getElementById('residential_proof_file');
+            if (residentialProofFileInput) {
+                residentialProofFileInput.value = '';
             }
-            showToast('Please fix the errors below.', 'error');
-        } else {
-            showToast(result.message || 'An error occurred.', 'error');
+            
+            // Clear the select field
+            const residentialProofTypeSelect = document.getElementById('residential_proof_type');
+            if (residentialProofTypeSelect) {
+                residentialProofTypeSelect.selectedIndex = 0;
+            }
         }
-    } catch (error) {
-        console.error('Error submitting form:', error);
-        // showToast('Network error occurred. Please try again.', 'error');
-    }
-});
+    
+        // Show loading state
+        const submitButton = form.querySelector('button[type="submit"]');
+        let originalButtonText = '';
+        if (submitButton) {
+            originalButtonText = submitButton.innerHTML;
+            submitButton.disabled = true;
+            submitButton.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Submitting...';
+        }
+    
+        try {
+            const csrftoken = getCookie('csrftoken');
+            const response = await fetch('/agent/api/application/', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': csrftoken
+                },
+                credentials: 'same-origin'
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok && result.success) {
+                // Show success message and reset form
+                showToast(result.message + ' (Customer ID: ' + result.customer_id + ')', 'success');
+                form.reset();
+                // Scroll to top to show success message
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else if (result.errors) {
+                // Handle field-specific errors
+                        const errorMessages = [];
+                        const errorFields = [];
+                        
+                        // First, clear all error messages
+                        document.querySelectorAll('[id^="error-"]').forEach(el => {
+                            el.textContent = '';
+                        });
+                        
+                        // Process new errors
+                        for (const [field, msg] of Object.entries(result.errors || {})) {
+                            const fieldName = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                            const errorElement = document.getElementById('error-' + field);
+                            if (errorElement) {
+                                errorElement.textContent = msg;
+                                errorElement.classList.add('text-red-600');
+                                errorMessages.push(`${msg} for ${fieldName}`);
+                                errorFields.push(field);
+                            }
+                        }
+                
+                // Show error message with all validation errors
+                if (errorMessages.length > 0) {
+                    const errorMessage = '❌ ' + errorMessages.join('\n');
+                    // errorDiv.textContent = errorMessage;
+                    // errorDiv.classList.remove('hidden');
+                    
+                    // Scroll to the first error field
+                    if (errorFields.length > 0) {
+                        const firstErrorField = document.getElementById(errorFields[0]);
+                        if (firstErrorField) {
+                            firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            firstErrorField.focus();
+                        }
+                    } else {
+                        // errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }
+                
+                // Scroll to the first error field
+                const firstErrorField = document.querySelector('.border-red-500');
+                if (firstErrorField) {
+                    firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    // errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            } else {
+                // Show generic error message
+                // errorDiv.textContent = '❌ ' + (result.message || 'An error occurred while submitting the form.');
+                // errorDiv.classList.remove('hidden');
+                // errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        } catch (error) {
+            console.error('Error submitting form:', error);
+            // errorDiv.textContent = '❌ Network error occurred. Please check your connection and try again.';
+            // errorDiv.classList.remove('hidden');
+            // errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } finally {
+            // Re-enable submit button if it exists
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.innerHTML = originalButtonText;
+            }
+        }
+    });
 // Clear error message for a field when its value changes
 ['input', 'change'].forEach(eventType => {
     document.querySelectorAll('#loan-application-form input, #loan-application-form select').forEach(field => {
