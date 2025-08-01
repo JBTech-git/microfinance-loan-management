@@ -23,20 +23,3 @@ function setupDisbursementDatepicker() {
         }
     }
 }
-
-// // Initialize flatpickr datepicker for all .datepicker fields
-// function setupDatepicker() {
-//     if (window.flatpickr) {
-//         // Calculate the date 21 years ago from today
-//         const today = new Date();
-//         const maxDate = new Date(today.getFullYear() - 21, today.getMonth(), today.getDate());
-//         document.querySelectorAll('.datepicker').forEach(function(el) {
-//             flatpickr(el, {
-//                 mode: 'single',
-//                 dateFormat: 'Y-m-d',
-//                 maxDate: maxDate,
-//                 allowInput: true
-//             });
-//         });
-//     }
-// }

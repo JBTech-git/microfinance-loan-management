@@ -3,7 +3,6 @@ from django.views.generic import TemplateView, CreateView, FormView, View
 from django.contrib.auth.views import LoginView, PasswordResetView, PasswordResetConfirmView, PasswordChangeView
 from django.urls import reverse_lazy
 from django.contrib.auth import login, authenticate, logout
-from django.urls import reverse_lazy
 from django.contrib.auth.decorators import login_required
 from django.utils.decorators import method_decorator
 from django.contrib.auth.tokens import default_token_generator
@@ -1170,18 +1169,24 @@ class LoanDisbursementDetail(LoginRequiredMixin, TemplateView):
         try:
             loan_app = LoanApplication.objects.get(loan_ref_no=loan_ref_no)
             if loan_app.status != 'hq_approved':
-                messages.error(request, 'Loan is not approved for disbursement.')
-                return self.render_to_response(self.get_context_data(**kwargs))
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Loan is not approved for disbursement.'
+                }, status=400)
 
             # Ensure loan_details exists
             loan_detail = loan_app.loan_details.first()
             if not loan_detail:
-                messages.error(request, 'Loan details not found for this application.')
-                return self.render_to_response(self.get_context_data(**kwargs))
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Loan details not found for this application.'
+                }, status=400)
 
             if not isinstance(request.user, HeadquarterEmployee):
-                messages.error(request, 'User is not authorized to disburse loans. Must be a Headquarter Employee.')
-                return self.render_to_response(self.get_context_data(**kwargs))
+                return JsonResponse({
+                    'success': False,
+                    'message': 'User is not authorized to disburse loans. Must be a Headquarter Employee.'
+                }, status=403)
 
             # Update loan status to 'disbursed'
             loan_app.status = 'disbursed'
@@ -1197,8 +1202,23 @@ class LoanDisbursementDetail(LoginRequiredMixin, TemplateView):
             #     type='HTB'  # Always HQ to Branch
             # )
 
-            messages.success(request, 'Loan disbursed successfully to branch.')
-            return redirect('hq:loan_disbursement')
+            return JsonResponse({
+                'success': True,
+                'message': 'Loan disbursed successfully to branch.',
+                'redirect_url': reverse_lazy('hq:loan_disbursement')
+            })
+            
+        except LoanApplication.DoesNotExist:
+            return JsonResponse({
+                'success': False,
+                'message': 'Loan application not found.'
+            }, status=404)
+            
+        except Exception as e:
+            return JsonResponse({
+                'success': False,
+                'message': f'Error processing disbursement: {str(e)}'
+            }, status=500)
         except LoanApplication.DoesNotExist:
             context = self.get_context_data(**kwargs)
             context['error'] = 'Loan application not found.'
@@ -1317,6 +1337,7 @@ class HQWallet(LoginRequiredMixin, View):
     def _handle_balance_update(self, request, wallet):
         """Handle wallet balance update (deposit/withdraw)"""
         form = self.balance_form_class(request.POST, request.FILES, user=request.user)
+        is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
         
         if form.is_valid():
             try:
@@ -1331,7 +1352,13 @@ class HQWallet(LoginRequiredMixin, View):
                         success_message = f'Successfully deposited ₹{amount:,.2f} to HQ wallet.'
                     else:  # debit
                         if wallet.balance < amount:
-                            messages.error(request, 'Insufficient balance for this transaction.')
+                            error_msg = 'Insufficient balance for this transaction.'
+                            if is_ajax:
+                                return JsonResponse({
+                                    'success': False,
+                                    'message': error_msg
+                                }, status=400)
+                            messages.error(request, error_msg)
                             return self._render_wallet_page(request, wallet, form=form)
                         wallet.balance -= amount
                         success_message = f'Successfully withdrew ₹{amount:,.2f} from HQ wallet.'
@@ -1351,19 +1378,44 @@ class HQWallet(LoginRequiredMixin, View):
                         created_by=request.user
                     )
                     
-                    messages.success(request, success_message + f' New balance: ₹{wallet.balance:,.2f}')
+                    full_message = f'{success_message} New balance: ₹{wallet.balance:,.2f}'
+                    
+                    if is_ajax:
+                        return JsonResponse({
+                            'success': True,
+                            'message': full_message,
+                            'new_balance': str(wallet.balance)
+                        })
+                        
+                    messages.success(request, full_message)
                     return redirect('hq:wallet')
                     
             except Exception as e:
                 logger = logging.getLogger(__name__)
                 logger.error(f"Error in wallet transaction: {str(e)}")
-                messages.error(request, f'Failed to complete the transaction: {str(e)}. Please try again.')
+                error_msg = f'Failed to complete the transaction: {str(e)}. Please try again.'
+                
+                if is_ajax:
+                    return JsonResponse({
+                        'success': False,
+                        'message': error_msg
+                    }, status=500)
+                    
+                messages.error(request, error_msg)
         
         # If form is invalid or error occurred
+        if is_ajax:
+            return JsonResponse({
+                'success': False,
+                'message': 'Invalid form data. Please check your input.',
+                'errors': form.errors
+            }, status=400)
+            
         return self._render_wallet_page(request, wallet, form=form)
     
     def _handle_transfer(self, request, wallet):
         """Handle branch transfer"""
+        is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
         transfer_form = self.transfer_form_class(
             request.POST,
             request=request,
@@ -1379,7 +1431,13 @@ class HQWallet(LoginRequiredMixin, View):
                 with transaction.atomic():
                     # 1. Verify HQ wallet balance (double check)
                     if wallet.balance < amount:
-                        messages.error(request, 'Insufficient balance for this transfer.')
+                        error_msg = 'Insufficient balance for this transfer.'
+                        if is_ajax:
+                            return JsonResponse({
+                                'success': False,
+                                'message': error_msg
+                            }, status=400)
+                        messages.error(request, error_msg)
                         return redirect('hq:wallet')
                     
                     # 2. Create HQ transaction record (debit)
@@ -1401,25 +1459,14 @@ class HQWallet(LoginRequiredMixin, View):
                     branch.wallet_updated = timezone.now()
                     branch.save(update_fields=['wallet_balance', 'wallet_updated'])
                     
-                    # 5. Create a minimal BranchTransaction record for the transfer
-                    # from branch.models import BranchTransaction
-                    
-                    # branch_transaction = BranchTransaction.objects.create(
-                    #     branch=branch,
-                    #     transaction_type='credit',
-                    #     amount=amount,
-                    #     description=f"Transfer from HQ: {purpose}",
-                    #     created_by=request.user
-                    # )
-                    
-                    # Create the fund transfer record with the branch transaction
+                    # Create the fund transfer record
                     fund_transfer = FundTransfers.objects.create(
                         hq_transaction=hq_transaction,
                         branch_transaction=None,
                         amount=amount,
                         purpose=purpose,
                         transfer_date=timezone.now(),
-                        created_by=str(request.user.id)  
+                        created_by=str(request.user.id)
                     )
                     
                     # Refresh branch data
@@ -1429,26 +1476,41 @@ class HQWallet(LoginRequiredMixin, View):
                     if request.session.get('transfer_form_data'):
                         del request.session['transfer_form_data']
                     
-                    # Show success message and redirect
-                    messages.success(
-                        request,
-                        f'Successfully transferred ₹{amount:,.2f} to {branch.branch_name}. ' +
-                        f'New HQ balance: ₹{wallet.balance:,.2f}. ' +
-                        f'Branch balance: ₹{branch.wallet_balance:,.2f}'
-                    )
+                    success_msg = f'Successfully transferred ₹{amount:,.2f} to {branch.branch_name}. New balance: ₹{wallet.balance:,.2f}'
+                    
+                    if is_ajax:
+                        return JsonResponse({
+                            'success': True,
+                            'message': success_msg,
+                            'new_balance': str(wallet.balance)
+                        })
+                        
+                    messages.success(request, success_msg)
                     return redirect('hq:wallet')
                     
             except Exception as e:
-                # Log the error for debugging
-                import logging
                 logger = logging.getLogger(__name__)
-                logger.error(f"Error in branch transfer: {str(e)}", exc_info=True)
+                logger.error(f"Error in fund transfer: {str(e)}")
+                error_msg = f'Failed to complete the transfer: {str(e)}. Please try again.'
                 
-                # Show error message
-                messages.error(request, f'Failed to complete transfer: {str(e)}. Please try again.')
+                if is_ajax:
+                    return JsonResponse({
+                        'success': False,
+                        'message': error_msg
+                    }, status=500)
+                    
+                messages.error(request, error_msg)
+                return redirect('hq:wallet')
         
         # If form is invalid or error occurred
-        return redirect('hq:wallet')
+        if is_ajax:
+            return JsonResponse({
+                'success': False,
+                'message': 'Invalid form data. Please check your input.',
+                'errors': transfer_form.errors
+            }, status=400)
+            
+        return self._render_wallet_page(request, wallet, transfer_form=transfer_form)
     
     def _render_wallet_page(self, request, wallet, form=None, transfer_form=None):
         """Helper method to render the wallet page with forms"""

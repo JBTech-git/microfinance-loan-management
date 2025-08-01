@@ -20,7 +20,7 @@
     <!-- Custom CSS -->
     <link href="{% static 'branch/css/style.css' %}" rel="stylesheet">
     <!-- <link href="{% static 'branch/css/input.css' %}" rel="stylesheet"> -->
-    <!-- <link rel="stylesheet" href="{% static 'main/css/output.css' %}" /> -->
+    <link rel="stylesheet" href="{% static 'main/css/output.css' %}" />
 
 </head>
 
@@ -73,43 +73,51 @@
     <div id="toast-container" class="fixed top-5 right-5 z-999999 space-y-2"></div>
 
     <script>
-    // Clear any existing toasts when page loads
-    document.addEventListener('DOMContentLoaded', function() {
-        const toastContainer = document.getElementById('toast-container');
-        if (toastContainer) {
-            toastContainer.innerHTML = '';
-        }
-    });
 
     window.showToast = function(message, type = 'success') {
-        const toastContainer = document.getElementById('toast-container');
-        if (!toastContainer) return;
-        
-        const toast = document.createElement('div');
-        toast.className = `flex items-center px-4 py-3 rounded shadow-lg text-white transition-opacity duration-300 ${
-            type === 'success' ? 'bg-success-500' : 'bg-error-400'
-        }`;
-        toast.innerHTML = `
-            <span class="mr-2">
-                ${type === 'success'
-                    ? '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>'
-                    : '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>'
-                }
-            </span>
-            <span>${message}</span>
-        `;
-        toastContainer.appendChild(toast);
+    const toastContainer = document.getElementById('toast-container');
+    if (!toastContainer) return;
 
-        // Remove after 3 seconds
+    const toast = document.createElement('div');
+    toast.className = `flex items-center gap-2 px-4 py-3 rounded shadow-lg text-white transition-opacity duration-300 ${
+        type === 'success' ? 'bg-success-500' : 'bg-error-400'
+    }`;
+
+    // Icon
+    const icon = type === 'success'
+        ? '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>'
+        : '';
+
+    // Dismiss button only for error
+    const dismissBtn = type === 'error'
+        ? `<button class="ml-auto text-white text-2xl hover:text-gray-300" onclick="dismissToast(this)">&times;</button>`
+        : '';
+
+    toast.innerHTML = `
+        <span class="flex items-center">${icon}</span>
+        <span class="flex-1">${message}</span> | 
+        ${dismissBtn}
+    `;
+
+    toastContainer.appendChild(toast);
+
+    // Auto-remove only success toasts
+    if (type === 'success') {
         setTimeout(() => {
             toast.classList.add('opacity-0');
             setTimeout(() => {
-                if (toast.parentNode) {
-                    toast.remove();
-                }
+                toast.remove();
             }, 500);
         }, 5000);
     }
+};
+
+// Dismiss function with fade-out
+function dismissToast(button) {
+    const toast = button.closest('div');
+    toast.classList.add('opacity-0');
+    setTimeout(() => toast.remove(), 500);
+}
     </script>
     {% block extra_js %}{% endblock %}
 </body>

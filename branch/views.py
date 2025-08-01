@@ -20,6 +20,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.http import JsonResponse
 from django.db.models import Sum
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 # Create your views here.
 
@@ -749,6 +750,15 @@ class DisbursementSubmitAPIView(APIView):
                 return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
             
             branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch = branch_manager.branch
+            
+            # Check wallet balance before proceeding
+            if branch.wallet_balance <= 0:
+                return Response(
+                    {'detail': 'Cannot process disbursement. Wallet balance is zero or insufficient.'}, 
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+                
             data = request.data
             
             # Validate required fields
@@ -756,6 +766,20 @@ class DisbursementSubmitAPIView(APIView):
             for field in required_fields:
                 if field not in data:
                     return Response({'detail': f'{field} is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            # Validate disbursed amount against wallet balance
+            try:
+                disbursed_amount = Decimal(str(data['disbursed_amount']))
+                if disbursed_amount > branch.wallet_balance:
+                    return Response(
+                        {'detail': f'Insufficient wallet balance. Available: {branch.wallet_balance}'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+            except (ValueError, TypeError):
+                return Response(
+                    {'detail': 'Invalid disbursed amount format.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
             
             # Validate disbursement date
             from datetime import datetime
@@ -767,7 +791,6 @@ class DisbursementSubmitAPIView(APIView):
                 return Response({'detail': 'Invalid disbursement date format.'}, status=status.HTTP_400_BAD_REQUEST)
             
             # Validate amounts
-            from decimal import Decimal
             try:
                 disbursed_amount = Decimal(str(data['disbursed_amount']))
                 net_amount = Decimal(str(data['net_amount']))
@@ -822,7 +845,8 @@ class DisbursementSubmitAPIView(APIView):
                 purpose='LOAN_PAYMENT',
                 amount=disbursed_amount,
                 description=f"Loan disbursement for {loan_application.loan_ref_no}",
-                created_by=branch_manager.branch
+                created_by=branch_manager.branch,  # Use branch_manager instead of branch_manager.branch
+                transaction_date=timezone.now()
             )
             
             # Update loan application status to "disbursed - fund release"
@@ -874,7 +898,7 @@ class DisbursedFundReleaseAPI(APIView):
         except BranchManager.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
-            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class WalletView(TemplateView):

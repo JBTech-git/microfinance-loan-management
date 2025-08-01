@@ -588,14 +588,73 @@
         // Using base.html's showToast function
         // The function is already available in the global scope
         
-        // Simple form submission - server handles the rest
-        function handleTransferSubmit(form) {
+        // Handle transfer form submission with AJAX
+        async function handleTransferSubmit(form) {
+            event.preventDefault();
+            
             const submitBtn = form.querySelector('button[type="submit"]');
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.innerHTML = 'Transferring...';
+            const originalBtnText = submitBtn ? submitBtn.innerHTML : '';
+            
+            try {
+                // Show loading state
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = 'Transferring...';
+                }
+                
+                const formData = new FormData(form);
+                formData.append('transfer_submit', 'true');
+                
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Show success toast
+                    window.showToast(data.message, 'success');
+                    
+                    // Update balance display if available
+                    const balanceElement = document.querySelector('.balance-amount');
+                    if (balanceElement && data.new_balance) {
+                        balanceElement.textContent = '₹' + parseFloat(data.new_balance).toLocaleString('en-IN', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        });
+                    }
+                    
+                    // Close modal and reset form
+                    closeTransferModal();
+                    
+                    // Reload the page to update recent transactions
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    // Show error toast
+                    window.showToast(data.message || 'Failed to complete transfer. Please try again.', 'error');
+                    
+                    // Re-enable submit button
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = originalBtnText;
+                    }
+                }
+            } catch (error) {
+                console.error('Error during transfer:', error);
+                window.showToast('An unexpected error occurred. Please try again.', 'error');
+                
+                // Re-enable submit button
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnText;
+                }
             }
-            return true;
+            
+            return false;
         }
         
         // Close modal when clicking outside
