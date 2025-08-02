@@ -99,10 +99,32 @@
     <script>
     window.showToast = function(message, type = 'success') {
         const toastContainer = document.getElementById('toast-container');
+        if (!toastContainer) return;
+
+        // Check for duplicate messages (same message and type) within the last 2 seconds
+        const existingToasts = toastContainer.querySelectorAll('div');
+        const now = Date.now();
+        const recentToasts = Array.from(existingToasts).filter(toast => {
+            const toastText = toast.querySelector('span:last-child')?.textContent;
+            const toastType = toast.className.includes('bg-success-500') ? 'success' : 'error';
+            return toastText === message && toastType === type && (now - toast.dataset.timestamp) < 2000;
+        });
+
+        // If a duplicate exists, don't show another
+        if (recentToasts.length > 0) {
+            return;
+        }
+
         const toast = document.createElement('div');
         toast.className = `flex items-center px-4 py-3 rounded shadow-lg text-white transition-opacity duration-300 ${
             type === 'success' ? 'bg-success-500' : 'bg-error-400'
         }`;
+        toast.dataset.timestamp = now;
+        // Dismiss button only for error
+        const dismissBtn = type === 'error'
+            ? `<button class="ml-auto text-white text-2xl hover:text-gray-300" onclick="dismissToast(this)">&times;</button>`
+            : '';
+
         toast.innerHTML = `
             <span class="mr-2">
                 ${type === 'success'
@@ -110,15 +132,27 @@
                     : '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>'
                 }
             </span>
-            <span>${message}</span>
+            <span class="flex-1">${message}</span>
+            ${dismissBtn}
         `;
         toastContainer.appendChild(toast);
 
-        // Remove after 3 seconds
-        // setTimeout(() => {
-        //     toast.classList.add('opacity-0');
-        //     setTimeout(() => toast.remove(), 300);
-        // }, 5000);
+        // Auto-remove success toasts after 5 seconds
+        if (type === 'success') {
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => {
+                    toast.remove();
+                }, 500);
+            }, 5000);
+        }
+    }
+
+    // Dismiss function with fade-out
+    function dismissToast(button) {
+        const toast = button.closest('div');
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.remove(), 500);
     }
     </script>
 

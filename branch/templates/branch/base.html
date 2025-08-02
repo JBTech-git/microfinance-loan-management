@@ -78,10 +78,25 @@
     const toastContainer = document.getElementById('toast-container');
     if (!toastContainer) return;
 
+    // Check for duplicate messages (same message and type) within the last 2 seconds
+    const existingToasts = toastContainer.querySelectorAll('div');
+    const now = Date.now();
+    const recentToasts = Array.from(existingToasts).filter(toast => {
+        const toastText = toast.querySelector('.flex-1')?.textContent;
+        const toastType = toast.className.includes('bg-success-500') ? 'success' : 'error';
+        return toastText === message && toastType === type && (now - toast.dataset.timestamp) < 2000;
+    });
+
+    // If a duplicate exists, don't show another
+    if (recentToasts.length > 0) {
+        return;
+    }
+
     const toast = document.createElement('div');
     toast.className = `flex items-center gap-2 px-4 py-3 rounded shadow-lg text-white transition-opacity duration-300 ${
         type === 'success' ? 'bg-success-500' : 'bg-error-400'
     }`;
+    toast.dataset.timestamp = now;
 
     // Icon
     const icon = type === 'success'

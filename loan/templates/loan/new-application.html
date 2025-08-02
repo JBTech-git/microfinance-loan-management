@@ -549,17 +549,27 @@ function getCookie(name) {
     return cookieValue;
 }
 
+// Prevent duplicate form submissions
+let isSubmitting = false;
+
 document.getElementById('loan-application-form').addEventListener('submit', async function(e) {
         e.preventDefault();
-            // Clear previous errors and messages
-            document.querySelectorAll('[id^="error-"]').forEach(el => {
-                el.textContent = '';
-                el.classList.remove('text-red-600');
-            });
-            document.getElementById('form-success').classList.add('hidden');
-            // const errorDiv = document.getElementById('form-error');
-            // errorDiv.classList.add('hidden');
-            // errorDiv.textContent = '';
+        
+        // Prevent duplicate submissions
+        if (isSubmitting) {
+            return;
+        }
+        isSubmitting = true;
+        
+        // Clear previous errors and messages
+        document.querySelectorAll('[id^="error-"]').forEach(el => {
+            el.textContent = '';
+            el.classList.remove('text-red-600');
+        });
+        document.getElementById('form-success').classList.add('hidden');
+        // const errorDiv = document.getElementById('form-error');
+        // errorDiv.classList.add('hidden');
+        // errorDiv.textContent = '';
     
         const form = e.target;
         const formData = new FormData(form);
@@ -648,31 +658,29 @@ document.getElementById('loan-application-form').addEventListener('submit', asyn
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             } else if (result.errors) {
                 // Handle field-specific errors
-                        const errorMessages = [];
-                        const errorFields = [];
-                        
-                        // First, clear all error messages
-                        document.querySelectorAll('[id^="error-"]').forEach(el => {
-                            el.textContent = '';
-                        });
-                        
-                        // Process new errors
-                        for (const [field, msg] of Object.entries(result.errors || {})) {
-                            const fieldName = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                            const errorElement = document.getElementById('error-' + field);
-                            if (errorElement) {
-                                errorElement.textContent = msg;
-                                errorElement.classList.add('text-red-600');
-                                errorMessages.push(`${msg} for ${fieldName}`);
-                                errorFields.push(field);
-                            }
-                        }
+                const errorMessages = [];
+                const errorFields = [];
                 
-                // Show error message with all validation errors
+                // First, clear all error messages
+                document.querySelectorAll('[id^="error-"]').forEach(el => {
+                    el.textContent = '';
+                });
+                
+                // Process new errors
+                for (const [field, msg] of Object.entries(result.errors || {})) {
+                    const fieldName = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    const errorElement = document.getElementById('error-' + field);
+                    if (errorElement) {
+                        errorElement.textContent = msg;
+                        errorElement.classList.add('text-red-600');
+                        errorMessages.push(`${msg} for ${fieldName}`);
+                        errorFields.push(field);
+                    }
+                }
+        
+                // Show toast message for validation errors
                 if (errorMessages.length > 0) {
-                    const errorMessage = '❌ ' + errorMessages.join('\n');
-                    // errorDiv.textContent = errorMessage;
-                    // errorDiv.classList.remove('hidden');
+                    showToast('Please fix the errors below.', 'error');
                     
                     // Scroll to the first error field
                     if (errorFields.length > 0) {
@@ -681,8 +689,6 @@ document.getElementById('loan-application-form').addEventListener('submit', asyn
                             firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
                             firstErrorField.focus();
                         }
-                    } else {
-                        // errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }
                 }
                 
@@ -690,26 +696,22 @@ document.getElementById('loan-application-form').addEventListener('submit', asyn
                 const firstErrorField = document.querySelector('.border-red-500');
                 if (firstErrorField) {
                     firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                } else {
-                    // errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
             } else {
                 // Show generic error message
-                // errorDiv.textContent = '❌ ' + (result.message || 'An error occurred while submitting the form.');
-                // errorDiv.classList.remove('hidden');
-                // errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                showToast(result.message || 'An error occurred while submitting the form.', 'error');
             }
         } catch (error) {
             console.error('Error submitting form:', error);
-            // errorDiv.textContent = '❌ Network error occurred. Please check your connection and try again.';
-            // errorDiv.classList.remove('hidden');
-            // errorDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            showToast('Network error occurred. Please check your connection and try again.', 'error');
         } finally {
             // Re-enable submit button if it exists
             if (submitButton) {
                 submitButton.disabled = false;
                 submitButton.innerHTML = originalButtonText;
             }
+            // Reset submission flag
+            isSubmitting = false;
         }
     });
 // Clear error message for a field when its value changes

@@ -534,8 +534,18 @@
 
 
 <script>
+// Prevent duplicate form submissions
+let isSubmitting = false;
+
 document.getElementById('loan-application-form').addEventListener('submit', async function(e) {
     e.preventDefault();
+    
+    // Prevent duplicate submissions
+    if (isSubmitting) {
+        return;
+    }
+    isSubmitting = true;
+    
     // Clear previous errors
     document.querySelectorAll('[id^="error-"]').forEach(el => el.textContent = '');
     document.getElementById('form-success').classList.add('hidden');
@@ -567,36 +577,37 @@ document.getElementById('loan-application-form').addEventListener('submit', asyn
         formData.set('adhar_number', cleanAadhaar);
     }
     
-            // Check if the checkbox is checked
-        const sameAddressChecked = document.getElementById('same-address').checked;
-        // If same address is checked, copy permanent address to current address fields
-        if (sameAddressChecked) {
-            formData.set('current_address_line_1', formData.get('address_line_1'));
-            formData.set('current_address_line_2', formData.get('address_line_2'));
-            formData.set('current_landmark', formData.get('landmark'));
-            formData.set('current_post_office', formData.get('post_office'));
-            formData.set('current_city_or_town', formData.get('city_or_town'));
-            formData.set('current_district', formData.get('district'));
-            formData.set('current_state', formData.get('state'));
-            formData.set('current_country', formData.get('country'));
-            formData.set('current_post_code', formData.get('post_code'));
-            
-            // Clear residential proof fields when same address is checked
-            formData.delete('residential_proof_type');
-            formData.delete('residential_proof_file');
-            
-            // Clear the file input field
-            const residentialProofFileInput = document.getElementById('residential_proof_file');
-            if (residentialProofFileInput) {
-                residentialProofFileInput.value = '';
-            }
-            
-            // Clear the select field
-            const residentialProofTypeSelect = document.getElementById('residential_proof_type');
-            if (residentialProofTypeSelect) {
-                residentialProofTypeSelect.selectedIndex = 0;
-            }
+    // Check if the checkbox is checked
+    const sameAddressChecked = document.getElementById('same-address').checked;
+    // If same address is checked, copy permanent address to current address fields
+    if (sameAddressChecked) {
+        formData.set('current_address_line_1', formData.get('address_line_1'));
+        formData.set('current_address_line_2', formData.get('address_line_2'));
+        formData.set('current_landmark', formData.get('landmark'));
+        formData.set('current_post_office', formData.get('post_office'));
+        formData.set('current_city_or_town', formData.get('city_or_town'));
+        formData.set('current_district', formData.get('district'));
+        formData.set('current_state', formData.get('state'));
+        formData.set('current_country', formData.get('country'));
+        formData.set('current_post_code', formData.get('post_code'));
+        
+        // Clear residential proof fields when same address is checked
+        formData.delete('residential_proof_type');
+        formData.delete('residential_proof_file');
+        
+        // Clear the file input field
+        const residentialProofFileInput = document.getElementById('residential_proof_file');
+        if (residentialProofFileInput) {
+            residentialProofFileInput.value = '';
         }
+        
+        // Clear the select field
+        const residentialProofTypeSelect = document.getElementById('residential_proof_type');
+        if (residentialProofTypeSelect) {
+            residentialProofTypeSelect.selectedIndex = 0;
+        }
+    }
+    
     try {
         const response = await fetch('/branch/api/application/', {
             method: 'POST',
@@ -619,7 +630,10 @@ document.getElementById('loan-application-form').addEventListener('submit', asyn
         }
     } catch (error) {
         console.error('Error submitting form:', error);
-        // showToast('Network error occurred. Please try again.', 'error');
+        showToast('Network error occurred. Please try again.', 'error');
+    } finally {
+        // Reset submission flag
+        isSubmitting = false;
     }
 });
 // Clear error message for a field when its value changes
