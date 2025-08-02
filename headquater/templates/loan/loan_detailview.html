@@ -217,7 +217,7 @@
                             {% endif %}
                             <form method="post" action="" style="display:inline;">
                                 {% csrf_token %}
-                                <button type="submit" name="request_doc" value="id_proof" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'id_proof' in requested_docs %}text-error-500 bg-error-50{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'id_proof' in requested_docs %}disabled{% endif %}>Request Document</button>
+                                <button type="submit" name="request_doc" value="id_proof" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'id_proof' in requested_docs %}text-gray-500 bg-gray-100{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'id_proof' in requested_docs %}disabled{% endif %} title="{% if requested_docs and 'id_proof' in requested_docs %}Document already requested{% endif %}">Request Document</button>
                             </form>
                         </div>
                     </div>
@@ -236,7 +236,7 @@
                             {% endif %}
                             <form method="post" action="" style="display:inline;">
                                 {% csrf_token %}
-                                <button type="submit" name="request_doc" value="income_proof" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'income_proof' in requested_docs %}text-error-500 bg-error-50{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'income_proof' in requested_docs %}disabled{% endif %}>Request Document</button>
+                                <button type="submit" name="request_doc" value="income_proof" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'income_proof' in requested_docs %}text-gray-500 bg-gray-100{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'income_proof' in requested_docs %}disabled{% endif %} title="{% if requested_docs and 'income_proof' in requested_docs %}Document already requested{% endif %}">Request Document</button>
                             </form>
                         </div>
                     </div>
@@ -256,7 +256,7 @@
                             {% endif %}
                             <form method="post" action="" style="display:inline;">
                                 {% csrf_token %}
-                                <button type="submit" name="request_doc" value="photo" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'photo' in requested_docs %}text-error-500 bg-error-50{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'photo' in requested_docs %}disabled{% endif %}>Request Document</button>
+                                <button type="submit" name="request_doc" value="photo" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'photo' in requested_docs %}text-gray-500 bg-gray-100{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'photo' in requested_docs %}disabled{% endif %} title="{% if requested_docs and 'photo' in requested_docs %}Document already requested{% endif %}">Request Document</button>
                             </form>
                         </div>
                     </div>
@@ -275,7 +275,7 @@
                             {% endif %}
                             <form method="post" action="" style="display:inline;">
                                 {% csrf_token %}
-                                <button type="submit" name="request_doc" value="signature" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'signature' in requested_docs %}text-error-500 bg-error-50{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'signature' in requested_docs %}disabled{% endif %}>Request Document</button>
+                                <button type="submit" name="request_doc" value="signature" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'signature' in requested_docs %}text-gray-500 bg-gray-100{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'signature' in requested_docs %}disabled{% endif %} title="{% if requested_docs and 'signature' in requested_docs %}Document already requested{% endif %}">Request Document</button>
                             </form>
                         </div>
                     </div>
@@ -294,7 +294,7 @@
                             {% endif %}
                             <form method="post" action="" style="display:inline;">
                                 {% csrf_token %}
-                                <button type="submit" name="request_doc" value="collateral" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'collateral' in requested_docs %}text-error-500 bg-error-50{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'collateral' in requested_docs %}disabled{% endif %}>Request Document</button>
+                                <button type="submit" name="request_doc" value="collateral" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium {% if requested_docs and 'collateral' in requested_docs %}text-gray-500 bg-gray-100{% else %}text-white bg-brand-500{% endif %} dark:bg-error-900/20 border border-brand-500 dark:border-gray-800 rounded-md hover:bg-error-100 dark:hover:bg-error-900/30 transition" {% if requested_docs and 'collateral' in requested_docs %}disabled{% endif %} title="{% if requested_docs and 'collateral' in requested_docs %}Document already requested{% endif %}">Request Document</button>
                             </form>
                         </div>
                     </div>
@@ -302,6 +302,54 @@
             </div>
         </div>
     </div>
+    {% endif %}
+
+    <!-- Pending Document Requests Section -->
+    {% if document_requests %}
+        {% with pending_requests=document_requests|dictsort:"requested_at" %}
+            {% for request in pending_requests %}
+                {% if not request.is_resolved %}
+                    <div class="mt-6 rounded-2xl border border-yellow-400 bg-yellow-50 dark:border-yellow-700 dark:bg-yellow-900/20">
+                        <div class="p-5 border-b border-yellow-200 dark:border-yellow-800 sm:p-6">
+                            <h3 class="text-base font-medium text-yellow-800 dark:text-yellow-200">Pending Document Requests</h3>
+                        </div>
+                        <div class="p-5 space-y-4 sm:p-6">
+                            <div class="border border-yellow-200 dark:border-yellow-800 rounded-lg p-4 bg-yellow-100 dark:bg-yellow-900/30">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <div class="flex items-center gap-2 mb-2">
+                                            <span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-yellow-200 text-yellow-800 dark:bg-yellow-800/50 dark:text-yellow-200">
+                                                Pending Request
+                                            </span>
+                                            <span class="text-sm text-yellow-700 dark:text-yellow-300">{{ request.requested_at|date:'Y-m-d H:i' }}</span>
+                                        </div>
+                                        <h4 class="text-sm font-medium text-yellow-900 dark:text-yellow-100 mb-1">
+                                            {{ request.get_document_type_display }}
+                                        </h4>
+                                        <p class="text-sm text-yellow-700 dark:text-yellow-300 mb-2">
+                                            <strong>Requested by:</strong> 
+                                            {% if request.requested_by_hq %}
+                                                HQ ({{ request.requested_by_hq.get_full_name }})
+                                            {% else %}
+                                                Branch ({{ request.requested_by.get_full_name }})
+                                            {% endif %}
+                                        </p>
+                                        <p class="text-sm text-yellow-700 dark:text-yellow-300 mb-2">
+                                            <strong>Reason:</strong> {{ request.get_reason_display }}
+                                        </p>
+                                        {% if request.comment %}
+                                            <p class="text-sm text-yellow-700 dark:text-yellow-300 mb-2">
+                                                <strong>Comment:</strong> {{ request.comment }}
+                                            </p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+                            {% endfor %}
+        {% endwith %}
     {% endif %}
 
     <!-- Re-uploaded Documents - Pending Review (Branch uploads only) -->
@@ -570,7 +618,11 @@ document.addEventListener('DOMContentLoaded', function () {
             const loanRefNo = "{{ app.loan_ref_no }}";
             const csrfToken = document.querySelector('#documentRequestForm [name=csrfmiddlewaretoken]').value;
             if (!currentDocumentType || !reason) {
-                alert('Please select a document type and reason.');
+                if (typeof showToast === 'function') {
+                    showToast('Please select a document type and reason.', 'error');
+                } else {
+                    alert('Please select a document type and reason.');
+                }
                 return;
             }
             fetch('{% url "hq:hq_document_request_api" %}', {
@@ -589,7 +641,11 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    alert('Document request sent successfully!');
+                    if (typeof showToast === 'function') {
+                        showToast('Document request sent successfully!', 'success');
+                    } else {
+                        alert('Document request sent successfully!');
+                    }
                     closeDocumentRequestModal();
                     // Disable the button after request
                     document.querySelectorAll('button[name="request_doc"]').forEach(function(btn) {
@@ -600,11 +656,19 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
                     });
                 } else {
-                    alert('Error: ' + (data.error || 'Unknown error'));
+                    if (typeof showToast === 'function') {
+                        showToast('Error: ' + (data.error || 'Unknown error'), 'error');
+                    } else {
+                        alert('Error: ' + (data.error || 'Unknown error'));
+                    }
                 }
             })
             .catch(error => {
-                alert('An error occurred while sending the request.');
+                if (typeof showToast === 'function') {
+                    showToast('An error occurred while sending the request.', 'error');
+                } else {
+                    alert('An error occurred while sending the request.');
+                }
             });
         });
     }
@@ -654,7 +718,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         window.location.href = '{% url "hq:hq_loan_list" %}';
                     }, 1200);
                 } else {
-                    alert(data.error || 'Failed to approve application.');
+                    if (typeof showToast === 'function') {
+                        showToast(data.error || 'Failed to approve application.', 'error');
+                    } else {
+                        alert(data.error || 'Failed to approve application.');
+                    }
                 }
             })
             .finally(() => { confirmApproveBtn.disabled = false; });
@@ -689,7 +757,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         window.location.href = '{% url "hq:hq_loan_list" %}';
                     }, 1200);
                 } else {
-                    alert(data.error || 'Failed to reject application.');
+                    if (typeof showToast === 'function') {
+                        showToast(data.error || 'Failed to reject application.', 'error');
+                    } else {
+                        alert(data.error || 'Failed to reject application.');
+                    }
                 }
             })
             .finally(() => { confirmRejectBtn.disabled = false; });
@@ -740,16 +812,28 @@ document.getElementById('documentReviewForm').onsubmit = function(e) {
   .then(response => response.json())
   .then(data => {
     if (data.success) {
-      alert('Review submitted successfully!');
+      if (typeof showToast === 'function') {
+        showToast('Review submitted successfully!', 'success');
+      } else {
+        alert('Review submitted successfully!');
+      }
       document.getElementById('documentReviewModal').classList.add('hidden');
       document.getElementById('documentReviewForm').reset();
       window.location.reload();
     } else {
-      alert('Error: ' + (data.error || 'Unknown error'));
+      if (typeof showToast === 'function') {
+        showToast('Error: ' + (data.error || 'Unknown error'), 'error');
+      } else {
+        alert('Error: ' + (data.error || 'Unknown error'));
+      }
     }
   })
   .catch(error => {
-    alert('An error occurred while submitting the review.');
+    if (typeof showToast === 'function') {
+      showToast('An error occurred while submitting the review.', 'error');
+    } else {
+      alert('An error occurred while submitting the review.');
+    }
   });
 };
 </script>

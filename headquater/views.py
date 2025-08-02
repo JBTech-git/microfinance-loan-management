@@ -666,6 +666,32 @@ class HQLoanDetailView(LoginRequiredMixin, TemplateView):
 
         # All document reviews for this application
         context['document_reviews'] = app.document_reviews.all().order_by('-reviewed_at')
+        
+        # Get document requests for this application
+        document_requests = app.document_requests.all()
+        context['document_requests'] = document_requests
+        
+        # Create a list of requested document types for template logic
+        requested_docs = []
+        for request in document_requests:
+            if not request.is_resolved:
+                requested_docs.append(request.document_type)
+        
+        # Also check for resubmitted documents that haven't been reviewed yet
+        # Get all resubmitted documents for this application
+        resubmitted_docs = DocumentReupload.objects.filter(
+            loan_application=app
+        ).order_by('-uploaded_at')
+        
+        # Check each resubmitted document to see if it has any reviews
+        for resubmitted in resubmitted_docs:
+            # If no reviews exist for this resubmitted document, consider it pending
+            if not resubmitted.reviews.exists():
+                if resubmitted.document_type not in requested_docs:
+                    requested_docs.append(resubmitted.document_type)
+        
+        context['requested_docs'] = requested_docs
+        
         return context
 
 @method_decorator(csrf_exempt, name='dispatch')
