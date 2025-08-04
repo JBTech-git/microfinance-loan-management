@@ -102,12 +102,12 @@ document.addEventListener('DOMContentLoaded', function() {
                             <p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.loan_ref_no}</p>
                         </td>
                         <td class="px-4 py-2">
-                            <p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.agent.full_name}</p>
-                            <p class="text-xs text-gray-400">${app.agent.agent_id}</p>
+                            <p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.agent ? app.agent.full_name : 'N/A'}</p>
+                            <p class="text-xs text-gray-400">${app.agent ? app.agent.agent_id : 'N/A'}</p>
                         </td>
                         <td class="px-4 py-2">
-                            <p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.customer.full_name}</p>
-                            <p class="text-xs text-gray-400">${app.customer.customer_id}</p>
+                            <p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.customer ? app.customer.full_name : 'N/A'}</p>
+                            <p class="text-xs text-gray-400">${app.customer ? app.customer.customer_id : 'N/A'}</p>
                         </td>
                         <td class="px-4 py-2">
                             <p class="text-gray-500 text-theme-sm dark:text-gray-400">${loan ? '₹' + loan.loan_amount : 'No loan details'}</p>
@@ -123,7 +123,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <p class="text-gray-500 text-theme-sm dark:text-gray-400">${loan ? loan.interest_rate : '-'} %</p>
                         </td>
                         <td class="px-4 py-2">
-                            <p class="text-gray-500 text-theme-sm dark:text-gray-400">${loan ? loan.loan_category.name : '-'}</p>
+                            <p class="text-gray-500 text-theme-sm dark:text-gray-400">${loan && loan.loan_category ? loan.loan_category.name : '-'}</p>
                         </td>
                         <td class="px-4 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${disbursedAt}</p></td>
                         <td class="px-4 py-2">${statusHtml}</td>

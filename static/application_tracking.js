@@ -257,16 +257,16 @@ function getDynamicSteps(status, applicationData = null) {
             });
         }
         // Final approval (success)
-        if (applicationData?.status === 'hq_approved' || applicationData?.status === 'success') {
+        if (applicationData?.status === 'disbursed_fund_released' || applicationData?.status === 'success') {
             history.push({
                 id: 'final_approval',
-                name: 'Application Approved',
-                description: 'Application fully approved and completed',
+                name: 'Application Disbursed',
+                description: 'Application fully disbursed and completed',
                 status: 'completed',
-                timestamp: applicationData.hq_approved_at || applicationData.updated_at || applicationData.submitted_at,
+                timestamp: applicationData.disbursed_at || applicationData.updated_at || applicationData.submitted_at,
                 category: 'system',
                 details: {
-                    action: 'approved',
+                    action: 'disbursed',
                     status: applicationData.status
                 }
             });

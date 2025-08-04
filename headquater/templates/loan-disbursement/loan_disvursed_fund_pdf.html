@@ -160,19 +160,19 @@
         <div class="info-grid">
             <div class="info-item">
                 <div class="info-label">Customer Name</div>
-                <div class="info-value">{{ customer.full_name }}</div>
+                <div class="info-value">{{ customer.full_name|default:"N/A" }}</div>
             </div>
             <div class="info-item">
                 <div class="info-label">Customer ID</div>
-                <div class="info-value">{{ customer.customer_id }}</div>
+                <div class="info-value">{{ customer.customer_id|default:"N/A" }}</div>
             </div>
             <div class="info-item">
                 <div class="info-label">Agent Name</div>
-                <div class="info-value">{{ agent.full_name }}</div>
+                <div class="info-value">{{ agent.full_name|default:"N/A" }}</div>
             </div>
             <div class="info-item">
                 <div class="info-label">Agent ID</div>
-                <div class="info-value">{{ agent.agent_id }}</div>
+                <div class="info-value">{{ agent.agent_id|default:"N/A" }}</div>
             </div>
         </div>
     </div>

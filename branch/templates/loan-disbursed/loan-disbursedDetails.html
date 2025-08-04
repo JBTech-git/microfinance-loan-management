@@ -267,9 +267,10 @@ function handleDisbursementSubmit(event) {
                     errorMessage += `\n\nError details: ${data.detail}`;
                 }
             } else if (response.status === 400) {
-                errorMessage = 'Validation error. Please check your input.';
                 if (data.detail) {
-                    errorMessage += `\n\n${data.detail}`;
+                    errorMessage = data.detail;
+                } else {
+                    errorMessage = 'Validation error. Please check your input.';
                 }
             }
             throw new Error(errorMessage);

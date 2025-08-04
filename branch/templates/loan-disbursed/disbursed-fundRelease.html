@@ -213,12 +213,12 @@ document.addEventListener('DOMContentLoaded', function() {
                             <p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.loan_ref_no}</p>
                         </td>
                         <td class="px-4 py-2">
-                            <p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.agent.full_name}</p>
-                            <p class="text-xs text-gray-400">${app.agent.agent_id}</p>
+                            <p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.agent ? app.agent.full_name : 'N/A'}</p>
+                            <p class="text-xs text-gray-400">${app.agent ? app.agent.agent_id : 'N/A'}</p>
                         </td>
                         <td class="px-4 py-2">
-                            <p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.customer.full_name}</p>
-                            <p class="text-xs text-gray-400">${app.customer.customer_id}</p>
+                            <p class="text-gray-500 text-theme-sm dark:text-gray-400">${app.customer ? app.customer.full_name : 'N/A'}</p>
+                            <p class="text-xs text-gray-400">${app.customer ? app.customer.customer_id : 'N/A'}</p>
                         </td>
                         <td class="px-4 py-2">
                             <p class="text-gray-500 text-theme-sm dark:text-gray-400">${loan ? '₹' + loan.loan_amount : 'No loan details'}</p>
@@ -257,8 +257,8 @@ function showLoanDetails(loanRefNo) {
 
     // Populate modal fields
     document.getElementById('modal-loan-no').textContent = app ? app.loan_ref_no : '-';
-    document.getElementById('modal-customer-name').textContent = app ? app.customer.full_name : '-';
-    document.getElementById('modal-agent-name').textContent = app ? app.agent.full_name : '-';
+    document.getElementById('modal-customer-name').textContent = app && app.customer ? app.customer.full_name : 'N/A';
+    document.getElementById('modal-agent-name').textContent = app && app.agent ? app.agent.full_name : 'N/A';
     document.getElementById('modal-loan-amount').textContent = loan ? '₹' + loan.loan_amount : '-';
     document.getElementById('modal-tenure').textContent = loan ? loan.tenure_display : '-';
     document.getElementById('modal-emi').textContent = loan ? loan.emi_amount : '-';
