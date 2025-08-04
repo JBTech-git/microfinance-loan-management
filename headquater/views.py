@@ -9,10 +9,9 @@ from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth import get_user_model
 from django.contrib import messages
-from django.http import JsonResponse, HttpResponseRedirect
+from django.http import JsonResponse, HttpResponseRedirect, HttpResponse
 from django.contrib.auth.hashers import make_password
 from django.db import transaction
-import logging
 from .models import HeadquarterEmployee, Role, Branch, HeadquartersWallet, HeadquartersTransactions, FundTransfers
 from .forms import (HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, 
                    HQAuthenticationForm, RoleForm, UserEditForm, BranchForm, BranchManagerForm, 
@@ -31,11 +30,18 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_http_methods
 import logging
-import sys
 from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, DisbursementLog, Deductions
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q
 from django.utils import timezone
+from django.template.loader import render_to_string
+import asyncio
+try:
+    from playwright.async_api import async_playwright
+except ImportError:
+    async_playwright = None  # Playwright must be installed
+
+
 
 class HQDashboardView(LoginRequiredMixin, TemplateView):
     template_name = 'hq/dashboard.html'
@@ -1266,7 +1272,57 @@ class DisbursedAndFundRelease(LoginRequiredMixin, TemplateView):
         context['disbursement_releaseFund'] = LoanApplication.objects.filter(status='disbursed_fund_released').select_related('customer', 'branch', 'agent').prefetch_related('loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate')
         return context
 
+# --- PDF Generation View ---
+@login_required
+def generate_loan_pdf(request, loan_ref_no):
+    """
+    Generate a PDF report for a loan disbursement using Playwright and Chromium.
+    This view is intended to be used as a direct download link (no AJAX/API).
+    """
+    from loan.models import LoanApplication
+    try:
+        app = LoanApplication.objects.select_related('customer', 'branch', 'agent').get(loan_ref_no=loan_ref_no)
+        customer = app.customer
+        agent = app.agent
+        loan = app.loan_details.first()
+    except LoanApplication.DoesNotExist:
+        return HttpResponse("Loan application not found.", status=404)
 
+    context = {
+        "generated_date": timezone.now().strftime("%Y-%m-%d %H:%M"),
+        "loan_application": app,
+        "customer": customer,
+        "agent": agent,
+        "loan": loan,
+    }
+    html_content = render_to_string("loan-disbursement/loan_disvursed_fund_pdf.html", context)
+
+    async def render_pdf(html):
+        async with async_playwright() as p:
+            browser = await p.chromium.launch()
+            page = await browser.new_page()
+            await page.set_content(html, wait_until="networkidle")
+            pdf_bytes = await page.pdf(format="A4", print_background=True)
+            await browser.close()
+            return pdf_bytes
+
+    if async_playwright is None:
+        return HttpResponse("Playwright is not installed.", status=500)
+
+    pdf_bytes = asyncio.run(render_pdf(html_content))
+
+    response = HttpResponse(pdf_bytes, content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="Loan_Disbursement_Report_{loan_ref_no}.pdf"'
+    return response
+
+
+class GenerateLoanPDF(LoginRequiredMixin, View):
+    def get(self, request, *args, **kwargs):
+        return render(request, 'loan-disbursement/loan_disvursed_fund_pdf.html')
+    
+    def post(self, request, *args, **kwargs):
+        return render(request, 'loan-disbursement/loan_disvursed_fund_pdf.html')
+        
 
 ############## for wallet ##############
 

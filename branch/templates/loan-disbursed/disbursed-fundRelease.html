@@ -5,6 +5,7 @@
 {% block page_id %}confirmReleaseFunds{% endblock %}
 
 {% block content %}
+{% csrf_token %}
 
 <div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
     <!-- Breadcrumb Start -->
@@ -68,10 +69,11 @@
                         <h3 class="text-xl font-semibold text-gray-900" id="report-title">Loan Disbursement Report</h3>
                         <p class="text-sm text-gray-500" id="report-date"></p>
                     </div>
-                    <button type="button" onclick="window.print()" class="text-gray-400 hover:text-gray-500 print:hidden">
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <button type="button" onclick="generatePDF()" class="text-gray-400 hover:text-gray-500 print:hidden flex" id="printButton">
+                        <svg class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                         </svg>
+                        Download
                     </button>
                 </div>
             </div>
@@ -156,122 +158,7 @@
     </div>
 </div>
 
-<style>
-    @media print {
-        /* Hide everything initially */
-        body * {
-            visibility: hidden;
-        }
-        
-        /* Show only the modal and its contents */
-        #loanDetailsModal,
-        #loanDetailsModal * {
-            visibility: visible !important;
-            position: static !important;
-            width: auto !important;
-            max-width: 100% !important;
-            height: auto !important;
-            overflow: visible !important;
-            opacity: 1 !important;
-        }
-        
-        /* Modal container */
-        #loanDetailsModal {
-            position: absolute !important;
-            left: 0 !important;
-            top: 0 !important;
-            right: 0 !important;
-            margin: 0 !important;
-            padding: 20px !important;
-            border: none !important;
-            box-shadow: none !important;
-            background: white !important;
-            z-index: 999999 !important;
-        }
-        
-        /* Hide unnecessary elements */
-        #loanDetailsModal .bg-gray-500\/80,
-        #loanDetailsModal [onclick^="window.print"],
-        #loanDetailsModal [onclick^="closeModal"],
-        #loanDetailsModal .bg-gray-50,
-        .no-print {
-            display: none !important;
-        }
-        
-        /* Remove shadows and borders */
-        #loanDetailsModal .shadow-2xl,
-        #loanDetailsModal .border,
-        #loanDetailsModal .border-b,
-        #loanDetailsModal .border-gray-200 {
-            box-shadow: none !important;
-            border: none !important;
-        }
-        
-        /* Ensure grid and flex layouts work */
-        #loanDetailsModal .grid {
-            display: grid !important;
-        }
-        #loanDetailsModal .flex {
-            display: flex !important;
-        }
-        #loanDetailsModal .sm\:grid-cols-3 {
-            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-        }
-        #loanDetailsModal .md\:grid-cols-2 {
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        }
-        #loanDetailsModal .sm\:col-span-2 {
-            grid-column: span 2 / span 2 !important;
-        }
-        
-        /* Text and colors */
-        body, #loanDetailsModal, #loanDetailsModal * {
-            color: #000 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-            background: white !important;
-        }
-        
-        /* Padding and margins */
-        #loanDetailsModal .px-6 {
-            padding-left: 1.5rem !important;
-            padding-right: 1.5rem !important;
-        }
-        #loanDetailsModal .py-4 {
-            padding-top: 1rem !important;
-            padding-bottom: 1rem !important;
-        }
-        #loanDetailsModal .py-5 {
-            padding-top: 1.25rem !important;
-            padding-bottom: 1.25rem !important;
-        }
-        
-        /* Ensure proper spacing in grid */
-        #loanDetailsModal .gap-4 {
-            gap: 1rem !important;
-        }
-        
-        /* Ensure text sizes */
-        #loanDetailsModal .text-sm {
-            font-size: 0.875rem !important;
-            line-height: 1.25rem !important;
-        }
-        #loanDetailsModal .text-xs {
-            font-size: 0.75rem !important;
-            line-height: 1rem !important;
-        }
-        #loanDetailsModal .text-xl {
-            font-size: 1.25rem !important;
-            line-height: 1.75rem !important;
-        }
-        
-        /* Page settings */
-        @page {
-            size: auto;
-            margin: 10mm;
-        }
-    }
-</style>
+
 
 <script>
 // Add current date to report when modal opens
@@ -291,33 +178,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-// Print function
-function printReport() {
-    // Show a loading state
-    const printButton = document.querySelector('[onclick="window.print()"]');
-    const originalButtonContent = printButton.innerHTML;
-    printButton.innerHTML = '<span>Preparing...</span>';
-    
-    // Ensure modal is visible for printing
-    const modal = document.getElementById('loanDetailsModal');
-    const originalDisplay = modal.style.display;
-    const originalZIndex = modal.style.zIndex;
-    
-    // Make sure modal is visible for printing
-    modal.style.display = 'block';
-    modal.style.zIndex = '999999';
-    
-    // Small delay to ensure styles are applied
-    setTimeout(() => {
-        // Trigger print
-        window.print();
-        
-        // Restore original states
-        modal.style.display = originalDisplay;
-        modal.style.zIndex = originalZIndex;
-        printButton.innerHTML = originalButtonContent;
-    }, 100);
-}
 </script>
 
 
@@ -327,7 +187,7 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(response => response.json())
         .then(data => {
             console.log('data', data);
-            loanData = data;
+            window.loanData = data;
             const tbody = document.getElementById('pending-applications-tbody');
             const noMsg = document.getElementById('no-applications-message');
             const thead = document.getElementById('thead');
@@ -392,7 +252,7 @@ document.addEventListener('DOMContentLoaded', function() {
 // Function to show loan details in modal
 function showLoanDetails(loanRefNo) {
     // Find the loan data for the given loanRefNo
-    const app = loanData.find(item => item.loan_ref_no === loanRefNo);
+    const app = window.loanData.find(item => item.loan_ref_no === loanRefNo);
     const loan = app && app.loans && app.loans.length > 0 ? app.loans[0] : null;
 
     // Populate modal fields
@@ -432,6 +292,90 @@ document.addEventListener('keydown', function(event) {
         closeModal();
     }
 });
+
+// Function to generate PDF
+function generatePDF() {
+    // Get the current loan reference number from the modal
+    const loanRefNo = document.getElementById('modal-loan-no').textContent;
+    
+    if (!loanRefNo || loanRefNo === '-') {
+        showToast('No loan data available for PDF generation', 'error');
+        return;
+    }
+    
+    // Check if we have the loan data in our global variable
+    if (!window.loanData || !window.loanData.find(item => item.loan_ref_no === loanRefNo)) {
+        showToast('Loan data not found. Please refresh the page and try again.', 'error');
+        return;
+    }
+    
+    // Show loading state
+    const printButton = document.getElementById('printButton');
+    const originalContent = printButton.innerHTML;
+    printButton.innerHTML = `
+    <div class='text-blue-500 flex'>
+        <svg class="animate-spin h-6 w-6 inline-block text-blue-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+        </svg>
+        Downloading...
+    </div>
+    `;
+    printButton.disabled = true;
+    
+    // Get CSRF token
+    const csrfTokenElement = document.querySelector('[name=csrfmiddlewaretoken]');
+    if (!csrfTokenElement) {
+        showToast('CSRF token not found. Please refresh the page.', 'error');
+        return;
+    }
+    const csrfToken = csrfTokenElement.value;
+    
+    // Make API call to generate PDF
+    fetch('{% url "branch:api_generate_pdf" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken,
+        },
+        body: JSON.stringify({
+            loan_ref_no: loanRefNo
+        })
+    })
+    .then(response => {
+        if (!response.ok) {
+            return response.json().then(errorData => {
+                throw new Error(errorData.error || 'PDF generation failed');
+            });
+        }
+        return response.blob();
+    })
+    .then(blob => {
+        // Create download link
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = `loan_report_${loanRefNo}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        
+        // Show success message
+        showToast('PDF generated successfully!', 'success');
+    })
+    .catch(error => {
+        console.error('PDF generation error:', error);
+        showToast('Failed to generate PDF. Please try again.', 'error');
+    })
+    .finally(() => {
+        // Restore button state
+        printButton.innerHTML = originalContent;
+        printButton.disabled = false;
+    });
+}
+
 
 </script>
 {% block extra_js %}

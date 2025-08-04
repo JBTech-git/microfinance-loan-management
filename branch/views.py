@@ -1,7 +1,6 @@
-from django.shortcuts import render, redirect, get_object_or_404
+from django.shortcuts import render, redirect
 from django.views.generic import TemplateView
 from django.utils.decorators import method_decorator
-from django.contrib import messages
 from django.urls import reverse
 from django.contrib.auth.hashers import check_password
 from django.utils import timezone
@@ -13,14 +12,20 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from .serializers import AgentSerializer
-from loan.models import LoanApplication, CustomerDetail, CustomerAddress, CustomerLoanDetail, CustomerDocument, DocumentReupload, DocumentReview
-from loan.serializers import LoanApplicationListSerializer, CustomerDetailSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, CustomerDocumentSerializer, DocumentRequestSerializer, LoanDisbursedListSerializer
+from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview
+from loan.serializers import LoanApplicationListSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, DocumentRequestSerializer, LoanDisbursedListSerializer
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.views.decorators.csrf import csrf_exempt
-from django.http import JsonResponse
-from django.db.models import Sum
-from datetime import datetime, timedelta
+from django.http import JsonResponse, HttpResponse
+from django.template.loader import render_to_string
+from django.db import transaction
+from datetime import datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+# for generated pdf report of fund release#
+import asyncio
+from playwright.async_api import async_playwright
 
 # Create your views here.
 
@@ -875,7 +880,6 @@ class DisbursementSubmitAPIView(APIView):
             loan_application.save()
 
             # Update branch wallet balance
-            from django.db import transaction
             with transaction.atomic():
                 branch_wallet = Branch.objects.select_for_update().get(branch_id=branch_manager.branch_id)
                 branch_wallet.wallet_balance -= Decimal(str(net_amount))
@@ -959,4 +963,107 @@ class WalletView(TemplateView):
         )
         
         return context
+
+# for generated pdf report of fund release#
+class GenerateLoanPDFAPI(APIView):
+    """Generate PDF for loan disbursement report using Playwright"""
+    
+    def post(self, request, *args, **kwargs):
+        try:
+            # Get loan data from request
+            loan_ref_no = request.data.get('loan_ref_no')
+            if not loan_ref_no:
+                return Response({'error': 'Loan reference number is required'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            # Fetch loan data
+            try:
+                loan_application = LoanApplication.objects.get(loan_ref_no=loan_ref_no)
+            except LoanApplication.DoesNotExist:
+                return Response({'error': 'Loan application not found'}, status=status.HTTP_404_NOT_FOUND)
+            
+            # Prepare context data for PDF
+            context = {
+                'loan_application': loan_application,
+                'customer': loan_application.customer,
+                'agent': loan_application.agent,
+                'loan': loan_application.loan_details.first() if loan_application.loan_details.exists() else None,
+                'generated_date': timezone.now().astimezone(ZoneInfo('Asia/Kolkata')).strftime('%B %d, %Y at %I:%M %p'),
+            }
+            
+            # Generate HTML content
+            # html_content = render_to_string('branch/loan_pdf_template.html', context)
+            html_content = render_to_string('loan-disbursed/loan_disbursed_fund_pdf.html', context)
+            
+            # Generate PDF using Playwright in a separate thread
+            pdf_content = self._generate_pdf_sync(html_content)
+            
+            # Return PDF as response
+            response = HttpResponse(pdf_content, content_type='application/pdf')
+            response['Content-Disposition'] = f'attachment; filename="loan_report_{loan_ref_no}.pdf"'
+            return response
+            
+        except Exception as e:
+            # print(f'GenerateLoanPDFAPI error: {str(e)}')
+            import traceback
+            traceback.print_exc()
+            return Response({'error': 'Failed to generate PDF'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    def _generate_pdf_sync(self, html_content):
+        """Synchronous wrapper for PDF generation"""
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        try:
+            # print("Starting PDF generation...")
+            result = loop.run_until_complete(self._generate_pdf(html_content))
+            # print(f"PDF generation completed. Size: {len(result)} bytes")
+            return result
+        except Exception as e:
+            # print(f"Error in _generate_pdf_sync: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            raise e
+        finally:
+            loop.close()
+    
+    async def _generate_pdf(self, html_content):
+        """Generate PDF from HTML content using Playwright"""
+        # print("Initializing Playwright...")
+        async with async_playwright() as p:
+            try:
+                # print("Launching Chromium browser...")
+                # Launch browser with headless mode
+                browser = await p.chromium.launch(headless=True)
+                page = await browser.new_page()
+                
+                # print("Setting HTML content...")
+                # Set content and generate PDF
+                await page.set_content(html_content)
+                
+                # print("Waiting for content to load...")
+                # Wait for content to load
+                await page.wait_for_load_state('networkidle')
+                
+                # print("Generating PDF...")
+                # Generate PDF with proper settings
+                pdf_bytes = await page.pdf(
+                    format='A4',
+                    print_background=True,
+                    margin={
+                        'top': '20mm',
+                        'right': '20mm',
+                        'bottom': '20mm',
+                        'left': '20mm'
+                    }
+                )
+                
+                # print("Closing browser...")
+                await browser.close()
+                # print(f"PDF generated successfully. Size: {len(pdf_bytes)} bytes")
+                return pdf_bytes
+            except Exception as e:
+                # print(f'PDF generation error: {str(e)}')
+                if 'browser' in locals():
+                    # print("Closing browser due to error...")
+                    await browser.close()
+                raise e 
         
