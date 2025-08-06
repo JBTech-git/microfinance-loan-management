@@ -6,16 +6,6 @@
 
 {% block content %}
 <div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
-    <!-- Messages -->
-    {% if messages %}
-        <div class="mb-4">
-            {% for message in messages %}
-                <div class="p-4 rounded-lg {% if message.tags == 'success' %}bg-success-50 text-success-500{% else %}bg-error-50 text-error-500{% endif %}">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        </div>
-    {% endif %}
 
     <!-- Breadcrumb Start -->
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -90,7 +80,7 @@
                     </div>
                     <div class="sm:col-span-1">
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Frequency</dt>
-                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ app.loan_details.first.frequency|default:"N/A" }}</dd>
+                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ app.loan_details.first.loan_category.name|default:"N/A" }}</dd>
                     </div>
                     <div class="sm:col-span-1">
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Applied Date</dt>

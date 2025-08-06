@@ -1264,6 +1264,33 @@ class LoanDisbursementDetail(LoginRequiredMixin, TemplateView):
             return self.render_to_response(context)
 
 
+class DisbursementHold(LoginRequiredMixin, TemplateView):
+    template_name = 'loan-disbursement/disbursementHold.html'
+
+    def get_context_data(self, **kwargs):
+       context = super().get_context_data(**kwargs)
+       context['loan_disbursement'] = LoanApplication.objects.filter(status='disbursed').select_related('customer', 'branch', 'agent',).prefetch_related('loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate')
+       return context
+
+class DisbursementHoldDetail(LoginRequiredMixin, TemplateView):
+    template_name = 'loan-disbursement/disbursementHoldDetail.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        loan_ref_no = self.kwargs.get('loan_ref_no')
+        try:
+            loan_application = LoanApplication.objects.select_related(
+                'customer', 'branch', 'agent'
+            ).prefetch_related(
+                'loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate', 'periods'
+            ).get(loan_ref_no=loan_ref_no)
+            context['app'] = loan_application
+            context['title'] = f'Loan Disbursement On Hold - {loan_ref_no}'
+        except LoanApplication.DoesNotExist:
+            context['error'] = 'Loan application not found.'
+            context['app'] = None
+        return context
+
 class DisbursedAndFundRelease(LoginRequiredMixin, TemplateView):
     template_name = 'loan-disbursement/disbursedFundRelease.html'
 

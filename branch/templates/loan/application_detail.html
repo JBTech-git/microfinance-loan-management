@@ -716,7 +716,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <div class="p-5 space-y-4 sm:p-6">
                     ${data.loans.map(loan => `
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Category</label><p class="text-sm text-gray-800 dark:text-white">${loan.loan_category}</p></div>
+                        <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Category</label><p class="text-sm text-gray-800 dark:text-white">${loan.loan_category.name}</p></div>
                         <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Loan Amount</label><p class="text-sm text-gray-800 dark:text-white">₹${loan.loan_amount}</p></div>
                         <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Tenure</label><p class="text-sm text-gray-800 dark:text-white">${loan.tenure_display}</p></div>
                         <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Interest Rate (%)</label><p class="text-sm text-gray-800 dark:text-white">${loan.interest_rate}</p></div>
@@ -848,21 +848,81 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             // Re-uploaded Documents Section
-            const agentReuploads = (data.document_reuploads || []).filter(r => r.uploaded_by);
-            if (agentReuploads.length > 0) {
-                let reuploadHtml = `<div class=\"mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]\">\n        <div class=\"p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6\">\n            <h3 class=\"text-base font-medium text-gray-800 dark:text-white/90\">Re-uploaded Documents - Pending Review</h3>\n        </div>\n        <div class=\"p-5 space-y-4 sm:p-6\">`;
-                agentReuploads.forEach(reupload => {
-                    if (!reupload.reviews || reupload.reviews.length === 0) {
-                        let loanInfo = '';
-                        if (data.loans && data.loans.length > 0) {
-                            loanInfo = data.loans.map(loan =>
-                                `<div class='text-xs text-gray-500 dark:text-gray-400'>Loan: <b>${loan.loan_category}</b> - ₹${loan.loan_amount}</div>`
-                            ).join('');
-                        }
-                        reuploadHtml += `\n <div class=\"border border-blue-200 dark:border-blue-800 rounded-lg p-4 bg-blue-50 dark:bg-blue-900/20\">\n <div class=\"flex items-start justify-between\">\n <div class=\"flex-1\">\n  <div class=\"flex items-center gap-2 mb-2\">\n                            <span class=\"inline-block px-2 py-1 text-xs font-semibold rounded bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300\">\n                                Pending Review\n                            </span>\n                            <span class=\"text-sm text-gray-600 dark:text-gray-400\">${reupload.uploaded_at ? new Date(reupload.uploaded_at).toLocaleString() : ''}</span>\n                        </div>\n                        <h4 class=\"text-sm font-medium text-gray-900 dark:text-white mb-1\">\n                            ${reupload.document_type.replace('_', ' ').toUpperCase()}\n                        </h4>\n                        <div class=\"mb-1\">${loanInfo}</div>\n                        <p class=\"text-sm text-gray-600 dark:text-gray-400 mb-2\">\n                            <strong>Uploaded by:</strong> Agent: ${reupload.uploaded_by}\n                        </p>\n                        ${reupload.agent_note ? `<p class=\"text-sm text-gray-600 dark:text-gray-400 mb-3\"><strong>Agent Note:</strong> ${reupload.agent_note}</p>` : ''}\n                        <div class=\"flex gap-2\">\n                            ${reupload.uploaded_file ? `<a href=\"${reupload.uploaded_file}\" target=\"_blank\" class=\"inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition\">View Document</a>` : ''}\n                            <button onclick=\"openDocumentReviewModal('${reupload.id}', '${reupload.document_type.replace('_', ' ').toUpperCase()}')\" class=\"inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-white bg-brand-500 border border-transparent rounded-md hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition\">Review Document</button>\n                        </div>\n                    </div>\n                </div>\n            </div>`;
+            // const agentReuploads = (data.document_reuploads || []).filter(r => r.uploaded_by);
+            // if (agentReuploads.length > 0) {
+            //     let reuploadHtml = `
+            //     <div class=\"mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]\">\n        <div class=\"p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6\">\n            <h3 class=\"text-base font-medium text-gray-800 dark:text-white/90\">Re-uploaded Documents - Pending Review</h3>\n        </div>\n        <div class=\"p-5 space-y-4 sm:p-6\">`;
+            //     agentReuploads.forEach(reupload => {
+            //         if (!reupload.reviews || reupload.reviews.length === 0) {
+            //             let loanInfo = '';
+            //             if (data.loans && data.loans.length > 0) {
+            //                 loanInfo = data.loans.map(loan =>
+            //                     `<div class='text-xs text-gray-500 dark:text-gray-400'>Loan: <b>${loan.loan_category}</b> - ₹${loan.loan_amount}</div>`
+            //                 ).join('');
+            //             }
+            //             reuploadHtml += `\n <div class=\"border border-blue-200 dark:border-blue-800 rounded-lg p-4 bg-blue-50 dark:bg-blue-900/20\">\n <div class=\"flex items-start justify-between\">\n <div class=\"flex-1\">\n  <div class=\"flex items-center gap-2 mb-2\">\n                            <span class=\"inline-block px-2 py-1 text-xs font-semibold rounded bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300\">\n                                Pending Review\n                            </span>\n                            <span class=\"text-sm text-gray-600 dark:text-gray-400\">${reupload.uploaded_at ? new Date(reupload.uploaded_at).toLocaleString() : ''}</span>\n                        </div>\n                        <h4 class=\"text-sm font-medium text-gray-900 dark:text-white mb-1\">\n                            ${reupload.document_type.replace('_', ' ').toUpperCase()}\n                        </h4>\n                        <div class=\"mb-1\">${loanInfo}</div>\n                        <p class=\"text-sm text-gray-600 dark:text-gray-400 mb-2\">\n                            <strong>Uploaded by:</strong> Agent: ${reupload.uploaded_by}\n                        </p>\n                        ${reupload.agent_note ? `<p class=\"text-sm text-gray-600 dark:text-gray-400 mb-3\"><strong>Agent Note:</strong> ${reupload.agent_note}</p>` : ''}\n                        <div class=\"flex gap-2\">\n                            ${reupload.uploaded_file ? `<a href=\"${reupload.uploaded_file}\" target=\"_blank\" class=\"inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition\">View Document</a>` : ''}\n                            <button onclick=\"openDocumentReviewModal('${reupload.id}', '${reupload.document_type.replace('_', ' ').toUpperCase()}')\" class=\"inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-white bg-brand-500 border border-transparent rounded-md hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition\">Review Document</button>\n                        </div>\n                    </div>\n                </div>\n            </div>`;
+            //         }
+            //     });
+            //     reuploadHtml += `</div></div>`;
+            //     html += reuploadHtml;
+            // }
+
+            // Re-uploaded Documents Section
+            const agentReUploads = (data.document_reuploads || []).filter(r => r.uploaded_by);
+            // Filter re-uploads that have no reviews or empty reviews array
+            const pendingReUploads = agentReUploads.filter(r => !r.reviews || r.reviews.length === 0);
+            
+            if (pendingReUploads.length > 0) {
+                let reuploadHtml = `
+                    <div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+                        <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                            <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Re-uploaded Documents - Pending Review</h3>
+                        </div>
+                        <div class="p-5 space-y-4 sm:p-6">
+                `;
+                
+                pendingReUploads.forEach(reupload => {
+                    let loanInfo = '';
+                    if (data.loans && data.loans.length > 0) {
+                        loanInfo = data.loans.map(loan => 
+                            `<div class="text-xs text-gray-500 dark:text-gray-400">Loan: <b>${loan.loan_category.name || 'N/A'}</b> - ₹${loan.loan_amount || '0'}</div>`
+                        ).join('');
                     }
+                    
+                    reuploadHtml += `
+                        <div class="border border-blue-200 dark:border-blue-800 rounded-lg p-4 bg-blue-50 dark:bg-blue-900/20">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                                            Pending Review
+                                        </span>
+                                        <span class="text-sm text-gray-600 dark:text-gray-400">
+                                            ${reupload.uploaded_at ? new Date(reupload.uploaded_at).toLocaleString() : 'N/A'}
+                                        </span>
+                                    </div>
+                                    <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-1">
+                                        ${reupload.document_type ? reupload.document_type.replace('_', ' ').toUpperCase() : 'Unknown Document'}
+                                    </h4>
+                                    <div class="mb-1">${loanInfo}</div>
+                                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                                        <strong>Uploaded by:</strong> Agent: ${reupload.uploaded_by || 'Unknown'}
+                                    </p>
+                                    ${reupload.agent_note ? `<p class="text-sm text-gray-600 dark:text-gray-400 mb-3"><strong>Agent Note:</strong> ${reupload.agent_note}</p>` : ''}
+                                    <div class="flex gap-2">
+                                        ${reupload.uploaded_file ? `<a href="${reupload.uploaded_file}" target="_blank" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-brand-500 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-md hover:bg-brand-100 dark:hover:bg-brand-900/30 transition">View Document</a>` : ''}
+                                        <button onclick="openDocumentReviewModal('${reupload.id || ''}', '${reupload.document_type ? reupload.document_type.replace('_', ' ').toUpperCase() : 'Unknown Document'}')" class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-white bg-brand-500 border border-transparent rounded-md hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 transition">Review Document</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
                 });
-                reuploadHtml += `</div></div>`;
+                
+                reuploadHtml += `
+                        </div>
+                    </div>
+                `;
                 html += reuploadHtml;
             }
 

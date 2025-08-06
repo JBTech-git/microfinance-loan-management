@@ -268,7 +268,7 @@ x-init="init()"
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
                 <li><a href="{% url 'hq:loan_disbursement' %}" class="menu-dropdown-item group" :class="page === 'LoanDisbursement' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Disbursed</a></li>
                 <li><a href="{% url 'hq:disbursed_fund_release' %}" class="menu-dropdown-item group" :class="page === 'confirmReleaseFunds' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Confirm/Release Funds</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'onHoldDisbursements' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">On-Hold Disbursements</a></li>
+                <li><a href="{% url 'hq:disburesement_on_hold' %}" class="menu-dropdown-item group" :class="page === 'onHoldDisbursements' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">On-Hold Disbursements</a></li>
               </ul>
             </div>
           </li>

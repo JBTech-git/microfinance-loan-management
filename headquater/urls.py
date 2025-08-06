@@ -9,7 +9,7 @@ from .views import (
     # loan_category_list, loan_category_create, loan_category_edit,
     # loan_interest_list, loan_interest_create, loan_interest_edit,
     # loan_tenure_list, loan_tenure_create, loan_tenure_edit,
-    loan_management, loan_monitoring, LoanDisbursementList, LoanDisbursementDetail, DisbursedAndFundRelease, HQWallet, generate_loan_pdf
+    loan_management, loan_monitoring, LoanDisbursementList, LoanDisbursementDetail, DisbursementHold, DisbursementHoldDetail, DisbursedAndFundRelease, HQWallet, generate_loan_pdf
     # BranchTransferView
 )
 
@@ -75,6 +75,8 @@ urlpatterns += [
     path('loan-disbursement/', LoanDisbursementList.as_view(), name='loan_disbursement'),
     path('loan-disbursement/<str:loan_ref_no>/', LoanDisbursementDetail.as_view(),
     name='loan_disbursement_detail'),
+    path('disbursement-on-hold/', DisbursementHold.as_view(), name='disburesement_on_hold'),
+    path('disbursement-on-hold/<str:loan_ref_no>/', DisbursementHoldDetail.as_view(), name='disburesement_on_hold_detail'),
     path('disbursed-fund-release/', DisbursedAndFundRelease.as_view(), name='disbursed_fund_release')
 ]
 
