@@ -37,17 +37,17 @@
             emi = totalRepayment / time;  
             // console.log('Weekly EMI:', emi.toFixed(2));   
         }else{
-            const interestRatePerMonth = (rate / 100) / 3; 
+            const interestRatePerMonth = parseFloat(rate / 100) / 3; 
             // console.log('interestRatePerMonth-', interestRatePerMonth)
-            totalInterest = principal * interestRatePerMonth * (time / 30);
+            totalInterest = parseFloat(principal * interestRatePerMonth * (time / 30));
             // console.log('Total Interest:', totalInterest.toFixed(2)); 
-            totalRepayment = principal + totalInterest;
+            totalRepayment = parseFloat(principal + totalInterest);
             // console.log('Total Repayment:', totalRepayment.toFixed(2)); 
-            emi = totalRepayment / time;
+            emi = parseFloat(totalRepayment) / time;
             // console.log('Daily EMI:', emi.toFixed(2));
         }
-        
-        return Math.round(emi);
+        return emi.toFixed(2);
+        // return Math.round(emi);
     }
     
     // Function to fetch address details from India Post API

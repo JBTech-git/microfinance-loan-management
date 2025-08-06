@@ -1268,9 +1268,118 @@ class DisbursedAndFundRelease(LoginRequiredMixin, TemplateView):
     template_name = 'loan-disbursement/disbursedFundRelease.html'
 
     def get_context_data(self, **kwargs):
+        import json
         context = super().get_context_data(**kwargs)
-        context['disbursement_releaseFund'] = LoanApplication.objects.filter(status='disbursed_fund_released').select_related('customer', 'branch', 'agent').prefetch_related('loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate')
+        qs = LoanApplication.objects.filter(status='disbursed_fund_released').select_related('customer', 'branch', 'agent').prefetch_related('loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate')
+        from datetime import datetime
+        def serialize_qs(qs, fields):
+            data = []
+            for obj in qs:
+                item = {}
+                for f in fields:
+                    val = getattr(obj, f, None)
+                    if f in ('document_type', 'reason', 'comment'):
+                        val = val if val is not None else ''
+                    if isinstance(val, datetime):
+                        item[f] = val.isoformat() if val else None
+                    else:
+                        item[f] = str(val) if val is not None and not isinstance(val, (int, float, bool, dict, list)) else val
+                data.append(item)
+            return data
+
+        # Build a list of loan dicts with all fields and unique tracking history
+        loans = []
+        for app in qs:
+            # Document requests
+            requests_data = serialize_qs(getattr(app, 'document_requests', []).all() if hasattr(app, 'document_requests') and hasattr(getattr(app, 'document_requests', []), 'all') else [],
+                fields=["id", "loan_application_id", "document_type", "reason", "comment", "requested_by_id", "requested_at", "is_resolved", "resolved_at"])
+            for req in requests_data:
+                if 'document_type' not in req or req['document_type'] is None:
+                    req['document_type'] = ''
+                if 'reason' not in req or req['reason'] is None:
+                    req['reason'] = ''
+            # Document reviews
+            reviews_data = serialize_qs(getattr(app, 'document_reviews', []).all() if hasattr(app, 'document_reviews') and hasattr(getattr(app, 'document_reviews', []), 'all') else [],
+                fields=["id", "loan_application_id", "document_type", "decision", "reviewed_by_id", "review_comment", "reviewed_at"])
+            for rev in reviews_data:
+                if 'document_type' not in rev or rev['document_type'] is None:
+                    rev['document_type'] = ''
+                if 'decision' not in rev or rev['decision'] is None:
+                    rev['decision'] = ''
+            # Document reuploads
+            reuploads_data = serialize_qs(getattr(app, 'document_reuploads', []).all() if hasattr(app, 'document_reuploads') and hasattr(getattr(app, 'document_reuploads', []), 'all') else [],
+                fields=["id", "document_request_id", "document_type", "reason", "agent_note", "uploaded_by_id", "uploaded_at"])
+            for reu in reuploads_data:
+                if 'document_type' not in reu or reu['document_type'] is None:
+                    reu['document_type'] = ''
+                if 'reason' not in reu or reu['reason'] is None:
+                    reu['reason'] = ''
+            # DisbursementLog tracking history (system/branch/HQ)
+            disb_logs = app.disbursement_logs.all() if hasattr(app, 'disbursement_logs') and hasattr(app.disbursement_logs, 'all') else []
+            tracking_history = []
+            for log in disb_logs:
+                tracking_history.append({
+                    'dis_id': log.dis_id,
+                    'amount': float(log.amount) if log.amount is not None else None,
+                    'disb_mode': log.disb_mode,
+                    'bank_name': log.bank_name,
+                    'account_number': log.account_number,
+                    'net_amount_cust': float(log.net_amount_cust) if log.net_amount_cust is not None else None,
+                    'tax_charges': float(log.tax_charges) if log.tax_charges is not None else None,
+                    'disburse_proof': log.disburse_proof,
+                    'remarks': log.remarks,
+                    'disbursed_by': str(log.disbursed_by) if log.disbursed_by else '',
+                    'created_at': log.created_at.isoformat() if log.created_at else None,
+                    'agent': str(app.agent.full_name) if hasattr(app, 'agent') and app.agent else '',
+                })
+
+            # Agent tracking history (agent actions on this loan)
+            agent_tracking = []
+            # DocumentReupload: agent uploads
+            reuploads = getattr(app, 'document_reuploads', []).all() if hasattr(app, 'document_reuploads') and hasattr(getattr(app, 'document_reuploads', []), 'all') else []
+            for reu in reuploads:
+                if reu.uploaded_by:
+                    agent_tracking.append({
+                        'type': 'document_reupload',
+                        'agent_name': str(reu.uploaded_by.full_name) if hasattr(reu.uploaded_by, 'full_name') else str(reu.uploaded_by),
+                        'document_type': getattr(reu, 'document_type', ''),
+                        'reason': getattr(reu, 'reason', ''),
+                        'agent_note': getattr(reu, 'agent_note', ''),
+                        'uploaded_at': reu.uploaded_at.isoformat() if reu.uploaded_at else None,
+                    })
+            # Add more agent actions here if needed (e.g., agent-initiated logs)
+
+            # Merge and categorize tracking events for frontend
+            categorized_history = {
+                'agent': agent_tracking,
+                'system': tracking_history,  # you can further split into branch/hq/system if needed
+            }
+            # Build loan dict with all required fields for the template
+            loan_dict = {
+                'loan_ref_no': app.loan_ref_no,
+                'status': app.status,
+                'submitted_at': getattr(app, 'submitted_at', None),
+                'disbursed_at': getattr(app, 'disbursed_at', None),
+                'branch_approved_at': getattr(app, 'branch_approved_at', None),
+                'hq_approved_at': getattr(app, 'hq_approved_at', None),
+                'ever_branch_approved': getattr(app, 'ever_branch_approved', False),
+                'branch_approver': getattr(app, 'branch_approver', ''),
+                'hq_approver': getattr(app, 'hq_approver', ''),
+                'customer': app.customer,
+                'agent': app.agent,
+                'branch': app.branch,
+                'loan_details': app.loan_details,
+                'document_requests_json': json.dumps(requests_data),
+                'document_reviews_json': json.dumps(reviews_data),
+                'document_reuploads_json': json.dumps(reuploads_data),
+                'tracking_history_json': json.dumps(categorized_history),
+            }
+            loans.append(loan_dict)
+        context['disbursement_releaseFund'] = loans
         return context
+
+
+
 
 # --- PDF Generation View ---
 @login_required
