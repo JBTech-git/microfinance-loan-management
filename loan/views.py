@@ -2,6 +2,7 @@ from django.shortcuts import render
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from branch.models import BranchManager
 from agent.models import Agent
 from loan.models import CustomerDetail, CustomerAddress, CustomerLoanDetail, CustomerDocument, DocumentRequest, DocumentReupload, LoanApplication, LoanPeriod, LoanTenure
 from agent.decorators import AgentSessionRequiredMixin
@@ -11,7 +12,6 @@ from django.utils.decorators import method_decorator
 from rest_framework.parsers import MultiPartParser, FormParser
 from .serializers import LoanApplicationSerializer, CustomerDetailSerializer, DocumentRequestSerializer, LoanApplicationDetailSerializer, LoanApplicationListSerializer
 from .serializers import CustomerLoanDetailSerializer, CustomerAddressSerializer, CustomerDocumentSerializer, AgentSerializer,LoanRejectedSerializer, LoanApprovedSerializer
-from agent.models import Agent
 from loan.models import CustomerDetail, DocumentRequest, LoanCategory, LoanInterest
 import re
 from django.db import transaction, IntegrityError
@@ -21,6 +21,33 @@ import time
 # Loan Application Views
 class NewLoanApplication(AgentSessionRequiredMixin, TemplateView):
     template_name = 'loan/new-application.html'
+
+    def get(self, request, *args, **kwargs):
+        # Initialize context
+        context = {
+            'is_active': True,
+            'error_message': None
+        }
+        
+        # Get agent or branch manager from session
+        agent_id = request.session.get('agent_id')
+        branch_manager_id = request.session.get('branch_manager_id')
+        
+        if agent_id:
+            try:
+                agent = Agent.objects.get(agent_id=agent_id)
+                print(agent)
+                if  agent.status == 'inactive':
+                    context['is_active'] = False
+                    context['error_message'] = 'Cannot create loan application. Agent is currently inactive.'
+            except Agent.DoesNotExist:
+                context['is_active'] = False
+                context['error_message'] = 'Agent not found.'
+        else:
+            context['is_active'] = False
+            context['error_message'] = 'Authentication required.'
+        
+        return render(request, self.template_name, context)
 
 class LoanApplicationView(AgentSessionRequiredMixin, TemplateView):
     template_name ='loan/loan-application.html'
@@ -153,7 +180,6 @@ class NewLoanApplicationAPI(APIView):
                     branch = agent.branch
                     created_by_agent = agent
                 elif branch_manager_id:
-                    from branch.models import BranchManager
                     branch_manager = BranchManager.objects.get(id=branch_manager_id)
                     branch = branch_manager.branch
                     created_by_branch_manager = branch_manager

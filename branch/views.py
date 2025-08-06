@@ -199,6 +199,37 @@ class AgentUpdateAPIView(APIView):
 @method_decorator(branch_manager_required, name='dispatch')
 class NewLaonApplication(TemplateView):
     template_name = 'loan/new_application.html'
+
+    def get(self, request, *args, **kwargs):
+        # Initialize context
+        context = {
+            'is_active': True,
+            'error_message': None
+        }
+        # Get branch manager from session
+        branch_manager_id = request.session.get('branch_manager_id')
+
+        if branch_manager_id:
+            try:
+                branch_manager = BranchManager.objects.get(id=branch_manager_id)
+                # Check branch activity
+                if not branch_manager.branch.status:
+                    context['is_active'] = False
+                    context['error_message'] = 'Cannot create loan application. Branch is currently inactive.'
+                # Check branch manager activity
+                elif not branch_manager.is_active:
+                    context['is_active'] = False
+                    context['error_message'] = 'Cannot create loan application. Branch manager is currently inactive.'
+            except BranchManager.DoesNotExist:
+                context['is_active'] = False
+                context['error_message'] = 'Branch manager not found.'
+        else:
+            context['is_active'] = False
+            context['error_message'] = 'Authentication required.'
+        
+        return render(request, self.template_name, context)
+        
+
 @method_decorator(branch_manager_required, name='dispatch')
 class PendingApplicationView(TemplateView):
     template_name = 'loan/pending_applications.html'

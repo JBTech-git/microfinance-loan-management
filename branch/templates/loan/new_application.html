@@ -62,6 +62,7 @@
         </nav>
     </div>
 
+    {% if is_active %}
     <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
         <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
             <form id="loan-application-form" enctype="multipart/form-data">
@@ -527,12 +528,21 @@
             </form>
         </div>
     </div>
+    {% else %}
+    <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-5">
+        <div class="p-4 mb-4 rounded bg-red-100 text-red-800 text-center">
+            {{ error_message }}
+        </div>
+    </div>
+    {% endif %}
 </div>
 
+{% if is_active %}
 {% include 'loan/preview-modal.html' %}
+{% endif %}
 
 
-
+{% if is_active %}
 <script>
 // Prevent duplicate form submissions
 let isSubmitting = false;
@@ -670,5 +680,5 @@ if (loanCategoryField) {
 <script src="/static/loan/js/loan-application.js"></script>
 <script src="/static/loan/js/formValidation.js"></script>
 {% endblock %}
-
+{% endif %}
 {% endblock %}
