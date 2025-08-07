@@ -2,6 +2,7 @@ from django.shortcuts import render
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from headquater.models import Branch
 from branch.models import BranchManager
 from agent.models import Agent
 from loan.models import CustomerDetail, CustomerAddress, CustomerLoanDetail, CustomerDocument, DocumentRequest, DocumentReupload, LoanApplication, LoanPeriod, LoanTenure
@@ -17,6 +18,8 @@ import re
 from django.db import transaction, IntegrityError
 from decimal import Decimal, InvalidOperation
 import time
+from django.core.mail import send_mail
+from django.conf import settings
 
 # Loan Application Views
 class NewLoanApplication(AgentSessionRequiredMixin, TemplateView):
@@ -224,6 +227,97 @@ class NewLoanApplicationAPI(APIView):
                 if branch_manager_id and created_by_branch_manager:
                     loan_application_kwargs['created_by_branch_manager'] = created_by_branch_manager
                 loan_application = LoanApplication.objects.create(**loan_application_kwargs)
+
+                # --- Email Notification ---
+                try:
+                    recipient_list = []
+                    # Customer email
+                    if customer.email:
+                        recipient_list.append(customer.email)
+                    # Branch email (from branch object used in loan_application)
+                    branch_email = getattr(loan_application.branch, 'email', None)
+                    if branch_email:
+                        recipient_list.append(branch_email)
+                    # HQ email from settings (add to settings if not present)
+                    hq_email = getattr(settings, 'HQ_NOTIFICATION_EMAIL', None)
+                    if hq_email:
+                        recipient_list.append(hq_email)
+
+                    if recipient_list:
+                        subject = f"New Loan Application Received - Ref: {loan_application.loan_ref_no}"
+                        from django.template.loader import render_to_string
+                        from django.core.mail import EmailMultiAlternatives
+                        context = {
+                            'loan_ref_no': loan_application.loan_ref_no,
+                            'customer_name': customer.full_name,
+                            'customer_contact': customer.contact,
+                            'loan_amount': data.get('loan_amount'),
+                            'sub_header': 'New Loan Application Submitted',
+                            'purpose_flag': 'loan_application_submitted',
+                        }
+                        message_text = (
+                            "SUNDARAM\n"
+                            "=========\n\n"
+                            "A new loan application has been submitted.\n\n"
+                            f"Reference No: {loan_application.loan_ref_no}\n"
+                            f"Customer Name: {customer.full_name}\n"
+                            f"Contact Number: {customer.contact}\n"
+                            f"Loan Amount Requested: {data.get('loan_amount')}\n"
+                        )
+                        try:
+                            message_html = render_to_string('loan/loan_application_email.html', context)
+                        except Exception:
+                            message_html = None
+                        email = EmailMultiAlternatives(
+                            subject,
+                            message_text,
+                            getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@example.com'),
+                            recipient_list,
+                        )
+                        if message_html:
+                            email.attach_alternative(message_html, "text/html")
+                        email.send(fail_silently=True)
+
+                except Exception as e:
+                    import traceback
+                    print("[Email Send Error]", traceback.format_exc())
+                # --- End Email Notification ---
+
+                # # --- Email Notification ---
+                # try:
+                #     recipient_list = []
+                #     # Customer email
+                #     if customer.email:
+                #         recipient_list.append(customer.email)
+                #     # Branch email (from branch object used in loan_application)
+                #     branch_email = getattr(loan_application.branch, 'email', None)
+                #     if branch_email:
+                #         recipient_list.append(branch_email)
+                #     # HQ email from settings (add to settings if not present)
+                #     hq_email = getattr(settings, 'HQ_NOTIFICATION_EMAIL', None)
+                #     if hq_email:
+                #         recipient_list.append(hq_email)
+
+                #     if recipient_list:
+                #         subject = f"New Loan Application Received - Ref: {loan_application.loan_ref_no}"
+                #         message = "SUNDARAM\n"
+                #         message += "=========\n\n"
+                #         message += "A new loan application has been received.\n\n"
+                #         message += f"Reference No: {loan_application.loan_ref_no}\n"
+                #         message += f"Customer Name: {customer.full_name}\n"
+                #         message += f"Contact Number: {customer.contact}\n"
+                #         message += f"Loan Amount Requested: {data.get('loan_amount')}\n"
+                #         send_mail(
+                #             subject,
+                #             message,
+                #             getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@example.com'),
+                #             recipient_list,
+                #             fail_silently=True,
+                #         )
+                # except Exception as e:
+                #     import traceback
+                #     print("[Email Send Error]", traceback.format_exc())
+                # # --- End Email Notification ---
 
                 customer.loan_application = loan_application
                 customer.save()
