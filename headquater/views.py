@@ -12,6 +12,7 @@ from django.contrib import messages
 from django.http import JsonResponse, HttpResponseRedirect, HttpResponse
 from django.contrib.auth.hashers import make_password
 from django.db import transaction
+from branch.models import BranchManager
 from .models import HeadquarterEmployee, Role, Branch, HeadquartersWallet, HeadquartersTransactions, FundTransfers
 from .forms import (HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, 
                    HQAuthenticationForm, RoleForm, UserEditForm, BranchForm, BranchManagerForm, 
@@ -362,10 +363,24 @@ def delete_user(request, user_id):
 @require_branch_management_access
 def branch_list(request):
     branches = Branch.objects.all()
-    form = BranchForm()  # Create a new form instance
+    branch_list = []
+    for branch in branches:
+        manager = branch.managers.first()
+        manager_id = manager.manager_id if manager else ''
+        branch_list.append({
+            'branch_id': branch.branch_id,
+            'branch_name': branch.branch_name,
+            'address_line_1': branch.address_line_1 or '',
+            'address_line_2': branch.address_line_2 or '',
+            'contact_number': branch.contact_number or '',
+            'email': branch.email or '',
+            'manager_id': manager_id,
+            'status': branch.status,
+        })
+    form = BranchForm()
     return render(request, 'branch/branch.html', {
-        'branches': branches,
-        'form': form,  # Add form to context
+        'branches': branch_list,
+        'form': form,
         'title': 'Branch List'
     })
     
@@ -450,7 +465,8 @@ def register_branch(request):
                     return JsonResponse({
                         'success': False,
                         'errors': form_errors,
-                        'message': 'Form validation failed.'
+                        'message': 'Form validation failed.',
+                        'invalid_input': True
                     }, status=400)
                 else:
                     # Display all errors at once

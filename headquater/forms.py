@@ -248,9 +248,19 @@ class BranchForm(forms.ModelForm):
         state = cleaned_data.get('state')
         postal_code = cleaned_data.get('postal_code')
         country = cleaned_data.get('country')
+        contact_number = cleaned_data.get('contact_number')
     
         if not branch_name:
             self.add_error('branch_name', 'Branch name is required')
+        else:
+            # Check if branch name already exists in Branch model
+            from headquater.models import Branch
+            existing_query = Branch.objects.filter(branch_name=branch_name)
+            # Exclude current instance if editing
+            if self.instance and self.instance.pk:
+                existing_query = existing_query.exclude(pk=self.instance.pk)
+            if existing_query.exists():
+                self.add_error('branch_name', 'Branch with this name already exists.')
         if not email:
             self.add_error('email', 'Email is required')
         else:
@@ -262,6 +272,16 @@ class BranchForm(forms.ModelForm):
                 existing_query = existing_query.exclude(pk=self.instance.pk)
             if existing_query.exists():
                 self.add_error('email', 'Branch with this Email already exists.')
+        if not contact_number:
+            self.add_error('contact_number', 'Contact Number is required')
+        else:
+            from headquater.models import Branch
+            existing_query = Branch.objects.filter(contact_number=contact_number)
+            # Exclude current instance if editing
+            if self.instance and self.instance.pk:
+                existing_query = existing_query.exclude(pk=self.instance.pk)
+            if existing_query.exists():
+                self.add_error('contact_number', 'Branch with this Contact Number already exists.')
         if not address_line_1:
             self.add_error('address_line_1', 'Address Line 1 is required')
         if not city:
@@ -383,6 +403,14 @@ class BranchManagerForm(forms.ModelForm):
         # Existing validation for gov_id_type/number
         gov_id_type = cleaned_data.get('gov_id_type')
         gov_id_number = cleaned_data.get('gov_id_number')
+        if gov_id_number:
+            from branch.models import BranchManager
+            existing_query = BranchManager.objects.filter(gov_id_number=gov_id_number)
+            # Exclude current instance if editing
+            if self.instance and self.instance.pk:
+                existing_query = existing_query.exclude(pk=self.instance.pk)
+            if existing_query.exists():
+                self.add_error('gov_id_number', 'Branch manager with this Government ID number already exists.')
         if gov_id_type and not gov_id_number:
             self.add_error('gov_id_number', 'Government ID number is required when ID type is selected.')
         elif gov_id_number and not gov_id_type:

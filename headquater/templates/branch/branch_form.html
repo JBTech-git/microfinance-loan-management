@@ -1,7 +1,7 @@
 {% load static %}
 
 <form id="branchForm" method="post" action="{% url 'hq:register_branch' %}" class="space-y-4" novalidate>
-    <div id="formErrors" class="hidden mb-4 p-4 rounded-lg bg-red-50 border-l-4 border-red-400">
+    <!-- <div id="formErrors" class="hidden mb-4 p-4 rounded-lg bg-red-50 border-l-4 border-red-400">
         <div class="flex">
             <div class="flex-shrink-0">
                 <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
@@ -19,7 +19,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </div> -->
     {% csrf_token %}
 
     <div class="">
@@ -365,8 +365,8 @@
                 if (response.ok && data && data.message) {
                     // Success
                     form.reset();
-                    document.getElementById('formErrors').classList.add('hidden');
-                    document.getElementById('errorMessages').innerHTML = '';
+                    // document.getElementById('formErrors').classList.add('hidden');
+                    // document.getElementById('errorMessages').innerHTML = '';
                     window.showToast(data.message, 'success'); // Show success toast
                     // Show success message
                     const successDiv = document.createElement('div');
@@ -390,10 +390,10 @@
                     }, 2000);
                 } else {
                     // Error - Show individual field errors
-                    const errorDiv = document.getElementById('formErrors');
-                    errorDiv.classList.remove('hidden');
-                    const errorMessages = document.getElementById('errorMessages');
-                    errorMessages.innerHTML = '';
+                    // const errorDiv = document.getElementById('formErrors');
+                    // errorDiv.classList.remove('hidden');
+                    // const errorMessages = document.getElementById('errorMessages');
+                    // errorMessages.innerHTML = '';
                     
                     // Clear all existing field errors
                     const existingErrors = document.querySelectorAll('.field-error');
@@ -422,17 +422,22 @@
                                 // Add to general error list if field not found
                                 const li = document.createElement('li');
                                 li.textContent = `${field}: ${messages[0]}`;
-                                errorMessages.appendChild(li);
+                                // errorMessages.appendChild(li);
                             }
                         });
-                        // Show first error in toast
-                        const firstError = Object.values(data.errors)[0][0];
-                        window.showToast(firstError, 'error');
+                        // Show toast for invalid input if flagged by backend
+                        if (data.invalid_input) {
+                            window.showToast('Duplicate entry detected. Please use different data.', 'error');
+                        } else {
+                            // Show first error in toast (fallback)
+                            const firstError = Object.values(data.errors)[0][0];
+                            window.showToast(firstError, 'error');
+                        }
                         console.error('Server validation errors:', data.errors);
                     } else if (data.message) {
                         const li = document.createElement('li');
                         li.textContent = data.message;
-                        errorMessages.appendChild(li);
+                        // errorMessages.appendChild(li);
                         window.showToast(data.message, 'error');
                         console.error('Server error message:', data.message);
                     } else {
@@ -442,13 +447,13 @@
                     submitBtn.innerHTML = 'Create Branch';
                 }
             } catch (error) {
-                const errorDiv = document.getElementById('formErrors');
-                errorDiv.classList.remove('hidden');
-                const errorMessages = document.getElementById('errorMessages');
-                errorMessages.innerHTML = '';
+                // const errorDiv = document.getElementById('formErrors');
+                // errorDiv.classList.remove('hidden');
+                // const errorMessages = document.getElementById('errorMessages');
+                // errorMessages.innerHTML = '';
                 const li = document.createElement('li');
                 li.textContent = 'An error occurred. Please try again.';
-                errorMessages.appendChild(li);
+                // errorMessages.appendChild(li);
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = 'Create Branch';
                 window.showToast('An error occurred. Please try again.', 'error');
@@ -464,8 +469,8 @@
 
         function validateForm() {
             // Reset all error messages
-            document.getElementById('formErrors').classList.add('hidden');
-            document.getElementById('errorMessages').innerHTML = '';
+            // document.getElementById('formErrors').classList.add('hidden');
+            // document.getElementById('errorMessages').innerHTML = '';
             
             // Clear all existing field errors
             const existingErrors = document.querySelectorAll('.field-error');
@@ -665,8 +670,8 @@
             const form = document.getElementById('branchForm');
             if (form) {
                 form.reset();
-                document.getElementById('formErrors').classList.add('hidden');
-                document.getElementById('errorMessages').innerHTML = '';
+                // document.getElementById('formErrors').classList.add('hidden');
+                // document.getElementById('errorMessages').innerHTML = '';
                 const submitBtn = document.getElementById('submitBtn');
                 if (submitBtn) {
                     submitBtn.disabled = false;
