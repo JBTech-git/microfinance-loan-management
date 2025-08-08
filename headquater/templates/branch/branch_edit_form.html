@@ -80,18 +80,7 @@
                     </div>
                     {% endif %}
                 </div>
-                <!-- Country -->
-                <div class="form-group">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
-                        Country <span class="text-meta-1 text-red-500">*</span>
-                    </label>
-                    {{ form.country }}<div class="text-meta-1 text-sm mt-1">{{ form.country.errors }}</div>
-                    {% if form.country.errors %}
-                    <div class="text-meta-1 text-sm mt-1">
-                        {{ form.country.errors|join:", " }}
-                    </div>
-                    {% endif %}
-                </div>
+                
                 <!-- City -->
                 <div class="form-group">
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
@@ -113,6 +102,30 @@
                     {% if form.state.errors %}
                     <div class="text-meta-1 text-sm mt-1">
                         {{ form.state.errors|join:", " }}
+                    </div>
+                    {% endif %}
+                </div>
+                <!-- District -->
+                <div class="form-group">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
+                        District <span class="text-meta-1 text-red-500">*</span>
+                    </label>
+                    {{ form.district }}<div class="text-meta-1 text-sm mt-1">{{ form.district.errors }}</div>
+                    {% if form.district.errors %}
+                    <div class="text-meta-1 text-sm mt-1">
+                        {{ form.district.errors|join:", " }}
+                    </div>
+                    {% endif %}
+                </div>
+                <!-- Country -->
+                <div class="form-group">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
+                        Country <span class="text-meta-1 text-red-500">*</span>
+                    </label>
+                    {{ form.country }}<div class="text-meta-1 text-sm mt-1">{{ form.country.errors }}</div>
+                    {% if form.country.errors %}
+                    <div class="text-meta-1 text-sm mt-1">
+                        {{ form.country.errors|join:", " }}
                     </div>
                     {% endif %}
                 </div>

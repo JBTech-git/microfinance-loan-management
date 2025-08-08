@@ -910,6 +910,185 @@ class DisbursementSubmitAPIView(APIView):
             loan_application.disbursed_at = timezone.now()
             loan_application.save()
 
+            #--- Email Notification: Loan Disbursed ---
+            try:
+                from django.template.loader import render_to_string
+                from django.core.mail import EmailMultiAlternatives, get_connection
+                from django.conf import settings
+                import logging
+                
+                # Set up logging
+                logger = logging.getLogger(__name__)
+                
+                # Debug email settings
+                print("\n[Email Debug] Checking email configuration:")
+                print(f"EMAIL_BACKEND: {getattr(settings, 'EMAIL_BACKEND', 'Not set')}")
+                print(f"EMAIL_HOST: {getattr(settings, 'EMAIL_HOST', 'Not set')}")
+                print(f"EMAIL_PORT: {getattr(settings, 'EMAIL_PORT', 'Not set')}")
+                print(f"EMAIL_USE_TLS: {getattr(settings, 'EMAIL_USE_TLS', 'Not set')}")
+                print(f"DEFAULT_FROM_EMAIL: {getattr(settings, 'DEFAULT_FROM_EMAIL', 'Not set')}")
+                print(f"HQ_NOTIFICATION_EMAIL: {getattr(settings, 'HQ_NOTIFICATION_EMAIL', 'Not set')}\n")
+                
+                # Collect recipients
+                recipient_list = []
+                
+                # 1. Customer email
+                try:
+                    if hasattr(loan_application, 'customer') and getattr(loan_application.customer, 'email', None):
+                        customer_email = loan_application.customer.email.strip()
+                        if customer_email:
+                            recipient_list.append(customer_email)
+                            print(f"[Email] Added customer email: {customer_email}")
+                        else:
+                            print("[Email] Customer email is empty")
+                    else:
+                        print("[Email] No customer email found in loan application")
+                except Exception as e:
+                    print(f"[Email Error] Error getting customer email: {str(e)}")
+                
+                # 2. Agent email
+                try:
+                    if hasattr(loan_application, 'agent') and loan_application.agent:
+                        agent_email = getattr(loan_application.agent, 'email', '').strip()
+                        if agent_email and agent_email not in recipient_list:
+                            recipient_list.append(agent_email)
+                            print(f"[Email] Added agent email: {agent_email}")
+                        else:
+                            print("[Email] No agent email found or already in list")
+                    else:
+                        print("[Email] No agent associated with this loan")
+                except Exception as e:
+                    print(f"[Email Error] Error getting agent email: {str(e)}")
+                
+                # 3. Branch email
+                try:
+                    branch_email = getattr(branch, 'email', '').strip()
+                    if branch_email and branch_email not in recipient_list:
+                        recipient_list.append(branch_email)
+                        print(f"[Email] Added branch email: {branch_email}")
+                    else:
+                        print("[Email] No branch email found or already in list")
+                except Exception as e:
+                    print(f"[Email Error] Error getting branch email: {str(e)}")
+                
+                # 4. HQ email from settings
+                try:
+                    hq_email = getattr(settings, 'HQ_NOTIFICATION_EMAIL', '').strip()
+                    if hq_email and hq_email not in recipient_list:
+                        recipient_list.append(hq_email)
+                        print(f"[Email] Added HQ email: {hq_email}")
+                    else:
+                        print("[Email] No HQ email configured or already in list")
+                except Exception as e:
+                    print(f"[Email Error] Error getting HQ email: {str(e)}")
+                
+                print(f"\n[Email] Final recipient list: {', '.join(recipient_list) if recipient_list else 'No recipients'}")
+                
+                if not recipient_list:
+                    print("[Email] No recipients to send email to")
+                    return
+                
+                # Prepare email content
+                subject = f"Loan Disbursed - Ref: {loan_application.loan_ref_no}"
+                
+                # Get loan details
+                try:
+                    period = getattr(loan_application, 'periods', None)
+                    if period and hasattr(period, 'first') and period.first():
+                        actual_percentage = period.first().rate_of_interest
+                    else:
+                        loan_detail = getattr(loan_application, 'loan_details', None)
+                        if loan_detail and hasattr(loan_detail, 'first') and loan_detail.first() and getattr(loan_detail.first(), 'interest_rate', None):
+                            actual_percentage = loan_detail.first().interest_rate.rate_of_interest
+                        else:
+                            actual_percentage = None
+                except Exception as e:
+                    print(f"[Email Error] Error getting interest rate: {str(e)}")
+                    actual_percentage = None
+                
+                # Get loan detail for other fields
+                loan_detail = loan_application.loan_details.first() if loan_application.loan_details.exists() else None
+                
+                # Prepare context for email template
+                context = {
+                    'loan_ref_no': loan_application.loan_ref_no,
+                    'customer_name': loan_application.customer.full_name if hasattr(loan_application, 'customer') and loan_application.customer else 'N/A',
+                    'customer_contact': loan_application.customer.contact if hasattr(loan_application, 'customer') and loan_application.customer else 'N/A',
+                    'loan_amount': str(disbursed_amount) if disbursed_amount else 'N/A',
+                    'emi': loan_detail.emi if loan_detail and hasattr(loan_detail, 'emi') else 'N/A',
+                    'tenure': loan_detail.tenure if loan_detail and hasattr(loan_detail, 'tenure') else 'N/A',
+                    'disb_mode': data.get('disbursement_mode', 'N/A'),
+                    'percentage': actual_percentage or 'N/A',
+                    'bank_name': data.get('bank_name', 'N/A'),
+                    'account_number': data.get('account_upi', 'N/A'),
+                    'tax_charges': str(tax_charges) if tax_charges is not None else 'N/A',
+                    'sub_header': 'Loan Disbursed Successfully',
+                    'purpose_flag': 'loan_disbursed',
+                }
+                
+                # Create plain text version
+                message_text = (
+                    "SUNDARAM FINANCE\n"
+                    "==================\n\n"
+                    "Loan Disbursement Notification\n\n"
+                    f"Reference No: {context['loan_ref_no']}\n"
+                    f"Customer Name: {context['customer_name']}\n"
+                    f"Contact Number: {context['customer_contact']}\n"
+                    f"Loan Amount Disbursed: {context['loan_amount']}\n"
+                    f"Disbursement Mode: {context['disb_mode']}\n"
+                    f"Bank Name: {context['bank_name']}\n"
+                    f"Account/UPI: {context['account_number']}\n\n"
+                    "Thank you for choosing Sundaram Finance.\n"
+                )
+                
+                # Create HTML version
+                try:
+                    message_html = render_to_string('loan/loan_application_email.html', context)
+                    print("[Email] Successfully rendered HTML template")
+                except Exception as template_error:
+                    message_html = None
+                    print(f"[Email Error] Error rendering HTML template: {str(template_error)}")
+                
+                # Create email
+                from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@sundaramfinance.com')
+                print(f"[Email] Sending from: {from_email}")
+                print(f"[Email] Sending to: {', '.join(recipient_list)}")
+                
+                email = EmailMultiAlternatives(
+                    subject=subject,
+                    body=message_text,
+                    from_email=from_email,
+                    to=recipient_list,
+                    reply_to=[from_email]
+                )
+                
+                if message_html:
+                    email.attach_alternative(message_html, "text/html")
+                
+                # Test connection before sending
+                try:
+                    connection = get_connection()
+                    connection.open()
+                    print("[Email] Successfully connected to email server")
+                    connection.close()
+                except Exception as e:
+                    print(f"[Email Error] Failed to connect to email server: {str(e)}")
+                
+                # Send email
+                try:
+                    email.send(fail_silently=False)
+                    print(f"[Email] Successfully sent email to {len(recipient_list)} recipients")
+                except Exception as send_error:
+                    print(f"[Email Error] Failed to send email: {str(send_error)}")
+                    import traceback
+                    print(traceback.format_exc())
+                
+            except Exception as e:
+                print(f"[Email Error] Unexpected error in email notification: {str(e)}")
+                import traceback
+                print(traceback.format_exc())
+            #--- End Email Notification ---
+
             # Update branch wallet balance
             with transaction.atomic():
                 branch_wallet = Branch.objects.select_for_update().get(branch_id=branch_manager.branch_id)

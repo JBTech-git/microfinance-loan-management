@@ -101,7 +101,7 @@
             <div class="w-[48%]">
                 <!-- Postal Code -->
                 <div class="form-group">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2 md:mt-0">
                         Postal Code <span class="text-meta-1 text-error-500">*</span>
                     </label>
                     {{ form.postal_code }}<div class="text-meta-1 text-sm mt-1">{{ form.postal_code.errors }}</div>
@@ -111,22 +111,10 @@
                     </div>
                     {% endif %}
                 </div>
-                <!-- Country -->
-                <div class="form-group">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
-                        Country <span class="text-meta-1 text-error-500">*</span>
-                    </label>
-                    {{ form.country }}<div class="text-meta-1 text-sm mt-1">{{ form.country.errors }}</div>
-                    {% if form.country.errors %}
-                    <div class="text-meta-1 text-sm mt-1">
-                        {{ form.country.errors|join:", " }}
-                    </div>
-                    {% endif %}
-                </div>
                 
                 <!-- City -->
                 <div class="form-group">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2 md:mt-0">
                         City <span class="text-meta-1 text-error-500">*</span>
                     </label>
                     {{ form.city }}<div class="text-meta-1 text-sm mt-1">{{ form.city.errors }}</div>
@@ -137,6 +125,18 @@
                     {% endif %}
                 </div>
 
+                <!-- District -->
+                <div class="form-group">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
+                        District <span class="text-meta-1 text-error-500">*</span>
+                    </label>
+                    {{ form.district }}<div class="text-meta-1 text-sm mt-1">{{ form.district.errors }}</div>
+                    {% if form.district.errors %}
+                    <div class="text-meta-1 text-sm mt-1">
+                        {{ form.district.errors|join:", " }}
+                    </div>
+                    {% endif %}
+                </div>
                 <!-- State -->
                 <div class="form-group">
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
@@ -146,6 +146,18 @@
                     {% if form.state.errors %}
                     <div class="text-meta-1 text-sm mt-1">
                         {{ form.state.errors|join:", " }}
+                    </div>
+                    {% endif %}
+                </div>
+                 <!-- Country -->
+                 <div class="form-group">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
+                        Country <span class="text-meta-1 text-error-500">*</span>
+                    </label>
+                    {{ form.country }}<div class="text-meta-1 text-sm mt-1">{{ form.country.errors }}</div>
+                    {% if form.country.errors %}
+                    <div class="text-meta-1 text-sm mt-1">
+                        {{ form.country.errors|join:", " }}
                     </div>
                     {% endif %}
                 </div>
@@ -344,6 +356,13 @@
             const form = this;
             const formData = new FormData(form);
             const submitBtn = document.getElementById('submitBtn');
+            
+            // Strip spaces from Aadhaar number before submission
+            const govIdNumberInput = document.querySelector('[name="manager-gov_id_number"]');
+            if (govIdNumberInput) {
+                const govIdNumber = govIdNumberInput.value.replace(/\s/g, '');
+                formData.set('manager-gov_id_number', govIdNumber);
+            }
             try {
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = 'Creating...';
@@ -491,6 +510,7 @@
             const state = form.querySelector('[name="branch-state"]');
             const postalCode = form.querySelector('[name="branch-postal_code"]');
             const country = form.querySelector('[name="branch-country"]');
+            const district = form.querySelector('[name="branch-district"]');
             const managerId = form.querySelector('[name="manager-manager_id"]');
             const managerEmail = form.querySelector('[name="manager-email"]');
             const managerPassword = form.querySelector('[name="manager-password"]');
@@ -528,6 +548,10 @@
             }
             if (!state?.value?.trim()) {
                 showFieldError(state, 'State is required');
+                hasErrors = true;
+            }
+            if (!district?.value?.trim()) {
+                showFieldError(district, 'District is required');
                 hasErrors = true;
             }
             if (!postalCode?.value?.trim()) {
@@ -684,9 +708,10 @@
             const countryInput = document.querySelector('[name="branch-country"]');
             const cityInput = document.querySelector('[name="branch-city"]');
             const stateInput = document.querySelector('[name="branch-state"]');
+            const districtInput = document.querySelector('[name="branch-district"]');
             // Optional: Add a loading indicator
             let postalLoading = null;
-            if (postalCodeInput && countryInput && cityInput && stateInput) {
+            if (postalCodeInput && countryInput && cityInput && stateInput && districtInput) {
                 postalCodeInput.addEventListener('blur', function() {
                     const pin = postalCodeInput.value.trim();
                     if (/^\d{6}$/.test(pin)) {
@@ -694,17 +719,37 @@
                         if (!postalLoading) {
                             postalLoading = document.createElement('div');
                             postalLoading.className = 'text-sm text-brand-500 mt-1';
-                            postalLoading.textContent = 'Fetching location...';
+                            cityInput.value = 'Fetching city...';
+                            stateInput.value = 'Fetching state...';
+                            countryInput.value = 'Fetching country...';
+                            districtInput.value = 'Fetching district...';
                             postalCodeInput.parentNode.appendChild(postalLoading);
                         } else {
                             postalLoading.style.display = '';
                         }
+                        // Function to remove loading styles
+                        const removeLoadingStyles = () => {
+                            [cityInput, stateInput, countryInput, districtInput].forEach(input => {
+                                input.classList.remove('bg-gray-500', 'text-brand-500');
+                                input.style.cursor = '';
+                                input.style.fontStyle = '';
+                            });
+                        };
+
+                        // Apply loading styles
+                        [cityInput, stateInput, countryInput, districtInput].forEach(input => {
+                            input.classList.add('bg-gray-500', 'text-brand-500');
+                            input.style.cursor = 'wait';
+                            input.style.fontStyle = 'italic';
+                        });
+
                         fetch(`https://api.postalpincode.in/pincode/${pin}`)
                             .then(response => response.json())
                             .then(data => {
                                 console.log(data);
                                 
                                 if (postalLoading) postalLoading.style.display = 'none';
+                                removeLoadingStyles();
                                 if (data && data[0].Status === 'Success' && data[0].PostOffice && data[0].PostOffice.length > 0) {
                                     const postOffice = data[0].PostOffice[0];
                                     // Set city: use Block unless it's empty, null, undefined, or 'NA', else use Division
@@ -716,10 +761,12 @@
                                     cityInput.value = block ? block : division;
                                     stateInput.value = postOffice.State || '';
                                     countryInput.value = postOffice.Country || 'India';
+                                    districtInput.value = postOffice.District || '';
                                 } else {
                                     cityInput.value = '';
                                     stateInput.value = '';
                                     countryInput.value = '';
+                                    districtInput.value = '';
                                     alert('No location found for this postal code.');
                                 }
                             })
@@ -728,6 +775,10 @@
                                 cityInput.value = '';
                                 stateInput.value = '';
                                 countryInput.value = '';
+                                districtInput.value = '';
+                                [cityInput, stateInput, countryInput, districtInput].forEach(input => {
+                                    input.classList.remove('bg-gray-500', 'text-sm', 'text-brand-500');
+                                });
                                 alert('Failed to fetch location for this postal code.');
                             });
                     }
@@ -747,10 +798,48 @@
                     validateGovIdNumber();
                 });
                 
-                govIdNumberInput.addEventListener('input', function() {
-                    if (govIdTypeSelect.value === 'pan') {
+                govIdNumberInput.addEventListener('input', function(e) {
+                    const govIdType = govIdTypeSelect.value;
+                    
+                    if (govIdType === 'pan') {
+                        this.value = this.value.toUpperCase();
+                    }else if (govIdType === 'passport'){
+                        this.value = this.value.toUpperCase();
+                    }else if (govIdType === 'driving_license'){
+                        this.value = this.value.toUpperCase();
+                    }else if (govIdType === 'voter_id'){
+                        this.value = this.value.toUpperCase();
+                    }else if (govIdType === 'other'){
                         this.value = this.value.toUpperCase();
                     }
+                    else if (govIdType === 'aadhar') {
+                        // Get current cursor position
+                        const cursorPosition = this.selectionStart;
+                        
+                        // Remove all non-digit characters and limit to 12 digits
+                        let value = this.value.replace(/\D/g, '').substring(0, 12);
+                        
+                        // Format with spaces after every 4 digits
+                        let formatted = '';
+                        for (let i = 0; i < value.length; i++) {
+                            if (i > 0 && i % 4 === 0) {
+                                formatted += ' ';
+                            }
+                            formatted += value[i];
+                        }
+                        
+                        // Update the input value
+                        this.value = formatted;
+                        
+                        // Restore cursor position (accounting for added spaces)
+                        const addedSpaces = Math.floor(Math.min(cursorPosition, value.length) / 4);
+                        const newPosition = Math.min(cursorPosition + addedSpaces, this.value.length);
+                        this.setSelectionRange(newPosition, newPosition);
+                        
+                        // Update maxlength to account for spaces
+                        this.maxLength = 14; // 12 digits + 2 spaces
+                    }
+                    
                     validateGovIdNumber();
                 });
             }

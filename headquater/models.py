@@ -136,6 +136,7 @@ class Branch(models.Model):
     state = models.CharField(max_length=100, default='')
     postal_code = models.CharField(max_length=6, default='')
     country = models.CharField(max_length=100, default='')
+    district = models.CharField(max_length=100, default='')
     contact_number = models.CharField(max_length=10, blank=True, null=True, unique=True)
     email = models.EmailField(unique=True)
     manager_id = models.CharField(max_length=100, blank=True, null=True)  # You may want to use a ForeignKey to Headquarters or User if needed

@@ -194,7 +194,7 @@ class RoleForm(forms.ModelForm):
 class BranchForm(forms.ModelForm):
     class Meta:
         model = Branch
-        fields = ['branch_name', 'address_line_1', 'address_line_2', 'city', 'state', 'postal_code', 'country', 'contact_number', 'email', 'status']
+        fields = ['branch_name', 'address_line_1', 'address_line_2', 'city', 'district', 'state', 'postal_code', 'country', 'contact_number', 'email', 'status']
         widgets = {
             'branch_name': forms.TextInput(attrs={
                 'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
@@ -215,6 +215,9 @@ class BranchForm(forms.ModelForm):
                 'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
             }),
             'country': forms.TextInput(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            }),
+            'district': forms.TextInput(attrs={
                 'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
             }),
             'contact_number': forms.TextInput(attrs={
@@ -248,6 +251,7 @@ class BranchForm(forms.ModelForm):
         state = cleaned_data.get('state')
         postal_code = cleaned_data.get('postal_code')
         country = cleaned_data.get('country')
+        district = cleaned_data.get('district')
         contact_number = cleaned_data.get('contact_number')
     
         if not branch_name:
@@ -292,6 +296,8 @@ class BranchForm(forms.ModelForm):
             self.add_error('postal_code', 'Postal Code is required')
         if not country:
             self.add_error('country', 'Country is required')
+        if not district:
+            self.add_error('district', 'District is required')
     
         return cleaned_data
 

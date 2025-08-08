@@ -1072,6 +1072,14 @@ select {
   z-index: 600;
 }
 
+.z-\[99999\] {
+  z-index: 99999;
+}
+
+.z-\[999999\] {
+  z-index: 999999;
+}
+
 .order-1 {
   order: 1;
 }
@@ -5075,6 +5083,14 @@ body {
 
   .md\:mt-0 {
     margin-top: 0px;
+  }
+
+  .md\:mb-2 {
+    margin-bottom: 0.5rem;
+  }
+
+  .md\:mb-0 {
+    margin-bottom: 0px;
   }
 
   .md\:block {
