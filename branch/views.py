@@ -228,7 +228,33 @@ class NewLaonApplication(TemplateView):
             context['error_message'] = 'Authentication required.'
         
         return render(request, self.template_name, context)
-        
+
+### --------- after applied form details edit --------- ###    
+@method_decorator(branch_manager_required, name='dispatch')
+class LoanApplicationEdit(APIView):
+    def post(self, request, customer_id, *args, **kwargs):
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            customer = CustomerDetail.objects.get(customer_id=customer_id)
+        except CustomerDetail.DoesNotExist:
+            return Response({'detail': 'Customer not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Only allow updating specific fields
+        allowed_fields = ['full_name', 'gender', 'date_of_birth', 'contact', 'email', 'adhar_number', 'pan_number', 'voter_number']
+        updated = False
+        for field in allowed_fields:
+            if field in request.data:
+                setattr(customer, field, request.data[field])
+                updated = True
+
+        if updated:
+            customer.save()
+            return Response({'success': True, 'message': 'Customer information updated.'}, status=status.HTTP_200_OK)
+        else:
+            return Response({'detail': 'No valid fields to update.'}, status=status.HTTP_400_BAD_REQUEST)
+### ------ end after applied form details edit ---------- ###
 
 @method_decorator(branch_manager_required, name='dispatch')
 class PendingApplicationView(TemplateView):
@@ -1015,6 +1041,7 @@ class DisbursementSubmitAPIView(APIView):
                     'customer_name': loan_application.customer.full_name if hasattr(loan_application, 'customer') and loan_application.customer else 'N/A',
                     'customer_contact': loan_application.customer.contact if hasattr(loan_application, 'customer') and loan_application.customer else 'N/A',
                     'loan_amount': str(disbursed_amount) if disbursed_amount else 'N/A',
+                    'net_amount_cust': str(net_amount_cust) if net_amount_cust else 'N/A',
                     'emi': loan_detail.emi if loan_detail and hasattr(loan_detail, 'emi') else 'N/A',
                     'tenure': loan_detail.tenure if loan_detail and hasattr(loan_detail, 'tenure') else 'N/A',
                     'disb_mode': data.get('disbursement_mode', 'N/A'),
@@ -1022,7 +1049,7 @@ class DisbursementSubmitAPIView(APIView):
                     'bank_name': data.get('bank_name', 'N/A'),
                     'account_number': data.get('account_upi', 'N/A'),
                     'tax_charges': str(tax_charges) if tax_charges is not None else 'N/A',
-                    'sub_header': 'Loan Disbursed Successfully',
+                    'sub_header': 'Loan Disbursed and Fund Released Successfully',
                     'purpose_flag': 'loan_disbursed',
                 }
                 

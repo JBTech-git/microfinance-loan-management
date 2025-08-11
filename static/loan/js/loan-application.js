@@ -427,3 +427,264 @@
             });
     }
 })();
+
+
+
+// /**
+//  * Attach inline edit handlers for customer fields (edit, validate, save, cancel).
+//  * @param {Object} data - Customer data object (must include customer_id and field values).
+//  * @param {Function} showToast - Function to show toast messages.
+//  */
+// function attachInlineEditHandlers(data, showToast) {
+//     document.addEventListener('click', function(e) {
+//         // Full Name edit icon
+//         if (e.target.closest('#editFullNameIcon')) {
+//             const fullNameValue = document.getElementById('fullNameValue');
+//             fullNameValue.innerHTML = `
+//                 <input type="text" id="editFullNameInput" class="w-full px-2 py-1 border rounded" value="${data.full_name || ''}" name="full_name">
+//                 <div id="nameErrorMsg" class="text-xs text-red-500 mt-1"></div>
+//                 <button class="inlineEditSaveBtn ml-2 px-2 py-1 text-xs bg-brand-500 text-white rounded"
+//                     data-field="full_name" data-input="editFullNameInput" data-display="fullNameValue">Save</button>
+//                 <button id="cancelFullNameBtn" class="ml-2 px-2 py-1 text-xs bg-red-500 text-white rounded">Cancel</button>
+//             `;
+//             setTimeout(() => {
+//                 const input = document.getElementById('editFullNameInput');
+//                 const errorMsg = document.getElementById('nameErrorMsg');
+//                 function toTitleCase(str) {
+//                     return str.replace(/\w\S*/g, function(txt) {
+//                         return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
+//                     });
+//                 }
+//                 input.addEventListener('input', function() {
+//                     input.value = toTitleCase(input.value);
+//                     errorMsg.textContent = !input.value.trim() ? 'Name cannot be empty.' : '';
+//                 });
+//                 input.addEventListener('blur', function() {
+//                     input.value = toTitleCase(input.value);
+//                 });
+//             }, 10);
+//         }
+//         // Date of Birth edit icon
+//         if (e.target.closest('#editDateOfBirthIcon')) {
+//             const dateOfBirthValue = document.getElementById('dateOfBirthValue');
+//             let dobValue = data.date_of_birth ? new Date(data.date_of_birth).toISOString().slice(0, 10) : '';
+//             dateOfBirthValue.innerHTML = `
+//                 <input type="text" id="editDobInput" class="w-full px-2 py-1 border rounded" value="${dobValue}">
+//                 <button class="inlineEditSaveBtn ml-2 px-2 py-1 text-xs bg-brand-500 text-white rounded"
+//                     data-field="date_of_birth" data-input="editDobInput" data-display="dateOfBirthValue">Save</button>
+//                 <button id="cancelDobBtn" class="ml-2 px-2 py-1 text-xs bg-red-500 text-white rounded">Cancel</button>
+//             `;
+//             if (window.flatpickr) {
+//                 const today = new Date();
+//                 const maxDate = new Date(today.getFullYear() - 21, today.getMonth(), today.getDate());
+//                 flatpickr("#editDobInput", {
+//                     mode: 'single',
+//                     dateFormat: 'Y-m-d',
+//                     maxDate: maxDate,
+//                     allowInput: true
+//                 });
+//             }
+//         }
+//         // Gender edit icon
+//         if (e.target.closest('#editGenderIcon')) {
+//             const genderValue = document.getElementById('genderValue');
+//             genderValue.innerHTML = `
+//                 <select id="editGenderSelect" class="w-full px-2 py-1 border rounded">
+//                     <option value="male" ${data.gender.toLowerCase() === 'male' ? 'selected' : ''}>Male</option>
+//                     <option value="female" ${data.gender.toLowerCase() === 'female' ? 'selected' : ''}>Female</option>
+//                     <option value="other" ${data.gender.toLowerCase() === 'other' ? 'selected' : ''}>Other</option>
+//                 </select>
+//                 <button class="inlineEditSaveBtn ml-2 px-2 py-1 text-xs bg-brand-500 text-white rounded"
+//                     data-field="gender" data-input="editGenderSelect" data-display="genderValue">Save</button>
+//                 <button id="cancelGenderBtn" class="ml-2 px-2 py-1 text-xs bg-red-500 text-white rounded">Cancel</button>
+//             `;
+//         }
+//         // Contact edit icon
+//         if (e.target.closest('#editContactIcon')) {
+//             const contactValue = document.getElementById('contactValue');
+//             contactValue.innerHTML = `
+//                 <input type="text" id="editContactInput" class="w-full px-2 py-1 border rounded" maxlength="10" value="${data.contact || ''}">
+//                 <div id="contactErrorMsg" class="text-xs text-red-500 mt-1"></div>
+//                 <button class="inlineEditSaveBtn ml-2 px-2 py-1 text-xs bg-brand-500 text-white rounded"
+//                     data-field="contact" data-input="editContactInput" data-display="contactValue">Save</button>
+//                 <button id="cancelContactBtn" class="ml-2 px-2 py-1 text-xs bg-red-500 text-white rounded">Cancel</button>
+//             `;
+//             setTimeout(() => {
+//                 const input = document.getElementById('editContactInput');
+//                 const errorMsg = document.getElementById('contactErrorMsg');
+//                 input.addEventListener('input', function() {
+//                     let val = input.value.replace(/\D/g, '');
+//                     input.value = val;
+//                     errorMsg.textContent = val.length !== 10 ? 'Contact number must be exactly 10 digits.' : '';
+//                 });
+//             }, 10);
+//         }
+//         // Email edit icon
+//         if (e.target.closest('#editEmailIcon')) {
+//             const emailValue = document.getElementById('emailValue');
+//             emailValue.innerHTML = `
+//                 <input type="email" id="editEmailInput" class="w-full px-2 py-1 border rounded" value="${data.email || ''}">
+//                 <div id="emailErrorMsg" class="text-xs text-red-500 mt-1"></div>
+//                 <button class="inlineEditSaveBtn ml-2 px-2 py-1 text-xs bg-brand-500 text-white rounded"
+//                     data-field="email" data-input="editEmailInput" data-display="emailValue">Save</button>
+//                 <button id="cancelEmailBtn" class="ml-2 px-2 py-1 text-xs bg-red-500 text-white rounded">Cancel</button>
+//             `;
+//             setTimeout(() => {
+//                 const input = document.getElementById('editEmailInput');
+//                 const errorMsg = document.getElementById('emailErrorMsg');
+//                 input.addEventListener('input', function() {
+//                     const val = input.value;
+//                     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+//                     errorMsg.textContent = val && !emailRegex.test(val) ? 'Please enter a valid email address.' : '';
+//                 });
+//             }, 10);
+//         }
+//         // Aadhaar edit icon
+//         if (e.target.closest('#editAadharIcon')) {
+//             const aadharValue = document.getElementById('aadharValue');
+//             aadharValue.innerHTML = `
+//                 <input type="text" id="editAadharInput" class="w-full px-2 py-1 border rounded" maxlength="12" value="${data.adhar_number || ''}">
+//                 <div id="aadharErrorMsg" class="text-xs text-red-500 mt-1"></div>
+//                 <button class="inlineEditSaveBtn ml-2 px-2 py-1 text-xs bg-brand-500 text-white rounded"
+//                     data-field="adhar_number" data-input="editAadharInput" data-display="aadharValue">Save</button>
+//                 <button id="cancelAadharNumberBtn" class="ml-2 px-2 py-1 text-xs bg-red-500 text-white rounded">Cancel</button>
+//             `;
+//             setTimeout(() => {
+//                 const input = document.getElementById('editAadharInput');
+//                 const errorMsg = document.getElementById('aadharErrorMsg');
+//                 input.addEventListener('input', function() {
+//                     let val = input.value.replace(/\D/g, '');
+//                     input.value = val;
+//                     errorMsg.textContent = val.length !== 12 ? 'Aadhaar number must be exactly 12 digits.' : '';
+//                 });
+//             }, 10);
+//         }
+//         // PAN edit icon
+//         if (e.target.closest('#editPanIcon')) {
+//             const panValue = document.getElementById('panValue');
+//             panValue.innerHTML = `
+//                 <input type="text" id="editPanInput" class="w-full px-2 py-1 border rounded uppercase" maxlength="10" value="${data.pan_number || ''}">
+//                 <div id="panErrorMsg" class="text-xs text-red-500 mt-1"></div>
+//                 <button class="inlineEditSaveBtn ml-2 px-2 py-1 text-xs bg-brand-500 text-white rounded"
+//                     data-field="pan_number" data-input="editPanInput" data-display="panValue">Save</button>
+//                 <button id="cancelPanNumberBtn" class="ml-2 px-2 py-1 text-xs bg-red-500 text-white rounded">Cancel</button>
+//             `;
+//             setTimeout(() => {
+//                 const input = document.getElementById('editPanInput');
+//                 const errorMsg = document.getElementById('panErrorMsg');
+//                 input.addEventListener('input', function() {
+//                     input.value = input.value.toUpperCase();
+//                     const val = input.value;
+//                     const panRegex = /^[A-Z]{5}\d{4}[A-Z]$/;
+//                     if (val.length !== 10) {
+//                         errorMsg.textContent = 'PAN must be exactly 10 characters.';
+//                     } else if (!panRegex.test(val)) {
+//                         errorMsg.textContent = 'Invalid PAN format. Format: 5 letters, 4 digits, 1 letter.';
+//                     } else {
+//                         errorMsg.textContent = '';
+//                     }
+//                 });
+//             }, 10);
+//         }
+//         // Voter edit icon
+//         if (e.target.closest('#editVoterIcon')) {
+//             const voterValue = document.getElementById('voterValue');
+//             voterValue.innerHTML = `
+//                 <input type="text" id="editVoterInput" class="w-full px-2 py-1 border rounded uppercase" maxlength="10" value="${data.voter_number || ''}">
+//                 <div id="voterErrorMsg" class="text-xs text-red-500 mt-1"></div>
+//                 <button class="inlineEditSaveBtn ml-2 px-2 py-1 text-xs bg-brand-500 text-white rounded"
+//                     data-field="voter_number" data-input="editVoterInput" data-display="voterValue">Save</button>
+//                 <button id="cancelVoterNumberBtn" class="ml-2 px-2 py-1 text-xs bg-red-500 text-white rounded">Cancel</button>
+//             `;
+//             setTimeout(() => {
+//                 const input = document.getElementById('editVoterInput');
+//                 const errorMsg = document.getElementById('voterErrorMsg');
+//                 input.addEventListener('input', function() {
+//                     input.value = input.value.toUpperCase();
+//                     const val = input.value;
+//                     const voterRegex = /^[A-Z]{3}\d{7}$/;
+//                     if (val.length !== 10) {
+//                         errorMsg.textContent = 'Voter ID must be exactly 10 characters.';
+//                     } else if (!voterRegex.test(val)) {
+//                         errorMsg.textContent = 'Invalid Voter ID format. Format: 3 letters, 7 digits.';
+//                     } else {
+//                         errorMsg.textContent = '';
+//                     }
+//                 });
+//             }, 10);
+//         }
+
+//         // Generic save handler for inline edits
+//         if (e.target && e.target.classList.contains('inlineEditSaveBtn')) {
+//             const field = e.target.getAttribute('data-field');
+//             const inputId = e.target.getAttribute('data-input');
+//             const value = document.getElementById(inputId).value;
+//             const displayId = e.target.getAttribute('data-display');
+//             const payload = {};
+//             payload[field] = value;
+
+//             const csrfElem = document.querySelector('[name=csrfmiddlewaretoken]');
+//             if (!csrfElem) {
+//                 showToast('CSRF token not found. Please reload the page.', 'error');
+//                 return;
+//             }
+
+//             fetch(`/agent/api/edit-customer/${data.customer_id}/`, {
+//                 method: 'POST',
+//                 headers: {
+//                     'Content-Type': 'application/json',
+//                     'X-CSRFToken': csrfElem.value
+//                 },
+//                 body: JSON.stringify(payload)
+//             })
+//             .then(resp => resp.json())
+//             .then(respData => {
+//                 if (respData.success) {
+//                     // After save, restore to non-editable view and re-enable edit icon
+//                     if (field === 'full_name') {
+//                         document.getElementById(displayId).innerHTML = `<p class="text-sm text-gray-800 dark:text-white">${value}</p>`;
+//                     } else if (field === 'date_of_birth') {
+//                         document.getElementById(displayId).innerHTML = `<p class="text-sm text-gray-800 dark:text-white">${value ? value : ''}</p>`;
+//                     } else if (field === 'gender') {
+//                         document.getElementById(displayId).innerHTML = `<p class="text-sm text-gray-800 dark:text-white">${value.charAt(0).toUpperCase() + value.slice(1)}</p>`;
+//                     } else {
+//                         document.getElementById(displayId).innerHTML = `<p class="text-sm text-gray-800 dark:text-white">${value}</p>`;
+//                     }
+//                     showToast(field.charAt(0).toUpperCase() + field.slice(1) + ' updated!', 'success');
+//                     data[field] = value; // update local data for cancel
+//                 } else {
+//                     showToast(respData.detail || 'Failed to update', 'error');
+//                 }
+//             });
+//         }
+
+//         // Cancel handlers
+//         if (e.target && e.target.id === 'cancelFullNameBtn') {
+//             document.getElementById('fullNameValue').innerHTML = `<p class="text-sm text-gray-800 dark:text-white">${data.full_name}</p>`;
+//         }
+//         if (e.target && e.target.id === 'cancelDobBtn') {
+//             document.getElementById('dateOfBirthValue').innerHTML = `<p class="text-sm text-gray-800 dark:text-white">${data.date_of_birth ? data.date_of_birth : ''}</p>`;
+//         }
+//         if (e.target && e.target.id === 'cancelGenderBtn') {
+//             document.getElementById('genderValue').innerHTML = `<p class="text-sm text-gray-800 dark:text-white">${data.gender.charAt(0).toUpperCase() + data.gender.slice(1)}</p>`;
+//         }
+//         if (e.target && e.target.id === 'cancelContactBtn') {
+//             document.getElementById('contactValue').innerHTML = `<p class="text-sm text-gray-800 dark:text-white">${data.contact}</p>`;
+//         }
+//         if (e.target && e.target.id === 'cancelEmailBtn') {
+//             document.getElementById('emailValue').innerHTML = `<p class="text-sm text-gray-800 dark:text-white">${data.email}</p>`;
+//         }
+//         if (e.target && e.target.id === 'cancelAadharNumberBtn') {
+//             document.getElementById('aadharValue').innerHTML = `<p class="text-sm text-gray-800 dark:text-white">${data.adhar_number}</p>`;
+//         }
+//         if (e.target && e.target.id === 'cancelPanNumberBtn') {
+//             document.getElementById('panValue').innerHTML = `<p class="text-sm text-gray-800 dark:text-white">${data.pan_number}</p>`;
+//         }
+//         if (e.target && e.target.id === 'cancelVoterNumberBtn') {
+//             document.getElementById('voterValue').innerHTML = `<p class="text-sm text-gray-800 dark:text-white">${data.voter_number}</p>`;
+//         }
+//     });
+// }
+
+// // Export for use in other scripts
+// window.attachInlineEditHandlers = attachInlineEditHandlers;

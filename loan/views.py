@@ -431,6 +431,33 @@ class NewLoanApplicationAPI(APIView):
             'message': 'The system is currently busy. Please try again in a few moments.'
         }, status=503)
 
+
+### --------- after applied form details edit --------- ###    
+class LoanApplicationEdit(AgentSessionRequiredMixin, APIView):
+    def post(self, request, customer_id, *args, **kwargs):
+        agent_id = request.session.get('agent_id')
+        if not agent_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            customer = CustomerDetail.objects.get(customer_id=customer_id)
+        except CustomerDetail.DoesNotExist:
+            return Response({'detail': 'Customer not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Only allow updating specific fields
+        allowed_fields = ['full_name', 'gender', 'date_of_birth', 'contact', 'email', 'adhar_number', 'pan_number', 'voter_number']
+        updated = False
+        for field in allowed_fields:
+            if field in request.data:
+                setattr(customer, field, request.data[field])
+                updated = True
+
+        if updated:
+            customer.save()
+            return Response({'success': True, 'message': 'Customer information updated.'}, status=status.HTTP_200_OK)
+        else:
+            return Response({'detail': 'No valid fields to update.'}, status=status.HTTP_400_BAD_REQUEST)
+### --------- after applied form details edit --------- ###
+
 class DocumentReuploadAPI(APIView):
     parser_classes = [MultiPartParser, FormParser]
     

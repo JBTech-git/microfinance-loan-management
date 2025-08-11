@@ -31,21 +31,21 @@
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                     <thead>
                         <tr>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">S.N.</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Branch</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Loan No</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Customer Id
+                            <th class="px-4 py-2 text-left text-xs font-bold text-gray-500 uppercase">S.N.</th>
+                            <th class="px-4 py-2 text-left text-xs font-bold text-gray-500 uppercase">Loan No</th>
+                            <th class="px-4 py-2 text-left text-xs font-bold text-gray-500 uppercase">Branch</th>
+                            <th class="px-4 py-2 text-left text-xs font-bold text-gray-500 uppercase">Customer Id
                             </th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Customer Name
+                            <th class="px-4 py-2 text-left text-xs font-bold text-gray-500 uppercase">Customer Name
                             </th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Catergory</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Frequency</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">ROI(%)</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Tenure</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Senction Amount</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Applied Date</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Approved Date</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
+                            <th class="px-4 py-2 text-left text-xs font-bold text-gray-500 uppercase">Catergory</th>
+                            <th class="px-4 py-2 text-left text-xs font-bold text-gray-500 uppercase">Frequency</th>
+                            <th class="px-4 py-2 text-left text-xs font-bold text-gray-500 uppercase">ROI(%)</th>
+                            <th class="px-4 py-2 text-left text-xs font-bold text-gray-500 uppercase">Tenure</th>
+                            <th class="px-4 py-2 text-left text-xs font-bold text-gray-500 uppercase">Senction Amount</th>
+                            <th class="px-4 py-2 text-left text-xs font-bold text-gray-500 uppercase">Applied Date</th>
+                            <th class="px-4 py-2 text-left text-xs font-bold text-gray-500 uppercase">Disbursed Date</th>
+                            <th class="px-4 py-2 text-left text-xs font-bold text-gray-500 uppercase">Action</th>
                         </tr>
                     </thead>
                     <tbody class="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
@@ -55,10 +55,10 @@
                                 <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ forloop.counter }}</p>
                             </td>
                             <td class="px-4 py-2">
-                                <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ app.branch.branch_name }}</p>
+                                <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ app.loan_ref_no }}</p>
                             </td>
                             <td class="px-4 py-2">
-                                <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ app.loan_ref_no }}</p>
+                                <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ app.branch.branch_name }}</p>
                             </td>
                             <td class="px-4 py-2">
                                 <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ app.customer.customer_id }}</p>
@@ -82,7 +82,7 @@
                              <td class="px-4 py-2">
                                 <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ app.submitted_at|date:"Y-m-d"|default:"N/A" }}</p></td>
                              <td class="px-4 py-2">
-                                <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ app.approved_at|date:"Y-m-d"|default:"N/A" }}</p></td>
+                                <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ app.disbursed_at|date:"Y-m-d"|default:"N/A" }}</p></td>
                             <td class="px-4 py-2 flex gap-2">
                                 <button 
                                     onclick="showLoanDetails(this)" 

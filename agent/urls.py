@@ -8,7 +8,7 @@ from .views import (
     AgentLogoutView,
     agent_info_api,
 )
-from loan.views import LoanApplicationView, NewLoanApplication, NewLoanApplicationAPI, AgentApplicationDetailView, DocumentReuploadAPI, LoanRejectApplication, LoanApproveApplication, LoanDocumentRequest, LoanApplicationAPI, LoanDocumentRequestAPI, LoanRejectApplicationAPI, LoanApproveApplicationAPI, AgentApplicationDetailAPI, ApplicationTrackingAPI, LoanCategoryListAPI, LoanTenureListAPI
+from loan.views import LoanApplicationView, NewLoanApplication, LoanApplicationEdit, NewLoanApplicationAPI, AgentApplicationDetailView, DocumentReuploadAPI, LoanRejectApplication, LoanApproveApplication, LoanDocumentRequest, LoanApplicationAPI, LoanDocumentRequestAPI, LoanRejectApplicationAPI, LoanApproveApplicationAPI, AgentApplicationDetailAPI, ApplicationTrackingAPI, LoanCategoryListAPI, LoanTenureListAPI
 
 app_name = 'agent'
 
@@ -48,4 +48,8 @@ urlpatterns = [
     path('api/application-tracking/<str:loan_ref_no>/', ApplicationTrackingAPI.as_view(), name='api_application_tracking'),
     path('api/loan-category', LoanCategoryListAPI.as_view(), name='loan_category_list_api'),
     path('api/loan-tenure', LoanTenureListAPI.as_view(), name='loan_tenure_list_api'),
+]
+
+urlpatterns += [
+    path('api/edit-customer/<str:customer_id>/', LoanApplicationEdit.as_view(), name='api_edit_customer'),
 ]

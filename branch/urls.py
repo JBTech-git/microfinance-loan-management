@@ -30,6 +30,8 @@ from .views import (
     BranchApplicationApprovedViewByHQAPI,
     BranchApplicationRejectedViewByHQAPI,
     branch_manager_info_api,
+    #### for after applied application edit ####
+    LoanApplicationEdit,
     #### for disbursement ###
     DisbursedByHQView,
     DisbursedDetailByHQView,
@@ -99,6 +101,12 @@ urlpatterns = [
     path('api/hq_approved_applications/', BranchApplicationApprovedViewByHQAPI.as_view(),
     name='api_hq_approved_applications'),
     path('api/hq-rejected-applications/', BranchApplicationRejectedViewByHQAPI.as_view(), name='api_hq_rejected_applications'),
+]
+
+# after applied form details edit #
+
+urlpatterns +=[
+    path('api/edit-customer/<str:customer_id>/', LoanApplicationEdit.as_view(), name='api_edit_customer'),
 ]
 
 # disbursement url & api #
