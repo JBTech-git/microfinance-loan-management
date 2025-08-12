@@ -1040,8 +1040,16 @@ select {
   top: -19%;
 }
 
+.top-\[18\%\] {
+  top: 18%;
+}
+
 .top-\[24\%\] {
   top: 24%;
+}
+
+.top-\[27\%\] {
+  top: 27%;
 }
 
 .top-\[85\%\] {
@@ -1050,22 +1058,6 @@ select {
 
 .top-full {
   top: 100%;
-}
-
-.top-\[\] {
-  top: ;
-}
-
-.top-\[27\%\] {
-  top: 27%;
-}
-
-.top-\[1\] {
-  top: 1;
-}
-
-.top-\[18\%\] {
-  top: 18%;
 }
 
 .z-10 {
@@ -1723,10 +1715,6 @@ select {
   width: 100vw;
 }
 
-.w-14 {
-  width: 3.5rem;
-}
-
 .min-w-\[1000px\] {
   min-width: 1000px;
 }
@@ -1928,6 +1916,11 @@ select {
   transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
 }
 
+.-translate-x-\[27\%\] {
+  --tw-translate-x: -27%;
+  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
+}
+
 .-translate-x-full {
   --tw-translate-x: -100%;
   transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
@@ -1950,21 +1943,6 @@ select {
 
 .translate-x-full {
   --tw-translate-x: 100%;
-  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
-}
-
-.-translate-x-\[27\%\] {
-  --tw-translate-x: -27%;
-  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
-}
-
-.-translate-y-\[41\] {
-  --tw-translate-y: -41;
-  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
-}
-
-.-translate-y-\[41\%\] {
-  --tw-translate-y: -41%;
   transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
 }
 
@@ -3255,6 +3233,10 @@ select {
   font-size: 1.2rem;
 }
 
+.text-\[1\.4rem\] {
+  font-size: 1.4rem;
+}
+
 .text-\[1rem\] {
   font-size: 1rem;
 }
@@ -3311,10 +3293,6 @@ select {
 .text-xs {
   font-size: 0.75rem;
   line-height: 1rem;
-}
-
-.text-\[1\.4rem\] {
-  font-size: 1.4rem;
 }
 
 .font-bold {
@@ -3400,6 +3378,11 @@ select {
 .text-\[\#018cd5\] {
   --tw-text-opacity: 1;
   color: rgb(1 140 213 / var(--tw-text-opacity, 1));
+}
+
+.text-\[\#4d4d4d\] {
+  --tw-text-opacity: 1;
+  color: rgb(77 77 77 / var(--tw-text-opacity, 1));
 }
 
 .text-\[\#ec4a0a\] {
@@ -3545,23 +3528,6 @@ select {
 .text-yellow-900 {
   --tw-text-opacity: 1;
   color: rgb(113 63 18 / var(--tw-text-opacity, 1));
-}
-
-.text-\[1\.\] {
-  color: 1.;
-}
-
-.text-\[\] {
-  color: ;
-}
-
-.text-\[\#\#4d4d4d\] {
-  color: ##4d4d4d;
-}
-
-.text-\[\#4d4d4d\] {
-  --tw-text-opacity: 1;
-  color: rgb(77 77 77 / var(--tw-text-opacity, 1));
 }
 
 .underline {
@@ -3722,6 +3688,132 @@ select {
 
 .ease-linear {
   transition-timing-function: linear;
+}
+
+.menu-item-inactive {
+  color: var(--color-gray-700);
+  &:hover {
+    @media (hover: hover) {
+      background-color: var(--color-gray-100);
+    }
+  }
+  &:hover {
+    @media (hover: hover) {
+      color: var(--color-gray-700);
+    }
+  }
+  &:is(.dark *) {
+    color: var(--color-gray-300);
+  }
+  &:is(.dark *) {
+    &:hover {
+      @media (hover: hover) {
+        background-color: color-mix(
+          in oklab,
+          var(--color-white) 5%,
+          transparent
+        );
+      }
+    }
+  }
+  &:is(.dark *) {
+    &:hover {
+      @media (hover: hover) {
+        color: var(--color-gray-300);
+      }
+    }
+  }
+}
+
+.menu-dropdown-item-active {
+  background-color: var(--color-brand-50);
+  color: var(--color-brand-500);
+  &:is(.dark *) {
+    background-color: color-mix(
+      in oklab,
+      var(--color-brand-500) 12%,
+      transparent
+    );
+  }
+  &:is(.dark *) {
+    color: var(--color-brand-400);
+  }
+}
+
+.menu-dropdown-item-inactive {
+  color: var(--color-gray-700);
+  &:hover {
+    @media (hover: hover) {
+      background-color: var(--color-gray-100);
+    }
+  }
+  &:is(.dark *) {
+    color: var(--color-gray-300);
+  }
+  &:is(.dark *) {
+    &:hover {
+      @media (hover: hover) {
+        background-color: color-mix(
+          in oklab,
+          var(--color-white) 5%,
+          transparent
+        );
+      }
+    }
+  }
+}
+
+.menu-item-active {
+  background-color: var(--color-brand-50);
+  color: var(--color-brand-500);
+  &:is(.dark *) {
+    background-color: color-mix(
+      in oklab,
+      var(--color-brand-500) 12%,
+      transparent
+    );
+  }
+  &:is(.dark *) {
+    color: var(--color-brand-400);
+  }
+}
+
+.menu-dropdown-badge-inactive {
+  background-color: var(--color-success-50);
+  &:is(:where(.group):hover *) {
+    @media (hover: hover) {
+      background-color: var(--color-success-100);
+    }
+  }
+  &:is(.dark *) {
+    background-color: color-mix(
+      in oklab,
+      var(--color-success-500) 15%,
+      transparent
+    );
+  }
+  &:is(.dark *) {
+    &:is(:where(.group):hover *) {
+      @media (hover: hover) {
+        background-color: color-mix(
+          in oklab,
+          var(--color-success-500) 20%,
+          transparent
+        );
+      }
+    }
+  }
+}
+
+.menu-dropdown-badge-active {
+  background-color: var(--color-success-100);
+  &:is(.dark *) {
+    background-color: color-mix(
+      in oklab,
+      var(--color-success-500) 20%,
+      transparent
+    );
+  }
 }
 
 body {
