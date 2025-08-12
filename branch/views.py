@@ -12,15 +12,15 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from .serializers import AgentSerializer
-from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview
+from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview, LoanPeriod, LoanEMISchedule
 from loan.serializers import LoanApplicationListSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, DocumentRequestSerializer, LoanDisbursedListSerializer
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.views.decorators.csrf import csrf_exempt
 from django.http import JsonResponse, HttpResponse
 from django.template.loader import render_to_string
 from django.db import transaction
-from datetime import datetime
-from decimal import Decimal
+from datetime import datetime, timedelta
+from decimal import Decimal, ROUND_HALF_UP
 from zoneinfo import ZoneInfo
 
 # for generated pdf report of fund release#
@@ -935,6 +935,112 @@ class DisbursementSubmitAPIView(APIView):
             loan_application.status = 'disbursed_fund_released'
             loan_application.disbursed_at = timezone.now()
             loan_application.save()
+
+            # Get the LoanPeriod for this specific loan application
+            loan_period = LoanPeriod.objects.filter(loan_application=loan_application).first()
+            if not loan_period:
+                raise Exception('Loan period details not found for this loan application')
+            
+            # Debug log
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.info(f"Processing EMI schedule for loan application: {loan_application.loan_ref_no}")
+            
+            # Get loan parameters from the LoanPeriod
+            principal = Decimal(str(loan_period.loan_amount))
+            time = int(loan_period.number_of_installments)
+            emi = Decimal(str(loan_period.installment_size))
+            total_repayment = Decimal(str(loan_period.realizable_amount))
+            total_interest = total_repayment - principal
+
+            logger.info(f"Loan parameters - Principal: {principal}, Installments: {time}, EMI: {emi}, Total Repayment: {total_repayment}")
+
+            try:
+                # Get the frequency from loan detail's tenure
+                loan_detail = loan_application.loan_details.first()
+                logger.info(f"Loan detail found: {loan_detail is not None}")
+                
+                if loan_detail and hasattr(loan_detail, 'tenure') and loan_detail.tenure:
+                    unit = loan_detail.tenure.unit.lower()
+                    logger.info(f"Tenure unit: {unit}, value: {getattr(loan_detail.tenure, 'value', 'N/A')}")
+                    # Convert years to months if needed
+                    if unit == 'year' and loan_detail.tenure.value:
+                        unit = 'month'
+                        time = int(loan_detail.tenure.value) * 12  # Convert years to months
+                        logger.info(f"Converted years to months. New time: {time}")
+                else:
+                    unit = 'daily'
+                    logger.info("Using default unit: daily")
+
+                # Ensure frequency is one of the valid choices
+                frequency = unit.rstrip('s') if unit.endswith('s') else unit
+                if frequency not in dict(LoanEMISchedule.FREQUENCY_CHOICES):
+                    frequency = 'monthly'  # Default to monthly if invalid
+
+                # Calculate days between installments based on unit
+                days_between_installments = 1  # default to daily
+                if frequency == 'week':
+                    days_between_installments = 7
+                elif frequency == 'month':
+                    days_between_installments = 30  # Approximate month as 30 days
+
+                # Create EMI schedule
+                current_date = timezone.now().date()
+                
+                # Delete any existing schedules to prevent duplicates
+                LoanEMISchedule.objects.filter(loan_application=loan_application).delete()
+
+                for i in range(1, time + 1):
+                    # Calculate due date
+                    due_date = current_date + timedelta(days=days_between_installments * i)
+                    
+                    # Calculate principal and interest portions with proper rounding
+                    principal_portion = (principal / time).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                    interest_portion = (total_interest / time).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                    
+                    # Adjust the last installment to account for any rounding differences
+                    if i == time:
+                        principal_portion = principal - (principal_portion * (time - 1))
+                        interest_portion = total_interest - (interest_portion * (time - 1))
+                    
+                    # Ensure amounts are properly quantized after adjustments
+                    principal_portion = principal_portion.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                    interest_portion = interest_portion.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                    
+                    # Create EMI schedule entry with all required fields
+                    emi_schedule = LoanEMISchedule.objects.create(
+                        loan_application=loan_application,
+                        installment_number=i,
+                        installment_date=due_date,  # This is the correct field name in the model
+                        frequency=frequency,
+                        installment_amount=emi.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP),
+                        principal_amount=principal_portion,
+                        interest_amount=interest_portion,
+                        remaining_principal=principal_portion,
+                        remaining_interest=interest_portion,
+                        paid=False,
+                        is_overdue=False,
+                        overdue_days=0,
+                        late_fee=Decimal('0.00')
+                    )
+                    logger.info(f"Created EMI schedule: {emi_schedule}")
+            except Exception as e:
+                # Log the error but don't fail the entire disbursement
+                import logging
+                logger = logging.getLogger(__name__)
+                error_msg = f"Error creating EMI schedule: {str(e)}"
+                logger.error(error_msg, exc_info=True)
+                
+                # Log the full traceback
+                import traceback
+                logger.error(f"Full traceback: {traceback.format_exc()}")
+                
+                # Re-raise the exception to see it in the response
+                # This is temporary for debugging, remove in production
+                raise Exception(f"Failed to create EMI schedule: {str(e)}")
+                
+                # In production, you might want to notify admins about this issue
+                # For now, we'll log it and continue
 
             #--- Email Notification: Loan Disbursed ---
             try:

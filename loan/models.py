@@ -417,3 +417,37 @@ class DisbursementLog(models.Model):
     class Meta:
         verbose_name = "Disbursement Log"
         verbose_name_plural = "Disbursement Logs"
+
+
+
+###------ for loan emi schedule ------###
+
+class LoanEMISchedule(models.Model):
+    FREQUENCY_CHOICES = [
+        ('daily', 'Daily'),
+        ('weekly', 'Weekly'),
+        ('monthly', 'Monthly'),
+    ]
+
+    loan_application = models.ForeignKey('LoanApplication', on_delete=models.CASCADE, related_name='emi_schedules')
+    installment_number = models.PositiveIntegerField()
+    installment_date = models.DateField()
+    frequency = models.CharField(max_length=10, choices=FREQUENCY_CHOICES, default='monthly')
+    installment_amount = models.DecimalField(max_digits=12, decimal_places=2)  
+    principal_amount = models.DecimalField(max_digits=12, decimal_places=2) 
+    remaining_principal = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)   
+    interest_amount = models.DecimalField(max_digits=12, decimal_places=2) 
+    remaining_interest = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)     
+    paid = models.BooleanField(default=False)
+    paid_date = models.DateField(null=True, blank=True)
+    payment_reference = models.CharField(max_length=100, blank=True, null=True)
+    is_overdue = models.BooleanField(default=False)  
+    overdue_days = models.PositiveIntegerField(default=0)  
+    late_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)  
+
+    class Meta:
+        unique_together = ('loan_application', 'installment_number')
+        ordering = ['installment_date']
+
+    def __str__(self):
+        return f"EMI {self.installment_number} for {self.loan_application.loan_ref_no} ({self.frequency})"

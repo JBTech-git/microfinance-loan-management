@@ -438,7 +438,7 @@
 
     <!-- Action Buttons -->
     <div class="mt-10 flex flex-wrap gap-4 justify-end">
-        {% if app.status == 'branch_approved' or app.status == 'hq_document_accepted'%}
+        {% if app.status == 'branch_approved' and not branch_reuploads or app.status == 'hq_document_accepted'%}
         <button id="approveApplicationBtn" class="bg-success-500 text-white px-6 py-2 rounded-lg font-semibold hover:bg-success-900 transition">Approve</button>
         {% endif %}
         {% if app.status == 'branch_approved' or app.status == 'hq_approved' or app.status == 'hq_document_accepted' %}

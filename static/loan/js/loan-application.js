@@ -40,7 +40,7 @@
             const interestRatePerMonth = parseFloat(rate / 100) / 3; 
             // console.log('interestRatePerMonth-', interestRatePerMonth)
             totalInterest = parseFloat(principal * interestRatePerMonth * (time / 30));
-            // console.log('Total Interest:', totalInterest.toFixed(2)); 
+            console.log('Total Interest:', totalInterest.toFixed(2)); 
             totalRepayment = parseFloat(principal + totalInterest);
             // console.log('Total Repayment:', totalRepayment.toFixed(2)); 
             emi = parseFloat(totalRepayment) / time;
