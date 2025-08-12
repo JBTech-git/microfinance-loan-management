@@ -69,12 +69,20 @@
       <!-- Hamburger Toggle BTN -->
 
       <a href="index.html" class="lg:hidden">
-        <img class="dark:hidden" src="{% static 'agent/images/logo/logo.svg' %}" alt="Logo" />
-        <img
-          class="hidden dark:block"
-          src="{% static 'agent/images/logo/logo-dark.svg' %}"
-          alt="Logo"
-        />
+         <div class="w-fit dark:hidden flex gap-2 items-center">
+          <img
+            class="h-12 w-12"
+            src="{% static 'main/images/company-logo.png' %}"
+            alt="Logo"
+          /><span class="text-[1.4rem] font-semibold text-[#4d4d4d]">Sundaram</span>
+        </div>
+        <div class="w-fit hidden dark:flex  gap-2 items-center">
+          <img
+            class="h-12 w-12"
+            src="{% static 'main/images/company-logo.png' %}"
+            alt="Logo"
+          /><span class="text-[1.4rem] font-semibold text-white">Sundaram</span>
+        </div>
       </a>
 
       <!-- Application nav menu button -->
@@ -104,7 +112,7 @@
       <div class="hidden lg:block">
         <form>
           <div class="relative">
-            <span class="absolute top-1/2 left-4 -translate-y-1/2">
+            <span class="absolute top-[27%] left-4 ">
               <svg
                 class="fill-gray-500 dark:fill-gray-400"
                 width="20"
@@ -130,7 +138,7 @@
 
             <button
               id="search-button"
-              class="absolute top-1/2 right-2.5 inline-flex -translate-y-1/2 items-center gap-0.5 rounded-lg border border-gray-200 bg-gray-50 px-[7px] py-[4.5px] text-xs -tracking-[0.2px] text-gray-500 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-400"
+              class="absolute top-[18%] right-2.5 inline-flex  items-center gap-0.5 rounded-lg border border-gray-200 bg-gray-50 px-[7px] py-[4.5px] text-xs -tracking-[0.2px] text-gray-500 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-400"
             >
               <span> ⌘ </span>
               <span> K </span>
@@ -192,7 +200,9 @@
             @click.prevent="dropdownOpen = ! dropdownOpen; notifying = false"
             id="notification-bell"
           >
-            <span id="notification-badge" style="display:none;"
+            <span
+              id="notification-badge"
+              style="display: none"
               class="absolute top-0.5 right-0 z-1 h-5 w-5 rounded-full bg-orange-400 text-white text-xs flex items-center justify-center font-bold"
             ></span>
             <svg
@@ -225,7 +235,10 @@
               >
                 Notification
               </h5>
-              <span id="notification-breakdown" class="text-xs text-gray-500 dark:text-gray-400 ml-2"></span>
+              <span
+                id="notification-breakdown"
+                class="text-xs text-gray-500 dark:text-gray-400 ml-2"
+              ></span>
               <button
                 @click="dropdownOpen = false"
                 class="text-gray-500 dark:text-gray-400"
@@ -248,8 +261,14 @@
               </button>
             </div>
 
-            <ul id="notification-list-branch" class="custom-scrollbar flex h-auto flex-col overflow-y-auto"></ul>
-            <ul id="notification-list-hq" class="custom-scrollbar flex h-auto flex-col overflow-y-auto mt-2"></ul>
+            <ul
+              id="notification-list-branch"
+              class="custom-scrollbar flex h-auto flex-col overflow-y-auto"
+            ></ul>
+            <ul
+              id="notification-list-hq"
+              class="custom-scrollbar flex h-auto flex-col overflow-y-auto mt-2"
+            ></ul>
 
             <a
               href="#"
@@ -275,9 +294,16 @@
           @click.prevent="dropdownOpen = ! dropdownOpen"
         >
           <span class="mr-3 h-11 w-11 overflow-hidden rounded-full">
-            <img id="agent-photo" src="{% static 'agent/images/user/user-01.jpg' %}" alt="User" />
+            <img
+              id="agent-photo"
+              src="{% static 'agent/images/user/user-01.jpg' %}"
+              alt="User"
+            />
           </span>
-          <span class="text-theme-sm mr-1 block font-medium" id="agent-identity"></span>
+          <span
+            class="text-theme-sm mr-1 block font-medium"
+            id="agent-identity"
+          ></span>
           <svg
             :class="dropdownOpen && 'rotate-180'"
             class="stroke-gray-500 dark:stroke-gray-400"
@@ -303,7 +329,10 @@
           class="shadow-theme-lg dark:bg-gray-dark absolute right-0 mt-[17px] flex w-[260px] flex-col rounded-2xl border border-gray-200 bg-white p-3 dark:border-gray-800"
         >
           <div>
-            <span class="text-theme-sm block font-medium text-gray-700 dark:text-gray-400" id="agent-dropdown-identity"></span>
+            <span
+              class="text-theme-sm block font-medium text-gray-700 dark:text-gray-400"
+              id="agent-dropdown-identity"
+            ></span>
           </div>
 
           <ul
@@ -387,87 +416,110 @@
 </header>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    fetch('/agent/api/agent-info/')
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                document.getElementById('agent-identity').textContent = data.agent.full_name ? data.agent.full_name : data.agent.email;
-                if (data.agent.photo_url) {
-                    document.getElementById('agent-photo').src = data.agent.photo_url;
-                }
-                var dropdownIdentity = document.getElementById('agent-dropdown-identity');
-                if (dropdownIdentity) {
-                    if (data.agent.full_name) {
-                        dropdownIdentity.innerHTML = `<span>${data.agent.full_name}</span><br><span class='text-theme-xs mt-0.5 block text-gray-500 dark:text-gray-400'>${data.agent.email}</span>`;
-                    } else {
-                        dropdownIdentity.textContent = data.agent.email;
-                    }
-                }
+  document.addEventListener("DOMContentLoaded", function () {
+    fetch("/agent/api/agent-info/")
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.success) {
+          document.getElementById("agent-identity").textContent = data.agent
+            .full_name
+            ? data.agent.full_name
+            : data.agent.email;
+          if (data.agent.photo_url) {
+            document.getElementById("agent-photo").src = data.agent.photo_url;
+          }
+          var dropdownIdentity = document.getElementById(
+            "agent-dropdown-identity"
+          );
+          if (dropdownIdentity) {
+            if (data.agent.full_name) {
+              dropdownIdentity.innerHTML = `<span>${data.agent.full_name}</span><br><span class='text-theme-xs mt-0.5 block text-gray-500 dark:text-gray-400'>${data.agent.email}</span>`;
+            } else {
+              dropdownIdentity.textContent = data.agent.email;
             }
-        });
+          }
+        }
+      });
     // Notification logic
-    fetch('/agent/api/document-requests/')
-        .then(response => response.json())
-        .then(requests => {
-            let branchCount = 0, hqCount = 0, total = 0;
-            let branchRequests = [], hqRequests = [];
-            requests.forEach(r => {
-                if (!r.is_resolved) {
-                    total++;
-                    if (r.requested_by_hq) {
-                        hqCount++;
-                        hqRequests.push(r);
-                    } else {
-                        branchCount++;
-                        branchRequests.push(r);
-                    }
-                }
-            });
-            // Show badge
-            const badge = document.getElementById('notification-badge');
-            if (total > 0) {
-                badge.textContent = total;
-                badge.style.display = 'flex';
+    fetch("/agent/api/document-requests/")
+      .then((response) => response.json())
+      .then((requests) => {
+        let branchCount = 0,
+          hqCount = 0,
+          total = 0;
+        let branchRequests = [],
+          hqRequests = [];
+        requests.forEach((r) => {
+          if (!r.is_resolved) {
+            total++;
+            if (r.requested_by_hq) {
+              hqCount++;
+              hqRequests.push(r);
             } else {
-                badge.style.display = 'none';
+              branchCount++;
+              branchRequests.push(r);
             }
-            // Show breakdown
-            const breakdown = document.getElementById('notification-breakdown');
-            breakdown.textContent = `${branchCount} from Branch, ${hqCount} from HQ`;
-            // Show branch requests
-            const branchList = document.getElementById('notification-list-branch');
-            branchList.innerHTML = '<li class="px-4 py-2 text-sm font-semibold text-gray-700 dark:text-gray-300">Branch Requests</li><hr>';
-            if (branchRequests.length > 0) {
-                branchRequests.slice(0, 5).forEach(r => {
-                    const type = r.document_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                    const reason = r.reason.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                    const li = document.createElement('li');
-                    li.innerHTML = `<a class=\"flex gap-3 rounded-lg border-b border-gray-100 p-3 px-4.5 py-3 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-white/5\" href=\"#\"><span class=\"block\"><span class=\"text-theme-sm mb-1.5 block text-gray-500 dark:text-gray-400\"><span class=\"font-medium text-gray-800 dark:text-white/90\">Branch</span> requested <span class=\"font-medium text-gray-800 dark:text-white/90\">${type}</span> (${reason})</span><span class=\"text-theme-xs flex items-center gap-2 text-gray-500 dark:text-gray-400\"><span>Branch</span><span class=\"h-1 w-1 rounded-full bg-gray-400\"></span><span>${new Date(r.requested_at).toLocaleString()}</span></span></span></a>`;
-                    branchList.appendChild(li);
-                });
-            } else {
-                const li = document.createElement('li');
-                li.innerHTML = '<div class="p-4 text-center text-gray-400">No branch requests</div>';
-                branchList.appendChild(li);
-            }
-            // Show HQ requests
-            const hqList = document.getElementById('notification-list-hq');
-            hqList.innerHTML = '<li class="px-4 py-2 text-sm font-semibold text-gray-700 dark:text-gray-300">HQ Requests<hr></li>';
-            if (hqRequests.length > 0) {
-                hqRequests.slice(0, 5).forEach(r => {
-                    const type = r.document_type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                    const reason = r.reason.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                    const li = document.createElement('li');
-                    li.innerHTML = `<a class=\"flex gap-3 rounded-lg border-b border-gray-100 p-3 px-4.5 py-3 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-white/5\" href=\"#\"><span class=\"block\"><span class=\"text-theme-sm mb-1.5 block text-gray-500 dark:text-gray-400\"><span class=\"font-medium text-gray-800 dark:text-white/90\">HQ</span> requested <span class=\"font-medium text-gray-800 dark:text-white/90\">${type}</span> (${reason})</span><span class=\"text-theme-xs flex items-center gap-2 text-gray-500 dark:text-gray-400\"><span>HQ</span><span class=\"h-1 w-1 rounded-full bg-gray-400\"></span><span>${new Date(r.requested_at).toLocaleString()}</span></span></span></a>`;
-                    hqList.appendChild(li);
-                });
-            } else {
-                const li = document.createElement('li');
-                li.innerHTML = '<div class="p-4 text-center text-gray-400">No HQ requests</div>';
-                hqList.appendChild(li);
-            }
+          }
         });
-
-});
+        // Show badge
+        const badge = document.getElementById("notification-badge");
+        if (total > 0) {
+          badge.textContent = total;
+          badge.style.display = "flex";
+        } else {
+          badge.style.display = "none";
+        }
+        // Show breakdown
+        const breakdown = document.getElementById("notification-breakdown");
+        breakdown.textContent = `${branchCount} from Branch, ${hqCount} from HQ`;
+        // Show branch requests
+        const branchList = document.getElementById("notification-list-branch");
+        branchList.innerHTML =
+          '<li class="px-4 py-2 text-sm font-semibold text-gray-700 dark:text-gray-300">Branch Requests</li><hr>';
+        if (branchRequests.length > 0) {
+          branchRequests.slice(0, 5).forEach((r) => {
+            const type = r.document_type
+              .replace(/_/g, " ")
+              .replace(/\b\w/g, (l) => l.toUpperCase());
+            const reason = r.reason
+              .replace(/_/g, " ")
+              .replace(/\b\w/g, (l) => l.toUpperCase());
+            const li = document.createElement("li");
+            li.innerHTML = `<a class=\"flex gap-3 rounded-lg border-b border-gray-100 p-3 px-4.5 py-3 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-white/5\" href=\"#\"><span class=\"block\"><span class=\"text-theme-sm mb-1.5 block text-gray-500 dark:text-gray-400\"><span class=\"font-medium text-gray-800 dark:text-white/90\">Branch</span> requested <span class=\"font-medium text-gray-800 dark:text-white/90\">${type}</span> (${reason})</span><span class=\"text-theme-xs flex items-center gap-2 text-gray-500 dark:text-gray-400\"><span>Branch</span><span class=\"h-1 w-1 rounded-full bg-gray-400\"></span><span>${new Date(
+              r.requested_at
+            ).toLocaleString()}</span></span></span></a>`;
+            branchList.appendChild(li);
+          });
+        } else {
+          const li = document.createElement("li");
+          li.innerHTML =
+            '<div class="p-4 text-center text-gray-400">No branch requests</div>';
+          branchList.appendChild(li);
+        }
+        // Show HQ requests
+        const hqList = document.getElementById("notification-list-hq");
+        hqList.innerHTML =
+          '<li class="px-4 py-2 text-sm font-semibold text-gray-700 dark:text-gray-300">HQ Requests<hr></li>';
+        if (hqRequests.length > 0) {
+          hqRequests.slice(0, 5).forEach((r) => {
+            const type = r.document_type
+              .replace(/_/g, " ")
+              .replace(/\b\w/g, (l) => l.toUpperCase());
+            const reason = r.reason
+              .replace(/_/g, " ")
+              .replace(/\b\w/g, (l) => l.toUpperCase());
+            const li = document.createElement("li");
+            li.innerHTML = `<a class=\"flex gap-3 rounded-lg border-b border-gray-100 p-3 px-4.5 py-3 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-white/5\" href=\"#\"><span class=\"block\"><span class=\"text-theme-sm mb-1.5 block text-gray-500 dark:text-gray-400\"><span class=\"font-medium text-gray-800 dark:text-white/90\">HQ</span> requested <span class=\"font-medium text-gray-800 dark:text-white/90\">${type}</span> (${reason})</span><span class=\"text-theme-xs flex items-center gap-2 text-gray-500 dark:text-gray-400\"><span>HQ</span><span class=\"h-1 w-1 rounded-full bg-gray-400\"></span><span>${new Date(
+              r.requested_at
+            ).toLocaleString()}</span></span></span></a>`;
+            hqList.appendChild(li);
+          });
+        } else {
+          const li = document.createElement("li");
+          li.innerHTML =
+            '<div class="p-4 text-center text-gray-400">No HQ requests</div>';
+          hqList.appendChild(li);
+        }
+      });
+  });
 </script>

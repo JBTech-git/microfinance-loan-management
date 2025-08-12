@@ -3899,7 +3899,7 @@ span.flatpickr-weekday {
   }
 
   .menu-item-active {
-    background-color: var(--color-brand-50) !important;
+    background-color: var(--color-brand-50) ;
     color: var(--color-brand-500) !important;
 
     &:is(.dark *) {

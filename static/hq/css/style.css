@@ -3907,7 +3907,7 @@ span.flatpickr-weekday {
     }
 
     &:is(.dark *) {
-      color: var(--color-brand-400) !important;
+      color: var(--color-brand-400) ;
     }
   }
 
