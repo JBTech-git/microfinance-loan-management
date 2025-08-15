@@ -18,13 +18,13 @@
 
 
     <!-- Custom CSS -->
+    {% load static %}
   <link href="{% static 'hq/css/style.css' %}" rel="stylesheet">
     <!-- <link href="{% static 'hq/css/input.css' %}" rel="stylesheet"> -->
-    {% load static %}
     <link rel="stylesheet" href="{% static 'main/css/output.css' %}" />
 
 
-    {% block extra_head %}{% endblock %}
+   
 </head>
 
 <body x-data="{ 
@@ -49,8 +49,6 @@
             class="absolute left-0 top-0 z-[600] flex h-screen w-72.5 flex-col overflow-y-hidden bg-black duration-300 ease-linear dark:bg-boxdark lg:static lg:translate-x-0"
             :class="{'translate-x-0': sidebarToggle, '-translate-x-full': !sidebarToggle}">
         </aside> -->
-
-        
         <!-- side bar start  -->
         {% include 'hq/sidebar.html' %}
         <!-- ===== Sidebar End ===== -->
@@ -145,3 +143,5 @@
 </body>
 
 </html> 
+
+

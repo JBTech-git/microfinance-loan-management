@@ -1,13 +1,11 @@
 {% load static %}
 <header
   x-data="{menuToggle: false}"
-  class="sticky top-0 z-9999 flex w-full border-gray-200 bg-white lg:border-b dark:border-gray-800 dark:bg-gray-900"
+  class="sticky top-0 z-9999 flex w-full border-gray-200 bg-white border-b dark:border-gray-800 dark:bg-gray-900"
 >
-  <div
-    class="flex grow flex-col items-center justify-between lg:flex-row lg:px-6"
-  >
+  <div class="flex grow items-center justify-between flex-row lg:px-6 relative">
     <div
-      class="flex w-full items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 sm:gap-4 lg:justify-normal lg:border-b-0 lg:px-0 lg:py-4 dark:border-gray-800"
+      class="flex lg:w-full w-fit items-center justify-between gap-2 px-3 py-3 sm:gap-4 lg:justify-normal lg:px-0 lg:py-4 dark:border-gray-800"
     >
       <!-- Hamburger Toggle BTN -->
       <button
@@ -68,25 +66,8 @@
       </button>
       <!-- Hamburger Toggle BTN -->
 
-      <a href="index.html" class="lg:hidden">
-         <div class="w-fit dark:hidden flex gap-2 items-center">
-          <img
-            class="h-12 w-12"
-            src="{% static 'main/images/company-logo.png' %}"
-            alt="Logo"
-          /><span class="text-[1.4rem] font-semibold text-[#4d4d4d]">Sundaram</span>
-        </div>
-        <div class="w-fit hidden dark:flex  gap-2 items-center">
-          <img
-            class="h-12 w-12"
-            src="{% static 'main/images/company-logo.png' %}"
-            alt="Logo"
-          /><span class="text-[1.4rem] font-semibold text-white">Sundaram</span>
-        </div>
-      </a>
-
       <!-- Application nav menu button -->
-      <button
+      <!-- <button
         class="z-99999 flex h-10 w-10 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100 lg:hidden dark:text-gray-400 dark:hover:bg-gray-800"
         :class="menuToggle ? 'bg-gray-100 dark:bg-gray-800' : ''"
         @click.stop="menuToggle = !menuToggle"
@@ -106,13 +87,13 @@
             fill=""
           />
         </svg>
-      </button>
+      </button> -->
       <!-- Application nav menu button -->
 
       <div class="hidden lg:block">
         <form>
           <div class="relative">
-            <span class="absolute top-[27%] left-4 ">
+            <span class="absolute top-[27%] left-4">
               <svg
                 class="fill-gray-500 dark:fill-gray-400"
                 width="20"
@@ -138,7 +119,7 @@
 
             <button
               id="search-button"
-              class="absolute top-[18%] right-2.5 inline-flex  items-center gap-0.5 rounded-lg border border-gray-200 bg-gray-50 px-[7px] py-[4.5px] text-xs -tracking-[0.2px] text-gray-500 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-400"
+              class="absolute top-[18%] right-2.5 inline-flex items-center gap-0.5 rounded-lg border border-gray-200 bg-gray-50 px-[7px] py-[4.5px] text-xs -tracking-[0.2px] text-gray-500 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-400"
             >
               <span> ⌘ </span>
               <span> K </span>
@@ -149,10 +130,37 @@
     </div>
 
     <div
-      :class="menuToggle ? 'flex' : 'hidden'"
-      class="shadow-theme-md w-full items-center justify-between gap-4 px-5 py-4 lg:flex lg:justify-end lg:px-0 lg:shadow-none"
+      class="smx:absolute smx:w-full w-fit lg:hidden flex justify-center items-center h-full"
     >
-      <div class="2xsm:gap-3 flex items-center gap-2">
+      <a href="index.html" class="lg:hidden">
+        <div class="w-fit dark:hidden flex gap-2 items-center">
+          <img
+            class="h-12 w-12"
+            src="{% static 'main/images/company-logo.png' %}"
+            alt="Logo"
+          /><span
+            class="text-[1.4rem] font-semibold text-[#4d4d4d] xs:block hidden"
+            >Sundaram</span
+          >
+        </div>
+        <div class="w-fit hidden dark:flex gap-2 items-center">
+          <img
+            class="h-12 w-12"
+            src="{% static 'main/images/company-logo.png' %}"
+            alt="Logo"
+          /><span class="text-[1.4rem] font-semibold text-white xs:block hidden"
+            >Sundaram</span
+          >
+        </div>
+      </a>
+    </div>
+
+    <div
+      class="shadow-theme-md sm:flex-row flex-col lg:w-full w-fit items-center justify-between gap-4 px-5 lg:py-4 flex lg:justify-end lg:px-0 lg:shadow-none"
+    >
+      <div
+        class="2xsm:gap-3 items-center gap-2 flex md:relative fixed md:flex-row flex-col md:top-auto top-[10%] md:right-auto right-[33px]"
+      >
         <!-- Dark Mode Toggler -->
         <button
           class="hover:text-dark-900 relative flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
@@ -189,7 +197,7 @@
         </button>
         <!-- Dark Mode Toggler -->
 
-        <!-- Notification Menu Area -->
+       <!-- Notification Menu Area -->
         <div
           class="relative"
           x-data="{ dropdownOpen: false, notifying: true }"
@@ -322,7 +330,6 @@
             />
           </svg>
         </a>
-
         <!-- Dropdown Start -->
         <div
           x-show="dropdownOpen"
@@ -334,7 +341,6 @@
               id="agent-dropdown-identity"
             ></span>
           </div>
-
           <ul
             class="flex flex-col gap-1 border-b border-gray-200 pt-4 pb-3 dark:border-gray-800"
           >
@@ -404,7 +410,6 @@
                 fill=""
               />
             </svg>
-
             Sign out
           </a>
         </div>
@@ -417,20 +422,38 @@
 
 <script>
   document.addEventListener("DOMContentLoaded", function () {
+    // Function to update agent name display based on screen width
+    function updateAgentDisplay(data) {
+      const isSmallScreen = window.innerWidth < 1024;
+      let displayName = data.agent.email;
+      
+      if (data.agent.full_name) {
+        if (isSmallScreen) {
+          // Extract first name only for small screens
+          const firstName = data.agent.full_name.split(' ')[0];
+          displayName = firstName;
+        } else {
+          displayName = data.agent.full_name;
+        }
+      }
+      
+      document.getElementById("agent-identity").textContent = displayName;
+    }
+
+    // Agent info fetch
     fetch("/agent/api/agent-info/")
       .then((response) => response.json())
       .then((data) => {
         if (data.success) {
-          document.getElementById("agent-identity").textContent = data.agent
-            .full_name
-            ? data.agent.full_name
-            : data.agent.email;
+          // Initial display setup
+          updateAgentDisplay(data);
+          
           if (data.agent.photo_url) {
             document.getElementById("agent-photo").src = data.agent.photo_url;
           }
-          var dropdownIdentity = document.getElementById(
-            "agent-dropdown-identity"
-          );
+          
+          // Dropdown content remains unchanged (always shows full name + email)
+          var dropdownIdentity = document.getElementById("agent-dropdown-identity");
           if (dropdownIdentity) {
             if (data.agent.full_name) {
               dropdownIdentity.innerHTML = `<span>${data.agent.full_name}</span><br><span class='text-theme-xs mt-0.5 block text-gray-500 dark:text-gray-400'>${data.agent.email}</span>`;
@@ -438,9 +461,19 @@
               dropdownIdentity.textContent = data.agent.email;
             }
           }
+
+          // Add resize event listener for responsive name display
+          let resizeTimeout;
+          window.addEventListener('resize', function() {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(function() {
+              updateAgentDisplay(data);
+            }, 100);
+          });
         }
       });
-    // Notification logic
+
+    // Notification logic (unchanged)
     fetch("/agent/api/document-requests/")
       .then((response) => response.json())
       .then((requests) => {

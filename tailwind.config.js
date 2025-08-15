@@ -15,6 +15,7 @@ module.exports = {
   },
   theme: {
     screens: {
+      smx:"365px",
       xs: "475px",
       sm: "640px",
       md: "768px",
