@@ -43,6 +43,11 @@ from .views import (
     GenerateLoanPDFAPI,
     ### for wallet ###
     WalletView,
+    ### for repayment ###
+    RepaymentView,
+    EmiStatementAPIView,
+    upcomingEMIView,
+    upcomingEMIAPIView,
 
 )
 from loan.views import NewLoanApplicationAPI
@@ -128,4 +133,12 @@ urlpatterns +=[
 
 urlpatterns +=[
     path('wallet/', WalletView.as_view(), name='branch_wallet'),
+]
+
+# repayment #
+urlpatterns +=[
+    path('repayment/', RepaymentView.as_view(), name='emi_payment'),
+    path('api/emi-statement/', EmiStatementAPIView.as_view(), name='api_emi_statement'),
+    path('upcoming-emi/', upcomingEMIView.as_view(), name='upcoming_emi_payment'),
+    path('api/upcoming-emi/', upcomingEMIAPIView.as_view(), name='api_upcoming_emi'),
 ]

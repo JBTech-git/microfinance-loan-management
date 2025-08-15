@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, CustomerDocument, Agent, LoanTenure, LoanCategory, LoanPeriod, Deductions, DisbursementLog
+from .models import LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, CustomerDocument, Agent, LoanTenure, LoanCategory, LoanPeriod, Deductions, DisbursementLog, LoanEMISchedule
 
 
 class LoanApplicationSerializer(serializers.ModelSerializer):
@@ -141,6 +141,26 @@ class DisbursementLogSerializer(serializers.ModelSerializer):
     class Meta:
         model = DisbursementLog
         fields = '__all__'
+
+
+class LoanEMIScheduleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LoanEMISchedule
+        fields = [
+            'id',
+            'installment_date',
+            'frequency',
+            'installment_amount',
+            'principal_amount',
+            'interest_amount',
+            'paid',
+            'paid_date',
+            'payment_reference',
+            'is_overdue',
+            'overdue_days',
+            'late_fee'
+        ]
+        read_only_fields = fields
 
 
 class LoanDisbursedListSerializer(serializers.ModelSerializer):

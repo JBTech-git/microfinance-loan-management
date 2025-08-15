@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from .serializers import AgentSerializer
 from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview, LoanPeriod, LoanEMISchedule
-from loan.serializers import LoanApplicationListSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, DocumentRequestSerializer, LoanDisbursedListSerializer
+from loan.serializers import LoanApplicationListSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, DocumentRequestSerializer, LoanDisbursedListSerializer, LoanEMIScheduleSerializer
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.views.decorators.csrf import csrf_exempt
 from django.http import JsonResponse, HttpResponse
@@ -940,107 +940,84 @@ class DisbursementSubmitAPIView(APIView):
             loan_period = LoanPeriod.objects.filter(loan_application=loan_application).first()
             if not loan_period:
                 raise Exception('Loan period details not found for this loan application')
-            
-            # Debug log
+
             import logging
             logger = logging.getLogger(__name__)
             logger.info(f"Processing EMI schedule for loan application: {loan_application.loan_ref_no}")
-            
-            # Get loan parameters from the LoanPeriod
+
             principal = Decimal(str(loan_period.loan_amount))
-            time = int(loan_period.number_of_installments)
             emi = Decimal(str(loan_period.installment_size))
             total_repayment = Decimal(str(loan_period.realizable_amount))
             total_interest = total_repayment - principal
 
-            logger.info(f"Loan parameters - Principal: {principal}, Installments: {time}, EMI: {emi}, Total Repayment: {total_repayment}")
+            loan_detail = loan_application.loan_details.first()
+            unit = 'months'
+            frequency = 'monthly'
+            num_installments = int(loan_period.number_of_installments)
+            if loan_detail and hasattr(loan_detail, 'tenure') and loan_detail.tenure:
+                unit = loan_detail.tenure.unit.lower()
+                tenure_value = int(loan_detail.tenure.value)
+                if unit in ['days', 'day']:
+                    frequency = 'daily'
+                    num_installments = tenure_value
+                elif unit in ['weeks', 'week']:
+                    frequency = 'weekly'
+                    num_installments = tenure_value
+                elif unit in ['months', 'month']:
+                    frequency = 'monthly'
+                    num_installments = tenure_value
+                elif unit in ['years', 'year']:
+                    frequency = 'monthly'
+                    num_installments = tenure_value * 12
+                else:
+                    frequency = 'monthly'
+                    num_installments = int(loan_period.number_of_installments)
+            else:
+                frequency = 'monthly'
+                num_installments = int(loan_period.number_of_installments)
 
             try:
-                # Get the frequency from loan detail's tenure
-                loan_detail = loan_application.loan_details.first()
-                logger.info(f"Loan detail found: {loan_detail is not None}")
-                
-                if loan_detail and hasattr(loan_detail, 'tenure') and loan_detail.tenure:
-                    unit = loan_detail.tenure.unit.lower()
-                    logger.info(f"Tenure unit: {unit}, value: {getattr(loan_detail.tenure, 'value', 'N/A')}")
-                    # Convert years to months if needed
-                    if unit == 'year' and loan_detail.tenure.value:
-                        unit = 'month'
-                        time = int(loan_detail.tenure.value) * 12  # Convert years to months
-                        logger.info(f"Converted years to months. New time: {time}")
+                from dateutil.relativedelta import relativedelta
+            except ImportError:
+                raise Exception('dateutil.relativedelta is required for EMI schedule calculation')
+
+            def get_next_due_date(start_date, n):
+                if frequency == 'daily':
+                    return start_date + timedelta(days=n)
+                elif frequency == 'weekly':
+                    return start_date + timedelta(weeks=n)
+                elif frequency == 'monthly':
+                    return start_date + relativedelta(months=+n)
                 else:
-                    unit = 'daily'
-                    logger.info("Using default unit: daily")
+                    return start_date + relativedelta(months=+n)
 
-                # Ensure frequency is one of the valid choices
-                frequency = unit.rstrip('s') if unit.endswith('s') else unit
-                if frequency not in dict(LoanEMISchedule.FREQUENCY_CHOICES):
-                    frequency = 'monthly'  # Default to monthly if invalid
+            LoanEMISchedule.objects.filter(loan_application=loan_application).delete()
 
-                # Calculate days between installments based on unit
-                days_between_installments = 1  # default to daily
-                if frequency == 'week':
-                    days_between_installments = 7
-                elif frequency == 'month':
-                    days_between_installments = 30  # Approximate month as 30 days
-
-                # Create EMI schedule
+            with transaction.atomic():
                 current_date = timezone.now().date()
-                
-                # Delete any existing schedules to prevent duplicates
-                LoanEMISchedule.objects.filter(loan_application=loan_application).delete()
-
-                for i in range(1, time + 1):
-                    # Calculate due date
-                    due_date = current_date + timedelta(days=days_between_installments * i)
-                    
-                    # Calculate principal and interest portions with proper rounding
-                    principal_portion = (principal / time).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-                    interest_portion = (total_interest / time).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-                    
-                    # Adjust the last installment to account for any rounding differences
-                    if i == time:
-                        principal_portion = principal - (principal_portion * (time - 1))
-                        interest_portion = total_interest - (interest_portion * (time - 1))
-                    
-                    # Ensure amounts are properly quantized after adjustments
-                    principal_portion = principal_portion.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-                    interest_portion = interest_portion.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-                    
-                    # Create EMI schedule entry with all required fields
+                for i in range(1, num_installments + 1):
+                    due_date = get_next_due_date(current_date, i)
+                    principal_portion = (principal / num_installments).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                    interest_portion = (total_interest / num_installments).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                    if i == num_installments:
+                        principal_portion = principal - (principal_portion * (num_installments - 1))
+                        interest_portion = total_interest - (interest_portion * (num_installments - 1))
+                        principal_portion = principal_portion.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                        interest_portion = interest_portion.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
                     emi_schedule = LoanEMISchedule.objects.create(
                         loan_application=loan_application,
-                        installment_number=i,
-                        installment_date=due_date,  # This is the correct field name in the model
+                        installment_date=due_date,
                         frequency=frequency,
                         installment_amount=emi.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP),
                         principal_amount=principal_portion,
                         interest_amount=interest_portion,
-                        remaining_principal=principal_portion,
-                        remaining_interest=interest_portion,
                         paid=False,
                         is_overdue=False,
                         overdue_days=0,
                         late_fee=Decimal('0.00')
                     )
                     logger.info(f"Created EMI schedule: {emi_schedule}")
-            except Exception as e:
-                # Log the error but don't fail the entire disbursement
-                import logging
-                logger = logging.getLogger(__name__)
-                error_msg = f"Error creating EMI schedule: {str(e)}"
-                logger.error(error_msg, exc_info=True)
-                
-                # Log the full traceback
-                import traceback
-                logger.error(f"Full traceback: {traceback.format_exc()}")
-                
-                # Re-raise the exception to see it in the response
-                # This is temporary for debugging, remove in production
-                raise Exception(f"Failed to create EMI schedule: {str(e)}")
-                
-                # In production, you might want to notify admins about this issue
-                # For now, we'll log it and continue
+
 
             #--- Email Notification: Loan Disbursed ---
             try:
@@ -1147,7 +1124,7 @@ class DisbursementSubmitAPIView(APIView):
                     'customer_name': loan_application.customer.full_name if hasattr(loan_application, 'customer') and loan_application.customer else 'N/A',
                     'customer_contact': loan_application.customer.contact if hasattr(loan_application, 'customer') and loan_application.customer else 'N/A',
                     'loan_amount': str(disbursed_amount) if disbursed_amount else 'N/A',
-                    'net_amount_cust': str(net_amount_cust) if net_amount_cust else 'N/A',
+                    'net_amount_cust': str(net_amount) if net_amount else 'N/A',
                     'emi': loan_detail.emi if loan_detail and hasattr(loan_detail, 'emi') else 'N/A',
                     'tenure': loan_detail.tenure if loan_detail and hasattr(loan_detail, 'tenure') else 'N/A',
                     'disb_mode': data.get('disbursement_mode', 'N/A'),
@@ -1409,4 +1386,186 @@ class GenerateLoanPDFAPI(APIView):
                     # print("Closing browser due to error...")
                     await browser.close()
                 raise e 
+
+
+# for repayment #
+@method_decorator(branch_manager_required, name='dispatch')
+class RepaymentView(TemplateView):
+    template_name = 'loanPaymentAndCollection/emi-payment.html'
+
+
+class EmiStatementAPIView(APIView):
+    def get(self, request, *args, **kwargs):
+        branch_manager_id = request.session.get('branch_manager_id')
+        loan_ref_no = request.query_params.get('loan_ref_no')
+        
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+            
+        try:
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch = branch_manager.branch
+            
+            # If loan_ref_no is provided, return EMI schedules for that loan
+            if loan_ref_no:
+                try:
+                    loan = LoanApplication.objects.get(
+                        loan_ref_no=loan_ref_no,
+                        branch=branch,
+                        status='disbursed_fund_released'
+                    )
+                    agent_list = Agent.objects.all()
+                    agent_list = AgentSerializer(agent_list, many=True).data
+                    emi_schedules = LoanEMISchedule.objects.filter(
+                        loan_application=loan
+                    ).order_by('installment_date')
+                    serializer = LoanEMIScheduleSerializer(emi_schedules, many=True)
+                    return Response({
+                        'loan_ref_no': loan_ref_no,
+                        'schedules': serializer.data,
+                        'agent_list': agent_list
+                    }, status=status.HTTP_200_OK)
+                    
+                except LoanApplication.DoesNotExist:
+                    return Response(
+                        {'detail': 'Loan not found or not eligible for EMI.'}, 
+                        status=status.HTTP_404_NOT_FOUND
+                    )
+            
+            # If no loan_ref_no, return all loans eligible for EMI with related data
+            applications = LoanApplication.objects.filter(
+                branch=branch, 
+                status='disbursed_fund_released'
+            ).select_related('customer', 'agent').prefetch_related('loan_details')
+            
+            # Prepare loan list with all required details
+            loan_list = []
+            for app in applications:
+                loan_detail = app.loan_details.first() if hasattr(app, 'loan_details') else None
+                loan_data = {
+                    'loan_ref_no': app.loan_ref_no,
+                    'customer_name': app.customer.full_name if app.customer else 'N/A',
+                    'disbursed_date': app.disbursed_at.strftime('%Y-%m-%d') if hasattr(app, 'disbursed_at') and app.disbursed_at else 'N/A',
+                    'loan_amount': str(loan_detail.loan_amount) if loan_detail and hasattr(loan_detail, 'loan_amount') else '0.00',
+                }
+                
+                loan_list.append(loan_data)
+            
+            return Response(loan_list, status=status.HTTP_200_OK)
+            
+        except BranchManager.DoesNotExist:
+            return Response(
+                {'detail': 'Branch manager not found.'}, 
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            return Response(
+                {'detail': str(e)}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
+            
+
+@method_decorator(branch_manager_required, name='dispatch')
+class upcomingEMIView(TemplateView):
+    template_name = 'loanPaymentAndCollection/upcomingEMI.html'
+
+class upcomingEMIAPIView(APIView):
+    def get(self, request, *args, **kwargs):
+        branch_manager_id = request.session.get('branch_manager_id')
+        
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+            
+        try:
+            from datetime import timedelta
+            from django.utils import timezone
+            from django.db.models import Q
+            from zoneinfo import ZoneInfo
+            
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch = branch_manager.branch
+            now = timezone.now().astimezone(ZoneInfo('Asia/Kolkata'))
+            
+            # Calculate date ranges based on frequency
+            today = now.date()
+            next_day = today + timedelta(days=1)
+            next_week = today + timedelta(weeks=1)
+            next_month = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
+            
+            # Get the next EMI for each frequency
+            next_emi = None
+            
+            # Check daily frequency first
+            daily_emi = LoanEMISchedule.objects.filter(
+                loan_application__branch=branch,
+                paid=False,
+                frequency='daily',
+                installment_date__range=(today, next_day),
+                installment_date__gt=now  # Only future installments
+            ).order_by('installment_date').first()
+            
+            if daily_emi:
+                next_emi = daily_emi
+            else:
+                # If no daily EMI, check weekly
+                weekly_emi = LoanEMISchedule.objects.filter(
+                    loan_application__branch=branch,
+                    paid=False,
+                    frequency='weekly',
+                    installment_date__range=(today, next_week),
+                    installment_date__gt=now  # Only future installments
+                ).order_by('installment_date').first()
+                
+                if weekly_emi:
+                    next_emi = weekly_emi
+                else:
+                    # If no weekly EMI, check monthly
+                    monthly_emi = LoanEMISchedule.objects.filter(
+                        loan_application__branch=branch,
+                        paid=False,
+                        frequency='monthly',
+                        installment_date__range=(today, next_month),
+                        installment_date__gt=now  # Only future installments
+                    ).order_by('installment_date').first()
+                    next_emi = monthly_emi
+            
+            if next_emi:
+                # Handle both datetime and date objects for installment_date
+                installment_date = next_emi.installment_date
+                if hasattr(installment_date, 'date'):
+                    # It's a datetime object
+                    date_str = installment_date.strftime('%Y-%m-%d')
+                    time_str = installment_date.strftime('%H:%M')
+                    days_remaining = (installment_date.date() - today).days
+                    status_val = 'Upcoming' if installment_date > now else 'Due'
+                else:
+                    # It's a date object
+                    date_str = installment_date.strftime('%Y-%m-%d')
+                    time_str = '00:00'
+                    days_remaining = (installment_date - today).days
+                    status_val = 'Upcoming' if installment_date > today else 'Due'
+                
+                return Response({
+                    'loan_ref_no': next_emi.loan_application.loan_ref_no,
+                    'customer_name': next_emi.loan_application.customer.full_name if next_emi.loan_application.customer else 'N/A',
+                    'installment_date': date_str,
+                    'installment_time': time_str,
+                    'installment_amount': next_emi.installment_amount,
+                    'principal_amount': next_emi.principal_amount,
+                    'interest_amount': next_emi.interest_amount,
+                    'frequency': next_emi.frequency,
+                    'days_remaining': days_remaining,
+                    'is_overdue': next_emi.is_overdue,
+                    'overdue_days': next_emi.overdue_days,
+                    'status': status_val
+                }, status=status.HTTP_200_OK)
+            else:
+                return Response({'detail': 'No upcoming EMI found.'}, status=status.HTTP_404_NOT_FOUND)
+                
+        except Exception as e:
+            return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            
+            
+    
+    
         

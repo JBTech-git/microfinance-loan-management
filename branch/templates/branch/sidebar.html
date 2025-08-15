@@ -25,6 +25,7 @@
       'confirmReleaseFunds': 'DisbursementManagement',
       'onHoldDisbursements': 'DisbursementManagement',
       'viewRepayments': 'RepaymentManagement',
+      'upcomingEMIPayments': 'RepaymentManagement',
       'pendingVerifications': 'RepaymentManagement',
       'overdueLoans': 'RepaymentManagement',
       'lateFeeApplications': 'RepaymentManagement',
@@ -230,7 +231,8 @@
             </a>
             <div class="overflow-hidden transform translate" :class="(selected === 'RepaymentManagement') ? 'block' :'hidden'">
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
-                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'viewRepayments' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">View Repayments</a></li>
+                <li><a href="{% url 'branch:emi_payment' %}" class="menu-dropdown-item group" :class="getPage() === 'viewRepayments' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">EMI Repayments</a></li>
+                <li><a href="{% url 'branch:upcoming_emi_payment' %}" class="menu-dropdown-item group" :class="getPage() === 'upcomingEMIPayments' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Upcoming EMI</a></li>
                 <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'pendingVerifications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Pending Verifications</a></li>
                 <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'overdueLoans' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Overdue Loans</a></li>
                 <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'lateFeeApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Late Fee Applications</a></li>
