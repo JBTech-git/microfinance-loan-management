@@ -753,15 +753,10 @@ select {
   width: 100%;
 }
 
-<<<<<<< HEAD
-.\!container {
-  width: 100% !important;
-=======
 @media (min-width: 365px) {
   .container {
     max-width: 365px;
   }
->>>>>>> 6484bab22053ac5db5e0dc17165a268a3cd715ab
 }
 
 @media (min-width: 475px) {
@@ -2838,14 +2833,8 @@ select {
   background-color: rgb(234 179 8 / var(--tw-bg-opacity, 1));
 }
 
-<<<<<<< HEAD
-.bg-indigo-600 {
-  --tw-bg-opacity: 1;
-  background-color: rgb(79 70 229 / var(--tw-bg-opacity, 1));
-=======
 .bg-black\/50 {
   background-color: rgb(0 0 0 / 0.5);
->>>>>>> 6484bab22053ac5db5e0dc17165a268a3cd715ab
 }
 
 .bg-opacity-40 {

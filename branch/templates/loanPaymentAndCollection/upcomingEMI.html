@@ -50,101 +50,55 @@
             <div></div>
         </div>
         <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
-            <!-- Upcoming EMI Card -->
-            <div id="upcoming-emi-card" class="bg-white rounded-lg shadow-md p-6 mb-6 hidden">
-                <div class="flex justify-between items-center mb-4">
-                    <h3 class="text-xl font-semibold text-gray-800">Upcoming EMI</h3>
-                    <span id="days-remaining" class="px-3 py-1 rounded-full text-sm font-medium"></span>
+            <!-- Upcoming EMI Table -->
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Customer
+                                </th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Loan Ref
+                                </th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Due Date & Time
+                                </th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    EMI Amount
+                                </th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Principal
+                                </th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Interest
+                                </th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Status
+                                </th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Overdue Days
+                                </th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Late Fee
+                                </th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Paid Date
+                                </th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Assign Agent
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="upcoming-emi-tbody" class="bg-white divide-y divide-gray-200">
+                            <!-- Will be populated by JavaScript -->
+                        </tbody>
+                    </table>
                 </div>
-                
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <div class="space-y-1">
-                        <p class="text-sm text-gray-500">Loan Reference</p>
-                        <p id="loan-ref" class="font-medium">-</p>
-                    </div>
-                    <div class="space-y-1">
-                        <p class="text-sm text-gray-500">Customer Name</p>
-                        <p id="customer-name" class="font-medium">-</p>
-                    </div>
-                    <div class="space-y-1">
-                        <p class="text-sm text-gray-500">Due Date & Time</p>
-                        <p id="due-datetime" class="font-medium">-</p>
-                    </div>
-                    <div class="space-y-1">
-                        <p class="text-sm text-gray-500">EMI Amount</p>
-                        <p id="emi-amount" class="font-medium">-</p>
-                    </div>
-                    <div class="space-y-1">
-                        <p class="text-sm text-gray-500">Principal</p>
-                        <p id="principal-amount" class="font-medium">-</p>
-                    </div>
-                    <div class="space-y-1">
-                        <p class="text-sm text-gray-500">Interest</p>
-                        <p id="interest-amount" class="font-medium">-</p>
-                    </div>
-                    <div class="space-y-1">
-                        <p class="text-sm text-gray-500">Frequency</p>
-                        <p id="frequency" class="font-medium">-</p>
-                    </div>
-                    <div class="space-y-1">
-                        <p class="text-sm text-gray-500">Status</p>
-                        <p id="status" class="font-medium">-</p>
-                    </div>
+                <div id="no-upcoming-emis" class="hidden p-6 text-center text-gray-500">
+                    No upcoming EMIs found.
                 </div>
-            </div>
 
-            <div class="custom-scrollbar overflow-x-auto">
-                <!-- EMI Schedules Table (initially hidden) -->
-                <div id="emi-schedules-container" class="mb-8 hidden">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-semibold" id="selected-loan-header">EMI Schedules for Loan: <span id="selected-loan-ref"></span></h3>
-                        <button onclick="hideEmiSchedules()" class="text-sm hover:bg-red-100 hover:text-red-700 bg-red-500 text-white border border-red-500 transition-colors duration-300 p-2 rounded">
-                            <i class="fas fa-times"></i> Close
-                        </button>
-                    </div>
-                    <div class="overflow-x-auto bg-white rounded-lg shadow">
-                        <table class="min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
-                                <tr>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Installment Date
-                                    </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        EMI Amount
-                                    </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Principal
-                                    </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Interest
-                                    </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Status
-                                    </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Overdue Days
-                                    </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Late Fee
-                                    </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Paid Date
-                                    </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Assign Agent
-                                    </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Actions
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody id="emi-schedules-tbody" class="bg-white divide-y divide-gray-200">
-                                <!-- Populated by JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
             <div id="no-applications-message" class="text-center text-gray-500 py-8">Loading upcoming EMI data...</div>
         </div>
     </div> 
@@ -152,8 +106,6 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        const upcomingEmiCard = document.getElementById('upcoming-emi-card');
-        
         // Format currency
         const formatCurrency = (amount) => {
             if (amount === undefined || amount === null) return '₹0.00';
@@ -170,48 +122,121 @@
             return `${day}/${month}/${year}`;
         };
 
+        // Get status badge class based on status
+        const getStatusBadgeClass = (status) => {
+            switch(status.toLowerCase()) {
+                case 'upcoming':
+                    return 'bg-blue-100 text-blue-800';
+                case 'due':
+                    return 'bg-yellow-100 text-yellow-800';
+                case 'overdue':
+                    return 'bg-red-100 text-red-800';
+                default:
+                    return 'bg-gray-100 text-gray-800';
+            }
+        };
+
         // Update the UI with EMI data
-        const updateUpcomingEMI = (data) => {
-            if (data.detail === 'No upcoming EMI found.') {
-                document.getElementById('no-applications-message').classList.remove('hidden');
+        const updateUpcomingEMI = (response) => {
+            const tbody = document.getElementById('upcoming-emi-tbody');
+            const noEmisElement = document.getElementById('no-upcoming-emis');
+            
+            // Clear existing rows
+            tbody.innerHTML = '';
+            
+            // Check if we got an error response
+            if (response.detail) {
+                noEmisElement.textContent = response.detail;
+                noEmisElement.classList.remove('hidden');
                 return;
             }
-
-            // Show the card
-            upcomingEmiCard.classList.remove('hidden');
             
-            // Update fields
-            document.getElementById('loan-ref').textContent = data.loan_ref_no || '-';
-            document.getElementById('customer-name').textContent = data.customer_name || '-';
+            // Make sure data is an array
+            const data = Array.isArray(response) ? response : [response];
             
-            const dueDate = formatDate(data.installment_date);
-            const dueTime = data.installment_time || '00:00';
-            document.getElementById('due-datetime').textContent = `${dueDate} at ${dueTime}`;
-            
-            document.getElementById('emi-amount').textContent = formatCurrency(data.installment_amount);
-            document.getElementById('principal-amount').textContent = formatCurrency(data.principal_amount);
-            document.getElementById('interest-amount').textContent = formatCurrency(data.interest_amount);
-            document.getElementById('frequency').textContent = data.frequency ? data.frequency.charAt(0).toUpperCase() + data.frequency.slice(1) : '-';
-            
-            // Status and days remaining
-            const statusElement = document.getElementById('status');
-            const daysRemainingElement = document.getElementById('days-remaining');
-            
-            if (data.status === 'Due') {
-                statusElement.innerHTML = '<span class="text-red-600 font-semibold">Due</span>';
-                daysRemainingElement.textContent = `Overdue by ${data.overdue_days || 0} days`;
-                daysRemainingElement.className = 'px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800';
-            } else {
-                statusElement.innerHTML = '<span class="text-green-600 font-semibold">Upcoming</span>';
-                daysRemainingElement.textContent = `${data.days_remaining} days remaining`;
-                daysRemainingElement.className = 'px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800';
+            if (data.length === 0) {
+                noEmisElement.classList.remove('hidden');
+                return;
             }
+            
+            // Hide no EMIs message
+            noEmisElement.classList.add('hidden');
+            
+            // Process each EMI and add to table
+            data.forEach(emi => {
+                const row = document.createElement('tr');
+                const dueDate = formatDate(emi.installment_date);
+                const dueTime = emi.installment_time || '00:00';
+                const status = emi.status || 'Upcoming';
+                
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium text-gray-900">${emi.customer_name || '-'}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${emi.loan_ref_no || '-'}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${dueDate}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${formatCurrency(emi.installment_amount)}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${formatCurrency(emi.principal_amount)}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${formatCurrency(emi.interest_amount)}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadgeClass(status)}">
+                            ${status}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${emi.overdue_days !== undefined ? emi.overdue_days : '0'}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${emi.late_fee !== undefined ? formatCurrency(emi.late_fee) : '₹0.00'}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${emi.paid_date ? formatDate(emi.paid_date) : 'Not Paid'}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center space-x-2">
+                            <select id="agent-select-${emi.loan_ref_no}" 
+                                    onchange="toggleSaveButton('${emi.loan_ref_no}', this.value)"
+                                    class="block w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">Select Agent</option>
+                                ${emi.assigned_agent && emi.assigned_agent.length > 0 ? 
+                                    emi.assigned_agent.map(agent => 
+                                        `<option value="${agent.agent_id}" 
+                                                data-agent-name="${agent.full_name}" 
+                                                ${emi.assigned_agent_id === agent.agent_id ? 'selected' : ''}>
+                                            ${agent.full_name}
+                                        </option>`
+                                    ).join('') : ''
+                                }
+                            </select>
+                            <button id="save-btn-${emi.loan_ref_no}" 
+                                    onclick="saveAgentAssignment('${emi.loan_ref_no}')"
+                                    class="px-3 py-1 text-sm bg-blue-500 text-white rounded-md hover:bg-blue-600 hidden">
+                                Save
+                            </button>
+                        </div>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
         };
 
         // Fetch upcoming EMI data
         fetch('{% url "branch:api_upcoming_emi" %}')
             .then(response => response.json())
             .then(data => {
+                // Hide loading message
+                document.getElementById('no-applications-message').classList.add('hidden');
                 console.log('Upcoming EMI data:', data);
                 updateUpcomingEMI(data);
             })
@@ -222,19 +247,6 @@
             });
     });
 
-
-
-    
-    
-    // Format date as DD/MM/YYYY
-    function formatDate(dateString) {
-        if (!dateString) return '-';
-        const date = new Date(dateString);
-        const day = String(date.getDate()).padStart(2, '0');
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const year = date.getFullYear();
-        return `${day}/${month}/${year}`;
-    }
 </script>
 
 {% endblock %}
