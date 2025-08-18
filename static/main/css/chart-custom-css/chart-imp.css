@@ -50,3 +50,14 @@
     fill: var(--color-gray-400) ;
   }
 }
+
+.apexcharts-tooltip-series-group{
+  border-radius: 5px;
+}
+#distributionChart .apexcharts-tooltip.apexcharts-theme-light{
+  padding: 5px ;
+}
+#distributionChart .apexcharts-tooltip-text{
+  color: white !important;
+  margin: 0.3rem 0.5rem;
+}
