@@ -794,6 +794,7 @@
         if (data.success) {
           // Initial display setup
           updateManagerDisplay(data);
+          console.log(data);
 
           if (data.manager.photo_url) {
             document.getElementById("branch-manager-photo").src =
