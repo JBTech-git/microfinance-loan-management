@@ -238,6 +238,20 @@
             suggestionsContainer.classList.add('hidden');
             fetchEmiSchedules(loanRefNo);
         };
+
+        // Initialize agent assignments
+        setTimeout(() => {
+            document.querySelectorAll('[id^="agent-display-"]').forEach(display => {
+                const loanRefNo = display.id.replace('agent-display-', '');
+                const select = document.getElementById(`agent-select-${loanRefNo}`);
+                if (select && select.value) {
+                    const selectedOption = select.options[select.selectedIndex];
+                    if (selectedOption && selectedOption.text) {
+                        updateAgentAssignmentUI(loanRefNo, selectedOption.text);
+                    }
+                }
+            });
+        }, 500);
     });
 
     // Fetch EMI schedules for a specific loan
@@ -261,118 +275,126 @@
 
 
     // Render EMI schedules in the table
-    function renderEmiSchedules(loanRefNo, schedules, agent_list) {
-        const container = document.getElementById('emi-schedules-container');
-        const tbody = document.getElementById('emi-schedules-tbody');
-        const loanRefSpan = document.getElementById('selected-loan-ref');
-        const totalEmiAmountSpan = document.getElementById('total-emi-amount');
-        const totalPrincipalAmountSpan = document.getElementById('total-principal-amount');
-        const totalInterestAmountSpan = document.getElementById('total-interest-amount');
-        
-        // Update the header with the selected loan reference
-        loanRefSpan.textContent = loanRefNo;
-        
-        // Show the schedules container and hide the loans table
-        container.classList.remove('hidden');
-        document.getElementById('loans-table-container').classList.add('hidden');
-        document.getElementById('no-applications-message').classList.add('hidden');
-        
-        // Render the schedules
-        if (schedules.length === 0) {
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="7" class="px-6 py-4 text-center text-gray-500">
-                        No EMI schedules found for this loan
-                    </td>
-                </tr>
-            `;
-            return;
-        }
-
-        
-        tbody.innerHTML = schedules.map((schedule, index) => `
-            <tr class="${schedule.paid ? 'bg-green-50' : schedule.is_overdue ? 'bg-red-50' : ''}">
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    ${formatDate(schedule.installment_date)}
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    ₹${parseFloat(schedule.installment_amount).toFixed(2)}
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    ₹${parseFloat(schedule.principal_amount).toFixed(2)}
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    ₹${parseFloat(schedule.interest_amount).toFixed(2)}
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                        ${schedule.paid ? 'bg-green-100 text-green-800' : 
-                          schedule.is_overdue ? 'bg-red-100 text-red-800' : 
-                          'bg-yellow-100 text-yellow-800'}">
-                        ${schedule.paid ? 'Paid' : schedule.is_overdue ? `Overdue (${schedule.overdue_days} days)` : 'Pending'}
-                    </span>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm ${schedule.overdue_days > 0 ? 'text-red-600 font-medium' : 'text-gray-900'}">
-                    ${schedule.overdue_days > 0 ? schedule.overdue_days : '-'}
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm ${schedule.late_fee > 0 ? 'text-red-600 font-medium' : 'text-gray-900'}">
-                    ${schedule.late_fee > 0 ? '₹' + parseFloat(schedule.late_fee).toFixed(2) : '-'}
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    ${schedule.paid_date ? formatDate(schedule.paid_date) : '-'}
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    <div class="flex space-x-2">
-                        <select id="agent-select-${loanRefNo}" 
-                                onchange="toggleSaveButton('${loanRefNo}', this.value)"
-                                class="block w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                            <option value="">Select Agent</option>
-                            ${(agent_list || []).map(agent => 
-                                `<option value="${agent.agent_id}" data-agent-name="${agent.full_name}" 
-                                        ${schedules[0]?.assigned_agent_id === agent.agent_id ? 'selected' : ''}>
-                                    ${agent.full_name}
-                                </option>`
-                            ).join('')}
-                        </select>
-                        <button id="save-btn-${loanRefNo}" 
-                                onclick="saveAgentAssignment('${loanRefNo}')"
-                                class="px-3 py-1 text-sm bg-blue-500 text-white rounded-md hover:bg-blue-600 hidden">
-                            Save
-                        </button>
-                    </div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    ${!schedule.paid ? `
-                        <button onclick="recordPayment('${loanRefNo}', '${schedule.id}')" 
-                                class="bg-blue-50 text-blue-700 hover:bg-blue-500 hover:text-white transition-colors duration-300 border border-blue-500 mr-3 p-2 rounded">
-                            Payment
-                        </button>
-                    ` : ''}
-                    <button onclick="viewReceipt('${schedule.id}')" 
-                            class="text-gray-600 hover:text-gray-900">
-                        <i class="fas fa-receipt"></i>
-                    </button>
+function renderEmiSchedules(loanRefNo, schedules, agent_list) {
+    const container = document.getElementById('emi-schedules-container');
+    const tbody = document.getElementById('emi-schedules-tbody');
+    const loanRefSpan = document.getElementById('selected-loan-ref');
+    const totalEmiAmountSpan = document.getElementById('total-emi-amount');
+    const totalPrincipalAmountSpan = document.getElementById('total-principal-amount');
+    const totalInterestAmountSpan = document.getElementById('total-interest-amount');
+    
+    // Update the header with the selected loan reference
+    loanRefSpan.textContent = loanRefNo;
+    
+    // Show the schedules container and hide the loans table
+    container.classList.remove('hidden');
+    document.getElementById('loans-table-container').classList.add('hidden');
+    document.getElementById('no-applications-message').classList.add('hidden');
+    
+    // Render the schedules
+    if (schedules.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="px-6 py-4 text-center text-gray-500">
+                    No EMI schedules found for this loan
                 </td>
             </tr>
-            ${index === schedules.length - 1 ? `
-                <tr class="bg-gray-50 font-medium">
-                    <td class="px-6 py-3 text-sm text-gray-900">Total</td>
-                    <td class="px-6 py-3 text-sm text-gray-900">₹${schedules.reduce((sum, s) => sum + parseFloat(s.installment_amount) || 0, 0).toFixed(2)}</td>
-                    <td class="px-6 py-3 text-sm text-gray-900">₹${schedules.reduce((sum, s) => sum + parseFloat(s.principal_amount) || 0, 0).toFixed(2)}</td>
-                    <td class="px-6 py-3 text-sm text-gray-900">₹${schedules.reduce((sum, s) => sum + parseFloat(s.interest_amount) || 0, 0).toFixed(2)}</td>
-                    <td class="px-6 py-3 text-sm text-gray-900"></td>
-                    <td class="px-6 py-3 text-sm text-gray-900"></td>
-                    <td class="px-6 py-3 text-sm text-gray-900">₹${schedules.reduce((sum, s) => sum + (parseFloat(s.late_fee) || 0), 0).toFixed(2)}</td>
-                    <td class="px-6 py-3 text-sm text-gray-900" colspan="2"></td>
-                </tr>
-            ` : ''}
-        `).join('');
-        
-        // Update total amounts
-        totalEmiAmountSpan.textContent = '₹ ' + schedules.reduce((sum, s) => sum + parseFloat(s.installment_amount) || 0, 0).toFixed(2);
-        totalPrincipalAmountSpan.textContent = '₹ ' + schedules.reduce((sum, s) => sum + parseFloat(s.principal_amount) || 0, 0).toFixed(2);
-        totalInterestAmountSpan.textContent = '₹ ' + schedules.reduce((sum, s) => sum + parseFloat(s.interest_amount) || 0, 0).toFixed(2);
+        `;
+        return;
     }
+
+    tbody.innerHTML = schedules.map((schedule, index) => `
+        <tr class="${schedule.paid ? 'bg-green-50' : schedule.is_overdue ? 'bg-red-50' : ''}" 
+            data-id="${schedule.id}">
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                ${formatDate(schedule.installment_date)}
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                ₹${parseFloat(schedule.installment_amount).toFixed(2)}
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                ₹${parseFloat(schedule.principal_amount).toFixed(2)}
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                ₹${parseFloat(schedule.interest_amount).toFixed(2)}
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap">
+                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                    ${schedule.paid ? 'bg-green-100 text-green-800' : 
+                      schedule.is_overdue ? 'bg-red-100 text-red-800' : 
+                      'bg-yellow-100 text-yellow-800'}">
+                    ${schedule.paid ? 'Paid' : schedule.is_overdue ? `Overdue (${schedule.overdue_days} days)` : 'Pending'}
+                </span>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm ${schedule.overdue_days > 0 ? 'text-red-600 font-medium' : 'text-gray-900'}">
+                ${schedule.overdue_days > 0 ? schedule.overdue_days : '-'}
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm ${schedule.late_fee > 0 ? 'text-red-600 font-medium' : 'text-gray-900'}">
+                ${schedule.late_fee > 0 ? '₹' + parseFloat(schedule.late_fee).toFixed(2) : '-'}
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                ${schedule.paid_date ? formatDate(schedule.paid_date) : '-'}
+            </td>
+
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 w-full">
+                <div class="flex items-center space-x-2">
+                    <div id="agent-display-${loanRefNo}-${schedule.id}" class="${schedule.assigned_agent_id ? 'flex items-center w-80' : 'hidden'}">
+                        ${schedule.assigned_agent_name ? `
+                            
+                            <button onclick="editAgentAssignment('${loanRefNo}-${schedule.id}')" 
+                                    class="ml-2 text-blue-600 hover:text-blue-800 text-sm transition-opacity opacity-60 hover:opacity-100">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                    <select id="agent-select-${loanRefNo}-${schedule.id}" 
+                            class="block w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            onchange="toggleSaveButton('${loanRefNo}-${schedule.id}', this.value)">
+                        <option value="">Select Agent</option>
+                        ${(agent_list || []).map(agent => 
+                            `<option value="${agent.agent_id}" ${schedule.assigned_agent_id === agent.agent_id ? 'selected' : ''}>
+                                ${agent.full_name}
+                            </option>`
+                        ).join('')}
+                    </select>
+                    <button id="save-btn-${loanRefNo}-${schedule.id}" 
+                            onclick="saveAgentAssignment('${loanRefNo}-${schedule.id}', this.previousElementSibling.value, this)" 
+                            class="px-2 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 hidden">
+                        Save
+                    </button>
+                </div>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                ${!schedule.paid ? `
+                    <button onclick="recordPayment('${loanRefNo}', '${schedule.id}')" 
+                            class="bg-blue-50 text-blue-700 hover:bg-blue-500 hover:text-white transition-colors duration-300 border border-blue-500 mr-3 p-2 rounded">
+                        Payment
+                ` : ''}
+                <button onclick="viewReceipt('${schedule.id}')" 
+                        class="text-gray-600 hover:text-gray-900">
+                    <i class="fas fa-receipt"></i>
+                </button>
+            </td>
+        </tr>
+        ${index === schedules.length - 1 ? `
+            <tr class="bg-gray-50 font-medium">
+                <td class="px-6 py-3 text-sm text-gray-900">Total</td>
+                <td class="px-6 py-3 text-sm text-gray-900">₹${schedules.reduce((sum, s) => sum + parseFloat(s.installment_amount) || 0, 0).toFixed(2)}</td>
+                <td class="px-6 py-3 text-sm text-gray-900">₹${schedules.reduce((sum, s) => sum + parseFloat(s.principal_amount) || 0, 0).toFixed(2)}</td>
+                <td class="px-6 py-3 text-sm text-gray-900">₹${schedules.reduce((sum, s) => sum + parseFloat(s.interest_amount) || 0, 0).toFixed(2)}</td>
+                <td class="px-6 py-3 text-sm text-gray-900"></td>
+                <td class="px-6 py-3 text-sm text-gray-900"></td>
+                <td class="px-6 py-3 text-sm text-gray-900">₹${schedules.reduce((sum, s) => sum + (parseFloat(s.late_fee) || 0), 0).toFixed(2)}</td>
+                <td class="px-6 py-3 text-sm text-gray-900" colspan="2"></td>
+            </tr>
+        ` : ''}
+    `).join('');
+    
+    // Update total amounts
+    totalEmiAmountSpan.textContent = '₹ ' + schedules.reduce((sum, s) => sum + parseFloat(s.installment_amount) || 0, 0).toFixed(2);
+    totalPrincipalAmountSpan.textContent = '₹ ' + schedules.reduce((sum, s) => sum + parseFloat(s.principal_amount) || 0, 0).toFixed(2);
+    totalInterestAmountSpan.textContent = '₹ ' + schedules.reduce((sum, s) => sum + parseFloat(s.interest_amount) || 0, 0).toFixed(2);
+}
 
     // Hide EMI schedules and show loans table
     function hideEmiSchedules() {
@@ -381,35 +403,149 @@
         document.getElementById('loanSearch').value = '';
     }
 
+    window.EMI_PAYMENT_CONFIG = {
+      assignAgentUrl: "{% url 'branch:assign_agent_to_emi' %}"
+    };
+
     // Toggle save button visibility based on agent selection
-    window.toggleSaveButton = function(loanRefNo, selectedValue) {
-        const saveButton = document.getElementById(`save-btn-${loanRefNo}`);
-        if (selectedValue) {
-            saveButton.classList.remove('hidden');
-        } else {
-            saveButton.classList.add('hidden');
-        }
-    };
+    // window.toggleSaveButton = function(elementId, selectedValue) {
+    //     const saveBtn = document.getElementById(`save-btn-${elementId}`);
+    //     if (saveBtn) {
+    //         if (selectedValue) {
+    //             saveBtn.classList.remove('hidden');
+    //         } else {
+    //             saveBtn.classList.add('hidden');
+    //         }
+    //     }
+    // };
 
 
-    // Save agent assignment
-    window.saveAgentAssignment = async function(loanRefNo) {
-    const selectEl = document.getElementById(`agent-select-${loanRefNo}`);
-    const agentId = selectEl.value;
-    const agentName = selectEl.options[selectEl.selectedIndex].dataset.agentName;
-
-    if (!agentId) {
-        alert("Please select an agent first.");
-        return;
-    }
-
-    const saveButton = document.getElementById(`save-btn-${loanRefNo}`);
-    const originalText = saveButton.textContent;
-    saveButton.textContent = 'Saving...';
-    saveButton.disabled = true;
-
+    // Update the agent assignment UI based on current state
+    // function updateAgentAssignmentUI(elementId, agentName = null) {
+    //     const agentDisplay = document.getElementById(`agent-display-${elementId}`);
+    //     const agentSelect = document.getElementById(`agent-select-${elementId}`);
+    //     const saveBtn = document.getElementById(`save-btn-${elementId}`);
+        
+    //     if (!agentDisplay || !agentSelect || !saveBtn) return;
     
-    };
+    //     if (agentName) {
+    //         agentDisplay.innerHTML = `
+    //             <div class="flex items-center space-x-2">
+    //                 <span>${agentName}</span>
+    //                 <button onclick="editAgentAssignment('${elementId}')" 
+    //                         class="ml-2 text-blue-600 hover:text-blue-800 text-sm transition-opacity opacity-60 hover:opacity-100">
+    //                     <i class="fas fa-edit"></i>
+    //                 </button>
+    //             </div>
+    //         `;
+    //         agentDisplay.classList.remove('hidden');
+    //         agentSelect.classList.add('hidden');
+    //         saveBtn.classList.add('hidden');
+    //     } else {
+    //         agentDisplay.classList.add('hidden');
+    //         agentSelect.classList.remove('hidden');
+    //         saveBtn.classList.remove('hidden');
+    //         saveBtn.textContent = 'Save';
+    //     }
+    // }
+
+    // Update the saveAgentAssignment function
+//     window.saveAgentAssignment = async function(elementId, agentId, buttonElement) {
+//     const saveBtn = buttonElement || document.getElementById(`save-btn-${elementId}`);
+//     if (!saveBtn) {
+//         console.error('Save button not found');
+//         showToast('Error: Could not find save button', 'error');
+//         return;
+//     }
+    
+//     const selectElement = document.getElementById(`agent-select-${elementId}`);
+//     if (!selectElement) {
+//         console.error('Select element not found');
+//         showToast('Error: Could not find select element', 'error');
+//         return;
+//     }
+    
+//     const selectedAgentId = selectElement.value;
+    
+//     if (!selectedAgentId) {
+//         showToast('Please select an agent', 'error');
+//         return;
+//     }
+
+//     saveBtn.disabled = true;
+//     saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+    
+//     try {
+//         // Get the currently selected loan_ref_no from the header (robust against hyphens in loan_ref_no)
+//         const loanRefNo = (document.getElementById('selected-loan-ref')?.textContent || '').trim();
+//         if (!loanRefNo) {
+//             throw new Error('Loan reference not found');
+//         }
+        
+//         // Find the row that contains our save button
+//         const saveBtn = document.getElementById(`save-btn-${elementId}`);
+//         if (!saveBtn) {
+//             throw new Error('Could not find save button');
+//         }
+        
+//         // Get the parent row of the save button
+//         const scheduleRow = saveBtn.closest('tr');
+//         if (!scheduleRow) {
+//             throw new Error('Could not find schedule row');
+//         }
+        
+//         // Get the numeric ID from the row's data attribute
+//         const numericScheduleId = scheduleRow.dataset.id;
+//         if (!numericScheduleId) {
+//             throw new Error('Schedule ID not found in row data');
+//         }
+        
+//         const response = await fetch('{% url "branch:assign_agent_to_emi" %}', {
+//             method: 'POST',
+//             headers: {
+//                 'Content-Type': 'application/json',
+//                 'X-CSRFToken': '{{ csrf_token }}'
+//             },
+//             body: JSON.stringify({
+//                 loan_ref_no: loanRefNo,
+//                 schedule_id: numericScheduleId,  // Use the numeric ID here
+//                 agent_id: selectedAgentId
+//             })
+//         });
+        
+//         if (!response.ok) {
+//             const error = await response.json().catch(() => ({}));
+//             throw new Error(error.detail || 'Failed to assign agent');
+//         }
+        
+//         const result = await response.json();
+//         showToast('Agent assigned successfully', 'success');
+//         const selectedOption = selectElement.options[selectElement.selectedIndex];
+//         const agentName = (result.assigned_agent_name || (selectedOption ? selectedOption.text : '')).trim();
+//         updateAgentAssignmentUI(elementId, agentName);
+        
+//     } catch (error) {
+//         console.error('Error in saveAgentAssignment:', error);
+//         showToast(error.message || 'An error occurred while assigning agent', 'error');
+//     } finally {
+//         saveBtn.disabled = false;
+//         saveBtn.textContent = 'Save';
+//     }
+// };
+
+    // Add edit agent assignment function
+    // window.editAgentAssignment = function(elementId) {
+    //     const agentDisplay = document.getElementById(`agent-display-${elementId}`);
+    //     const agentSelect = document.getElementById(`agent-select-${elementId}`);
+    //     const saveBtn = document.getElementById(`save-btn-${elementId}`);
+        
+    //     if (!agentDisplay || !agentSelect || !saveBtn) return;
+        
+    //     agentDisplay.classList.add('hidden');
+    //     agentSelect.classList.remove('hidden');
+    //     saveBtn.classList.add('hidden');
+    //     saveBtn.textContent = 'Save';
+    // };
 
 
     // Placeholder for record payment function
@@ -425,14 +561,18 @@
     }
     
     // Format date as DD/MM/YYYY
-    function formatDate(dateString) {
-        if (!dateString) return '-';
-        const date = new Date(dateString);
-        const day = String(date.getDate()).padStart(2, '0');
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const year = date.getFullYear();
-        return `${day}/${month}/${year}`;
-    }
+    // function formatDate(dateString) {
+    //     if (!dateString) return '-';
+    //     const date = new Date(dateString);
+    //     const day = String(date.getDate()).padStart(2, '0');
+    //     const month = String(date.getMonth() + 1).padStart(2, '0');
+    //     const year = date.getFullYear();
+    //     return `${day}/${month}/${year}`;
+    // }
 </script>
+
+{% block extra_js %}
+<script src="{% static 'branch/js/emi-payment.js' %}"></script>
+{% endblock %}
 
 {% endblock %}

@@ -48,6 +48,7 @@ from .views import (
     EmiStatementAPIView,
     upcomingEMIView,
     upcomingEMIAPIView,
+    AssignAgentToEMI,
 
 )
 from loan.views import NewLoanApplicationAPI
@@ -141,4 +142,6 @@ urlpatterns +=[
     path('api/emi-statement/', EmiStatementAPIView.as_view(), name='api_emi_statement'),
     path('upcoming-emi/', upcomingEMIView.as_view(), name='upcoming_emi_payment'),
     path('api/upcoming-emi/', upcomingEMIAPIView.as_view(), name='api_upcoming_emi'),
+    path('api/assign-agent-to-emi/', AssignAgentToEMI.as_view(), name='assign_agent_to_emi'),
+
 ]
