@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from .serializers import AgentSerializer
-from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview, LoanPeriod, LoanEMISchedule
+from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview, LoanPeriod, LoanEMISchedule, EmiAgentAssign
 from loan.serializers import LoanApplicationListSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, DocumentRequestSerializer, LoanDisbursedListSerializer, LoanEMIScheduleSerializer
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.views.decorators.csrf import csrf_exempt
@@ -1414,7 +1414,7 @@ class EmiStatementAPIView(APIView):
                         branch=branch,
                         status='disbursed_fund_released'
                     )
-                    agent_list = Agent.objects.all()
+                    agent_list = Agent.objects.filter(branch=branch)
                     agent_list = AgentSerializer(agent_list, many=True).data
                     emi_schedules = LoanEMISchedule.objects.filter(
                         loan_application=loan
@@ -1492,8 +1492,13 @@ class upcomingEMIAPIView(APIView):
             next_week = today + timedelta(weeks=1)
             next_month = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
             
-            # Get all agents for the branch
-            branch_agents = list(Agent.objects.filter(branch=branch).values('agent_id', 'full_name', 'phone'))
+            # Get all ACTIVE agents for the branch, ordered by name
+            branch_agents = list(
+                Agent.objects
+                .filter(branch=branch, status='active')
+                .order_by('full_name')
+                .values('agent_id', 'full_name', 'phone')
+            )
             
             # Get daily EMIs
             daily_emis = LoanEMISchedule.objects.select_related(
@@ -1559,7 +1564,17 @@ class upcomingEMIAPIView(APIView):
                     days_remaining = (installment_date - today).days
                     status_val = 'Upcoming' if installment_date > today else 'Due'
                 
+                # Find active agent assignment (if any) for this EMI schedule
+                active_assignment = (
+                    EmiAgentAssign.objects.select_related('agent')
+                    .filter(emi=emi, is_active=True)
+                    .first()
+                )
+                assigned_agent_id = active_assignment.agent.agent_id if active_assignment and active_assignment.agent else None
+                assigned_agent_name = active_assignment.agent.full_name if active_assignment and active_assignment.agent else None
+
                 emi_data.append({
+                    'id': emi.id,
                     'loan_ref_no': emi.loan_application.loan_ref_no,
                     'customer_name': emi.loan_application.customer.full_name if emi.loan_application.customer else 'N/A',
                     'installment_date': date_str,
@@ -1572,7 +1587,11 @@ class upcomingEMIAPIView(APIView):
                     'is_overdue': emi.is_overdue,
                     'overdue_days': emi.overdue_days,
                     'status': status_val,
+                    # All branch agents to populate the dropdown
                     'assigned_agent': branch_agents,
+                    # Currently assigned agent for this EMI (if any)
+                    'assigned_agent_id': assigned_agent_id,
+                    'assigned_agent_name': assigned_agent_name,
                     'late_fee': float(emi.late_fee) if hasattr(emi, 'late_fee') and emi.late_fee is not None else 0.0,
                     'paid_date': emi.paid_date.strftime('%Y-%m-%d') if emi.paid_date else None
                 })
@@ -1584,3 +1603,105 @@ class upcomingEMIAPIView(APIView):
                 
         except Exception as e:
             return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+
+
+class AssignAgentToEMI(APIView):
+    def post(self, request, *args, **kwargs):
+        branch_manager_id = request.session.get('branch_manager_id')
+        loan_ref_no = request.data.get('loan_ref_no')
+        schedule_id = request.data.get('schedule_id')
+        agent_id = request.data.get('agent_id')
+        
+        if not all([branch_manager_id, loan_ref_no, schedule_id, agent_id]):
+            return Response(
+                {'detail': 'Missing required parameters'}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
+            
+        try:
+            # Get branch manager
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch = branch_manager.branch
+            
+            # Validate schedule_id is numeric
+            try:
+                schedule_pk = int(schedule_id)
+            except (TypeError, ValueError):
+                return Response(
+                    {'detail': 'Invalid schedule_id. It must be a numeric ID.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # Step 1: Ensure schedule exists by ID
+            try:
+                emi_schedule = LoanEMISchedule.objects.select_related('loan_application').get(id=schedule_pk)
+            except LoanEMISchedule.DoesNotExist:
+                return Response(
+                    {'detail': 'Invalid EMI schedule ID'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            # Step 2: Verify this schedule belongs to the provided loan_ref_no
+            if getattr(emi_schedule.loan_application, 'loan_ref_no', None) != loan_ref_no:
+                return Response(
+                    {'detail': 'EMI schedule does not belong to the specified loan'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            # Step 3: Verify the schedule is in the same branch as the manager
+            if getattr(emi_schedule.loan_application, 'branch', None) != branch:
+                return Response(
+                    {'detail': 'EMI schedule is not in your branch'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            # Optional guard: do not allow assignment on a paid EMI
+            if getattr(emi_schedule, 'paid', False):
+                return Response(
+                    {'detail': 'Cannot assign agent to a paid EMI schedule.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            # Get agent
+            agent = Agent.objects.get(agent_id=agent_id, branch=branch)
+            
+            # Create or update ACTIVE assignment for this EMI.
+            # Use (emi, is_active=True) in the lookup to respect the unique_together constraint
+            # and avoid MultipleObjectsReturned if there are inactive history rows.
+            assignment, created = EmiAgentAssign.objects.update_or_create(
+                emi=emi_schedule,
+                is_active=True,
+                defaults={
+                    'agent': agent,
+                    'assigned_by': branch_manager,
+                }
+            )
+            
+            return Response({
+                'status': 'success',
+                'message': 'Agent assigned successfully',
+                'assigned_agent_name': agent.full_name
+            }, status=status.HTTP_200_OK)
+            
+        except BranchManager.DoesNotExist:
+            return Response(
+                {'detail': 'Branch manager not found'}, 
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except LoanEMISchedule.DoesNotExist:
+            return Response(
+                {'detail': 'EMI schedule not found'}, 
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except Agent.DoesNotExist:
+            return Response(
+                {'detail': 'Agent not found in your branch'}, 
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            return Response(
+                {'detail': str(e)},
+                status=status.HTTP_400_BAD_REQUEST
+            )

@@ -451,3 +451,46 @@ class LoanEMISchedule(models.Model):
 
     def __str__(self):
         return f"EMI {self.installment_date} for {self.loan_application.loan_ref_no} ({self.frequency})"
+
+
+
+class EmiAgentAssign(models.Model):
+    assignment_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
+    agent = models.ForeignKey(Agent, on_delete=models.CASCADE, related_name='emi_assignments')
+    emi = models.ForeignKey(LoanEMISchedule, on_delete=models.CASCADE, related_name='agent_assignments')
+    installment_date = models.DateField()
+    principal_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    interest_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    installment_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+    assigned_by = models.ForeignKey('branch.BranchManager', on_delete=models.SET_NULL, null=True, related_name='assigned_emis')
+    assigned_at = models.DateTimeField(auto_now_add=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['-assigned_at']
+        unique_together = ('emi', 'is_active')
+
+    def save(self, *args, **kwargs):
+        if not self.assignment_id:
+            short_uuid = str(uuid.uuid4())[:8].upper()
+            self.assignment_id = f"EMA-{short_uuid}"
+            
+            # Copy values from related EMI
+            self.installment_date = self.emi.installment_date
+            self.principal_amount = self.emi.principal_amount
+            self.interest_amount = self.emi.interest_amount
+            self.installment_amount = self.emi.installment_amount
+            
+            # Deactivate any other active assignments for this EMI
+            EmiAgentAssign.objects.filter(
+                emi=self.emi,
+                is_active=True
+            ).exclude(assignment_id=self.assignment_id).update(is_active=False)
+            
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.agent.full_name} assigned to EMI {self.emi.id} for {self.emi.loan_application.loan_ref_no}"
+    
+
+    # class EmiCollectionDetail(models.Model):

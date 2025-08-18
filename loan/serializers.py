@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, CustomerDocument, Agent, LoanTenure, LoanCategory, LoanPeriod, Deductions, DisbursementLog, LoanEMISchedule
+from .models import LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, CustomerDocument, Agent, LoanTenure, LoanCategory, LoanPeriod, Deductions, DisbursementLog, LoanEMISchedule, EmiAgentAssign
 
 
 class LoanApplicationSerializer(serializers.ModelSerializer):
@@ -144,6 +144,8 @@ class DisbursementLogSerializer(serializers.ModelSerializer):
 
 
 class LoanEMIScheduleSerializer(serializers.ModelSerializer):
+    assigned_agent_id = serializers.SerializerMethodField()
+    assigned_agent_name = serializers.SerializerMethodField()
     class Meta:
         model = LoanEMISchedule
         fields = [
@@ -158,9 +160,27 @@ class LoanEMIScheduleSerializer(serializers.ModelSerializer):
             'payment_reference',
             'is_overdue',
             'overdue_days',
-            'late_fee'
+            'late_fee',
+            'assigned_agent_id',
+            'assigned_agent_name'
         ]
         read_only_fields = fields
+
+    def get_assigned_agent_id(self, obj):
+        assignment = (
+            EmiAgentAssign.objects.select_related('agent')
+            .filter(emi=obj, is_active=True)
+            .first()
+        )
+        return assignment.agent.agent_id if assignment and assignment.agent else None
+
+    def get_assigned_agent_name(self, obj):
+        assignment = (
+            EmiAgentAssign.objects.select_related('agent')
+            .filter(emi=obj, is_active=True)
+            .first()
+        )
+        return assignment.agent.full_name if assignment and assignment.agent else None
 
 
 class LoanDisbursedListSerializer(serializers.ModelSerializer):
