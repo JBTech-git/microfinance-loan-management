@@ -31,9 +31,7 @@
 <!-- </div> -->
 <!-- Breadcrumb End -->
 {% block content %}
-<div
-  class="rounded-2xl bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6"
->
+<div class="bg-white p-5 dark:bg-white/[0.03] lg:p-6">
   <h3
     class="mb-5 text-lg font-semibold text-gray-800 dark:text-white/90 lg:mb-7"
   >
@@ -59,6 +57,7 @@
         </div>
         <div class="order-3 xl:order-2">
           <h4
+            data-field="fullName"
             class="mb-2 text-lg font-semibold text-center text-gray-800 dark:text-white/90 xl:text-left"
           >
             Musharof Chowdhury
@@ -66,11 +65,19 @@
           <div
             class="flex flex-col items-center gap-1 text-center xl:flex-row xl:gap-3 xl:text-left"
           >
-            <p class="text-sm text-gray-500 dark:text-gray-400">Team Manager</p>
+            <p
+              class="text-sm text-gray-500 dark:text-gray-400"
+              data-field="jobTitle"
+            >
+              Team Manager
+            </p>
             <div
               class="hidden h-3.5 w-px bg-gray-300 dark:bg-gray-700 xl:block"
             ></div>
-            <p class="text-sm text-gray-500 dark:text-gray-400">
+            <p
+              data-field="location"
+              class="text-sm text-gray-500 dark:text-gray-400"
+            >
               Arizona, United States
             </p>
           </div>
@@ -153,7 +160,7 @@
       </div>
 
       <button
-        @click="isProfileInfoModal = true"
+        data-target="profileInfoModal"
         class="flex w-full items-center justify-center gap-2 rounded-full border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-theme-xs hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200 lg:inline-flex lg:w-auto"
       >
         <svg
@@ -198,7 +205,10 @@
             >
               First Name
             </p>
-            <p class="text-sm font-medium text-gray-800 dark:text-white/90">
+            <p
+              data-field="firstName"
+              class="text-sm font-medium text-gray-800 dark:text-white/90"
+            >
               Musharof
             </p>
           </div>
@@ -209,7 +219,10 @@
             >
               Last Name
             </p>
-            <p class="text-sm font-medium text-gray-800 dark:text-white/90">
+            <p
+              class="text-sm font-medium text-gray-800 dark:text-white/90"
+              data-field="lastName"
+            >
               Chowdhury
             </p>
           </div>
@@ -220,7 +233,10 @@
             >
               Email address
             </p>
-            <p class="text-sm font-medium text-gray-800 dark:text-white/90">
+            <p
+              class="text-sm font-medium text-gray-800 dark:text-white/90"
+              data-field="email"
+            >
               randomuser@pimjo.com
             </p>
           </div>
@@ -231,7 +247,10 @@
             >
               Phone
             </p>
-            <p class="text-sm font-medium text-gray-800 dark:text-white/90">
+            <p
+              class="text-sm font-medium text-gray-800 dark:text-white/90"
+              data-field="phone"
+            >
               +09 363 398 46
             </p>
           </div>
@@ -242,7 +261,10 @@
             >
               Bio
             </p>
-            <p class="text-sm font-medium text-gray-800 dark:text-white/90">
+            <p
+              class="text-sm font-medium text-gray-800 dark:text-white/90"
+              data-field="bio"
+            >
               Team Manager
             </p>
           </div>
@@ -250,7 +272,7 @@
       </div>
 
       <button
-        @click="isProfileInfoModal = true"
+        data-target="profileInfoModal"
         class="flex w-full items-center justify-center gap-2 rounded-full border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-theme-xs hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200 lg:inline-flex lg:w-auto"
       >
         <svg
@@ -294,7 +316,10 @@
             >
               Country
             </p>
-            <p class="text-sm font-medium text-gray-800 dark:text-white/90">
+            <p
+              class="text-sm font-medium text-gray-800 dark:text-white/90"
+              data-field="country"
+            >
               United States
             </p>
           </div>
@@ -305,7 +330,10 @@
             >
               City/State
             </p>
-            <p class="text-sm font-medium text-gray-800 dark:text-white/90">
+            <p
+              class="text-sm font-medium text-gray-800 dark:text-white/90"
+              data-field="cityState"
+            >
               Arizona, United States
             </p>
           </div>
@@ -316,7 +344,10 @@
             >
               Postal Code
             </p>
-            <p class="text-sm font-medium text-gray-800 dark:text-white/90">
+            <p
+              class="text-sm font-medium text-gray-800 dark:text-white/90"
+              data-field="postalCode"
+            >
               ERT 2489
             </p>
           </div>
@@ -327,7 +358,10 @@
             >
               TAX ID
             </p>
-            <p class="text-sm font-medium text-gray-800 dark:text-white/90">
+            <p
+              class="text-sm font-medium text-gray-800 dark:text-white/90"
+              data-field="taxId"
+            >
               AS4568384
             </p>
           </div>
@@ -335,7 +369,7 @@
       </div>
 
       <button
-        @click="isProfileAddressModal = true"
+        data-target="profileAddressModal"
         class="flex w-full items-center justify-center gap-2 rounded-full border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-theme-xs hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200 lg:inline-flex lg:w-auto"
       >
         <svg
@@ -358,6 +392,505 @@
     </div>
   </div>
 </div>
+
+<!-- Profile Info Modal -->
+<div
+  id="profileInfoModal"
+  class="fixed inset-0 z-[9999] hidden overflow-y-auto"
+>
+  <div
+    class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:flex sm:p-0"
+  >
+    <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+      <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+    </div>
+
+    <div
+      class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full dark:bg-gray-800"
+    >
+      <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4 dark:bg-gray-800">
+        <h3
+          class="text-lg leading-6 font-medium text-gray-900 dark:text-white mb-4"
+        >
+          Edit Personal Information
+        </h3>
+        <form id="profileInfoForm">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                for="firstName"
+                class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >First Name</label
+              >
+              <input
+                type="text"
+                name="firstName"
+                id="firstName"
+                class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                value="Musharof"
+              />
+            </div>
+            <div>
+              <label
+                for="lastName"
+                class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >Last Name</label
+              >
+              <input
+                type="text"
+                name="lastName"
+                id="lastName"
+                class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                value="Chowdhury"
+              />
+            </div>
+            <div>
+              <label
+                for="email"
+                class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >Email</label
+              >
+              <input
+                type="email"
+                name="email"
+                id="email"
+                class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                value="randomuser@pimjo.com"
+              />
+            </div>
+            <div>
+              <label
+                for="phone"
+                class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >Phone</label
+              >
+              <input
+                type="text"
+                name="phone"
+                id="phone"
+                class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                value="+09 363 398 46"
+              />
+            </div>
+            <div class="sm:col-span-2">
+              <label
+                for="bio"
+                class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >Bio</label
+              >
+              <textarea
+                name="bio"
+                id="bio"
+                rows="3"
+                class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+              >
+Team Manager</textarea
+              >
+            </div>
+          </div>
+        </form>
+      </div>
+      <div
+        class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse dark:bg-gray-800"
+      >
+        <button
+          type="submit"
+          form="profileInfoForm"
+          class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:ml-3 sm:w-auto sm:text-sm"
+        >
+          Save
+        </button>
+        <button
+          type="button"
+          data-close="profileInfoModal"
+          class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Profile Address Modal -->
+<div
+  id="profileAddressModal"
+  class="fixed inset-0 z-[9999] hidden overflow-y-auto"
+>
+  <div
+    class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:flex sm:p-0"
+  >
+    <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+      <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+    </div>
+
+    <div
+      class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full dark:bg-gray-800"
+    >
+      <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4 dark:bg-gray-800">
+        <h3
+          class="text-lg leading-6 font-medium text-gray-900 dark:text-white mb-4"
+        >
+          Edit Address
+        </h3>
+        <form id="profileAddressForm">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                for="country"
+                class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >Country</label
+              >
+              <input
+                type="text"
+                name="country"
+                id="country"
+                class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                value="United States"
+              />
+            </div>
+            <div>
+              <label
+                for="cityState"
+                class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >City/State</label
+              >
+              <input
+                type="text"
+                name="cityState"
+                id="cityState"
+                class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                value="Arizona, United States"
+              />
+            </div>
+            <div>
+              <label
+                for="postalCode"
+                class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >Postal Code</label
+              >
+              <input
+                type="text"
+                name="postalCode"
+                id="postalCode"
+                class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                value="ERT 2489"
+              />
+            </div>
+            <div>
+              <label
+                for="taxId"
+                class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >TAX ID</label
+              >
+              <input
+                type="text"
+                name="taxId"
+                id="taxId"
+                class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                value="AS4568384"
+              />
+            </div>
+          </div>
+        </form>
+      </div>
+      <div
+        class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse dark:bg-gray-800"
+      >
+        <button
+          type="submit"
+          form="profileAddressForm"
+          class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:ml-3 sm:w-auto sm:text-sm"
+        >
+          Save
+        </button>
+        <button
+          type="button"
+          data-close="profileAddressModal"
+          class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm dark:bg-gray-700 dark:text-white dark:border-gray-600"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // Modal elements
+    const profileInfoModal = document.getElementById("profileInfoModal");
+    const profileAddressModal = document.getElementById("profileAddressModal");
+
+    // Form elements
+    const profileInfoForm = document.getElementById("profileInfoForm");
+    const profileAddressForm = document.getElementById("profileAddressForm");
+
+    // Error message template
+    const errorMessage = document.createElement("p");
+    errorMessage.className = "mt-1 text-sm text-red-600";
+
+    // Validation functions
+    const validators = {
+      email: (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
+      phone: (value) => /^\+?[\d\s\-\(\)]{7,}$/.test(value),
+      postalCode: (value) => value.length >= 3,
+      taxId: (value) => value.length >= 5,
+      required: (value) => value.trim() !== "",
+    };
+
+    // Setup modal functionality
+    function setupModal(modal) {
+      if (!modal) return;
+
+      // Close buttons
+      const closeButtons = modal.querySelectorAll("[data-close]");
+      closeButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          modal.classList.add("hidden");
+          document.body.classList.remove("overflow-hidden");
+        });
+      });
+
+      // Outside click
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) {
+          modal.classList.add("hidden");
+          document.body.classList.remove("overflow-hidden");
+        }
+      });
+    }
+
+    // Setup form validation
+    function setupFormValidation(form) {
+      if (!form) return;
+
+      const inputs = form.querySelectorAll("input, textarea");
+      inputs.forEach((input) => {
+        // Add error message element if it doesn't exist
+        if (
+          !input.nextElementSibling ||
+          !input.nextElementSibling.classList.contains("text-red-600")
+        ) {
+          const errorClone = errorMessage.cloneNode();
+          errorClone.textContent = getErrorMessage(input);
+          input.parentNode.insertBefore(errorClone, input.nextSibling);
+          errorClone.classList.add("hidden");
+        }
+
+        // Real-time validation
+        input.addEventListener("input", () => validateInput(input));
+
+        // Blur validation
+        input.addEventListener("blur", () => validateInput(input));
+      });
+    }
+
+    // Validate single input
+    function validateInput(input) {
+      const errorElement = input.nextElementSibling;
+      let isValid = true;
+
+      // Required validation
+      if (input.required && !validators.required(input.value)) {
+        isValid = false;
+      }
+
+      // Type-specific validation
+      if (isValid && input.type === "email" && !validators.email(input.value)) {
+        isValid = false;
+      }
+
+      if (isValid && input.name === "phone" && !validators.phone(input.value)) {
+        isValid = false;
+      }
+
+      if (
+        isValid &&
+        input.name === "postalCode" &&
+        !validators.postalCode(input.value)
+      ) {
+        isValid = false;
+      }
+
+      if (isValid && input.name === "taxId" && !validators.taxId(input.value)) {
+        isValid = false;
+      }
+
+      // Update UI
+      if (isValid) {
+        input.classList.remove("border-red-500");
+        errorElement.classList.add("hidden");
+      } else {
+        input.classList.add("border-red-500");
+        errorElement.classList.remove("hidden");
+      }
+
+      return isValid;
+    }
+
+    // Get appropriate error message
+    function getErrorMessage(input) {
+      if (input.type === "email") return "Please enter a valid email address";
+      if (input.name === "phone") return "Please enter a valid phone number";
+      if (input.name === "postalCode")
+        return "Postal code must be at least 3 characters";
+      if (input.name === "taxId") return "TAX ID must be at least 5 characters";
+      return "This field is required";
+    }
+
+    // Form submission handlers
+    function handleProfileInfoSubmit(e) {
+      e.preventDefault();
+
+      let isValid = true;
+      const inputs = this.querySelectorAll("input, textarea");
+
+      inputs.forEach((input) => {
+        if (!validateInput(input)) {
+          isValid = false;
+        }
+      });
+
+      if (!isValid) return;
+
+      // Update profile info
+      const formData = new FormData(this);
+      updateProfileInfo(formData);
+
+      // Close modal
+      profileInfoModal.classList.add("hidden");
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    function handleProfileAddressSubmit(e) {
+      e.preventDefault();
+
+      let isValid = true;
+      const inputs = this.querySelectorAll("input");
+
+      inputs.forEach((input) => {
+        if (!validateInput(input)) {
+          isValid = false;
+        }
+      });
+
+      if (!isValid) return;
+
+      // Update address info
+      const formData = new FormData(this);
+      updateAddressInfo(formData);
+
+      // Close modal
+      profileAddressModal.classList.add("hidden");
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    // Update profile info in UI - SAFE QUERY SELECTOR
+    function updateProfileInfo(formData) {
+      const fields = {
+        firstName: document.querySelector('[data-field="firstName"]'),
+        lastName: document.querySelector('[data-field="lastName"]'),
+        fullName: document.querySelector('[data-field="fullName"]'),
+        email: document.querySelector('[data-field="email"]'),
+        phone: document.querySelector('[data-field="phone"]'),
+        bio: document.querySelector('[data-field="bio"]'),
+        jobTitle: document.querySelector('[data-field="jobTitle"]'),
+      };
+
+      // Only update fields that exist
+      if (fields.firstName)
+        fields.firstName.textContent = formData.get("firstName");
+      if (fields.lastName)
+        fields.lastName.textContent = formData.get("lastName");
+      if (fields.fullName)
+        fields.fullName.textContent = `${formData.get(
+          "firstName"
+        )} ${formData.get("lastName")}`;
+      if (fields.email) fields.email.textContent = formData.get("email");
+      if (fields.phone) fields.phone.textContent = formData.get("phone");
+      if (fields.bio) fields.bio.textContent = formData.get("bio");
+      if (fields.jobTitle) fields.jobTitle.textContent = formData.get("bio");
+    }
+
+    // Update address info in UI - SAFE QUERY SELECTOR
+    function updateAddressInfo(formData) {
+      const fields = {
+        country: document.querySelector('[data-field="country"]'),
+        cityState: document.querySelector('[data-field="cityState"]'),
+        location: document.querySelector('[data-field="location"]'),
+        postalCode: document.querySelector('[data-field="postalCode"]'),
+        taxId: document.querySelector('[data-field="taxId"]'),
+      };
+
+      // Only update fields that exist
+      if (fields.country) fields.country.textContent = formData.get("country");
+      if (fields.cityState)
+        fields.cityState.textContent = formData.get("cityState");
+      if (fields.location)
+        fields.location.textContent = formData.get("cityState");
+      if (fields.postalCode)
+        fields.postalCode.textContent = formData.get("postalCode");
+      if (fields.taxId) fields.taxId.textContent = formData.get("taxId");
+    }
+
+    // Initialize modals
+    setupModal(profileInfoModal);
+    setupModal(profileAddressModal);
+
+    // Initialize form validation
+    setupFormValidation(profileInfoForm);
+    setupFormValidation(profileAddressForm);
+
+    // Add form submit handlers
+    if (profileInfoForm) {
+      profileInfoForm.addEventListener("submit", handleProfileInfoSubmit);
+    }
+
+    if (profileAddressForm) {
+      profileAddressForm.addEventListener("submit", handleProfileAddressSubmit);
+    }
+
+    // Open modal buttons
+    document
+      .querySelectorAll('[data-target="profileInfoModal"]')
+      .forEach((btn) => {
+        btn.addEventListener("click", () => {
+          profileInfoModal.classList.remove("hidden");
+          document.body.classList.add("overflow-hidden");
+        });
+      });
+
+    document
+      .querySelectorAll('[data-target="profileAddressModal"]')
+      .forEach((btn) => {
+        btn.addEventListener("click", () => {
+          profileAddressModal.classList.remove("hidden");
+          document.body.classList.add("overflow-hidden");
+        });
+      });
+
+    // Close modal on Escape key
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (
+          profileInfoModal &&
+          !profileInfoModal.classList.contains("hidden")
+        ) {
+          profileInfoModal.classList.add("hidden");
+          document.body.classList.remove("overflow-hidden");
+        }
+        if (
+          profileAddressModal &&
+          !profileAddressModal.classList.contains("hidden")
+        ) {
+          profileAddressModal.classList.add("hidden");
+          document.body.classList.remove("overflow-hidden");
+        }
+      }
+    });
+  });
+</script>
 
 <!-- BEGIN MODAL -->
 {% include "partials/profile/profile-info-modal.html" %} {% include
