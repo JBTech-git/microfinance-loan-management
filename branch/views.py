@@ -1492,80 +1492,95 @@ class upcomingEMIAPIView(APIView):
             next_week = today + timedelta(weeks=1)
             next_month = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
             
-            # Get the next EMI for each frequency
-            next_emi = None
+            # Get all agents for the branch
+            branch_agents = list(Agent.objects.filter(branch=branch).values('agent_id', 'full_name', 'phone'))
             
-            # Check daily frequency first
-            daily_emi = LoanEMISchedule.objects.filter(
+            # Get daily EMIs
+            daily_emis = LoanEMISchedule.objects.select_related(
+                'loan_application',
+                'loan_application__customer',
+                'loan_application__agent'
+            ).filter(
                 loan_application__branch=branch,
                 paid=False,
                 frequency='daily',
                 installment_date__range=(today, next_day),
-                installment_date__gt=now  # Only future installments
-            ).order_by('installment_date').first()
+                installment_date__gt=now
+            ).order_by('installment_date')[:10]  # Limit to 10 to prevent too many results
             
-            if daily_emi:
-                next_emi = daily_emi
-            else:
-                # If no daily EMI, check weekly
-                weekly_emi = LoanEMISchedule.objects.filter(
+            # Get weekly EMIs if no daily EMIs found
+            weekly_emis = []
+            if not daily_emis.exists():
+                weekly_emis = LoanEMISchedule.objects.select_related(
+                    'loan_application',
+                    'loan_application__customer',
+                    'loan_application__agent'
+                ).filter(
                     loan_application__branch=branch,
                     paid=False,
                     frequency='weekly',
                     installment_date__range=(today, next_week),
-                    installment_date__gt=now  # Only future installments
-                ).order_by('installment_date').first()
-                
-                if weekly_emi:
-                    next_emi = weekly_emi
-                else:
-                    # If no weekly EMI, check monthly
-                    monthly_emi = LoanEMISchedule.objects.filter(
-                        loan_application__branch=branch,
-                        paid=False,
-                        frequency='monthly',
-                        installment_date__range=(today, next_month),
-                        installment_date__gt=now  # Only future installments
-                    ).order_by('installment_date').first()
-                    next_emi = monthly_emi
+                    installment_date__gt=now
+                ).order_by('installment_date')[:10]  # Limit to 10
             
-            if next_emi:
-                # Handle both datetime and date objects for installment_date
-                installment_date = next_emi.installment_date
+            # Get monthly EMIs if no weekly EMIs found
+            monthly_emis = []
+            if not daily_emis.exists() and not weekly_emis:
+                monthly_emis = LoanEMISchedule.objects.select_related(
+                    'loan_application',
+                    'loan_application__customer',
+                    'loan_application__agent'
+                ).filter (
+                    loan_application__branch=branch,
+                    paid=False,
+                    frequency='monthly',
+                    installment_date__range=(today, next_month),
+                    installment_date__gt=now
+                ).order_by('installment_date')[:10]  # Limit to 10
+            
+            # Combine all EMIs
+            all_emis = list(daily_emis) + list(weekly_emis) + list(monthly_emis)
+            
+            # Sort all EMIs by installment date
+            all_emis.sort(key=lambda x: x.installment_date)
+            
+            # Prepare response data
+            emi_data = []
+            for emi in all_emis:
+                installment_date = emi.installment_date
                 if hasattr(installment_date, 'date'):
-                    # It's a datetime object
                     date_str = installment_date.strftime('%Y-%m-%d')
                     time_str = installment_date.strftime('%H:%M')
                     days_remaining = (installment_date.date() - today).days
                     status_val = 'Upcoming' if installment_date > now else 'Due'
                 else:
-                    # It's a date object
                     date_str = installment_date.strftime('%Y-%m-%d')
                     time_str = '00:00'
                     days_remaining = (installment_date - today).days
                     status_val = 'Upcoming' if installment_date > today else 'Due'
                 
-                return Response({
-                    'loan_ref_no': next_emi.loan_application.loan_ref_no,
-                    'customer_name': next_emi.loan_application.customer.full_name if next_emi.loan_application.customer else 'N/A',
+                emi_data.append({
+                    'loan_ref_no': emi.loan_application.loan_ref_no,
+                    'customer_name': emi.loan_application.customer.full_name if emi.loan_application.customer else 'N/A',
                     'installment_date': date_str,
                     'installment_time': time_str,
-                    'installment_amount': next_emi.installment_amount,
-                    'principal_amount': next_emi.principal_amount,
-                    'interest_amount': next_emi.interest_amount,
-                    'frequency': next_emi.frequency,
+                    'installment_amount': emi.installment_amount,
+                    'principal_amount': emi.principal_amount,
+                    'interest_amount': emi.interest_amount,
+                    'frequency': emi.frequency,
                     'days_remaining': days_remaining,
-                    'is_overdue': next_emi.is_overdue,
-                    'overdue_days': next_emi.overdue_days,
-                    'status': status_val
-                }, status=status.HTTP_200_OK)
+                    'is_overdue': emi.is_overdue,
+                    'overdue_days': emi.overdue_days,
+                    'status': status_val,
+                    'assigned_agent': branch_agents,
+                    'late_fee': float(emi.late_fee) if hasattr(emi, 'late_fee') and emi.late_fee is not None else 0.0,
+                    'paid_date': emi.paid_date.strftime('%Y-%m-%d') if emi.paid_date else None
+                })
+            
+            if emi_data:
+                return Response(emi_data, status=status.HTTP_200_OK)
             else:
-                return Response({'detail': 'No upcoming EMI found.'}, status=status.HTTP_404_NOT_FOUND)
+                return Response({'detail': 'No upcoming EMIs found.'}, status=status.HTTP_404_NOT_FOUND)
                 
         except Exception as e:
             return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-            
-            
-    
-    
-        
