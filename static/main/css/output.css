@@ -3298,6 +3298,10 @@ select {
   padding-top: 8rem;
 }
 
+.pt-1 {
+  padding-top: 0.25rem;
+}
+
 .text-left {
   text-align: left;
 }
@@ -5472,6 +5476,10 @@ body {
     display: block;
   }
 
+  .md\:flex {
+    display: flex;
+  }
+
   .md\:h-1\/2 {
     height: 50%;
   }
@@ -5499,6 +5507,14 @@ body {
 
   .md\:w-full {
     width: 100%;
+  }
+
+  .md\:w-\[48\%\] {
+    width: 48%;
+  }
+
+  .md\:w-\[49\%\] {
+    width: 49%;
   }
 
   .md\:grid-cols-2 {
@@ -5543,6 +5559,10 @@ body {
 
   .md\:gap-6 {
     gap: 1.5rem;
+  }
+
+  .md\:gap-4 {
+    gap: 1rem;
   }
 
   .md\:space-x-3 > :not([hidden]) ~ :not([hidden]) {
