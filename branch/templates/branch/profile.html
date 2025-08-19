@@ -1,35 +1,6 @@
 {% extends "branch/base.html" %} {% load static %}
 
-<!-- ===== Preloader Start ===== -->
-<!-- {% include "partials/preloader.html" %} -->
-<!-- ===== Preloader End ===== -->
 
-<!-- ===== Page Wrapper Start ===== -->
-<!-- <div class="flex h-screen overflow-hidden"> -->
-<!-- ===== Sidebar Start ===== -->
-<!-- {% include "partials/sidebar.html" %} -->
-<!-- ===== Sidebar End ===== -->
-
-<!-- ===== Content Area Start ===== -->
-<!-- <div
-        class="relative flex flex-col flex-1 overflow-x-hidden overflow-y-auto"
-      > -->
-<!-- Small Device Overlay Start -->
-<!-- {% include "partials/overlay.html" %} -->
-<!-- Small Device Overlay End -->
-
-<!-- ===== Header Start ===== -->
-<!-- {% include "partials/header.html" %} -->
-<!-- ===== Header End ===== -->
-
-<!-- ===== Main Content Start ===== -->
-<!-- <main> -->
-<!-- <div class="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-6"> -->
-<!-- Breadcrumb Start -->
-<!-- <div x-data="{ pageName: `Profile`}"> -->
-<!-- {% include "partials/breadcrumb.html" %} -->
-<!-- </div> -->
-<!-- Breadcrumb End -->
 {% block content %}
 <div class="bg-white p-5 dark:bg-white/[0.03] lg:p-6">
   <h3
@@ -893,22 +864,7 @@ Team Manager</textarea
 </script>
 
 <!-- BEGIN MODAL -->
-{% include "partials/profile/profile-info-modal.html" %} {% include
-"partials/profile/profile-address-modal.html" %}
+
 <!-- END MODAL -->
 {% endblock %}
 
-<!-- ===== Main Content End ===== -->
-<!-- </div> -->
-<!-- ===== Content Area End ===== -->
-<!-- </div> -->
-<!-- ===== Page Wrapper End ===== -->
-
-<!-- Favicon -->
-<!-- <link rel="icon" type="image/svg+xml" href="{% static 'images/logo/logo.svg' %}" loading="lazy" />
-    <link rel="icon" type="image/svg+xml" href="{% static 'images/logo/logo-dark.svg' %}" media="(prefers-color-scheme: dark)" loading="lazy" /> -->
-
-<!-- Main JavaScript Bundle -->
-<!-- <script src="{% static 'index.js' %}"></script> -->
-<!-- </body>
-</html> -->
