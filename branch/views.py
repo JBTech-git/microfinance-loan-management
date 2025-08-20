@@ -1810,6 +1810,22 @@ class receiveEmiDetailAPI(APIView):
                 collection.verified_at = timezone.now()
                 collection.status = 'verified'
                 collection.save()
+
+                # Record branch CREDIT transaction for this EMI receipt
+                BranchTransaction.objects.create(
+                    branch=branch_manager.branch,
+                    disbursement_log=None,
+                    transaction_type='CREDIT',
+                    purpose='EMI_PAYMENT',
+                    amount=collection.amount_received,
+                    description=f"EMI received for {emi.loan_application.loan_ref_no} (EMI ID: {emi.id}, Collection: {collection.collected_id})",
+                    created_by=branch_manager.branch
+                )
+
+                # Update branch wallet balance with the received amount
+                branch = branch_manager.branch
+                branch.wallet_balance = (branch.wallet_balance or Decimal('0')) + (collection.amount_received or Decimal('0'))
+                branch.save(update_fields=['wallet_balance', 'wallet_updated'])
         except Exception as e:
             return Response({'detail': f'Failed to verify collection: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

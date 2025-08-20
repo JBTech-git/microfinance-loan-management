@@ -510,13 +510,13 @@ class EmiCollectionDetail(models.Model):
     ]
 
     collected_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
-    assignment = models.ForeignKey('EmiAgentAssign', on_delete=models.CASCADE, related_name='collections')
+    assignment = models.ForeignKey('EmiAgentAssign', on_delete=models.CASCADE, related_name='collections', null=True, blank=True)
     emi = models.ForeignKey('LoanEMISchedule', on_delete=models.CASCADE, related_name='collections')
     loan_application = models.ForeignKey('LoanApplication', on_delete=models.CASCADE, related_name='emi_collections')
 
     # Either an Agent collected it, or a Branch collected it
     collected_by_agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, blank=True, related_name='emi_collections_made')
-    collected_by_branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, blank=True, related_name='emi_collections_received')
+    collected_by_branch = models.ForeignKey('branch.BranchManager', on_delete=models.SET_NULL, null=True, blank=True, related_name='emi_collections_received')
 
     amount_received = models.DecimalField(max_digits=12, decimal_places=2)
     principal_received = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
@@ -537,7 +537,7 @@ class EmiCollectionDetail(models.Model):
     def clean(self):
         # Ensure exactly one of collected_by_agent or collected_by_branch is set
         if bool(self.collected_by_agent) == bool(self.collected_by_branch):
-            raise ValidationError('Exactly one of collected_by_agent or collected_by_branch must be set.')
+            raise ValidationError('Exactly one of collected_by_agent or collected_by_branch (manager) must be set.')
 
     def save(self, *args, **kwargs):
         if not self.collected_id:

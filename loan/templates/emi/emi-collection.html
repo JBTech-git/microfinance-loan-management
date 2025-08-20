@@ -288,6 +288,18 @@
                 }
 
                 data.forEach(collectEMI => {
+                    // Determine if EMI is collectible today (installment date is today or in the past)
+                    const rawDate = collectEMI.installment_date;
+                    const parsed = new Date(rawDate);
+                    const install = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+                    const today = new Date();
+                    today.setHours(0,0,0,0);
+                    const isCollectible = install <= today;
+
+                    const btnText = isCollectible ? 'Collect' : 'Upcoming';
+                    const btnDisabledAttr = isCollectible ? '' : 'aria-disabled="true" disabled';
+                    const btnExtraClasses = isCollectible ? '' : ' opacity-50 cursor-not-allowed pointer-events-none';
+
                     tbody.innerHTML += `
                     <tr>
                         <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.assignment_id}</p></td>
@@ -299,11 +311,12 @@
                         <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.interest_amount}</p></td>
                         <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.installment_date}</p></td>
                         <td class="px-6 py-2">
-                                <a href="#" class="btn-collect inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600 transition"
+                                <a href="#" class="btn-collect inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600 transition${btnExtraClasses}"
+                                   ${btnDisabledAttr}
                                    data-assignment-id="${collectEMI.assignment_id}"
                                    data-installment-amount="${collectEMI.installment_amount}"
                                    data-principal-amount="${collectEMI.principal_amount}"
-                                   data-interest-amount="${collectEMI.interest_amount}">Collect</a>
+                                   data-interest-amount="${collectEMI.interest_amount}">${btnText}</a>
                         </td>
                     </tr>
                     `
@@ -313,9 +326,11 @@
                 fetch('/agent/api/emi-collected-detail/')
                     .then(res => res.json())
                     .then(statusList => {
+                        console.log('statusList-', statusList);
+                        
                         const collectedSet = new Set(
                             (statusList || [])
-                                .filter(item => item.status === 'collected')
+                                .filter(item => item.status === 'collected' || item.status === 'verified')
                                 .map(item => String(item.assignment_id))
                         );
                         document.querySelectorAll('.btn-collect').forEach(btn => {

@@ -19,7 +19,7 @@ AgentSerializer,LoanRejectedSerializer, LoanApprovedSerializer, EMICollectSerial
 )
 import re
 from django.db import transaction, IntegrityError
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import time
 from django.core.mail import send_mail
 from django.conf import settings
@@ -785,39 +785,88 @@ class EmiCollectedAPIView(APIView):
 
         data = request.data
         assignment_id = data.get('assignment_id')
-        if not assignment_id:
-            return Response({'success': False, 'message': 'assignment_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+        emi_id = data.get('emi_id')
+        loan_ref_no = data.get('loan_ref_no')
 
-        try:
-            assignment = (
-                EmiAgentAssign.objects
-                .select_related('emi', 'emi__loan_application', 'emi__loan_application__branch', 'agent')
-                .get(assignment_id=assignment_id)
-            )
-        except EmiAgentAssign.DoesNotExist:
-            return Response({'success': False, 'message': 'Assignment not found'}, status=status.HTTP_404_NOT_FOUND)
+        assignment = None
+        schedule = None
 
-        # Determine who collected (agent vs branch)
+        # Resolve collector identity
         collected_by_agent = None
         collected_by_branch = None
-        if agent_id:
+        # Prioritize branch manager if both IDs exist in session
+        if branch_manager_id:
+            try:
+                manager = BranchManager.objects.select_related('branch').get(id=branch_manager_id)
+                collected_by_branch = manager  # store manager, not branch
+            except BranchManager.DoesNotExist:
+                return Response({'success': False, 'message': 'Branch manager not found in session'}, status=status.HTTP_403_FORBIDDEN)
+        elif agent_id:
             try:
                 collected_by_agent = Agent.objects.get(agent_id=agent_id)
             except Agent.DoesNotExist:
                 return Response({'success': False, 'message': 'Agent not found in session'}, status=status.HTTP_403_FORBIDDEN)
-        elif branch_manager_id:
-            try:
-                manager = BranchManager.objects.select_related('branch').get(id=branch_manager_id)
-                collected_by_branch = manager.branch
-            except BranchManager.DoesNotExist:
-                return Response({'success': False, 'message': 'Branch manager not found in session'}, status=status.HTTP_403_FORBIDDEN)
         else:
             return Response({'success': False, 'message': 'Authentication required'}, status=status.HTTP_403_FORBIDDEN)
 
-        # Amounts and payment
-        amount_received = data.get('amount_received') or assignment.installment_amount
-        principal_received = data.get('principal_received') or assignment.principal_amount
-        interest_received = data.get('interest_received') or assignment.interest_amount
+        # Resolve assignment/schedule depending on who collects
+        try:
+            if assignment_id:
+                assignment = (
+                    EmiAgentAssign.objects
+                    .select_related('emi', 'emi__loan_application', 'emi__loan_application__branch', 'agent')
+                    .get(assignment_id=assignment_id)
+                )
+                schedule = assignment.emi
+            else:
+                # Branch flow: allow without assignment_id using emi_id + loan_ref_no
+                if not (emi_id and loan_ref_no):
+                    return Response({'success': False, 'message': 'emi_id and loan_ref_no are required when assignment_id is not provided'}, status=status.HTTP_400_BAD_REQUEST)
+                schedule = (
+                    LoanEMISchedule.objects
+                    .select_related('loan_application')
+                    .get(id=emi_id, loan_application__loan_ref_no=loan_ref_no)
+                )
+                # Try to find an active assignment for this EMI (optional for branch collections)
+                assignment = (
+                    EmiAgentAssign.objects
+                    .select_related('agent')
+                    .filter(emi=schedule, is_active=True)
+                    .first()
+                )
+                if assignment is None:
+                    # Fallback to latest assignment if exists (still optional)
+                    assignment = (
+                        EmiAgentAssign.objects
+                        .select_related('agent')
+                        .filter(emi=schedule)
+                        .order_by('-assigned_at')
+                        .first()
+                    )
+                # Do NOT error if assignment remains None for branch collections
+        except EmiAgentAssign.DoesNotExist:
+            return Response({'success': False, 'message': 'Assignment not found'}, status=status.HTTP_404_NOT_FOUND)
+        except LoanEMISchedule.DoesNotExist:
+            return Response({'success': False, 'message': 'EMI schedule not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Amounts and payment (default to schedule/assignment values if not provided)
+        def d2(val, default):
+            # Coerce to Decimal with 2dp rounding; accept strings/numbers, fall back to default
+            if val in (None, '', 'null'):
+                val = default
+            try:
+                d = Decimal(str(val))
+            except Exception:
+                d = Decimal(str(default or 0))
+            return d.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+        default_amount = getattr(assignment, 'installment_amount', getattr(schedule, 'installment_amount', 0))
+        default_principal = getattr(assignment, 'principal_amount', getattr(schedule, 'principal_amount', 0))
+        default_interest = getattr(assignment, 'interest_amount', getattr(schedule, 'interest_amount', 0))
+
+        amount_received = d2(data.get('amount_received'), default_amount)
+        principal_received = d2(data.get('principal_received'), default_principal)
+        interest_received = d2(data.get('interest_received'), default_interest)
         payment_mode = data.get('payment_mode') or 'Cash'
         payment_reference = data.get('payment_reference')
         remarks = data.get('remarks')
@@ -825,9 +874,9 @@ class EmiCollectedAPIView(APIView):
         try:
             with transaction.atomic():
                 collected = EmiCollectionDetail(
-                    assignment=assignment,
-                    emi=assignment.emi,
-                    loan_application=assignment.emi.loan_application,
+                    assignment=assignment,  # may be None for branch collections
+                    emi=schedule,
+                    loan_application=schedule.loan_application,
                     amount_received=amount_received,
                     principal_received=principal_received,
                     interest_received=interest_received,
@@ -844,37 +893,60 @@ class EmiCollectedAPIView(APIView):
         except Exception as e:
             return Response({'success': False, 'message': f'Failed to save collection: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
 
-        return Response({'success': True, 'collected_id': collected.collected_id}, status=status.HTTP_201_CREATED)
+        return Response({
+            'success': True,
+            'collected_id': collected.collected_id,
+            'emi_id': schedule.id,
+            'assignment_id': getattr(assignment, 'assignment_id', None),
+            'status': collected.status,
+        }, status=status.HTTP_201_CREATED)
 
 
 class GetEmiCollectionDetailAPI(APIView):
     def get(self, request):
         agent_id = request.session.get('agent_id')
-        if not agent_id:
+        branch_manager_id = request.session.get('branch_manager_id')
+
+        # Branch manager: return collections for all EMIs under this branch (both agent and branch collections)
+        if branch_manager_id:
+            try:
+                manager = BranchManager.objects.select_related('branch').get(id=branch_manager_id)
+            except BranchManager.DoesNotExist:
+                return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_403_FORBIDDEN)
+
+            collected_rows = list(
+                EmiCollectionDetail.objects
+                .filter(
+                    loan_application__branch=manager.branch,
+                    status__in=['collected', 'verified']
+                )
+                .values('assignment__assignment_id', 'emi__id', 'status')
+                .distinct()
+            )
+        # Agent: return collections for active assignments for this agent
+        elif agent_id:
+            assignment_ids = list(
+                EmiAgentAssign.objects.filter(agent__agent_id=agent_id, is_active=True)
+                .values_list('assignment_id', flat=True)
+            )
+
+            if not assignment_ids:
+                return Response([])
+
+            collected_rows = list(
+                EmiCollectionDetail.objects
+                .filter(assignment__assignment_id__in=assignment_ids, status__in=['collected','verified'])
+                .values('assignment__assignment_id', 'emi__id', 'status')
+                .distinct()
+            )
+        else:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
-
-        # Get assignment IDs for this agent (active assignments)
-        assignment_ids = list(
-            EmiAgentAssign.objects.filter(agent__agent_id=agent_id, is_active=True)
-            .values_list('assignment_id', flat=True)
-        )
-
-        if not assignment_ids:
-            return Response([])
-
-        # Find assignments that have been collected
-        collected_rows = list(
-            EmiCollectionDetail.objects
-            .filter(assignment__assignment_id__in=assignment_ids, status='collected')
-            .values('assignment__assignment_id', 'emi__id')
-            .distinct()
-        )
 
         data = [
             {
                 'assignment_id': row['assignment__assignment_id'],
                 'emi_id': row['emi__id'],
-                'status': 'collected'
+                'status': row['status']
             }
             for row in collected_rows
         ]

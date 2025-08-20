@@ -10,7 +10,7 @@
     <!-- Breadcrumb Start -->
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 class="text-title-md2 font-bold text-black dark:text-white">
-           Emi Repayment
+            Emi Repayment
         </h2>
         <nav>
             <ol class="flex items-center gap-2">
@@ -31,18 +31,20 @@
             <div>
                 <div class="relative w-full max-w-md">
                     <div class="relative">
-                        <input type="text" 
-                               id="loanSearch" 
-                               placeholder="Search by Loan No" 
-                               class="w-full p-2 pl-3 pr-10 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                               autocomplete="off">
+                        <input type="text" id="loanSearch" placeholder="Search by Loan No"
+                            class="w-full p-2 pl-3 pr-10 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            autocomplete="off">
                         <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                            <svg class="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
+                            <svg class="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
+                                fill="currentColor">
+                                <path fill-rule="evenodd"
+                                    d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                                    clip-rule="evenodd" />
                             </svg>
                         </div>
                     </div>
-                    <div id="loanSuggestions" class="hidden absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
+                    <div id="loanSuggestions"
+                        class="hidden absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
                         <!-- Suggestions will be populated by JavaScript -->
                     </div>
                 </div>
@@ -54,11 +56,16 @@
                 <!-- EMI Schedules Table (initially hidden) -->
                 <div id="emi-schedules-container" class="mb-8 hidden">
                     <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-semibold" id="selected-loan-header">EMI Schedules for Loan: <span id="selected-loan-ref"></span></h3>
-                        <h3 class="text-sm text-gray-600 font-semibold">Total EMI Amount: <span class="text-lg text-gray-900 font-semibold" id="total-emi-amount"></span></h3>
-                        <h3 class="text-sm text-gray-600 font-semibold">Total Principal Amount: <span class="text-lg text-gray-900 font-semibold" id="total-principal-amount"></span></h3>
-                        <h3 class="text-sm text-gray-600 font-semibold">Total Interest Amount: <span class="text-lg text-gray-900 font-semibold" id="total-interest-amount"></span></h3>
-                        <button onclick="hideEmiSchedules()" class="text-sm hover:bg-red-100 hover:text-red-700 bg-red-500 text-white border border-red-500 transition-colors duration-300 p-2 rounded">
+                        <h3 class="text-lg font-semibold" id="selected-loan-header">EMI Schedules for Loan: <span
+                                id="selected-loan-ref"></span></h3>
+                        <h3 class="text-sm text-gray-600 font-semibold">Total EMI Amount: <span
+                                class="text-lg text-gray-900 font-semibold" id="total-emi-amount"></span></h3>
+                        <h3 class="text-sm text-gray-600 font-semibold">Total Principal Amount: <span
+                                class="text-lg text-gray-900 font-semibold" id="total-principal-amount"></span></h3>
+                        <h3 class="text-sm text-gray-600 font-semibold">Total Interest Amount: <span
+                                class="text-lg text-gray-900 font-semibold" id="total-interest-amount"></span></h3>
+                        <button onclick="hideEmiSchedules()"
+                            class="text-sm hover:bg-red-100 hover:text-red-700 bg-red-500 text-white border border-red-500 transition-colors duration-300 p-2 rounded">
                             <i class="fas fa-times"></i> Close
                         </button>
                     </div>
@@ -66,34 +73,44 @@
                         <table class="min-w-full divide-y divide-gray-200">
                             <thead class="bg-gray-50">
                                 <tr>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Installment Date
                                     </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         EMI Amount
                                     </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Principal
                                     </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Interest
                                     </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Status
                                     </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Overdue Days
                                     </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Late Fee
                                     </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Paid Date
                                     </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Assign Agent
                                     </th>
-                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th scope="col"
+                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Actions
                                     </th>
                                 </tr>
@@ -111,28 +128,32 @@
                         <thead id="thead">
                             <tr>
                                 <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Loan No</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Customer Name</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Loan Amount</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Disbursed Date</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Customer
+                                    Name</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Loan Amount
+                                </th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Disbursed
+                                    Date</th>
                                 <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
                             </tr>
                         </thead>
-                        <tbody id="pending-applications-tbody" class="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
+                        <tbody id="pending-applications-tbody"
+                            class="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
                             <!-- Populated by JS -->
                         </tbody>
                     </table>
                 </div>
                 <div id="assign-agent-dropdown" class="hidden position-fixed">
-                    
+
                 </div>
             </div>
             <div id="no-applications-message" class="text-center text-red-600 py-8 hidden">No EMI data available</div>
         </div>
-    </div> 
+    </div>
 </div>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function () {
         const searchInput = document.getElementById('loanSearch');
         const suggestionsContainer = document.getElementById('loanSuggestions');
         let loansData = [];
@@ -143,9 +164,9 @@
         // Show suggestions on input focus or click
         searchInput.addEventListener('focus', showSuggestions);
         searchInput.addEventListener('click', showSuggestions);
-        
+
         // Hide suggestions when clicking outside
-        document.addEventListener('click', function(e) {
+        document.addEventListener('click', function (e) {
             if (!searchInput.contains(e.target) && !suggestionsContainer.contains(e.target)) {
                 suggestionsContainer.classList.add('hidden');
             }
@@ -170,15 +191,15 @@
             console.log('Loan data:', loans);
             const tbody = document.getElementById('pending-applications-tbody');
             const noDataMessage = document.getElementById('no-applications-message');
-            
+
             if (loans.length === 0) {
                 tbody.innerHTML = '';
                 noDataMessage.classList.remove('hidden');
                 return;
             }
-            
+
             noDataMessage.classList.add('hidden');
-            
+
             tbody.innerHTML = loans.map(loan => `
                 <tr>
                     <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
@@ -206,9 +227,9 @@
         // Show loan suggestions in the search dropdown
         function showSuggestions() {
             if (loansData.length === 0) return;
-            
+
             const searchTerm = searchInput.value.toLowerCase();
-            const filteredLoans = loansData.filter(loan => 
+            const filteredLoans = loansData.filter(loan =>
                 loan.loan_ref_no.toLowerCase().includes(searchTerm) ||
                 (loan.customer_name && loan.customer_name.toLowerCase().includes(searchTerm))
             );
@@ -233,7 +254,7 @@
         searchInput.addEventListener('input', showSuggestions);
 
         // Select a loan from suggestions
-        window.selectLoan = function(loanRefNo) {
+        window.selectLoan = function (loanRefNo) {
             searchInput.value = loanRefNo;
             suggestionsContainer.classList.add('hidden');
             fetchEmiSchedules(loanRefNo);
@@ -252,71 +273,72 @@
                 }
             });
         }, 500);
-        
+
         // ---- fetching emi collected detail ---- //
         fetch('/branch/api/emi-collected-detail/')
-        .then(response => response.json())
-        .then(data =>{
-            // Build a Set of collected emi_ids and store globally
-            window.COLLECTED_EMI_IDS = new Set((data || []).map(item => String(item.emi_id)));
-            // Apply to any currently rendered table
-            applyCollectedStateToTable();
-            console.log('emi collect data-', data);
-        })
-        
+            .then(response => response.json())
+            .then(data => {
+                // Build a Map of collected emi_ids and store globally
+                window.EMI_STATUS_BY_ID = new Map((data || []).map(item => [String(item.emi_id), item.status]));
+                window.COLLECTED_EMI_IDS = new Set((data || []).map(item => String(item.emi_id)));
+                // Apply to any currently rendered table
+                applyCollectedStateToTable();
+                console.log('emi collect data-', data);
+            })
+
     });
 
     // Fetch EMI schedules for a specific loan
     async function fetchEmiSchedules(loanRefNo) {
-    try {
-        const response = await fetch(`{% url 'branch:api_emi_statement' %}?loan_ref_no=${loanRefNo}`);
-        const data = await response.json();
-        console.log('fetch emi data', data);
+        try {
+            const response = await fetch(`{% url 'branch:api_emi_statement' %}?loan_ref_no=${loanRefNo}`);
+            const data = await response.json();
+            console.log('fetch emi data', data);
 
-        if (!data || !Array.isArray(data.schedules)) {
-            throw new Error('Invalid EMI schedule format');
+            if (!data || !Array.isArray(data.schedules)) {
+                throw new Error('Invalid EMI schedule format');
+            }
+
+            renderEmiSchedules(loanRefNo, data.schedules, data.agent_list);
+
+        } catch (error) {
+            console.error('Error:', error);
+            alert('An error occurred while fetching EMI schedules');
         }
-
-        renderEmiSchedules(loanRefNo, data.schedules, data.agent_list);
-
-    } catch (error) {
-        console.error('Error:', error);
-        alert('An error occurred while fetching EMI schedules');
     }
-}
 
 
     // Render EMI schedules in the table
-function renderEmiSchedules(loanRefNo, schedules, agent_list) {
-    const container = document.getElementById('emi-schedules-container');
-    const tbody = document.getElementById('emi-schedules-tbody');
-    const loanRefSpan = document.getElementById('selected-loan-ref');
-    const totalEmiAmountSpan = document.getElementById('total-emi-amount');
-    const totalPrincipalAmountSpan = document.getElementById('total-principal-amount');
-    const totalInterestAmountSpan = document.getElementById('total-interest-amount');
-    const todayMs = new Date().setHours(0, 0, 0, 0);
-    
-    // Update the header with the selected loan reference
-    loanRefSpan.textContent = loanRefNo;
-    
-    // Show the schedules container and hide the loans table
-    container.classList.remove('hidden');
-    document.getElementById('loans-table-container').classList.add('hidden');
-    document.getElementById('no-applications-message').classList.add('hidden');
-    
-    // Render the schedules
-    if (schedules.length === 0) {
-        tbody.innerHTML = `
+    function renderEmiSchedules(loanRefNo, schedules, agent_list) {
+        const container = document.getElementById('emi-schedules-container');
+        const tbody = document.getElementById('emi-schedules-tbody');
+        const loanRefSpan = document.getElementById('selected-loan-ref');
+        const totalEmiAmountSpan = document.getElementById('total-emi-amount');
+        const totalPrincipalAmountSpan = document.getElementById('total-principal-amount');
+        const totalInterestAmountSpan = document.getElementById('total-interest-amount');
+        const todayMs = new Date().setHours(0, 0, 0, 0);
+
+        // Update the header with the selected loan reference
+        loanRefSpan.textContent = loanRefNo;
+
+        // Show the schedules container and hide the loans table
+        container.classList.remove('hidden');
+        document.getElementById('loans-table-container').classList.add('hidden');
+        document.getElementById('no-applications-message').classList.add('hidden');
+
+        // Render the schedules
+        if (schedules.length === 0) {
+            tbody.innerHTML = `
             <tr>
                 <td colspan="7" class="px-6 py-4 text-center text-gray-500">
                     No EMI schedules found for this loan
                 </td>
             </tr>
         `;
-        return;
-    }
+            return;
+        }
 
-    tbody.innerHTML = schedules.map((schedule, index) => `
+        tbody.innerHTML = schedules.map((schedule, index) => `
         <tr class="${schedule.paid ? 'bg-green-50' : schedule.is_overdue ? 'bg-red-50' : ''}" 
             data-id="${schedule.id}">
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
@@ -347,9 +369,9 @@ function renderEmiSchedules(loanRefNo, schedules, agent_list) {
                 ${schedule.paid_date ? formatDate(schedule.paid_date) : '-'}
             </td>
 
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 w-full">
-                <div class="flex items-center space-x-2">
-                    <div id="agent-display-${loanRefNo}-${schedule.id}" class="${schedule.assigned_agent_id ? 'flex items-center w-80' : 'hidden'}">
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                <div class="flex items-center space-x-2 min-w-[80%]">
+                    <div id="agent-display-${loanRefNo}-${schedule.id}" class="${schedule.assigned_agent_id ? 'flex items-center' : 'hidden'}">
                         ${schedule.assigned_agent_name ? `
                             
                             <button onclick="editAgentAssignment('${loanRefNo}-${schedule.id}')" 
@@ -359,14 +381,14 @@ function renderEmiSchedules(loanRefNo, schedules, agent_list) {
                         ` : ''}
                     </div>
                     <select id="agent-select-${loanRefNo}-${schedule.id}" 
-                            class="block w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            class="block p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                             onchange="toggleSaveButton('${loanRefNo}-${schedule.id}', this.value)">
                         <option value="">Select Agent</option>
-                        ${(agent_list || []).map(agent => 
-                            `<option value="${agent.agent_id}" ${schedule.assigned_agent_id === agent.agent_id ? 'selected' : ''}>
+                        ${(agent_list || []).map(agent =>
+            `<option value="${agent.agent_id}" ${schedule.assigned_agent_id === agent.agent_id ? 'selected' : ''}>
                                 ${agent.full_name}
                             </option>`
-                        ).join('')}
+        ).join('')}
                     </select>
                     <button id="save-btn-${loanRefNo}-${schedule.id}" 
                             onclick="saveAgentAssignment('${loanRefNo}-${schedule.id}', this.previousElementSibling.value, this)" 
@@ -377,13 +399,13 @@ function renderEmiSchedules(loanRefNo, schedules, agent_list) {
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                 ${(() => {
-                    const dueMs = new Date(schedule.installment_date).setHours(0, 0, 0, 0);
-                    const canPay = !schedule.paid && dueMs <= todayMs;
-                    const btnClass = canPay
-                        ? 'bg-blue-50 text-blue-700 hover:bg-blue-500 hover:text-white transition-colors duration-300 border border-blue-500 mr-3 p-2 rounded'
-                        : 'bg-gray-100 text-gray-400 border border-gray-200 mr-3 p-2 rounded cursor-not-allowed';
-                    return `<button ${canPay ? '' : 'disabled'} onclick="recordPayment('${loanRefNo}', '${schedule.id}')" class="${btnClass}">Payment</button>`;
-                })()}
+                const dueMs = new Date(schedule.installment_date).setHours(0, 0, 0, 0);
+                const canPay = !schedule.paid && dueMs <= todayMs;
+                const btnClass = canPay
+                    ? 'bg-blue-50 text-blue-700 hover:bg-blue-500 hover:text-white transition-colors duration-300 border border-blue-500 mr-3 p-2 rounded'
+                    : 'bg-gray-100 text-gray-400 border border-gray-200 mr-3 p-2 rounded cursor-not-allowed';
+                return `<button ${canPay ? '' : 'disabled'} onclick="recordPayment('${loanRefNo}', '${schedule.id}')" class="${btnClass}">Collect</button>`;
+            })()}
                 <button onclick="viewReceipt('${schedule.id}')" 
                         class="text-gray-600 hover:text-gray-900">
                     <i class="fas fa-receipt"></i>
@@ -403,15 +425,15 @@ function renderEmiSchedules(loanRefNo, schedules, agent_list) {
             </tr>
         ` : ''}
     `).join('');
-    
-    // After render, apply collected state (from agent collections) to mark Paid/disable Payment
-    applyCollectedStateToTable();
-    
-    // Update total amounts
-    totalEmiAmountSpan.textContent = '₹ ' + schedules.reduce((sum, s) => sum + parseFloat(s.installment_amount) || 0, 0).toFixed(2);
-    totalPrincipalAmountSpan.textContent = '₹ ' + schedules.reduce((sum, s) => sum + parseFloat(s.principal_amount) || 0, 0).toFixed(2);
-    totalInterestAmountSpan.textContent = '₹ ' + schedules.reduce((sum, s) => sum + parseFloat(s.interest_amount) || 0, 0).toFixed(2);
-}
+
+        // After render, apply collected state (from agent collections) to mark Paid/disable Payment
+        applyCollectedStateToTable();
+
+        // Update total amounts
+        totalEmiAmountSpan.textContent = '₹ ' + schedules.reduce((sum, s) => sum + parseFloat(s.installment_amount) || 0, 0).toFixed(2);
+        totalPrincipalAmountSpan.textContent = '₹ ' + schedules.reduce((sum, s) => sum + parseFloat(s.principal_amount) || 0, 0).toFixed(2);
+        totalInterestAmountSpan.textContent = '₹ ' + schedules.reduce((sum, s) => sum + parseFloat(s.interest_amount) || 0, 0).toFixed(2);
+    }
 
     // Hide EMI schedules and show loans table
     function hideEmiSchedules() {
@@ -421,15 +443,84 @@ function renderEmiSchedules(loanRefNo, schedules, agent_list) {
     }
 
     window.EMI_PAYMENT_CONFIG = {
-      assignAgentUrl: "{% url 'branch:assign_agent_to_emi' %}"
+        assignAgentUrl: "{% url 'branch:assign_agent_to_emi' %}"
     };
 
 
+    // CSRF helper
+    function getCSRFToken() {
+        const name = 'csrftoken=';
+        const parts = document.cookie.split('; ');
+        for (let i = 0; i < parts.length; i++) {
+            if (parts[i].startsWith(name)) {
+                return decodeURIComponent(parts[i].slice(name.length));
+            }
+        }
+        return '';
+    }
+
+    // Helper: format numbers to two decimals (returns Number, not string)
+    function toTwoDecimals(value) {
+        const n = parseFloat(String(value).replace(/[^0-9.\-]/g, ''));
+        return Number.isFinite(n) ? Number(n.toFixed(2)) : 0.00;
+    }
 
     // Placeholder for record payment function
     function recordPayment(loanRefNo, scheduleId) {
-        alert(`Record payment for loan ${loanRefNo}, schedule ${scheduleId}`);
-        // Implement payment recording logic here
+        // Find the row and derive amounts from the displayed cells
+        const tr = document.querySelector(`#emi-schedules-tbody tr[data-id="${scheduleId}"]`);
+        const tds = tr ? tr.querySelectorAll('td') : [];
+        const emiAmount = toTwoDecimals(tds[1]?.textContent || 0);       // EMI Amount column
+        const principal = toTwoDecimals(tds[2]?.textContent || 0);       // Principal column
+        const interest = toTwoDecimals(tds[3]?.textContent || 0);        // Interest column
+
+        // Grab the button to show loading state
+        const actionsCell = tr ? tr.querySelector('td:last-child') : null;
+        const btn = actionsCell ? actionsCell.querySelector('button') : null; // first button is Collect
+        const originalBtnHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Collecting...';
+        }
+
+        fetch('/branch/api/emi-collect/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken(),
+            },
+            body: JSON.stringify({
+                emi_id: scheduleId,
+                loan_ref_no: loanRefNo,
+                amount_received: emiAmount,
+                principal_received: principal,
+                interest_received: interest,
+                payment_mode: 'Cash'
+            })
+        })
+        .then(async (res) => {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+                const msg = data.message || data.detail || 'Failed to collect EMI';
+                throw new Error(msg);
+            }
+            // Update in-memory status and UI
+            window.EMI_STATUS_BY_ID = window.EMI_STATUS_BY_ID || new Map();
+            window.COLLECTED_EMI_IDS = window.COLLECTED_EMI_IDS || new Set();
+            window.EMI_STATUS_BY_ID.set(String(scheduleId), data.status || 'collected');
+            window.COLLECTED_EMI_IDS.add(String(scheduleId));
+            applyCollectedStateToTable();
+            window.showToast && showToast('EMI collected successfully', 'success');
+        })
+        .catch((err) => {
+            window.showToast && showToast(err.message || 'Network error while collecting EMI', 'error');
+        })
+        .finally(() => {
+            if (btn) {
+                btn.disabled = false; // applyCollectedStateToTable may disable/replace this
+                btn.innerHTML = originalBtnHtml || 'Collect';
+            }
+        });
     }
 
     // Placeholder for view receipt function
@@ -437,35 +528,55 @@ function renderEmiSchedules(loanRefNo, schedules, agent_list) {
         alert('View receipt for schedule: ' + scheduleId);
         // Implementation for viewing receipt
     }
-    
+
     // Helper: apply collected EMI state to the currently rendered schedules table
     function applyCollectedStateToTable() {
         const collected = window.COLLECTED_EMI_IDS;
+        // console.log('collected-', collected);
+
         if (!collected || !(collected instanceof Set)) return;
         const tbody = document.getElementById('emi-schedules-tbody');
         if (!tbody) return;
         tbody.querySelectorAll('tr[data-id]').forEach(tr => {
             const rowEmiId = tr.getAttribute('data-id');
+            const status = window.EMI_STATUS_BY_ID?.get(String(rowEmiId));
             // console.log('get emi id-', rowEmiId);
             if (collected.has(String(rowEmiId))) {
-                // Row background
-                tr.classList.remove('bg-red-50');
-                tr.classList.add('bg-green-50');
+
                 // Status chip
+                const isVerified = status === 'verified';
                 const statusSpan = tr.querySelector('.emi-status') || tr.querySelector('td:nth-child(5) span');
                 if (statusSpan) {
-                    statusSpan.textContent = 'Collected';
-                    statusSpan.className = 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800';
+                    statusSpan.textContent = isVerified ? 'Verified' : 'Collected';
+                    statusSpan.className = isVerified
+                        ? 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-500 border border-gray-500'
+                        : 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 border border-green-500';
                 }
+
+                // Row background
+                Array.from(tr.classList)
+                    .filter(c => c.startsWith('bg-'))
+                    .forEach(c => tr.classList.remove(c));
+                tr.classList.add(isVerified ? 'bg-gray-100' : 'bg-green-50');
+
                 // Change Payment button to an enabled green 'Received' button
                 const actionsCell = tr.querySelector('td:last-child');
                 const receiveBtn = actionsCell ? actionsCell.querySelector('button') : null; // first button is Payment
+
                 if (receiveBtn) {
-                    receiveBtn.disabled = false;
-                    receiveBtn.textContent = 'Receive';
-                    receiveBtn.className = 'bg-green-500 text-white border border-green-500 mr-3 p-2 rounded';
-                    receiveBtn.id = `receive-btn-${rowEmiId}`;
-                    receiveBtn.onclick = (e) => viewReceivedDetail(e.currentTarget.id);
+                    if (isVerified) {
+                        receiveBtn.disabled = true;
+                        receiveBtn.textContent = 'Verified';
+                        receiveBtn.className = 'bg-gray-200 text-gray-500 border border-gray-300 mr-3 p-2 rounded cursor-not-allowed';
+                        receiveBtn.id = `verified-btn-${rowEmiId}`;
+                        receiveBtn.onclick = null;
+                    } else {
+                        receiveBtn.disabled = false;
+                        receiveBtn.textContent = 'Receive';
+                        receiveBtn.className = 'bg-green-500 text-white border border-green-900 hover:bg-green-800 mr-3 p-2 rounded';
+                        receiveBtn.id = `receive-btn-${rowEmiId}`;
+                        receiveBtn.onclick = (e) => viewReceivedDetail(e.currentTarget.id);
+                    }
                 }
                 // Disable agent assignment controls
                 const agentCell = tr.querySelector('td:nth-child(9)');
@@ -492,26 +603,63 @@ function renderEmiSchedules(loanRefNo, schedules, agent_list) {
         });
     }
 
-    /// --------- after coleect receive(paid amount) ------- ///
+
+    /// --------- after collect receive(paid amount) ------- ///
     function viewReceivedDetail(buttonId) {
         // buttonId format: receive-btn-<emiId>
         const emiId = String(buttonId).replace('receive-btn-', '');
-        alert(`get emi id: ${emiId}`);
-        fetch(`/branch/api/emi-recieve/${emiId}/`, { credentials: 'same-origin' })
+        const csrftoken = getCSRFToken();
+
+        fetch(`/branch/api/emi-recieve/${emiId}/`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken,
+            },
+            body: JSON.stringify({}),
+        })
             .then(async (res) => {
-                const data = await res.json();
+                const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.detail || 'Request failed');
+
+                // Build a concise message from backend payload
                 const msg = [
-                    `Status: ${data.status}`,
-                    `Amount: ${data.amount_received}`,
-                    `Mode: ${data.payment_mode || '-'}`,
-                    `Ref: ${data.payment_reference || '-'}`,
-                    data.remarks ? `Remarks: ${data.remarks}` : null,
+                    `Status: ${data.status || (data.paid ? 'verified' : '-')}`,
+                    data.paid_date ? `Paid Date: ${data.paid_date}` : null,
+                    data.payment_reference ? `Ref: ${data.payment_reference}` : null,
                 ].filter(Boolean).join('\n');
-                alert(`EMI ${emiId} Received\n\n${msg}`);
+                window.showToast && showToast(`EMI ${emiId} Received\n\n${msg}`);
+
+                // Update UI: row, chip, paid date, and disable button
+                const tr = document.querySelector(`#emi-schedules-tbody tr[data-id="${emiId}"]`);
+                if (tr) {
+                    tr.classList.add('bg-gray-100');
+                    const statusSpan = tr.querySelector('.emi-status') || tr.querySelector('td:nth-child(5) span');
+                    if (statusSpan) {
+                        statusSpan.textContent = 'Verified';
+                        statusSpan.className = 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-500 border border-gray-500';
+                    }
+                    // Paid Date (8th column)
+                    const paidDateCell = tr.querySelector('td:nth-child(8)');
+                    if (paidDateCell && data.paid_date) {
+                        try {
+                            paidDateCell.textContent = typeof formatDate === 'function' ? formatDate(data.paid_date) : data.paid_date;
+                        } catch (_) {
+                            paidDateCell.textContent = data.paid_date;
+                        }
+                    }
+                    const btn = document.getElementById(`receive-btn-${emiId}`);
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.textContent = 'Verified';
+                        btn.className = 'bg-gray-200 text-gray-500 border border-gray-300 mr-3 p-2 rounded cursor-not-allowed';
+                        btn.onclick = null;
+                    }
+                }
             })
             .catch((err) => {
-                alert(`Could not load received detail for EMI ${emiId}: ${err.message}`);
+                window.showToast && showToast(`Could not verify received detail for EMI ${emiId}: ${err.message}`);
             });
     }
 </script>

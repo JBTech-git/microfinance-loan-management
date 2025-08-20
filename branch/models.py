@@ -49,6 +49,7 @@ class BranchTransaction(models.Model):
     ], null=False)
     purpose = models.CharField(max_length=20, choices=[
         ('LOAN_PAYMENT', 'Loan Payment'),
+        ('EMI_PAYMENT', 'Emi Payment'),
         ('BRANCH_RENOVATION', 'Branch Renovation'),
         ('EMPLOYEE_PAYMENT', 'Employee Payment'),
         ('OTHER', 'Other')
