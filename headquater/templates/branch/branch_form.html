@@ -26,143 +26,141 @@
 
         <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-2">Branch Details</h3>
         <hr class="my-6">
-        <div class="flex justify-between">
-            <div class="w-[48%]">
-                <!-- Branch Name -->
-                <div class="form-group">
-                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                        Branch Name <span class="text-meta-1 text-error-500">*</span>
-                    </label>
-                    {{ form.branch_name }}<div class="text-meta-1 text-sm mt-1">{{ form.branch_name.errors }}</div>
-                    {% if form.branch_name.errors %}
-                    <div class="text-meta-1 text-sm mt-1">
-                        {{ form.branch_name.errors|join:", " }}
-                    </div>
-                    {% endif %}
-                </div>
-
-                <!-- Email -->
-                <div class="form-group">
-                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                        Email <span class="text-meta-1 text-error-500">*</span>
-                    </label>
-                    {{ form.email }}<div class="text-meta-1 text-sm mt-1">{{ form.email.errors }}</div>
-                    {% if form.email.errors %}
-                    <div class="text-meta-1 text-sm mt-1">
-                        {{ form.email.errors|join:", " }}
-                    </div>
-                    {% endif %}
-                </div>
-
-                <!-- Contact Number -->
-                <div class="form-group">
-                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                        Contact Number <span class="text-meta-1 text-error-500">*</span>
-                    </label>
-                    {{ form.contact_number }}<div class="text-meta-1 text-sm mt-1">{{ form.contact_number.errors }}
-                    </div>
-                    {% if form.contact_number.errors %}
-                    <div class="text-meta-1 text-sm mt-1">
-                        {{ form.contact_number.errors|join:", " }}
-                    </div>
-                    {% endif %}
-                </div>
-
-                <!-- Address Line 1 -->
-                <div class="form-group">
-                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                        Address Line 1 <span class="text-meta-1 text-error-500">*</span>
-                    </label>
-                    {{ form.address_line_1 }}<div class="text-meta-1 text-sm mt-1">{{ form.address_line_1.errors }}
-                    </div>
-                    {% if form.address_line_1.errors %}
-                    <div class="text-meta-1 text-sm mt-1">
-                        {{ form.address_line_1.errors|join:", " }}
-                    </div>
-                    {% endif %}
-                </div>
-
-                <!-- Address Line 2 -->
-                <div class="form-group">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
-                        Address Line 2
-                    </label>
-                    {{ form.address_line_2 }}<div class="text-meta-1 text-sm mt-1">{{ form.address_line_2.errors }}
-                    </div>
-                    {% if form.address_line_2.errors %}
-                    <div class="text-meta-1 text-sm mt-1">
-                        {{ form.address_line_2.errors|join:", " }}
-                    </div>
-                    {% endif %}
-                </div>
-
+        <div class="flex justify-between md:flex-nowrap flex-wrap md:gap-4 gap-2">
+    <div class="md:w-[49%] w-full space-y-2">
+        <!-- Branch Name -->
+        <div class="form-group">
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                Branch Name <span class="text-meta-1 text-error-500">*</span>
+            </label>
+            {{ form.branch_name }}
+            {% if form.branch_name.errors %}
+            <div class="text-meta-1 text-sm mt-1.5">
+                {{ form.branch_name.errors|join:", " }}
             </div>
+            {% endif %}
+        </div>
 
-            <div class="w-[48%]">
-                <!-- Postal Code -->
-                <div class="form-group">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2 md:mt-0">
-                        Postal Code <span class="text-meta-1 text-error-500">*</span>
-                    </label>
-                    {{ form.postal_code }}<div class="text-meta-1 text-sm mt-1">{{ form.postal_code.errors }}</div>
-                    {% if form.postal_code.errors %}
-                    <div class="text-meta-1 text-sm mt-1">
-                        {{ form.postal_code.errors|join:", " }}
-                    </div>
-                    {% endif %}
-                </div>
-                
-                <!-- City -->
-                <div class="form-group">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2 md:mt-0">
-                        City <span class="text-meta-1 text-error-500">*</span>
-                    </label>
-                    {{ form.city }}<div class="text-meta-1 text-sm mt-1">{{ form.city.errors }}</div>
-                    {% if form.city.errors %}
-                    <div class="text-meta-1 text-sm mt-1">
-                        {{ form.city.errors|join:", " }}
-                    </div>
-                    {% endif %}
-                </div>
+        <!-- Email -->
+        <div class="form-group">
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                Email <span class="text-meta-1 text-error-500">*</span>
+            </label>
+            {{ form.email }}
+            {% if form.email.errors %}
+            <div class="text-meta-1 text-sm mt-1.5">
+                {{ form.email.errors|join:", " }}
+            </div>
+            {% endif %}
+        </div>
 
-                <!-- District -->
-                <div class="form-group">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
-                        District <span class="text-meta-1 text-error-500">*</span>
-                    </label>
-                    {{ form.district }}<div class="text-meta-1 text-sm mt-1">{{ form.district.errors }}</div>
-                    {% if form.district.errors %}
-                    <div class="text-meta-1 text-sm mt-1">
-                        {{ form.district.errors|join:", " }}
-                    </div>
-                    {% endif %}
-                </div>
-                <!-- State -->
-                <div class="form-group">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
-                        State <span class="text-meta-1 text-error-500">*</span>
-                    </label>
-                    {{ form.state }}<div class="text-meta-1 text-sm mt-1">{{ form.state.errors }}</div>
-                    {% if form.state.errors %}
-                    <div class="text-meta-1 text-sm mt-1">
-                        {{ form.state.errors|join:", " }}
-                    </div>
-                    {% endif %}
-                </div>
-                 <!-- Country -->
-                 <div class="form-group">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 mt-2">
-                        Country <span class="text-meta-1 text-error-500">*</span>
-                    </label>
-                    {{ form.country }}<div class="text-meta-1 text-sm mt-1">{{ form.country.errors }}</div>
-                    {% if form.country.errors %}
-                    <div class="text-meta-1 text-sm mt-1">
-                        {{ form.country.errors|join:", " }}
-                    </div>
-                    {% endif %}
-                </div>
-                
-                <!-- Status -->
+        <!-- Contact Number -->
+        <div class="form-group">
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                Contact Number <span class="text-meta-1 text-error-500">*</span>
+            </label>
+            {{ form.contact_number }}
+            {% if form.contact_number.errors %}
+            <div class="text-meta-1 text-sm mt-1.5">
+                {{ form.contact_number.errors|join:", " }}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Address Line 1 -->
+        <div class="form-group">
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                Address Line 1 <span class="text-meta-1 text-error-500">*</span>
+            </label>
+            {{ form.address_line_1 }}
+            {% if form.address_line_1.errors %}
+            <div class="text-meta-1 text-sm mt-1.5">
+                {{ form.address_line_1.errors|join:", " }}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Address Line 2 -->
+        <div class="form-group">
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                Address Line 2
+            </label>
+            {{ form.address_line_2 }}
+            {% if form.address_line_2.errors %}
+            <div class="text-meta-1 text-sm mt-1.5">
+                {{ form.address_line_2.errors|join:", " }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="md:w-[49%] w-full space-y-2">
+        <!-- Postal Code -->
+        <div class="form-group">
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                Postal Code <span class="text-meta-1 text-error-500">*</span>
+            </label>
+            {{ form.postal_code }}
+            {% if form.postal_code.errors %}
+            <div class="text-meta-1 text-sm mt-1.5">
+                {{ form.postal_code.errors|join:", " }}
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- City -->
+        <div class="form-group">
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                City <span class="text-meta-1 text-error-500">*</span>
+            </label>
+            {{ form.city }}
+            {% if form.city.errors %}
+            <div class="text-meta-1 text-sm mt-1.5">
+                {{ form.city.errors|join:", " }}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- District -->
+        <div class="form-group">
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                District <span class="text-meta-1 text-error-500">*</span>
+            </label>
+            {{ form.district }}
+            {% if form.district.errors %}
+            <div class="text-meta-1 text-sm mt-1.5">
+                {{ form.district.errors|join:", " }}
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- State -->
+        <div class="form-group">
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                State <span class="text-meta-1 text-error-500">*</span>
+            </label>
+            {{ form.state }}
+            {% if form.state.errors %}
+            <div class="text-meta-1 text-sm mt-1.5">
+                {{ form.state.errors|join:", " }}
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Country -->
+        <div class="form-group">
+            <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                Country <span class="text-meta-1 text-error-500">*</span>
+            </label>
+            {{ form.country }}
+            {% if form.country.errors %}
+            <div class="text-meta-1 text-sm mt-1.5">
+                {{ form.country.errors|join:", " }}
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Status -->
                 <div class="form-group">
                     <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                         <span class="mr-2 ">Status</span>
@@ -174,8 +172,8 @@
                     </div>
                     {% endif %}
                 </div>
-            </div>
-        </div>
+    </div>
+</div>
     </div>
 
     <div>
@@ -183,8 +181,8 @@
             <!-- Branch Manager Details -->
             <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-2">Branch Manager Details</h3>
             <hr class="my-6">
-            <div class="flex justify-between">
-                <div class="w-[48%]">
+            <div class="flex justify-between md:flex-nowrap flex-wrap md:gap-4 gap-2">
+                <div class="md:w-[49%] w-full  space-y-2">
                     <div class="form-group">
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Manager ID <span
                                 class="text-meta-1 text-error-500">*</span></label>
@@ -233,7 +231,7 @@
                         {% endif %}
                     </div>
                 </div>
-                <div class="w-[48%]">
+                <div class="md:w-[49%] w-full  space-y-2">
                     <div class="form-group">
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Address</label>
                         {{ manager_form.address }}<div class="text-meta-1 text-sm mt-1">{{ manager_form.address.errors}}</div>

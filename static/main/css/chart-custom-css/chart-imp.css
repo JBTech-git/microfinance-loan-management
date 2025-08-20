@@ -61,3 +61,11 @@
   color: white !important;
   margin: 0.3rem 0.5rem;
 }
+
+#trendChart .apexcharts-text{
+  fill: black !important ;
+   &:is(.dark *) {
+    fill: var(--color-gray-400) !important ;
+  }
+
+}

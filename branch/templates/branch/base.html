@@ -15,7 +15,8 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
     <!-- Alpine.js Persist Plugin -->
     <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.14.9/dist/cdn.min.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"> -->
 
     <!-- Custom CSS -->
     <link href="{% static 'branch/css/style.css' %}" rel="stylesheet">
@@ -37,7 +38,7 @@
       $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))"
     :class="{'dark bg-gray-900': darkMode === true}">
     <!-- ===== Preloader Start ===== -->
-    {% include 'partials/preloader.html' %}
+    {% include 'partials/branch-preloader.html' %}
     <!-- ===== Preloader End ===== -->
 
     <!-- ===== Page Wrapper Start ===== -->
@@ -54,7 +55,7 @@
         <!-- ===== Content Area Start ===== -->
         <div class="relative flex flex-col flex-1 overflow-x-hidden overflow-y-auto">
             <!-- Small Device Overlay Start -->
-            {% include 'partials/overlay.html' %}
+            {% include 'partials/branch-overlay.html' %}
             <!-- Small Device Overlay End -->
 
             <!-- ===== Header Start ===== -->

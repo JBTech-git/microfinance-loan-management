@@ -1,364 +1,423 @@
-{% extends "branch/base.html" %}
-{% load static %}
-
-{% block title %}Branch Dashboard{% endblock %}
-
-{% block extra_head %}
+{% extends "branch/base.html" %} {% load static %} {% block title %}Branch
+Dashboard{% endblock %} {% block extra_head %}
 <!-- ApexCharts CSS (if needed) -->
 <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/apexcharts@3.35.0/dist/apexcharts.min.css"> -->
- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-{% endblock %}
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"
+/>
 
-{% block content %}
+{% endblock %} {% block content %}
 <div class="p-4 md:p-6" x-data="dashboardData()" x-init="init()">
-    {% include 'partials/chart/branch-head-chart.html' %}
-    
-    <!-- Charts Section -->
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
-        
-        
-        <!-- loan Trend Chart -->
-        {% include 'partials/chart/branch-loan-trend.html' %}
-        <!-- Distribution Chart -->
-        {% include 'partials/chart/branch-distribution-chart.html' %}
-    </div>
-    <div class="w-full mb-3">
-      <!-- New Stats Chart Card -->
-       {% include 'partials/chart/branch-line-wave.html' %}
-    </div>
-    
-    {% include 'partials/table/branch-recent-activity.html' %}
-</div>
-{% endblock %}
+  {% include 'partials/chart/branch-head-chart.html' %}
 
-{% block extra_js %}
+  <!-- Charts Section -->
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
+    <!-- loan Trend Chart -->
+    {% include 'partials/chart/branch-loan-trend.html' %}
+    <!-- Distribution Chart -->
+    {% include 'partials/chart/branch-distribution-chart.html' %}
+  </div>
+  <div class="w-full mb-3">
+    <!-- New Stats Chart Card -->
+    {% include 'partials/chart/branch-line-wave.html' %}
+  </div>
+
+  {% include 'partials/table/branch-recent-activity.html' %}
+</div>
+{% endblock %} {% block extra_js %}
 <!-- ApexCharts JS -->
+ 
 <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 
 <script>
-function dashboardData() {
+  function dashboardData() {
     return {
-        loaded: false,
-        timeRange: 'month',
-        selectedYear: new Date().getFullYear(),
-        selectedMonth: new Date().getMonth() + 1,
-        selectedDay: new Date().getDate(),
-        years: Array.from({length: 5}, (_, i) => new Date().getFullYear() - i),
-        months: [
-            {value: 1, name: 'January'}, {value: 2, name: 'February'}, {value: 3, name: 'March'},
-            {value: 4, name: 'April'}, {value: 5, name: 'May'}, {value: 6, name: 'June'},
-            {value: 7, name: 'July'}, {value: 8, name: 'August'}, {value: 9, name: 'September'},
-            {value: 10, name: 'October'}, {value: 11, name: 'November'}, {value: 12, name: 'December'}
-        ],
-        days: Array.from({length: 31}, (_, i) => i + 1),
-        loanStats: {
-            applied: 0,
-            pending: 0,
-            approved: 0,
-            disbursed: 0,
-            rejected: 0
-        },
-        monthlyTrends: [],
-        statusDistribution: [],
-        trendChart: null,
-        distChart: null,
-        statsChart: null,
-        statsView: 'overview', // 'overview', 'sales', or 'revenue'
-        
-        init() {
-            this.fetchData();
-        },
-        
-        fetchData() {
-            this.loaded = false;
-            
-            // Simulate API call
-            setTimeout(() => {
-                if (this.timeRange === 'month') {
-                    this.loanStats = {
-                        applied: 245,
-                        pending: 32,
-                        approved: 178,
-                        disbursed: 165,
-                        rejected: 35
-                    };
-                    
-                    this.monthlyTrends = [
-                        { month: 'Jan', count: 120 },
-                        { month: 'Feb', count: 190 },
-                        { month: 'Mar', count: 170 },
-                        { month: 'Apr', count: 160 },
-                        { month: 'May', count: 200 },
-                        { month: 'Jun', count: 245 }
-                    ];
-                } 
-                else if (this.timeRange === 'year') {
-                    this.loanStats = {
-                        applied: 1250,
-                        pending: 85,
-                        approved: 980,
-                        disbursed: 920,
-                        rejected: 185
-                    };
-                    
-                    this.monthlyTrends = [
-                        { month: '2020', count: 980 },
-                        { month: '2021', count: 1100 },
-                        { month: '2022', count: 1250 }
-                    ];
-                } 
-                else { // day
-                    this.loanStats = {
-                        applied: 12,
-                        pending: 3,
-                        approved: 8,
-                        disbursed: 7,
-                        rejected: 1
-                    };
-                    
-                    this.monthlyTrends = Array.from({length: 30}, (_, i) => ({
-                        month: `${i+1}`,
-                        count: Math.floor(Math.random() * 20) + 5
-                    }));
-                }
-                
-                this.statusDistribution = [
-                    this.loanStats.applied,
-                    this.loanStats.pending,
-                    this.loanStats.approved,
-                    this.loanStats.disbursed,
-                    this.loanStats.rejected
-                ];
-                
-                this.initCharts();
-                this.loaded = true;
-            }, 500);
-        },
-        
-        showOverview() {
-            this.statsView = 'overview';
-            this.updateStatsChart();
-        },
-        
-        showSales() {
-            this.statsView = 'sales';
-            this.updateStatsChart();
-        },
-        
-        showRevenue() {
-            this.statsView = 'revenue';
-            this.updateStatsChart();
-        },
-        
-        updateStatsChart() {
-            if (!this.statsChart) return;
-            
-            let series, colors;
-            
-            switch(this.statsView) {
-                case 'sales':
-                    series = [{
-                        name: "Sales",
-                        data: [180, 190, 160, 170, 180, 175, 200, 220, 210, 230, 250, 240]
-                    }];
-                    colors = ['#3b82f6'];
-                    break;
-                case 'revenue':
-                    series = [{
-                        name: "Revenue",
-                        data: [40, 30, 50, 35, 60, 45, 80, 100, 110, 120, 150, 140]
-                    }];
-                    colors = ['#6366f1'];
-                    break;
-                case 'overview':
-                default:
-                    series = [
-                        {
-                            name: "Sales",
-                            data: [180, 190, 160, 170, 180, 175, 200, 220, 210, 230, 250, 240]
-                        },
-                        {
-                            name: "Revenue",
-                            data: [40, 30, 50, 35, 60, 45, 80, 100, 110, 120, 150, 140]
-                        }
-                    ];
-                    colors = ['#3b82f6', '#6366f1'];
-                    break;
-            }
-            
-            this.statsChart.updateOptions({
-                series: series,
-                colors: colors
-            });
-        },
-        
-        initCharts() {
-            // Destroy existing charts if they exist
-            if (this.trendChart) this.trendChart.destroy();
-            if (this.distChart) this.distChart.destroy();
-            if (this.statsChart) this.statsChart.destroy();
-            
-            // ✅ Loan Trends (Column Chart)
-            const trendOptions = {
-                series: [{
-                    name: "Loan Applications",
-                    data: this.monthlyTrends.map(item => item.count)
-                }],
-                chart: {
-                    height: '100%',
-                    type: 'bar',
-                    toolbar: { show: true },
-                    animations: {
-                        enabled: true,
-                        easing: 'easeinout',
-                        speed: 800
-                    }
-                },
-                colors: ['#3b82f6'],
-                plotOptions: {
-                    bar: {
-                        horizontal: false,
-                        columnWidth: '50%',
-                        borderRadius: 6
-                    }
-                },
-                dataLabels: { enabled: false },
-                xaxis: {
-                    categories: this.monthlyTrends.map(item => item.month),
-                    labels: {
-                        style: {
-                            colors: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#6b7280'
-                        }
-                    }
-                },
-                yaxis: {
-                    labels: {
-                        style: {
-                            colors: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#6b7280'
-                        }
-                    }
-                },
-                tooltip: {
-                    theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-                },
-                grid: {
-                    borderColor: document.documentElement.classList.contains('dark') ? '#374151' : '#e5e7eb',
-                    strokeDashArray: 4
-                }
-            };
-            this.trendChart = new ApexCharts(document.querySelector("#trendChart"), trendOptions);
-            this.trendChart.render();
-            
-            // ✅ Loan Status Distribution (Donut)
-            const distOptions = {
-                series: this.statusDistribution,
-                chart: {
-                    type: 'donut',
-                    height: '100%'
-                },
-                labels: ['Applied', 'Pending', 'Approved', 'Disbursed', 'Rejected'],
-                colors: ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444'],
-                legend: {
-                    position: 'right',
-                    labels: {
-                        colors: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#6b7280'
-                    }
-                },
-                responsive: [{
-                    breakpoint: 480,
-                    options: {
-                        chart: { width: 200 },
-                        legend: { position: 'bottom' }
-                    }
-                }],
-                plotOptions: {
-                    pie: {
-                        donut: {
-                            labels: {
-                                show: true,
-                                total: {
-                                    show: true,
-                                    label: 'Total Loans',
-                                    color: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#6b7280'
-                                }
-                            }
-                        }
-                    }
-                },
-                dataLabels: { enabled: true },
-                tooltip: {
-                    theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-                }
-            };
-            this.distChart = new ApexCharts(document.querySelector("#distributionChart"), distOptions);
-            this.distChart.render();
+      loaded: false,
+      timeRange: "month",
+      selectedYear: new Date().getFullYear(),
+      selectedMonth: new Date().getMonth() + 1,
+      selectedDay: new Date().getDate(),
+      years: Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i),
+      months: [
+        { value: 1, name: "January" },
+        { value: 2, name: "February" },
+        { value: 3, name: "March" },
+        { value: 4, name: "April" },
+        { value: 5, name: "May" },
+        { value: 6, name: "June" },
+        { value: 7, name: "July" },
+        { value: 8, name: "August" },
+        { value: 9, name: "September" },
+        { value: 10, name: "October" },
+        { value: 11, name: "November" },
+        { value: 12, name: "December" },
+      ],
+      days: Array.from({ length: 31 }, (_, i) => i + 1),
+      loanStats: {
+        applied: 0,
+        pending: 0,
+        approved: 0,
+        disbursed: 0,
+        rejected: 0,
+      },
+      monthlyTrends: [],
+      statusDistribution: [],
+      trendChart: null,
+      distChart: null,
+      statsChart: null,
+      statsView: "overview", // 'overview', 'sales', or 'revenue'
 
-            // ✅ Statistics Chart (Sales + Revenue)
-            const statsOptions = {
-                series: [
-                    {
-                        name: "Sales",
-                        data: [180, 190, 160, 170, 180, 175, 200, 220, 210, 230, 250, 240]
-                    },
-                    {
-                        name: "Revenue",
-                        data: [40, 30, 50, 35, 60, 45, 80, 100, 110, 120, 150, 140]
-                    }
-                ],
-                chart: {
-                    type: 'area',
-                    height: 350,
-                    toolbar: { show: false }
-                },
-                colors: ['#3b82f6', '#6366f1'],
-                dataLabels: { enabled: false },
-                stroke: {
-                    curve: 'smooth',
-                    width: 2
-                },
-                fill: {
-                    type: 'gradient',
-                    gradient: {
-                        shadeIntensity: 1,
-                        opacityFrom: 0.5,
-                        opacityTo: 0.1,
-                        stops: [0, 90, 100]
-                    }
-                },
-                xaxis: {
-                    categories: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
-                    labels: {
-                        style: {
-                            colors: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#6b7280'
-                        }
-                    }
-                },
-                yaxis: {
-                    labels: {
-                        style: {
-                            colors: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#6b7280'
-                        }
-                    }
-                },
-                tooltip: {
-                    shared: true,
-                    intersect: false,
-                    theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-                },
-                legend: {
-                    position: 'top',
-                    horizontalAlign: 'right',
-                    labels: {
-                        colors: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#6b7280'
-                    }
-                }
+      init() {
+        this.fetchData();
+      },
+
+      fetchData() {
+        this.loaded = false;
+
+        // Simulate API call
+        setTimeout(() => {
+          if (this.timeRange === "month") {
+            this.loanStats = {
+              applied: 245,
+              pending: 32,
+              approved: 178,
+              disbursed: 165,
+              rejected: 35,
             };
-            this.statsChart = new ApexCharts(document.querySelector("#statsChart"), statsOptions);
-            this.statsChart.render();
+
+            this.monthlyTrends = [
+              { month: "Jan", count: 120 },
+              { month: "Feb", count: 190 },
+              { month: "Mar", count: 170 },
+              { month: "Apr", count: 160 },
+              { month: "May", count: 200 },
+              { month: "Jun", count: 245 },
+            ];
+          } else if (this.timeRange === "year") {
+            this.loanStats = {
+              applied: 1250,
+              pending: 85,
+              approved: 980,
+              disbursed: 920,
+              rejected: 185,
+            };
+
+            this.monthlyTrends = [
+              { month: "2020", count: 980 },
+              { month: "2021", count: 1100 },
+              { month: "2022", count: 1250 },
+            ];
+          } else {
+            // day
+            this.loanStats = {
+              applied: 12,
+              pending: 3,
+              approved: 8,
+              disbursed: 7,
+              rejected: 1,
+            };
+
+            this.monthlyTrends = Array.from({ length: 30 }, (_, i) => ({
+              month: `${i + 1}`,
+              count: Math.floor(Math.random() * 20) + 5,
+            }));
+          }
+
+          this.statusDistribution = [
+            this.loanStats.applied,
+            this.loanStats.pending,
+            this.loanStats.approved,
+            this.loanStats.disbursed,
+            this.loanStats.rejected,
+          ];
+
+          this.initCharts();
+          this.loaded = true;
+        }, 500);
+      },
+
+      showOverview() {
+        this.statsView = "overview";
+        this.updateStatsChart();
+      },
+
+      showSales() {
+        this.statsView = "sales";
+        this.updateStatsChart();
+      },
+
+      showRevenue() {
+        this.statsView = "revenue";
+        this.updateStatsChart();
+      },
+
+      updateStatsChart() {
+        if (!this.statsChart) return;
+
+        let series, colors;
+
+        switch (this.statsView) {
+          case "sales":
+            series = [
+              {
+                name: "Sales",
+                data: [
+                  180, 190, 160, 170, 180, 175, 200, 220, 210, 230, 250, 240,
+                ],
+              },
+            ];
+            colors = ["#3b82f6"];
+            break;
+          case "revenue":
+            series = [
+              {
+                name: "Revenue",
+                data: [40, 30, 50, 35, 60, 45, 80, 100, 110, 120, 150, 140],
+              },
+            ];
+            colors = ["#6366f1"];
+            break;
+          case "overview":
+          default:
+            series = [
+              {
+                name: "Sales",
+                data: [
+                  180, 190, 160, 170, 180, 175, 200, 220, 210, 230, 250, 240,
+                ],
+              },
+              {
+                name: "Revenue",
+                data: [40, 30, 50, 35, 60, 45, 80, 100, 110, 120, 150, 140],
+              },
+            ];
+            colors = ["#3b82f6", "#6366f1"];
+            break;
         }
+
+        this.statsChart.updateOptions({
+          series: series,
+          colors: colors,
+        });
+      },
+
+      initCharts() {
+        // Destroy existing charts if they exist
+        if (this.trendChart) this.trendChart.destroy();
+        if (this.distChart) this.distChart.destroy();
+        if (this.statsChart) this.statsChart.destroy();
+
+        // ✅ Loan Trends (Column Chart)
+        const trendOptions = {
+          series: [
+            {
+              name: "Loan Applications",
+              data: this.monthlyTrends.map((item) => item.count),
+            },
+          ],
+          chart: {
+            height: "100%",
+            type: "bar",
+            toolbar: { show: true },
+            animations: {
+              enabled: true,
+              easing: "easeinout",
+              speed: 800,
+            },
+          },
+          colors: ["#3b82f6"],
+          plotOptions: {
+            bar: {
+              horizontal: false,
+              columnWidth: "50%",
+              borderRadius: 6,
+            },
+          },
+          dataLabels: { enabled: false },
+          xaxis: {
+            categories: this.monthlyTrends.map((item) => item.month),
+            labels: {
+              style: {
+                colors: document.documentElement.classList.contains("dark")
+                  ? "#e5e7eb"
+                  : "#6b7280",
+              },
+            },
+          },
+          yaxis: {
+            labels: {
+              style: {
+                colors: document.documentElement.classList.contains("dark")
+                  ? "#e5e7eb"
+                  : "#6b7280",
+              },
+            },
+          },
+          tooltip: {
+            theme: document.documentElement.classList.contains("dark")
+              ? "dark"
+              : "light",
+          },
+          grid: {
+            borderColor: document.documentElement.classList.contains("dark")
+              ? "#374151"
+              : "#e5e7eb",
+            strokeDashArray: 4,
+          },
+        };
+        this.trendChart = new ApexCharts(
+          document.querySelector("#trendChart"),
+          trendOptions
+        );
+        this.trendChart.render();
+
+        // ✅ Loan Status Distribution (Donut)
+        const distOptions = {
+          series: this.statusDistribution,
+          chart: {
+            type: "donut",
+            height: "100%",
+          },
+          labels: ["Applied", "Pending", "Approved", "Disbursed", "Rejected"],
+          colors: ["#3b82f6", "#f59e0b", "#10b981", "#8b5cf6", "#ef4444"],
+          legend: {
+            position: "right",
+            labels: {
+              colors: document.documentElement.classList.contains("dark")
+                ? "#e5e7eb"
+                : "#6b7280",
+            },
+          },
+          responsive: [
+            {
+              breakpoint: 480,
+              options: {
+                chart: { width: 200 },
+                legend: { position: "bottom" },
+              },
+            },
+          ],
+          plotOptions: {
+            pie: {
+              donut: {
+                labels: {
+                  show: true,
+                  total: {
+                    show: true,
+                    label: "Total Loans",
+                    color: document.documentElement.classList.contains("dark")
+                      ? "#e5e7eb"
+                      : "#6b7280",
+                  },
+                },
+              },
+            },
+          },
+          dataLabels: { enabled: true },
+          tooltip: {
+            theme: document.documentElement.classList.contains("dark")
+              ? "dark"
+              : "light",
+          },
+        };
+        this.distChart = new ApexCharts(
+          document.querySelector("#distributionChart"),
+          distOptions
+        );
+        this.distChart.render();
+
+        // ✅ Statistics Chart (Sales + Revenue)
+        const statsOptions = {
+          series: [
+            {
+              name: "Sales",
+              data: [
+                180, 190, 160, 170, 180, 175, 200, 220, 210, 230, 250, 240,
+              ],
+            },
+            {
+              name: "Revenue",
+              data: [40, 30, 50, 35, 60, 45, 80, 100, 110, 120, 150, 140],
+            },
+          ],
+          chart: {
+            type: "area",
+            height: 350,
+            toolbar: { show: false },
+          },
+          colors: ["#3b82f6", "#6366f1"],
+          dataLabels: { enabled: false },
+          stroke: {
+            curve: "smooth",
+            width: 2,
+          },
+          fill: {
+            type: "gradient",
+            gradient: {
+              shadeIntensity: 1,
+              opacityFrom: 0.5,
+              opacityTo: 0.1,
+              stops: [0, 90, 100],
+            },
+          },
+          xaxis: {
+            categories: [
+              "Jan",
+              "Feb",
+              "Mar",
+              "Apr",
+              "May",
+              "Jun",
+              "Jul",
+              "Aug",
+              "Sep",
+              "Oct",
+              "Nov",
+              "Dec",
+            ],
+            labels: {
+              style: {
+                colors: document.documentElement.classList.contains("dark")
+                  ? "#e5e7eb"
+                  : "#6b7280",
+              },
+            },
+          },
+          yaxis: {
+            labels: {
+              style: {
+                colors: document.documentElement.classList.contains("dark")
+                  ? "#e5e7eb"
+                  : "#6b7280",
+              },
+            },
+          },
+          tooltip: {
+            shared: true,
+            intersect: false,
+            theme: document.documentElement.classList.contains("dark")
+              ? "dark"
+              : "light",
+          },
+          legend: {
+            position: "top",
+            horizontalAlign: "right",
+            labels: {
+              colors: document.documentElement.classList.contains("dark")
+                ? "#e5e7eb"
+                : "#6b7280",
+            },
+          },
+        };
+        this.statsChart = new ApexCharts(
+          document.querySelector("#statsChart"),
+          statsOptions
+        );
+        this.statsChart.render();
+      },
     };
-}
+  }
 </script>
 <script>
   document.addEventListener("DOMContentLoaded", function () {
@@ -368,4 +427,5 @@ function dashboardData() {
     });
   });
 </script>
+
 {% endblock %}
