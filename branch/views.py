@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from .serializers import AgentSerializer
-from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview, LoanPeriod, LoanEMISchedule, EmiAgentAssign
+from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview, LoanPeriod, LoanEMISchedule, EmiAgentAssign, EmiCollectionDetail
 from loan.serializers import LoanApplicationListSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, DocumentRequestSerializer, LoanDisbursedListSerializer, LoanEMIScheduleSerializer
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.views.decorators.csrf import csrf_exempt
@@ -769,16 +769,52 @@ def branch_manager_info_api(request):
     branch_manager_id = request.session.get('branch_manager_id')
     if branch_manager_id:
         try:
-            # from branch.models import BranchManager
-            manager = BranchManager.objects.get(id=branch_manager_id)
-            full_name = f"{manager.first_name} {manager.last_name}".strip()
+            manager = BranchManager.objects.select_related('branch').get(id=branch_manager_id)
+            full_name = f"{(manager.first_name or '').strip()} {(manager.last_name or '').strip()}".strip()
             photo_url = manager.photo.url if hasattr(manager, 'photo') and manager.photo else None
+
+            branch = manager.branch if hasattr(manager, 'branch') else None
+            branch_data = None
+            if branch:
+                branch_data = {
+                    'branch_id': branch.branch_id,
+                    'branch_name': branch.branch_name,
+                    'email': branch.email,
+                    'contact_number': branch.contact_number,
+                    'status': branch.status,
+                    'wallet_balance': str(branch.wallet_balance) if hasattr(branch, 'wallet_balance') else None,
+                    'address_line_1': branch.address_line_1,
+                    'address_line_2': branch.address_line_2,
+                    'city': branch.city,
+                    'state': branch.state,
+                    'postal_code': branch.postal_code,
+                    'country': branch.country,
+                    'district': branch.district,
+                    'created_at': branch.created_at,
+                    'updated_at': branch.updated_at,
+                }
+
             return JsonResponse({
                 'success': True,
                 'manager': {
-                    'full_name': full_name if full_name else None,
+                    'id': manager.id,
+                    'manager_id': manager.manager_id,
                     'email': manager.email,
+                    'full_name': full_name or None,
+                    'first_name': manager.first_name or None,
+                    'last_name': manager.last_name or None,
+                    'phone_number': manager.phone_number,
+                    'address': manager.address,
+                    'date_of_birth': manager.date_of_birth,
+                    'gender': manager.gender,
+                    'is_active': manager.is_active,
+                    'gov_id_type': manager.gov_id_type,
+                    'gov_id_number': manager.gov_id_number,
+                    'created_at': manager.created_at,
+                    'updated_at': manager.updated_at,
+                    'created_by': getattr(manager.created_by, 'id', None),
                     'photo_url': photo_url,
+                    'branch': branch_data,
                 }
             })
         except BranchManager.DoesNotExist:
@@ -1705,3 +1741,87 @@ class AssignAgentToEMI(APIView):
                 {'detail': str(e)},
                 status=status.HTTP_400_BAD_REQUEST
             )
+
+
+
+## for emi data detail update after received ##
+
+class receiveEmiDetailAPI(APIView):
+    def post(self, request, *args, **kwargs):
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        emi_id = kwargs.get('emi_id') or request.data.get('emi_id')
+        if not emi_id:
+            return Response({'detail': 'emi_id is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            emi = LoanEMISchedule.objects.select_related('loan_application__branch').get(id=emi_id)
+        except LoanEMISchedule.DoesNotExist:
+            return Response({'detail': 'EMI not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Ensure EMI belongs to manager's branch
+        if getattr(emi.loan_application, 'branch', None) != branch_manager.branch:
+            return Response({'detail': 'EMI does not belong to your branch.'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Get the latest collection for this EMI
+        collection = (
+            EmiCollectionDetail.objects
+            .filter(emi=emi)
+            .order_by('-collected_at')
+            .first()
+        )
+        if not collection:
+            return Response({'detail': 'No collection record found for this EMI.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Idempotency: if already verified and EMI marked paid, return success
+        if collection.status == 'verified' and emi.paid:
+            return Response({
+                'success': True,
+                'message': 'EMI already verified.',
+                'emi_id': emi.id,
+                'paid': emi.paid,
+                'paid_date': emi.paid_date,
+                'collection_id': collection.collected_id,
+                'verified_by': branch_manager.id,
+                'verified_at': collection.verified_at,
+                'status': collection.status
+            }, status=status.HTTP_200_OK)
+
+        try:
+            with transaction.atomic():
+                # Mark EMI as paid (if not already)
+                emi.paid = True
+                if not emi.paid_date:
+                    emi.paid_date = timezone.now().date()
+                # Fill payment_reference from collection if available and not already set
+                if not emi.payment_reference and collection.payment_reference:
+                    emi.payment_reference = collection.payment_reference
+                emi.save()
+
+                # Verify the collection
+                collection.verified_by = branch_manager
+                collection.verified_at = timezone.now()
+                collection.status = 'verified'
+                collection.save()
+        except Exception as e:
+            return Response({'detail': f'Failed to verify collection: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        return Response({
+            'success': True,
+            'message': 'EMI collection verified and marked as paid.',
+            'emi_id': emi.id,
+            'paid': emi.paid,
+            'paid_date': emi.paid_date,
+            'payment_reference': emi.payment_reference,
+            'collection_id': collection.collected_id,
+            'verified_by': branch_manager.id,
+            'verified_at': collection.verified_at,
+            'status': collection.status
+        }, status=status.HTTP_200_OK)

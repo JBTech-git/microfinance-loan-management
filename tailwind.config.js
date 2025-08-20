@@ -4,6 +4,7 @@ module.exports = {
     "./headquater/templates/**/*.html",
     "./agent/templates/**/*.html",
     "./branch/templates/**/*.html",
+    "./loan/templates/**/*.html",
     "./static/js/**/*.js",
     "./node_modules/flowbite/**/*.js",
     "templates/*.html",

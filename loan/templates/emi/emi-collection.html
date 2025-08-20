@@ -1,0 +1,342 @@
+{% extends "agent/base.html" %}
+{% load static %}
+{% block title %}EMI Collect{% endblock %}
+
+{% block page_id %}emiCollect{% endblock %}
+
+{% block content %}
+
+<div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
+    <!-- Breadcrumb Start -->
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 class="text-title-md2 font-bold text-black dark:text-white">
+            EMI Collect
+        </h2>
+        <nav>
+            <ol class="flex items-center gap-2">
+                <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+                        href="{% url 'agent:dashboard' %}">Dashboard <svg class="stroke-current" width="17" height="16"
+                            viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                            </path>
+                        </svg></a></li>
+                <li class="text-sm text-gray-800 dark:text-white/90">EMI Collect</li>
+            </ol>
+        </nav>
+    </div>
+
+    <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="grid grid-cols-2 gap-4 p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
+            <div>
+                <div class="relative w-full max-w-md">
+                    <div class="relative">
+                        <input type="text" id="loanSearch" placeholder="Search by EMI"
+                            class="w-full p-2 pl-3 pr-10 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            autocomplete="off">
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                            <svg class="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
+                                fill="currentColor">
+                                <path fill-rule="evenodd"
+                                    d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                                    clip-rule="evenodd" />
+                            </svg>
+                        </div>
+                    </div>
+                    <div id="loanSuggestions"
+                        class="hidden absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
+                    </div>
+                </div>
+            </div>
+            <div></div>
+        </div>
+        <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
+            <div class="">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Assigned ID
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Loan No
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Customer Name
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Branch
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                EMI Amount
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Principal
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Interest
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Installment Date
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Action
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="emi-collect-tbody" class="bg-white divide-y divide-gray-200">
+                    </tbody>
+                </table>
+            </div>
+            <div id="no-emi-collect" class="hidden p-6 text-center text-red-500">
+                No EMIs Collection Found
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm Modal -->
+<div id="confirm-modal" class="fixed inset-0 z-99999 hidden">
+    <div class="absolute inset-0 bg-black/50"></div>
+    <div id="confirm-panel" class="absolute w-[320px] rounded-lg bg-white p-5 shadow-xl border border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-800">Confirm</h3>
+        <p id="confirm-modal-text" class="mt-2 text-sm text-gray-600">Confirm to mark this EMI as collected?</p>
+        <div class="mt-5 flex justify-between">
+            <button id="confirm-cancel" type="button"
+                class="px-4 py-2 rounded border border-gray-300 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
+            <button id="confirm-ok" type="button"
+                class="px-4 py-2 rounded bg-brand-500 text-sm text-white hover:bg-brand-600">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        function getCSRFToken() {
+            const name = 'csrftoken=';
+            const decodedCookie = decodeURIComponent(document.cookie);
+            const ca = decodedCookie.split(';');
+            for (let i = 0; i < ca.length; i++) {
+                let c = ca[i].trim();
+                if (c.indexOf(name) === 0) {
+                    return c.substring(name.length, c.length);
+                }
+            }
+            return '';
+        }
+
+        // Ensure exactly two decimal places to satisfy backend DecimalField
+        function toTwoDecimals(value) {
+            const n = Number(value);
+            if (isNaN(n)) return '0.00';
+            // Round to 2 DP and format as string with exactly 2 decimals
+            return (Math.round(n * 100) / 100).toFixed(2);
+        }
+
+        // Modal helpers
+        const confirmModal = document.getElementById('confirm-modal');
+        const confirmPanel = document.getElementById('confirm-panel');
+        const confirmText = document.getElementById('confirm-modal-text');
+        const confirmOk = document.getElementById('confirm-ok');
+        const confirmCancel = document.getElementById('confirm-cancel');
+        let confirmCallback = null;
+
+        function openConfirm(message, onConfirm, anchorEl) {
+            confirmText.textContent = message || 'Are you sure?';
+            confirmCallback = onConfirm;
+            // Show modal first (hidden positioning), then place the panel near the anchor
+            confirmModal.classList.remove('hidden');
+            // Place panel below/right of the anchor, clamped within viewport
+            try {
+                if (anchorEl && confirmPanel) {
+                    const rect = anchorEl.getBoundingClientRect();
+                    // Temporarily set visibility hidden to measure size without flicker
+                    confirmPanel.style.visibility = 'hidden';
+                    confirmPanel.style.top = '0px';
+                    confirmPanel.style.left = '0px';
+                    // Force a reflow to get offsetWidth/Height
+                    const panelWidth = confirmPanel.offsetWidth || 320;
+                    const panelHeight = confirmPanel.offsetHeight || 160;
+
+                    const margin = 8;
+                    let top = rect.bottom + margin + window.scrollY;
+                    let left = rect.left + window.scrollX;
+
+                    // Clamp within viewport width
+                    const maxLeft = window.scrollX + window.innerWidth - panelWidth - 16;
+                    left = Math.max(window.scrollX + 16, Math.min(left, maxLeft));
+
+                    // If bottom overflows viewport height, place above the button
+                    const bottomOverflow = top + panelHeight - (window.scrollY + window.innerHeight);
+                    if (bottomOverflow > 0) {
+                        top = rect.top + window.scrollY - panelHeight - margin;
+                    }
+
+                    // Final clamp for top
+                    const minTop = window.scrollY + 16;
+                    const maxTop = window.scrollY + window.innerHeight - panelHeight - 16;
+                    top = Math.max(minTop, Math.min(top, maxTop));
+
+                    confirmPanel.style.top = `${top}px`;
+                    confirmPanel.style.left = `${left}px`;
+                    confirmPanel.style.visibility = 'visible';
+                }
+            } catch (e) {
+                // Fallback: keep default position if anything fails
+            }
+            // focus confirm button for quick action
+            confirmOk.focus();
+        }
+
+        function closeConfirm() {
+            confirmModal.classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        confirmOk.addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') confirmCallback();
+            closeConfirm();
+        });
+        confirmCancel.addEventListener('click', closeConfirm);
+        confirmModal.addEventListener('click', (e) => {
+            if (e.target === confirmModal) closeConfirm();
+        });
+
+        const tbody = document.getElementById('emi-collect-tbody');
+        const noMsg = document.getElementById('no-emi-collect');
+
+        // Delegate click handling for collect buttons
+        tbody.addEventListener('click', function (e) {
+            const btn = e.target.closest('.btn-collect');
+            if (!btn) return;
+            e.preventDefault();
+            if (btn.disabled) return;
+
+            const assignmentId = btn.dataset.assignmentId;
+            const amountReceived = parseFloat(btn.dataset.installmentAmount || '0');
+            const principalReceived = parseFloat(btn.dataset.principalAmount || '0');
+            const interestReceived = parseFloat(btn.dataset.interestAmount || '0');
+
+            if (!assignmentId) {
+                window.showToast('Missing assignment id', 'error');
+                return;
+            }
+
+            // Ask for confirmation via modal, then proceed (position near this button)
+            openConfirm('Confirm to mark this EMI as collected?', async () => {
+                btn.disabled = true;
+                btn.textContent = 'Collecting...';
+
+                try {
+                    const res = await fetch('/agent/api/emi-collected/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCSRFToken(),
+                        },
+                        body: JSON.stringify({
+                            assignment_id: assignmentId,
+                            amount_received: toTwoDecimals(amountReceived),
+                            principal_received: toTwoDecimals(principalReceived),
+                            interest_received: toTwoDecimals(interestReceived),
+                            payment_mode: 'Cash'
+                        })
+                    });
+
+                    const json = await res.json();
+                    if (res.ok && json.success) {
+                        btn.textContent = 'Collected';
+                        btn.classList.remove('bg-brand-500', 'hover:bg-brand-600', 'text-white', 'bg-green-500');
+                        btn.classList.add('cursor-not-allowed', 'bg-green-100', 'border', 'border-green-500', 'text-green-700');
+                        const row = btn.closest('tr');
+                        if (row) row.classList.add('bg-green-50');
+                        window.showToast('EMI collected successfully', 'success');
+                    } else {
+                        btn.disabled = false;
+                        btn.textContent = 'Collect';
+                        window.showToast(json.message || 'Failed to save collection', 'error');
+                    }
+                } catch (err) {
+                    btn.disabled = false;
+                    btn.textContent = 'Collect';
+                    window.showToast('Network error while saving collection', 'error');
+                }
+            }, btn);
+        });
+
+        /// -------- for fetching the emi collection data -------- ///
+        fetch('/agent/api/emi-collection-list/')
+            .then(response => response.json())
+            .then(data => {
+                console.log('assigned data-', data);
+
+                tbody.innerHTML = '';
+                if (data.length === 0) {
+                    noMsg.classList.remove('hidden')
+                    return
+                } else {
+                    noMsg.classList.add('hidden')
+                }
+
+                data.forEach(collectEMI => {
+                    tbody.innerHTML += `
+                    <tr>
+                        <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.assignment_id}</p></td>
+                        <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.loan_ref_no ?? ''}</p></td>
+                        <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.customer_name ?? ''}</p></td>
+                        <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.branch_name ?? ''}</p></td>
+                        <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">₹${collectEMI.installment_amount}</p></td>
+                        <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.principal_amount}</p></td>
+                        <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.interest_amount}</p></td>
+                        <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.installment_date}</p></td>
+                        <td class="px-6 py-2">
+                                <a href="#" class="btn-collect inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600 transition"
+                                   data-assignment-id="${collectEMI.assignment_id}"
+                                   data-installment-amount="${collectEMI.installment_amount}"
+                                   data-principal-amount="${collectEMI.principal_amount}"
+                                   data-interest-amount="${collectEMI.interest_amount}">Collect</a>
+                        </td>
+                    </tr>
+                    `
+                })
+
+                // After rendering, fetch collection statuses and update buttons
+                fetch('/agent/api/emi-collected-detail/')
+                    .then(res => res.json())
+                    .then(statusList => {
+                        const collectedSet = new Set(
+                            (statusList || [])
+                                .filter(item => item.status === 'collected')
+                                .map(item => String(item.assignment_id))
+                        );
+                        document.querySelectorAll('.btn-collect').forEach(btn => {
+                            const aid = btn.dataset.assignmentId;
+                            if (collectedSet.has(String(aid))) {
+                                btn.textContent = 'Collected';
+                                btn.disabled = true;
+                                // Remove conflicting brand/hover styles
+                                btn.classList.remove('bg-brand-500', 'hover:bg-brand-600', 'text-white', 'bg-green-500');
+                                // Add subtle green background and border
+                                btn.classList.add('cursor-not-allowed', 'bg-green-100', 'border', 'border-green-500', 'text-green-700');
+                                const row = btn.closest('tr');
+                                if (row) row.classList.add('bg-green-50');
+                            }
+                        });
+                    })
+                    .catch(() => {
+                        // Non-blocking: do nothing if status fetch fails
+                    });
+            })
+    })
+</script>
+
+{% endblock %}

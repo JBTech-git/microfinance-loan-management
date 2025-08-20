@@ -3,8 +3,8 @@ from agent.models import Agent
 from headquater.models import Branch, HeadquarterEmployee
 import uuid
 from django.utils import timezone
+from django.core.exceptions import ValidationError
 
-# Create your models here.
 
 
 class LoanApplication(models.Model):
@@ -493,4 +493,59 @@ class EmiAgentAssign(models.Model):
         return f"{self.agent.full_name} assigned to EMI {self.emi.id} for {self.emi.loan_application.loan_ref_no}"
     
 
-    # class EmiCollectionDetail(models.Model):
+
+class EmiCollectionDetail(models.Model):
+    PAYMENT_MODES = [
+        ('Cash', 'Cash'),
+        ('Bank Transfer', 'Bank Transfer'),
+        ('UPI', 'UPI'),
+        ('Cheque', 'Cheque'),
+    ]
+
+    STATUS_CHOICES = [
+        ('pending', 'Pending Verification'),
+        ('collected', 'Collected'),
+        ('verified', 'Verified'),
+        ('rejected', 'Rejected'),
+    ]
+
+    collected_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
+    assignment = models.ForeignKey('EmiAgentAssign', on_delete=models.CASCADE, related_name='collections')
+    emi = models.ForeignKey('LoanEMISchedule', on_delete=models.CASCADE, related_name='collections')
+    loan_application = models.ForeignKey('LoanApplication', on_delete=models.CASCADE, related_name='emi_collections')
+
+    # Either an Agent collected it, or a Branch collected it
+    collected_by_agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, blank=True, related_name='emi_collections_made')
+    collected_by_branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, blank=True, related_name='emi_collections_received')
+
+    amount_received = models.DecimalField(max_digits=12, decimal_places=2)
+    principal_received = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+    interest_received = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+    payment_mode = models.CharField(max_length=20, choices=PAYMENT_MODES, default='Cash')
+    payment_reference = models.CharField(max_length=100, blank=True, null=True)
+
+    collected_at = models.DateTimeField(auto_now_add=True)
+    remarks = models.TextField(blank=True, null=True)
+
+    verified_by = models.ForeignKey('branch.BranchManager', on_delete=models.SET_NULL, null=True, blank=True, related_name='emi_collections_verified')
+    verified_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+
+    class Meta:
+        ordering = ['-collected_at']
+
+    def clean(self):
+        # Ensure exactly one of collected_by_agent or collected_by_branch is set
+        if bool(self.collected_by_agent) == bool(self.collected_by_branch):
+            raise ValidationError('Exactly one of collected_by_agent or collected_by_branch must be set.')
+
+    def save(self, *args, **kwargs):
+        if not self.collected_id:
+            short_uuid = str(uuid.uuid4())[:8].upper()
+            self.collected_id = f"COL-{short_uuid}"
+        # Validate XOR constraint before saving
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.collected_id} - {self.loan_application.loan_ref_no if self.loan_application else 'N/A'}"

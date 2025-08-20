@@ -49,9 +49,11 @@ from .views import (
     upcomingEMIView,
     upcomingEMIAPIView,
     AssignAgentToEMI,
+    ### for EMI ###
+    receiveEmiDetailAPI
 
 )
-from loan.views import NewLoanApplicationAPI
+from loan.views import NewLoanApplicationAPI, GetEmiCollectionDetailAPI
 
 app_name = 'branch'
 
@@ -142,6 +144,11 @@ urlpatterns +=[
     path('api/emi-statement/', EmiStatementAPIView.as_view(), name='api_emi_statement'),
     path('upcoming-emi/', upcomingEMIView.as_view(), name='upcoming_emi_payment'),
     path('api/upcoming-emi/', upcomingEMIAPIView.as_view(), name='api_upcoming_emi'),
-    path('api/assign-agent-to-emi/', AssignAgentToEMI.as_view(), name='assign_agent_to_emi'),
+    path('api/assign-agent-to-emi/', AssignAgentToEMI.as_view(), name='assign_agent_to_emi')
+]
 
+# emi collect detail #
+urlpatterns +=[
+    path('api/emi-recieve/<int:emi_id>/', receiveEmiDetailAPI.as_view(), name='api_recieve_emi_detail'),
+    path('api/emi-collected-detail/', GetEmiCollectionDetailAPI.as_view(), name='api_emi_collected_details')
 ]

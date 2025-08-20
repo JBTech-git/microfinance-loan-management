@@ -1,5 +1,10 @@
+from dataclasses import fields
+from pyexpat import model
 from rest_framework import serializers
-from .models import LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, CustomerDocument, Agent, LoanTenure, LoanCategory, LoanPeriod, Deductions, DisbursementLog, LoanEMISchedule, EmiAgentAssign
+from .models import ( LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, 
+CustomerDocument, Agent, LoanTenure, LoanCategory, LoanPeriod, Deductions,
+DisbursementLog, LoanEMISchedule, EmiAgentAssign
+)
 
 
 class LoanApplicationSerializer(serializers.ModelSerializer):
@@ -213,3 +218,37 @@ class LoanDisbursedListSerializer(serializers.ModelSerializer):
     def get_deductions(self, obj):
         deductions = Deductions.objects.all()
         return DeductionSerializer(deductions, many=True).data
+
+
+class EMICollectSerializer(serializers.ModelSerializer):
+    loan_ref_no = serializers.SerializerMethodField()
+    customer_name = serializers.SerializerMethodField()
+    branch_name = serializers.SerializerMethodField()
+    class Meta:
+        model = EmiAgentAssign
+        fields = '__all__'
+
+    def get_loan_ref_no(self, obj):
+        try:
+            return obj.emi.loan_application.loan_ref_no if obj.emi and obj.emi.loan_application else None
+        except Exception:
+            return None
+
+    def get_customer_name(self, obj):
+        try:
+            customer = obj.emi.loan_application.customer if obj.emi and obj.emi.loan_application else None
+            return customer.full_name if customer else None
+        except Exception:
+            return None
+
+    def get_branch_name(self, obj):
+        try:
+            manager = obj.assigned_by
+            branch = manager.branch if manager else None
+            if branch and getattr(branch, 'branch_name', None):
+                return branch.branch_name
+            # Fallback to loan application's branch if assigned_by or branch is missing
+            la_branch = obj.emi.loan_application.branch if obj.emi and obj.emi.loan_application else None
+            return la_branch.branch_name if la_branch else None
+        except Exception:
+            return None

@@ -8,7 +8,13 @@ from .views import (
     AgentLogoutView,
     agent_info_api,
 )
-from loan.views import LoanApplicationView, NewLoanApplication, LoanApplicationEdit, NewLoanApplicationAPI, AgentApplicationDetailView, DocumentReuploadAPI, LoanRejectApplication, LoanApproveApplication, LoanDocumentRequest, LoanApplicationAPI, LoanDocumentRequestAPI, LoanRejectApplicationAPI, LoanApproveApplicationAPI, AgentApplicationDetailAPI, ApplicationTrackingAPI, LoanCategoryListAPI, LoanTenureListAPI
+from loan.views import ( LoanApplicationView, NewLoanApplication,
+ LoanApplicationEdit, NewLoanApplicationAPI, AgentApplicationDetailView, DocumentReuploadAPI,
+ LoanRejectApplication, LoanApproveApplication, LoanDocumentRequest, LoanApplicationAPI,
+LoanDocumentRequestAPI, LoanRejectApplicationAPI, LoanApproveApplicationAPI, AgentApplicationDetailAPI, 
+ApplicationTrackingAPI, LoanCategoryListAPI, LoanTenureListAPI, EmiCollectView, EmiCollectionListAPIView,
+EmiCollectedAPIView, GetEmiCollectionDetailAPI
+)
 
 app_name = 'agent'
 
@@ -52,4 +58,12 @@ urlpatterns = [
 
 urlpatterns += [
     path('api/edit-customer/<str:customer_id>/', LoanApplicationEdit.as_view(), name='api_edit_customer'),
+]
+
+# for EMI collection #
+urlpatterns += [
+    path('emi-collect/', EmiCollectView.as_view(), name='emi_collect_view'),
+    path('api/emi-collection-list/', EmiCollectionListAPIView.as_view(), name='api_emi_collection_List'),
+    path('api/emi-collected/', EmiCollectedAPIView.as_view(), name='api_emi_collected'),
+    path('api/emi-collected-detail/', GetEmiCollectionDetailAPI.as_view(), name='api_emi_collected_details')
 ]

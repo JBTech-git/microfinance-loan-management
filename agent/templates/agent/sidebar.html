@@ -25,10 +25,10 @@ x-data="{
       'disbursedByHQ': 'DisbursementManagement',
       'confirmReleaseFunds': 'DisbursementManagement',
       'onHoldDisbursements': 'DisbursementManagement',
-      'viewRepayments': 'RepaymentManagement',
-      'pendingVerifications': 'RepaymentManagement',
-      'overdueLoans': 'RepaymentManagement',
-      'lateFeeApplications': 'RepaymentManagement',
+      'emiCollect': 'EMICollectManage',
+      'pendingVerifications': 'EMICollectManage',
+      'overdueLoans': 'EMICollectManage',
+      'lateFeeApplications': 'EMICollectManage',
       'lateFeeWaiverRequests': 'ExceptionHandling',
       'approvedExceptions': 'ExceptionHandling',
       'rejectedExceptions': 'ExceptionHandling',
@@ -223,7 +223,7 @@ x-data="{
             </div>
           </li>
           <li>
-            <a href="#" @click="selectMenu('RepaymentManagement')" class="menu-item group" :class="(selected === 'RepaymentManagement') ? 'menu-item-active' : 'menu-item-inactive'">
+            <a href="#" @click="selectMenu('EMICollectManage')" class="menu-item group" :class="(selected === 'EMICollectManage') ? 'menu-item-active' : 'menu-item-inactive'">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="menu-item-icon-active">
                 <!-- Repayment: Return/Arrow -->
                 <rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/>
@@ -231,12 +231,12 @@ x-data="{
                 <path d="M12 8V16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                 <path d="M8 12L12 16L16 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
               </svg>
-              <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">Repayment</span>
-              <svg class="menu-item-arrow top-[24%]" :class="[(selected === 'RepaymentManagement') ? 'menu-item-arrow-active' : 'menu-item-arrow-inactive', sidebarToggle ? 'lg:hidden' : '' ]" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">EMI</span>
+              <svg class="menu-item-arrow top-[24%]" :class="[(selected === 'EMICollectManage') ? 'menu-item-arrow-active' : 'menu-item-arrow-inactive', sidebarToggle ? 'lg:hidden' : '' ]" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
-            <div class="overflow-hidden transform translate" :class="(selected === 'RepaymentManagement') ? 'block' :'hidden'">
+            <div class="overflow-hidden transform translate" :class="(selected === 'EMICollectManage') ? 'block' :'hidden'">
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
-                <li><a href="#" class="menu-dropdown-item group" :class="page === 'viewRepayments' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">View Repayments</a></li>
+                <li><a href="{% url 'agent:emi_collect_view' %}" class="menu-dropdown-item group" :class="page === 'emiCollect' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">EMI Collect</a></li>
                 <li><a href="#" class="menu-dropdown-item group" :class="page === 'pendingVerifications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Pending Verifications</a></li>
                 <li><a href="#" class="menu-dropdown-item group" :class="page === 'overdueLoans' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Overdue Loans</a></li>
                 <li><a href="#" class="menu-dropdown-item group" :class="page === 'lateFeeApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Late Fee Applications</a></li>

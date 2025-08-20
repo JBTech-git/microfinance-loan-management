@@ -444,6 +444,8 @@
     fetch("/agent/api/agent-info/")
       .then((response) => response.json())
       .then((data) => {
+        console.log('agent data-', data);
+        
         if (data.success) {
           // Initial display setup
           updateAgentDisplay(data);

@@ -5,15 +5,18 @@ from rest_framework import status
 from headquater.models import Branch
 from branch.models import BranchManager
 from agent.models import Agent
-from loan.models import CustomerDetail, CustomerAddress, CustomerLoanDetail, CustomerDocument, DocumentRequest, DocumentReupload, LoanApplication, LoanPeriod, LoanTenure
+from loan.models import ( CustomerDetail, CustomerAddress, CustomerLoanDetail, CustomerDocument, DocumentRequest, 
+ LoanCategory, LoanInterest, DocumentReupload, LoanApplication, LoanPeriod, LoanTenure, EmiAgentAssign, EmiCollectionDetail, LoanEMISchedule
+)
 from agent.decorators import AgentSessionRequiredMixin
 from django.views.generic import TemplateView
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 from rest_framework.parsers import MultiPartParser, FormParser
 from .serializers import LoanApplicationSerializer, CustomerDetailSerializer, DocumentRequestSerializer, LoanApplicationDetailSerializer, LoanApplicationListSerializer
-from .serializers import CustomerLoanDetailSerializer, CustomerAddressSerializer, CustomerDocumentSerializer, AgentSerializer,LoanRejectedSerializer, LoanApprovedSerializer
-from loan.models import CustomerDetail, DocumentRequest, LoanCategory, LoanInterest
+from .serializers import ( CustomerLoanDetailSerializer, CustomerAddressSerializer, CustomerDocumentSerializer,
+AgentSerializer,LoanRejectedSerializer, LoanApprovedSerializer, EMICollectSerializer
+)
 import re
 from django.db import transaction, IntegrityError
 from decimal import Decimal, InvalidOperation
@@ -713,5 +716,166 @@ class LoanTenureListAPI(APIView):
                 "display": f"{tenure.value} {tenure.unit} ({tenure.interest_rate.rate_of_interest if tenure.interest_rate else ''}%)"
             }
             for tenure in tenures
+        ]
+        return Response(data)
+
+# EMI Collect view #
+
+class EmiCollectView(AgentSessionRequiredMixin, TemplateView):
+    template_name = 'emi/emi-collection.html'
+
+class EmiCollectionListAPIView(APIView):
+    def get(self, request):
+        agent_id = request.session.get('agent_id')
+       
+        emi_collect_qs = (
+            EmiAgentAssign.objects
+            .select_related(
+                'agent',
+                'emi',
+                'emi__loan_application',
+                'emi__loan_application__customer',
+                'assigned_by',
+                'assigned_by__branch'
+            )
+            .order_by('installment_date')
+        )
+        
+        if agent_id:
+            emi_collect_qs = emi_collect_qs.filter(agent__agent_id=agent_id)
+
+        serializer = EMICollectSerializer(emi_collect_qs, many=True)
+        return Response(serializer.data)
+
+
+# EMI Collect view #
+
+class EmiCollectView(AgentSessionRequiredMixin, TemplateView):
+    template_name = 'emi/emi-collection.html'
+
+class EmiCollectionListAPIView(APIView):
+    def get(self, request):
+        agent_id = request.session.get('agent_id')
+       
+        emi_collect_qs = (
+            EmiAgentAssign.objects
+            .select_related(
+                'agent',
+                'emi',
+                'emi__loan_application',
+                'emi__loan_application__customer',
+                'assigned_by',
+                'assigned_by__branch'
+            )
+            .order_by('installment_date')
+        )
+        
+        if agent_id:
+            emi_collect_qs = emi_collect_qs.filter(agent__agent_id=agent_id)
+
+        serializer = EMICollectSerializer(emi_collect_qs, many=True)
+        return Response(serializer.data)
+
+
+
+class EmiCollectedAPIView(APIView):
+    def post(self, request, *args, **kwargs):
+        agent_id = request.session.get('agent_id')
+        branch_manager_id = request.session.get('branch_manager_id')
+
+        data = request.data
+        assignment_id = data.get('assignment_id')
+        if not assignment_id:
+            return Response({'success': False, 'message': 'assignment_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            assignment = (
+                EmiAgentAssign.objects
+                .select_related('emi', 'emi__loan_application', 'emi__loan_application__branch', 'agent')
+                .get(assignment_id=assignment_id)
+            )
+        except EmiAgentAssign.DoesNotExist:
+            return Response({'success': False, 'message': 'Assignment not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Determine who collected (agent vs branch)
+        collected_by_agent = None
+        collected_by_branch = None
+        if agent_id:
+            try:
+                collected_by_agent = Agent.objects.get(agent_id=agent_id)
+            except Agent.DoesNotExist:
+                return Response({'success': False, 'message': 'Agent not found in session'}, status=status.HTTP_403_FORBIDDEN)
+        elif branch_manager_id:
+            try:
+                manager = BranchManager.objects.select_related('branch').get(id=branch_manager_id)
+                collected_by_branch = manager.branch
+            except BranchManager.DoesNotExist:
+                return Response({'success': False, 'message': 'Branch manager not found in session'}, status=status.HTTP_403_FORBIDDEN)
+        else:
+            return Response({'success': False, 'message': 'Authentication required'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Amounts and payment
+        amount_received = data.get('amount_received') or assignment.installment_amount
+        principal_received = data.get('principal_received') or assignment.principal_amount
+        interest_received = data.get('interest_received') or assignment.interest_amount
+        payment_mode = data.get('payment_mode') or 'Cash'
+        payment_reference = data.get('payment_reference')
+        remarks = data.get('remarks')
+
+        try:
+            with transaction.atomic():
+                collected = EmiCollectionDetail(
+                    assignment=assignment,
+                    emi=assignment.emi,
+                    loan_application=assignment.emi.loan_application,
+                    amount_received=amount_received,
+                    principal_received=principal_received,
+                    interest_received=interest_received,
+                    payment_mode=payment_mode,
+                    payment_reference=payment_reference,
+                    remarks=remarks,
+                    status='collected'
+                )
+                if collected_by_agent:
+                    collected.collected_by_agent = collected_by_agent
+                if collected_by_branch:
+                    collected.collected_by_branch = collected_by_branch
+                collected.save()
+        except Exception as e:
+            return Response({'success': False, 'message': f'Failed to save collection: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response({'success': True, 'collected_id': collected.collected_id}, status=status.HTTP_201_CREATED)
+
+
+class GetEmiCollectionDetailAPI(APIView):
+    def get(self, request):
+        agent_id = request.session.get('agent_id')
+        if not agent_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Get assignment IDs for this agent (active assignments)
+        assignment_ids = list(
+            EmiAgentAssign.objects.filter(agent__agent_id=agent_id, is_active=True)
+            .values_list('assignment_id', flat=True)
+        )
+
+        if not assignment_ids:
+            return Response([])
+
+        # Find assignments that have been collected
+        collected_rows = list(
+            EmiCollectionDetail.objects
+            .filter(assignment__assignment_id__in=assignment_ids, status='collected')
+            .values('assignment__assignment_id', 'emi__id')
+            .distinct()
+        )
+
+        data = [
+            {
+                'assignment_id': row['assignment__assignment_id'],
+                'emi_id': row['emi__id'],
+                'status': 'collected'
+            }
+            for row in collected_rows
         ]
         return Response(data)

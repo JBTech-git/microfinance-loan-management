@@ -81,14 +81,25 @@ def agent_info_api(request):
     agent_id = request.session.get('agent_id')
     if agent_id:
         try:
-            from agent.models import Agent
-            agent = Agent.objects.get(agent_id=agent_id)
+            agent = Agent.objects.select_related('branch').get(agent_id=agent_id)
+            photo_url = agent.photo.url if agent.photo else None
+            id_proof_url = agent.id_proof.url if agent.id_proof else None
+
             return JsonResponse({
                 'success': True,
                 'agent': {
+                    'agent_id': agent.agent_id,
                     'full_name': agent.full_name,
                     'email': agent.email,
-                    'photo_url': agent.photo.url if agent.photo else None,
+                    'phone': agent.phone,
+                    'role': agent.role,
+                    'area': agent.area,
+                    'status': agent.status,
+                    'created_at': agent.created_at,
+                    'updated_at': agent.updated_at,
+                    'created_by': getattr(agent.created_by, 'id', None),
+                    'photo_url': photo_url,
+                    'id_proof_url': id_proof_url,
                 }
             })
         except Agent.DoesNotExist:
