@@ -1,3 +1,5 @@
+from django.db.models import manager
+from django.http import response
 from django.shortcuts import render
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -902,6 +904,90 @@ class EmiCollectedAPIView(APIView):
         }, status=status.HTTP_201_CREATED)
 
 
+class EmiCollectionRejectAPI(APIView):
+    def post(self, request, emi_id, *args, **kwargs):
+        # Basic auth check (adjust as needed for your auth flow)
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        reason = str(request.data.get('reason', '')).strip()
+        if not reason:
+            return Response({'detail': 'Reason is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Validate EMI exists
+        try:
+            emi = LoanEMISchedule.objects.get(id=emi_id)
+        except LoanEMISchedule.DoesNotExist:
+            return Response({'detail': 'EMI not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Find the most recent collection record for this EMI that can be rejected
+        collection = (
+            EmiCollectionDetail.objects
+            .filter(emi=emi)
+            .order_by('-collected_at')
+            .first()
+        )
+        if not collection:
+            return Response({'detail': 'No collection record found for this EMI.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Update status and remarks
+        collection.status = 'rejected'
+        collection.remarks = reason
+        collection.save(update_fields=['status', 'remarks'])
+
+        return Response({
+            'success': True,
+            'message': f'EMI {emi_id} collection marked as rejected.',
+            'emi_id': emi_id,
+            'status': collection.status,
+            'remarks': collection.remarks,
+            'collected_id': collection.collected_id,
+        }, status=status.HTTP_200_OK)
+        
+class EmiReCollectAPI(APIView):
+    def post(self, request, emi_id, *args, **kwargs):
+        agent_id = request.session.get('agent_id')
+        if not agent_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            agent = Agent.objects.get(agent_id=agent_id)
+        except Agent.DoesNotExist:
+            return Response({'detail': 'Agent not found.'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Validate EMI exists
+        try:
+            emi = LoanEMISchedule.objects.get(id=emi_id)
+        except LoanEMISchedule.DoesNotExist:
+            return Response({'detail': 'EMI not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Find the latest rejected collection for this EMI 
+        collection = (
+            EmiCollectionDetail.objects
+            .filter(emi=emi, status='rejected')
+            .order_by('-collected_at')
+            .first()
+        )
+        if not collection:
+            return Response({'detail': 'No rejected collection found to re-collect for this EMI.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Optionally update remarks if provided
+        remarks = str(request.data.get('remarks', '')).strip()
+        if remarks:
+            collection.remarks = remarks
+
+        collection.status = 'collected'
+        collection.save(update_fields=['status', 'remarks'])
+
+        return Response({
+            'success': True,
+            'message': f'EMI {emi_id} re-collected successfully.',
+            'emi_id': emi_id,
+            'status': collection.status,
+            'collected_id': collection.collected_id,
+        }, status=status.HTTP_200_OK)
+
+
 class GetEmiCollectionDetailAPI(APIView):
     def get(self, request):
         agent_id = request.session.get('agent_id')
@@ -918,9 +1004,9 @@ class GetEmiCollectionDetailAPI(APIView):
                 EmiCollectionDetail.objects
                 .filter(
                     loan_application__branch=manager.branch,
-                    status__in=['collected', 'verified']
+                    status__in=['collected', 'verified', 'rejected']
                 )
-                .values('assignment__assignment_id', 'emi__id', 'status')
+                .values('assignment__assignment_id', 'emi__id', 'status', 'remarks')
                 .distinct()
             )
         # Agent: return collections for active assignments for this agent
@@ -935,8 +1021,8 @@ class GetEmiCollectionDetailAPI(APIView):
 
             collected_rows = list(
                 EmiCollectionDetail.objects
-                .filter(assignment__assignment_id__in=assignment_ids, status__in=['collected','verified'])
-                .values('assignment__assignment_id', 'emi__id', 'status')
+                .filter(assignment__assignment_id__in=assignment_ids, status__in=['collected','verified','rejected'])
+                .values('assignment__assignment_id', 'emi__id', 'status', 'remarks')
                 .distinct()
             )
         else:
@@ -946,8 +1032,82 @@ class GetEmiCollectionDetailAPI(APIView):
             {
                 'assignment_id': row['assignment__assignment_id'],
                 'emi_id': row['emi__id'],
-                'status': row['status']
+                'status': row['status'],
+                'remarks': row['remarks']
             }
             for row in collected_rows
         ]
         return Response(data)
+
+class GetEmiCollectionDetailByEmiAPI(APIView):
+    def get(self, request, emi_id: int):
+        branch_manager_id = request.session.get('branch_manager_id')
+        agent_id = request.session.get('agent_id')
+        if not branch_manager_id and not agent_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            # Latest collection for this EMI
+            collection = (
+                EmiCollectionDetail.objects
+                .select_related(
+                    'emi',
+                    'emi__loan_application',
+                    'emi__loan_application__customer',
+                    'assignment',
+                    'assignment__agent',
+                    'collected_by_agent',
+                    'collected_by_branch',
+                    'collected_by_branch__branch',
+                )
+                .filter(emi__id=emi_id)
+                .order_by('-collected_at')
+                .first()
+            )
+            if not collection:
+                return Response({'detail': 'No collection record found for this EMI.'}, status=status.HTTP_404_NOT_FOUND)
+
+            loan = collection.emi.loan_application if collection.emi else None
+            customer = loan.customer if loan and hasattr(loan, 'customer') else None
+            agent = collection.collected_by_agent
+            manager = collection.collected_by_branch
+
+            # Build collector details based on which FK is set
+            collector_type = 'agent' if agent else 'branch'
+            collector_id = None
+            collector_name = None
+            collector_branch = None
+            if agent:
+                collector_id = getattr(agent, 'agent_id', None)
+                collector_name = getattr(agent, 'full_name', None)
+            elif manager:
+                collector_id = getattr(manager, 'manager_id', None)
+                full = f"{getattr(manager, 'first_name', '')} {getattr(manager, 'last_name', '')}".strip()
+                collector_name = full or getattr(manager, 'email', None)
+                collector_branch = getattr(getattr(manager, 'branch', None), 'branch_name', None)
+
+            data = {
+                'collected_id': collection.collected_id,
+                'emi_id': collection.emi.id if collection.emi else None,
+                'loan_ref_no': loan.loan_ref_no if loan else None,
+                'customer_name': getattr(customer, 'full_name', None),
+                'status': collection.status,
+                'remarks': collection.remarks,
+                'amount_received': str(collection.amount_received) if hasattr(collection, 'amount_received') else None,
+                'principal_received': str(collection.principal_received) if hasattr(collection, 'principal_received') else None,
+                'interest_received': str(collection.interest_received) if hasattr(collection, 'interest_received') else None,
+                'late_fee': str(getattr(collection.emi, 'late_fee', '0.00')) if collection.emi else '0.00',
+                'payment_mode': collection.payment_mode,
+                'payment_reference': getattr(collection.emi, 'payment_reference', None) if collection.emi else None,
+                'collected_at': getattr(collection, 'collected_at', None),
+                'verified_at': getattr(collection, 'verified_at', None),
+                'collector': {
+                    'type': collector_type,
+                    'id': collector_id,
+                    'name': collector_name,
+                    'branch_name': collector_branch,
+                }
+            }
+            return Response(data, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

@@ -53,7 +53,7 @@ from .views import (
     receiveEmiDetailAPI
 
 )
-from loan.views import NewLoanApplicationAPI, EmiCollectedAPIView, GetEmiCollectionDetailAPI
+from loan.views import NewLoanApplicationAPI, EmiCollectedAPIView, EmiCollectionRejectAPI, GetEmiCollectionDetailAPI, EmiReCollectAPI, GetEmiCollectionDetailByEmiAPI
 
 app_name = 'branch'
 
@@ -150,6 +150,9 @@ urlpatterns +=[
 # emi collect detail #
 urlpatterns +=[
     path('api/emi-collect/', EmiCollectedAPIView.as_view(), name='api_emi_collect'),
+    path('api/emi-collection-reject/<int:emi_id>/', EmiCollectionRejectAPI.as_view(), name='api_collection_reject'),
+    path('api/emi-re-collected/<int:emi_id>/', EmiReCollectAPI.as_view(), name='api_emi_re_collect'),
     path('api/emi-recieve/<int:emi_id>/', receiveEmiDetailAPI.as_view(), name='api_recieve_emi_detail'),
-    path('api/emi-collected-detail/', GetEmiCollectionDetailAPI.as_view(), name='api_emi_collected_details')
+    path('api/emi-collected-detail/', GetEmiCollectionDetailAPI.as_view(), name='api_emi_collected_details'),
+    path('api/emi-collection-detail/<int:emi_id>/', GetEmiCollectionDetailByEmiAPI.as_view(), name='api_emi_collection_detail_by_emi'),
 ]

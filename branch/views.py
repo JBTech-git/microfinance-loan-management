@@ -959,6 +959,7 @@ class DisbursementSubmitAPIView(APIView):
             BranchTransaction.objects.create(
                 branch=branch_manager.branch,
                 disbursement_log=disbursement_log,
+                payment_mode=getattr(disbursement_log, 'disb_mode', None),
                 transaction_type='DEBIT',
                 purpose='LOAN_PAYMENT',
                 amount=disbursed_amount,
@@ -1291,10 +1292,15 @@ class WalletView(TemplateView):
         # Get branch wallet details
         context['wallet'] = Branch.objects.get(branch_id=branch_id)
         
-        # Get all transactions for the branch
-        context['transactions'] = BranchTransaction.objects.filter(
+        # Get all transactions (both debit and credit), including those without a disbursement_log
+        tx_qs = BranchTransaction.objects.filter(
             branch_id=branch_id
-        ).select_related('disbursement_log')
+        ).select_related('disbursement_log').order_by('-transaction_date')
+        
+        context['transactions'] = tx_qs
+        context['transactions_debit'] = tx_qs.filter(transaction_type='DEBIT')
+        context['transactions_credit'] = tx_qs.filter(transaction_type='CREDIT')
+        context['transactions_without_disbursement'] = tx_qs.filter(disbursement_log__isnull=True)
         
         # Get all disbursement logs for the branch with related loan and transaction info
         from loan.models import DisbursementLog
@@ -1525,8 +1531,9 @@ class upcomingEMIAPIView(APIView):
             # Calculate date ranges based on frequency
             today = now.date()
             next_day = today + timedelta(days=1)
-            next_week = today + timedelta(weeks=1)
-            next_month = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
+            week_end = today + timedelta(days=7)
+            # First day of next month (acts as an exclusive upper bound)
+            next_month_start = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
             
             # Get all ACTIVE agents for the branch, ordered by name
             branch_agents = list(
@@ -1536,7 +1543,8 @@ class upcomingEMIAPIView(APIView):
                 .values('agent_id', 'full_name', 'phone')
             )
             
-            # Get daily EMIs
+            # Build upcoming EMIs for each frequency independently
+            # Note: LoanEMISchedule.installment_date is a DateField, so compare with dates only
             daily_emis = LoanEMISchedule.objects.select_related(
                 'loan_application',
                 'loan_application__customer',
@@ -1545,60 +1553,45 @@ class upcomingEMIAPIView(APIView):
                 loan_application__branch=branch,
                 paid=False,
                 frequency='daily',
-                installment_date__range=(today, next_day),
-                installment_date__gt=now
-            ).order_by('installment_date')[:10]  # Limit to 10 to prevent too many results
+                installment_date=next_day
+            ).order_by('installment_date')
             
-            # Get weekly EMIs if no daily EMIs found
-            weekly_emis = []
-            if not daily_emis.exists():
-                weekly_emis = LoanEMISchedule.objects.select_related(
-                    'loan_application',
-                    'loan_application__customer',
-                    'loan_application__agent'
-                ).filter(
-                    loan_application__branch=branch,
-                    paid=False,
-                    frequency='weekly',
-                    installment_date__range=(today, next_week),
-                    installment_date__gt=now
-                ).order_by('installment_date')[:10]  # Limit to 10
+            weekly_emis = LoanEMISchedule.objects.select_related(
+                'loan_application',
+                'loan_application__customer',
+                'loan_application__agent'
+            ).filter(
+                loan_application__branch=branch,
+                paid=False,
+                frequency='weekly',
+                installment_date__gt=next_day,
+                installment_date__lte=week_end
+            ).order_by('installment_date')
             
-            # Get monthly EMIs if no weekly EMIs found
-            monthly_emis = []
-            if not daily_emis.exists() and not weekly_emis:
-                monthly_emis = LoanEMISchedule.objects.select_related(
-                    'loan_application',
-                    'loan_application__customer',
-                    'loan_application__agent'
-                ).filter (
-                    loan_application__branch=branch,
-                    paid=False,
-                    frequency='monthly',
-                    installment_date__range=(today, next_month),
-                    installment_date__gt=now
-                ).order_by('installment_date')[:10]  # Limit to 10
+            monthly_emis = LoanEMISchedule.objects.select_related(
+                'loan_application',
+                'loan_application__customer',
+                'loan_application__agent'
+            ).filter (
+                loan_application__branch=branch,
+                paid=False,
+                frequency='monthly',
+                installment_date__gt=week_end,
+                installment_date__lt=next_month_start
+            ).order_by('installment_date')
             
-            # Combine all EMIs
+            # Combine all EMIs and sort by installment date
             all_emis = list(daily_emis) + list(weekly_emis) + list(monthly_emis)
-            
-            # Sort all EMIs by installment date
             all_emis.sort(key=lambda x: x.installment_date)
             
             # Prepare response data
             emi_data = []
             for emi in all_emis:
-                installment_date = emi.installment_date
-                if hasattr(installment_date, 'date'):
-                    date_str = installment_date.strftime('%Y-%m-%d')
-                    time_str = installment_date.strftime('%H:%M')
-                    days_remaining = (installment_date.date() - today).days
-                    status_val = 'Upcoming' if installment_date > now else 'Due'
-                else:
-                    date_str = installment_date.strftime('%Y-%m-%d')
-                    time_str = '00:00'
-                    days_remaining = (installment_date - today).days
-                    status_val = 'Upcoming' if installment_date > today else 'Due'
+                installment_date = emi.installment_date  # DateField
+                date_str = installment_date.strftime('%Y-%m-%d')
+                time_str = '00:00'
+                days_remaining = (installment_date - today).days
+                status_val = 'Upcoming' if installment_date > today else 'Due'
                 
                 # Find active agent assignment (if any) for this EMI schedule
                 active_assignment = (
@@ -1815,6 +1808,7 @@ class receiveEmiDetailAPI(APIView):
                 BranchTransaction.objects.create(
                     branch=branch_manager.branch,
                     disbursement_log=None,
+                    payment_mode=getattr(collection, 'payment_mode', None),
                     transaction_type='CREDIT',
                     purpose='EMI_PAYMENT',
                     amount=collection.amount_received,
