@@ -1406,7 +1406,7 @@ class MoneyTransferToHQAPI(APIView):
                 }
                 hq_tx = HeadquartersTransactions.objects.create(
                     wallet=hq_wallet,
-                    transaction_type='Credit',
+                    transaction_type='credit',
                     amount=amount,
                     description=f"Transfer from {branch.branch_name}: " + (note or '') + (f" | Ref: {reference}" if reference else ''),
                     source=source_map.get(payment_mode, 'other'),
