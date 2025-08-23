@@ -13,7 +13,7 @@
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage your wallet transactions and view balance
                 history</p>
         </div>
-        <nav>
+        <!-- <nav>
             <ol class="flex items-center gap-2">
                 <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
                         href="{% url 'branch:dashboard' %}">Dashboard <svg class="stroke-current" width="17" height="16"
@@ -24,7 +24,13 @@
                         </svg></a></li>
                 <li class="text-sm text-gray-800 dark:text-white/90">Wallet</li>
             </ol>
-        </nav>
+        </nav> -->
+        <button id="openTransferBtn" type="button" onclick="openTransferModal()" class="flex items-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+            </svg>
+            Transfer to Headquater
+        </button>
     </div>
 
     <!-- <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"> -->
@@ -129,8 +135,8 @@
             <!-- <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6"> -->
             <!-- Transactions Table -->
             {% if transactions %}
-            <div class="p-5 space-y-6">
-                <div class="flex flex-wrap md:flex-nowrap justify-between">
+            <div class="">
+                <div class="px-6 py-4 flex flex-wrap md:flex-nowrap justify-between border-b border-gray-200 dark:border-gray-700">
                 <div>
                 <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Transactions History</h2>
                 </div>
@@ -169,13 +175,20 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <input id="txDateFrom" type="date" class="px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-800 dark:border-gray-700 dark:text-white" />
-                        <span class="text-gray-500 text-sm">to</span>
-                        <input id="txDateTo" type="date" class="px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-800 dark:border-gray-700 dark:text-white" />
+                    <div class="flex items-center gap-2 relative">
+                        <input id="txDateFrom" type="text" class="pl-10 pr-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-800 dark:border-gray-700 dark:text-white w-64" placeholder="Select date range" readonly />
+                        <div class="absolute inset-y-0 left-0 flex items-center pointer-events-none pl-3">
+                            <svg class="fill-gray-700 dark:fill-gray-400" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path fill-rule="evenodd" clip-rule="evenodd" d="M6.66683 1.54199C7.08104 1.54199 7.41683 1.87778 7.41683 2.29199V3.00033H12.5835V2.29199C12.5835 1.87778 12.9193 1.54199 13.3335 1.54199C13.7477 1.54199 14.0835 1.87778 14.0835 2.29199V3.00033L15.4168 3.00033C16.5214 3.00033 17.4168 3.89576 17.4168 5.00033V7.50033V15.8337C17.4168 16.9382 16.5214 17.8337 15.4168 17.8337H4.5835C3.47893 17.8337 2.5835 16.9382 2.5835 15.8337V7.50033V5.00033C2.5835 3.89576 3.47893 3.00033 4.5835 3.00033L5.91683 3.00033V2.29199C5.91683 1.87778 6.25262 1.54199 6.66683 1.54199ZM6.66683 4.50033H4.5835C4.30735 4.50033 4.0835 4.72418 4.0835 5.00033V6.75033H15.9168V5.00033C15.9168 4.72418 15.693 4.50033 15.4168 4.50033H13.3335H6.66683ZM15.9168 8.25033H4.0835V15.8337C4.0835 16.1098 4.30735 16.3337 4.5835 16.3337H15.4168C15.693 16.3337 15.9168 16.1098 15.9168 15.8337V8.25033Z" fill=""></path>
+                            </svg>
+                        </div>
+                        <input id="txDateTo" type="hidden" />
                     </div>
                     <div>
-                        <button id="txReset" type="button" class="px-3 py-2 text-sm border border-gray-300 rounded-md bg-gray-50 hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 dark:border-gray-600 dark:text-white">Reset</button>
+                        <button id="txReset" type="button" class="group inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-md border border-gray-300 bg-white text-gray-700 shadow-sm hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 dark:hover:bg-blue-900/40">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="#000000" width="16px" height="16px" viewBox="0 0 512 512" data-name="Layer 1" id="Layer_1" class="h-4 w-4 transition-transform duration-500 group-hover:rotate-[360deg]"><path d="M64,256H34A222,222,0,0,1,430,118.15V85h30V190H355V160h67.27A192.21,192.21,0,0,0,256,64C150.13,64,64,150.13,64,256Zm384,0c0,105.87-86.13,192-192,192A192.21,192.21,0,0,1,89.73,352H157V322H52V427H82V393.85A222,222,0,0,0,478,256Z"/></svg>
+                            Reset
+                        </button>
                     </div>
                 </div>
                 </div>
@@ -183,6 +196,7 @@
                 <div id="txEmptyFiltered" class="hidden text-center text-red-500 dark:text-gray-400 py-6">
                     No wallet transactions found
                 </div>
+                <div class="p-5 space-y-6">
                 <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700" id="txTableWrapper">
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                     <thead class="bg-gray-50 dark:bg-gray-800">
@@ -324,6 +338,7 @@
                     </tbody>
                 </table>
             </div>
+            </div>
             {% endif %}
         </div>
     </div>
@@ -371,6 +386,75 @@
         </div>
     </div>
 
+    <!-- Transfer To Headquarter Modal -->
+    <div id="transferModal"
+        class="fixed inset-0 bg-gray-400/50 backdrop-blur-[32px] transition-opacity z-99999 hidden overflow-y-auto">
+        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+            <div class="relative transform overflow-hidden rounded-lg bg-white dark:bg-gray-800 text-left shadow-xl transition-all sm:my-8 w-full max-w-lg">
+                <!-- Header -->
+                <div class="bg-white dark:bg-gray-800 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xl font-semibold leading-6 text-gray-900 dark:text-white">
+                            Transfer to Headquarter
+                        </h3>
+                        <button type="button" onclick="closeTransferModal()"
+                            class="rounded-md bg-white dark:bg-gray-800 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                            <span class="sr-only">Close</span>
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Content -->
+                <div class="px-6 py-4 max-h-[70vh] overflow-y-auto">
+                    <form id="transferForm" method="post" action="#" data-balance="{{ wallet.wallet_balance|default:'0.00'|floatformat:2 }}">
+                         {% csrf_token %}
+                         <div id="transferFormError" class="mb-3 text-sm text-red-600 dark:text-red-400 hidden"></div>
+                         <div class="space-y-4">
+                             <div>
+                                 <label for="transferAmount" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Amount (₹)</label>
+                                 <input type="number" min="0" step="0.01" id="transferAmount" name="amount" required
+                                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white" />
+                             </div>
+                             <div>
+                                 <label for="transferMode" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Payment Mode</label>
+                                 <select id="transferMode" name="payment_mode" required
+                                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+                                     <option value="">Select mode</option>
+                                     <option value="Cash">Cash</option>
+                                     <option value="NEFT">NEFT</option>
+                                     <option value="RTGS">RTGS</option>
+                                     <option value="UPI">UPI</option>
+                                     <option value="Cheque">Cheque</option>
+                                 </select>
+                             </div>
+                             <div id="transferRefGroup" class="hidden">
+                                 <label for="transferRef" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Reference / UTR</label>
+                                 <input type="text" id="transferRef" name="reference"
+                                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white" />
+                             </div>
+                             <div>
+                                 <label for="transferNote" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Note</label>
+                                 <textarea id="transferNote" name="note" rows="3"
+                                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"></textarea>
+                             </div>
+                         </div>
+                     </form>
+                 </div>
+
+                 <!-- Footer -->
+                 <div class="bg-gray-50 dark:bg-gray-800/50 px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-2">
+                     <button type="button" onclick="closeTransferModal()"
+                         class="rounded-md px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 dark:bg-gray-700 dark:text-white dark:border-gray-600">Cancel</button>
+                     <button type="submit" form="transferForm" onclick="moneyTransferToHQ(event)"
+                         class="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800">Submit</button>
+                 </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         // Show transaction details in modal
         function showTransactionDetails(transactionId) {
@@ -386,11 +470,149 @@
             document.body.classList.remove('overflow-hidden');
         }
 
+        // Open/Close Transfer modal
+        function openTransferModal() {
+            document.getElementById('transferModal').classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            // Clear previous values and errors when opening
+            try {
+                document.getElementById('transferForm').reset();
+                clearTransferError();
+                updateRefVisibility();
+            } catch (e) {}
+        }
+        function closeTransferModal() {
+            document.getElementById('transferModal').classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        // Validation helpers for transfer form
+        function setTransferError(msg) {
+            const el = document.getElementById('transferFormError');
+            if (!el) return;
+            el.textContent = msg || '';
+            if (msg) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+        }
+        function clearTransferError() { setTransferError(''); }
+
+        // Toggle Reference/UTR visibility based on payment mode
+        function updateRefVisibility() {
+            const modeEl = document.getElementById('transferMode');
+            const group = document.getElementById('transferRefGroup');
+            const refInput = document.getElementById('transferRef');
+            if (!modeEl || !group || !refInput) return;
+            const mode = (modeEl.value || '').trim();
+            const requireRef = ['NEFT', 'RTGS', 'UPI', 'Cheque'].includes(mode);
+            group.classList.toggle('hidden', !requireRef);
+            refInput.required = requireRef;
+            if (!requireRef) refInput.value = '';
+        }
+        // Wire up change handler for mode
+        document.getElementById('transferMode')?.addEventListener('change', updateRefVisibility);
+
+        // Submit handler with validation
+        function moneyTransferToHQ(event) {
+            if (event) event.preventDefault();
+            clearTransferError();
+            const form = document.getElementById('transferForm');
+            if (!form) return;
+
+            // Native HTML5 validation first
+            if (!form.reportValidity()) {
+                return;
+            }
+
+            const amount = parseFloat((document.getElementById('transferAmount').value || '0').trim());
+            const mode = (document.getElementById('transferMode').value || '').trim();
+            const ref = (document.getElementById('transferRef').value || '').trim();
+            const note = (document.getElementById('transferNote').value || '').trim();
+            const balance = parseFloat(form.dataset.balance || '0');
+
+            if (isNaN(amount) || amount <= 0) {
+                setTransferError('Enter a valid amount greater than 0.');
+                return;
+            }
+            if (!isNaN(balance) && amount > balance) {
+                const msg = `Amount exceeds wallet balance (₹${balance.toFixed(2)}).`;
+                setTransferError(msg);
+                if (typeof window.showToast === 'function') {
+                    window.showToast(msg, 'error');
+                }
+                return;
+            }
+            if (!mode) {
+                setTransferError('Please select a payment mode.');
+                return;
+            }
+            if ((['NEFT/RTGS','NEFT','RTGS','UPI','Cheque'].includes(mode)) && !ref) {
+                setTransferError('Reference is required for the selected payment mode.');
+                return;
+            }
+
+            // Send API request
+            const submitBtn = document.querySelector('button[form="transferForm"][type="submit"]');
+            const prevText = submitBtn ? submitBtn.textContent : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Submitting...';
+            }
+
+            const csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
+            const csrfToken = csrfInput ? csrfInput.value : '';
+
+            fetch('/branch/api/money-transfer-to-hq/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken,
+                },
+                body: JSON.stringify({
+                    amount: amount,
+                    mode: mode,
+                    reference: ref,
+                    note: note,
+                }),
+            })
+                .then(async (res) => {
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        throw new Error(data.detail || data.message || 'Transfer failed');
+                    }
+                    return data;
+                })
+                .then((data) => {
+                    // Success: notify, close modal, then refresh so user sees the toast
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('Transfer to Headquarter submitted successfully.', 'success');
+                    }
+                    closeTransferModal();
+                    setTimeout(() => window.location.reload(), 900);
+                })
+                .catch((err) => {
+                    const msg = err.message || 'Something went wrong.';
+                    setTransferError(msg);
+                    if (typeof window.showToast === 'function') {
+                        window.showToast(msg, 'error');
+                    }
+                })
+                .finally(() => {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = prevText || 'Submit';
+                    }
+                });
+        }
+
         // Close modal when clicking outside of it
         window.onclick = function (event) {
-            const modal = document.getElementById('transactionModal');
-            if (event.target === modal) {
+            const transactionModal = document.getElementById('transactionModal');
+            const transferModal = document.getElementById('transferModal');
+            if (event.target === transactionModal) {
                 closeModal();
+            }
+            if (event.target === transferModal) {
+                closeTransferModal();
             }
         }
 
@@ -398,6 +620,7 @@
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
                 closeModal();
+                closeTransferModal();
             }
         });
 
@@ -495,23 +718,123 @@
                 type?.addEventListener(evt, filterRows);
                 purpose?.addEventListener(evt, filterRows);
                 mode?.addEventListener(evt, filterRows);
-                dateFrom?.addEventListener(evt, filterRows);
-                dateTo?.addEventListener(evt, filterRows);
             });
 
-            resetBtn?.addEventListener('click', () => {
+            // Unified reset
+            function resetFilters() {
                 if (search) search.value = '';
                 if (type) type.value = '';
                 if (purpose) purpose.value = '';
                 if (mode) mode.value = '';
-                if (dateFrom) dateFrom.value = '';
-                if (dateTo) dateTo.value = '';
+                if (fpFrom) {
+                    const today = new Date();
+                    const dateStr = flatpickr.formatDate(today, 'Y-m-d');
+                    fpFrom.setDate([today, today]);
+                    dateFrom.value = `${dateStr} - ${dateStr}`;
+                    if (fpFrom.altInput) {
+                        fpFrom.altInput.value = `${dateStr} - ${dateStr}`;
+                    }
+                    if (dateTo) dateTo.value = '';
+                } else {
+                    if (dateFrom) dateFrom.value = '';
+                    if (dateTo) dateTo.value = '';
+                }
                 filterRows();
-            });
+            }
 
-            // Initial filter to normalize state
-            filterRows();
+            // Bind reset button and call on load
+            resetBtn?.addEventListener('click', resetFilters);
+            document.addEventListener('DOMContentLoaded', resetFilters);
+
+            // Flatpickr single range picker for date filtering
+            let fpFrom = null;
+            if (window.flatpickr && dateFrom) {
+                const today = new Date();
+                const todayStr = flatpickr.formatDate(today, 'Y-m-d');
+                
+                // Show default range in the input but do not filter yet
+                dateFrom.value = `${todayStr} - ${todayStr}`;
+                if (dateTo) {
+                    dateTo.value = '';
+                }
+
+                fpFrom = flatpickr(dateFrom, {
+                    mode: 'range',
+                    defaultDate: [today, today],
+                    dateFormat: 'Y-m-d',
+                    maxDate: 'today',
+                    allowInput: false,
+                    clickOpens: true,
+                    altInput: true,
+                    altFormat: 'M j, Y',
+                    locale: { rangeSeparator: ' - ' },
+                     onReady: function(selectedDates, dateStr, instance) {
+                        const todayAlt = flatpickr.formatDate(today, 'M j, Y');
+                        instance.altInput.value = `${todayAlt} - ${todayAlt}`;
+                         // Copy styling/classes so alignment with icon stays correct
+                         if (instance.input && instance.altInput) {
+                             instance.altInput.className = instance.input.className;
+                             instance.altInput.setAttribute('readonly', 'readonly');
+                             if (instance.input.placeholder) {
+                                 instance.altInput.setAttribute('placeholder', instance.input.placeholder);
+                             }
+                         }
+                     },
+                     onOpen: function(_, __, instance) {
+                         instance.jumpToDate(today);
+                     },
+                     onChange: function(selectedDates, dateStr, instance) {
+                         const [start, end] = selectedDates;
+                         if (start && end) {
+                             const startStr = flatpickr.formatDate(start, 'Y-m-d');
+                             const endStr = flatpickr.formatDate(end, 'Y-m-d');
+                             dateFrom.value = `${startStr} - ${endStr}`;
+                             const startAlt = flatpickr.formatDate(start, 'M j, Y');
+                             const endAlt = flatpickr.formatDate(end, 'M j, Y');
+                             instance.altInput.value = `${startAlt} - ${endAlt}`;
+                             if (dateTo) {
+                                 dateTo.value = endStr;
+                             }
+                             filterRows();
+                         } else if (selectedDates.length === 1) {
+                             const only = selectedDates[0];
+                             const s = flatpickr.formatDate(only, 'Y-m-d');
+                             const sAlt = flatpickr.formatDate(only, 'M j, Y');
+                             dateFrom.value = `${s} - ${s}`;
+                             instance.altInput.value = `${sAlt} - ${sAlt}`;
+                             // Do not filter yet
+                         }
+                     }
+                 });
+            }
+
+            // Unified reset
+            function resetFilters() {
+                if (search) search.value = '';
+                if (type) type.value = '';
+                if (purpose) purpose.value = '';
+                if (mode) mode.value = '';
+                if (fpFrom) {
+                    const today = new Date();
+                    const dateStr = flatpickr.formatDate(today, 'Y-m-d');
+                    fpFrom.setDate([today, today]);
+                    dateFrom.value = `${dateStr} - ${dateStr}`;
+                    if (fpFrom.altInput) {
+                        const dateStrAlt = flatpickr.formatDate(today, 'M j, Y');
+                        fpFrom.altInput.value = `${dateStrAlt} - ${dateStrAlt}`;
+                    }
+                    if (dateTo) dateTo.value = '';
+                } else {
+                    if (dateFrom) dateFrom.value = '';
+                    if (dateTo) dateTo.value = '';
+                }
+                filterRows();
+            }
         })();
+        // Initialize ref visibility on load in case modal is already open
+        updateRefVisibility();
     </script>
 
+    <!-- Flatpickr script -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 {% endblock %}

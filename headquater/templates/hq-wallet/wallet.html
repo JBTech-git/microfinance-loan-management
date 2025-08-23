@@ -4,6 +4,9 @@
 
 {% block page_id %}hqWallet{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+{% endblock %}
 {% block content %}
 <div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
     <!-- Header -->
@@ -39,7 +42,7 @@
                     <div>
                         <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Balance</p>
                         <p class="mt-1 text-2xl font-semibold text-gray-900 dark:text-white">
-                            ₹{{ wallet.balance|default:"0.00"|floatformat:2 }}
+                            <span class="balance-amount"></span>₹{{ wallet.balance|default:"0.00"|floatformat:2 }}</span>
                         </p>
                     </div>
                     <div class="p-3 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
@@ -119,76 +122,138 @@
 
     <!-- Transaction History Section -->
     <div class="mt-8 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Recent Transactions</h3>
-            <a href="#" class="text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
-                View All
-            </a>
+        <div class="px-6 py-2 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Transactions History</h3>
+
+            <div class="px-6 py-4 flex flex-wrap md:flex-nowrap gap-2 md:gap-3 justify-between">
+                <div class="flex-1 md:flex-none"></div>
+                <div class="flex flex-col lg:flex-row lg:items-center gap-2 w-full lg:w-auto lg:justify-end">
+                    <div class="flex-1 lg:flex-none">
+                        <input id="hqTxSearch" type="text" placeholder="Search..."
+                               class="w-full lg:w-48 px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white" />
+                    </div>
+                    <div>
+                        <select id="hqTxType" class="w-full lg:w-36 px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+                            <option value="">Type</option>
+                            <option value="credit">Credit</option>
+                            <option value="debit">Debit</option>
+                        </select>
+                    </div>
+                    <div>
+                        <select id="hqTxBranch" class="w-full lg:w-48 px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+                            <option value="">Branch</option>
+                            <!-- Options will be deduped client-side -->
+                        </select>
+                    </div>
+                    <div>
+                        <select id="hqTxSource" class="w-full lg:w-40 px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+                            <option value="">Source</option>
+                            {% for tx in hqtransaction %}
+                                {% if tx.source %}
+                                    <option value="{{ tx.get_source_display }}">{{ tx.get_source_display }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2 relative">
+                        <input 
+                            id="hqTxDateFrom" 
+                            type="text" 
+                            class="pl-10 pr-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-800 dark:border-gray-700 dark:text-white w-64" 
+                            placeholder="Select date range"
+                            readonly
+                        />
+                        <div class="absolute inset-y-0 left-0 flex items-center pointer-events-none pl-3">
+                            <svg class="fill-gray-700 dark:fill-gray-400" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path fill-rule="evenodd" clip-rule="evenodd" d="M6.66683 1.54199C7.08104 1.54199 7.41683 1.87778 7.41683 2.29199V3.00033H12.5835V2.29199C12.5835 1.87778 12.9193 1.54199 13.3335 1.54199C13.7477 1.54199 14.0835 1.87778 14.0835 2.29199V3.00033L15.4168 3.00033C16.5214 3.00033 17.4168 3.89576 17.4168 5.00033V7.50033V15.8337C17.4168 16.9382 16.5214 17.8337 15.4168 17.8337H4.5835C3.47893 17.8337 2.5835 16.9382 2.5835 15.8337V7.50033V5.00033C2.5835 3.89576 3.47893 3.00033 4.5835 3.00033L5.91683 3.00033V2.29199C5.91683 1.87778 6.25262 1.54199 6.66683 1.54199ZM6.66683 4.50033H4.5835C4.30735 4.50033 4.0835 4.72418 4.0835 5.00033V6.75033H15.9168V5.00033C15.9168 4.72418 15.693 4.50033 15.4168 4.50033H13.3335H6.66683ZM15.9168 8.25033H4.0835V15.8337C4.0835 16.1098 4.30735 16.3337 4.5835 16.3337H15.4168C15.693 16.3337 15.9168 16.1098 15.9168 15.8337V8.25033Z" fill=""></path>
+                            </svg>
+                        </div>
+                        <input id="hqTxDateTo" type="hidden" />
+                    </div>
+                    <div>
+                        <button id="hqTxReset" type="button" class="group inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-md border border-gray-300 bg-white text-gray-700 shadow-sm hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 dark:hover:bg-blue-900/40">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="#000000" viewBox="0 0 512 512" data-name="Layer 1" id="Layer_1" class="h-4 w-4 transition-transform duration-500 group-hover:rotate-[360deg]"><path d="M64,256H34A222,222,0,0,1,430,118.15V85h30V190H355V160h67.27A192.21,192.21,0,0,0,256,64C150.13,64,64,150.13,64,256Zm384,0c0,105.87-86.13,192-192,192A192.21,192.21,0,0,1,89.73,352H157V322H52V427H82V393.85A222,222,0,0,0,478,256Z"/></svg>
+                            Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
         </div>
         
         {% if hqtransaction %}
-            <div class="divide-y divide-gray-200 dark:divide-gray-700">
-                {% for transaction in hqtransaction|slice:":10" %}
-                <div class="px-6 py-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center">
-                            <div class="p-2 rounded-lg {% if transaction.transaction_type == 'credit' %}bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400{% else %}bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400{% endif %}">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{% if transaction.transaction_type == 'credit' %}M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z{% else %}M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4{% endif %}" />
-                                </svg>
-                            </div>
-                            <div class="ml-4">
-                                <p class="text-sm font-medium text-gray-900 dark:text-white">
-                                    {{ transaction.get_transaction_type_display }}
+            <div class="px-5 py-4">
+                <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700" id="txTableWrapper">
+                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                        <thead class="bg-gray-50 dark:bg-gray-800">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Date</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Type</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Branch</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Source</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Reference</th>
+                                
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Description</th>
+                                <th scope="col" class="px-2 py-3 gap-6 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider flex items-center justify-between">
+                                    <p>Amount</p>
+                                    <a href="#" class="text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
+                                        View All
+                                    </a>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                            <tr id="hqTxEmptyRow" class="hidden">
+                                <td colspan="7" class="px-6 py-6 text-center text-red-500 dark:text-gray-400">
+                                    No wallet transactions found
+                                </td>
+                            </tr>
+                            {% for transaction in hqtransaction %}
+                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700"
+                                data-type="{{ transaction.transaction_type }}"
+                                data-source="{% if transaction.source %}{{ transaction.get_source_display }}{% else %}-{% endif %}"
+                                data-date="{{ transaction.transaction_date|date:'Y-m-d' }}"
+                                data-branch="{% if transaction.source == 'transfer_out' or transaction.source == 'transfer_in' %}{{ transaction.description|default:'' }}{% else %}-{% endif %}">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">{{ transaction.transaction_date|date:"M d, Y H:i" }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                                        {% if transaction.transaction_type == 'credit' %}
+                                            bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200
+                                        {% else %}
+                                            bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200
+                                        {% endif %}">
+                                        {{ transaction.get_transaction_type_display }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                                    {% if transaction.source == 'transfer_out' or transaction.source == 'transfer_in' %}
+                                        {{ transaction.description|default:'-' }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                                     {% if transaction.source %}
-                                        <span class="text-xs text-gray-500 dark:text-gray-400">via {{ transaction.get_source_display }}</span>
+                                        {{ transaction.get_source_display }}
+                                    {% else %}
+                                        -
                                     {% endif %}
-                                </p>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">
-                                    {% if transaction.reference_number %}
-                                        <span class="ml-2 px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs rounded">
-                                            #{{ transaction.reference_number }}
-                                        </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">{{ transaction.reference_number|default:'-' }}</td>
+                
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">{{ transaction.description|default:'-' }}</td>
+                                <td class="px-2 py-4 whitespace-nowrap text-sm font-semibold {% if transaction.transaction_type == 'credit' %} text-green-700 dark:text-green-200 {% else %} text-red-600 dark:text-red-200 {% endif %}">
+                                    {% if transaction.transaction_type == 'credit' %}
+                                        + ₹ {{ transaction.amount|floatformat:2 }}
+                                    {% else %}
+                                        - ₹ {{ transaction.amount|floatformat:2 }}
                                     {% endif %}
-                                </p>
-                            </div>
-                        </div>
-                        {% if transaction.description %}
-                        <div>
-                            <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                                {{ transaction.description }}
-                            </p>
-                        </div>
-                        {% else %}
-                        <div>
-                            <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                               -
-                            </p>
-                        </div>
-                        {% endif %}
-                        <div>
-                            <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                                {{ transaction.transaction_date|date:"M d, Y H:i" }}
-                            </p>
-                        </div>
-                        <div class="text-right">
-                            <p class="text-sm font-medium {% if transaction.transaction_type == 'credit' %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %}">
-                                {% if transaction.transaction_type == 'credit' %}+{% else %}-{% endif %}₹{{ transaction.amount|floatformat:2 }}
-                            </p>
-                            <p class="text-xs text-gray-500 dark:text-gray-400">
-                                Balance: ₹{{ transaction.balance_after|floatformat:2 }}
-                            </p>
-                        </div>
-                    </div>
-                    <!-- {% if transaction.description %}
-                    <div>
-                        <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                            {{ transaction.description }}
-                        </p>
-                    </div>
-                    {% endif %} -->
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
-                {% endfor %}
             </div>
         {% else %}
             <div class="p-8 text-center">
@@ -211,58 +276,6 @@
         {% endif %}
     </div>
 
-    <!-- Recent Transfers Section -->
-    {% if recent_transfers %}
-    <div class="mt-8">
-        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Recent Transfers</h3>
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <div class="divide-y divide-gray-200 dark:divide-gray-700">
-                {% for transfer in recent_transfers %}
-                <div class="p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center">
-                            <div class="p-2 rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                                </svg>
-                            </div>
-                            <div class="ml-4">
-                                <p class="text-sm font-medium text-gray-900 dark:text-white">
-                                    {% if transfer.branch_transaction_id %}
-                                        {% with branch_id=transfer.branch_transaction_id %}
-                                            {% with branch=transfer.branch_transaction.branch %}
-                                                To: {{ branch.branch_name }}
-                                            {% endwith %}
-                                        {% endwith %}
-                                    {% elif transfer.branch_transaction %}
-                                        To: {{ transfer.branch_transaction.branch.branch_name }}
-                                    {% else %}
-                                        To: Branch Transfer
-                                    {% endif %}
-                                </p>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">
-                                    {{ transfer.transfer_date|date:"M d, Y H:i" }}
-                                </p>
-                            </div>
-                        </div>
-                        <div class="text-right">
-                            <p class="text-sm font-medium text-gray-900 dark:text-white">
-                                -₹{{ transfer.amount|floatformat:2 }}
-                            </p>
-                            {% if transfer.description %}
-                            <p class="text-xs text-gray-500 dark:text-gray-400 truncate max-w-xs">
-                                {{ transfer.description }}
-                            </p>
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-    </div>
-    {% endif %}
-
     <!-- Transfer to Branch Modal -->
     <div id="transferModal" class="hidden fixed inset-0 z-99999 bg-gray-400/50 backdrop-blur-[32px] overflow-y-auto h-full w-full flex items-center justify-center">
         <div class="relative p-5 border w-full max-w-md shadow-lg rounded-2xl bg-white dark:bg-gray-800">
@@ -271,7 +284,7 @@
                 <button type="button" onclick="closeTransferModal()" class="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-2xl">&times;</button>
             </div>
             
-            <form method="post" action="{% url 'hq:wallet' %}" id="transferForm" enctype="multipart/form-data">
+            <form method="post" action="{% url 'hq:wallet' %}" id="transferForm" enctype="multipart/form-data" onsubmit="return handleTransferSubmit(this);" data-hq-balance="{{ wallet.balance|default:'0'|floatformat:2 }}">
                 {% csrf_token %}
                 <input type="hidden" name="transfer_submit" value="1">
                 
@@ -307,6 +320,7 @@
                             </div>
                             {{ transfer_form.amount }}
                         </div>
+                        <p id="hqTransferAmountError" class="mt-1 text-sm text-red-600 hidden"></p>
                         {% if transfer_form.amount.errors %}
                             <p class="mt-1 text-sm text-red-600">{{ transfer_form.amount.errors.0 }}</p>
                         {% endif %}
@@ -594,8 +608,31 @@
             
             const submitBtn = form.querySelector('button[type="submit"]');
             const originalBtnText = submitBtn ? submitBtn.innerHTML : '';
+            const amountInput = form.querySelector('input[name="amount"]');
+            const amountErr = document.getElementById('hqTransferAmountError');
+            const availableStr = form.dataset.hqBalance || '0';
+            const available = parseFloat(availableStr.replace(/,/g, '')) || 0;
+            // Clear previous error
+            if (amountErr) { amountErr.textContent = ''; amountErr.classList.add('hidden'); }
             
             try {
+                // Client-side balance validations
+                const amountVal = parseFloat((amountInput?.value || '').toString().replace(/,/g, '')) || 0;
+                if (available <= 0) {
+                    if (amountErr) { amountErr.textContent = 'Insufficient HQ wallet balance.'; amountErr.classList.remove('hidden'); }
+                    window.showToast('Insufficient HQ wallet balance. Please add funds before transferring.', 'error');
+                    return false;
+                }
+                if (!amountVal || amountVal <= 0) {
+                    if (amountErr) { amountErr.textContent = 'Enter a valid transfer amount.'; amountErr.classList.remove('hidden'); }
+                    window.showToast('Please enter a valid transfer amount.', 'error');
+                    return false;
+                }
+                if (amountVal > available) {
+                    if (amountErr) { amountErr.textContent = 'Amount exceeds available HQ wallet balance (₹' + available.toFixed(2) + ').'; amountErr.classList.remove('hidden'); }
+                    window.showToast('Transfer amount exceeds HQ wallet balance.', 'error');
+                    return false;
+                }
                 // Show loading state
                 if (submitBtn) {
                     submitBtn.disabled = true;
@@ -695,46 +732,230 @@
         });
     </script>
 
-    <!-- Transfer to Branch Modal -->
-    <div id="transferModal" class="hidden fixed inset-0 z-99999 bg-gray-400/50 backdrop-blur-[32px] overflow-y-auto h-full w-full flex items-center justify-center">
-        <div class="relative p-5 border w-full max-w-md shadow-lg rounded-2xl bg-white dark:bg-gray-800">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Transfer to Branch</h3>
-                <button onclick="document.getElementById('transferModal').classList.add('hidden')" class="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">&times;</button>
-            </div>
-            <form method="post" action="#">
-                {% csrf_token %}
-                <div class="mb-4">
-                    <label for="id_branch" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Select Branch</label>
-                    {{ transfer_form.branch }}
-                </div>
-                <div class="mb-4">
-                    <label for="id_amount" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Transfer Amount</label>
-                    {{ transfer_form.amount }}
-                </div>
-                <div class="mb-4">
-                    <label for="id_description" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Description</label>
-                    {{ transfer_form.description }}
-                </div>
-                <div class="flex justify-end gap-2">
-                    <button type="button" onclick="document.getElementById('transferModal').classList.add('hidden')" class="bg-gray-300 text-gray-800 px-4 py-2 rounded-md hover:bg-gray-400">Cancel</button>
-                    <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700">Transfer</button>
-                </div>
-            </form>
-            {% if messages %}
-                <div class="mt-4">
-                    {% for message in messages %}
-                        <div class="text-sm {% if message.tags == 'error' %}text-red-600{% else %}text-green-600{% endif %}">
-                            {{ message }}
-                        </div>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        </div>
-    </div>
-</div>
+    <!-- HQ Wallet Filtering logic -->
+    <script>
+    (function () {
+      const $ = (sel) => document.querySelector(sel);
+      const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+      const search = $('#hqTxSearch');
+      const type = $('#hqTxType');
+      const branch = $('#hqTxBranch');
+      const source = $('#hqTxSource');
+      const dateFrom = $('#hqTxDateFrom');
+      const dateTo = $('#hqTxDateTo');
+      const resetBtn = $('#hqTxReset');
+      const rows = () => $$('#txTableWrapper tbody tr:not(#hqTxEmptyRow)');
+      const emptyFiltered = document.getElementById('hqTxEmptyFiltered');
+      const emptyRow = document.getElementById('hqTxEmptyRow');
+
+      function dedupeSelect(selectEl) {
+        if (!selectEl) return;
+        const seen = new Set();
+        const opts = Array.from(selectEl.querySelectorAll('option'));
+        opts.forEach((opt, idx) => {
+          const val = (opt.value || '').trim();
+          if (idx === 0) return; // keep placeholder
+          if (seen.has(val)) opt.remove();
+          else seen.add(val);
+        });
+      }
+      dedupeSelect(source);
+      // Build branch options from rows (parse description when needed)
+      if (branch) {
+        const seen = new Set();
+        rows().forEach(tr => {
+          const b = parseBranch(tr.dataset.branch || '-');
+          if (b && b !== '-' && !seen.has(b)) {
+            const opt = document.createElement('option');
+            opt.value = b; opt.textContent = b;
+            branch.appendChild(opt);
+            seen.add(b);
+          }
+        });
+      }
+
+      function inDateRange(dateStr, fromStr, toStr) {
+        if (!fromStr && !toStr) return true;
+        const d = new Date(dateStr);
+        if (fromStr) {
+          const f = new Date(fromStr);
+          if (d < f) return false;
+        }
+        if (toStr) {
+          const t = new Date(toStr);
+          t.setHours(23,59,59,999); // inclusive end
+          if (d > t) return false;
+        }
+        return true;
+      }
+
+      // Extract branch name from description like: "Transfer to {Branch}: ..." or "Transfer from {Branch}: ..."
+      function parseBranch(descOrMarker) {
+        if (!descOrMarker) return '-';
+        const s = String(descOrMarker);
+        if (s === '-' || s.trim() === '') return '-';
+        const lower = s.toLowerCase();
+        const markers = ['transfer to ', 'transfer from '];
+        for (const mk of markers) {
+          const idx = lower.indexOf(mk);
+          if (idx !== -1) {
+            const after = s.substring(idx + mk.length);
+            // Support either ':' or '-' as delimiter after branch name
+            let endIdx = after.indexOf(':');
+            if (endIdx === -1) endIdx = after.indexOf('-');
+            const name = (endIdx !== -1 ? after.substring(0, endIdx) : after).trim();
+            if (name) return name;
+          }
+        }
+        return '-';
+      }
+
+      function applyFilters() {
+        const q = (search?.value || '').toLowerCase().trim();
+        const t = (type?.value || '').trim();
+        const b = (branch?.value || '').trim();
+        const s = (source?.value || '').trim();
+        const df = (dateFrom?.value || '').trim();
+        const dt = (dateTo?.value || '').trim();
+
+        let anyVisible = false;
+        rows().forEach(tr => {
+          const text = tr.textContent.toLowerCase();
+          const rowType = (tr.dataset.type || '').trim();
+          const rowSource = (tr.dataset.source || '').trim();
+          const rowDate = (tr.dataset.date || '').trim();
+          const rowBranch = parseBranch(tr.dataset.branch || '-');
+
+          const matchSearch = !q || text.includes(q);
+          // Type filtering: if a type is chosen, enforce it; otherwise allow both
+          const matchType = !t || rowType === t;
+          // Branch match: exact parsed match OR text contains selected branch (case-insensitive)
+          const matchBranch = !b || rowBranch === b || text.includes(b.toLowerCase());
+          // If a Branch is selected, ignore Source so branch+type drive the filtering
+          const matchSource = b ? true : (!s || rowSource === s);
+          const matchDate = inDateRange(rowDate, df, dt);
+
+          const show = matchSearch && matchType && matchBranch && matchSource && matchDate;
+          tr.classList.toggle('hidden', !show);
+          if (show) anyVisible = true;
+        });
+
+        // Show empty row under the thead when no rows match
+        emptyRow.classList.toggle('hidden', anyVisible);
+        // Always keep the table wrapper; hide old external empty box if present
+        if (emptyFiltered) emptyFiltered.classList.add('hidden');
+      }
+
+      [search, type, branch, source, dateFrom, dateTo].forEach(el => {
+        if (!el) return;
+        const evt = (el.tagName === 'SELECT' || el.type === 'date') ? 'change' : 'input';
+        el.addEventListener(evt, applyFilters);
+      });
+      if (resetBtn) {
+        resetBtn.addEventListener('click', resetFilters);
+      }
+
+      // UX: when a Branch is selected, clear Source (we filter by Branch + Type instead of Source)
+      if (branch) {
+        branch.addEventListener('change', () => {
+          if (source && branch.value && source.value) {
+            source.value = '';
+          }
+          applyFilters();
+        });
+      }
+
+      // Flatpickr single range picker for date filtering
+      let fpFrom = null;
+      if (window.flatpickr && dateFrom) {
+        const today = new Date();
+        const todayStr = flatpickr.formatDate(today, 'Y-m-d');
+        
+        // Set default value in the input field with proper spacing around the hyphen
+        dateFrom.value = `${todayStr} - ${todayStr}`;
+        if (dateTo) {
+          dateTo.value = todayStr;
+        }
+        
+        // Initialize Flatpickr with altInput to control the display format
+        fpFrom = flatpickr(dateFrom, {
+          mode: 'range',
+          defaultDate: [today, today],
+          dateFormat: 'Y-m-d',
+          allowInput: false,
+          clickOpens: true,
+          altInput: true,
+          altFormat: 'M j, Y',
+          locale: { rangeSeparator: ' - ' },
+          maxDate: 'today',
+          onReady: function(selectedDates, dateStr, instance) {
+            // Force update the input value after initialization
+            const todayAlt = flatpickr.formatDate(today, 'M j, Y');
+            instance.altInput.value = `${todayAlt} - ${todayAlt}`;
+            // Copy styling/classes so alignment with icon stays correct
+            if (instance.input && instance.altInput) {
+              instance.altInput.className = instance.input.className;
+              instance.altInput.setAttribute('readonly', 'readonly');
+              if (instance.input.placeholder) {
+                instance.altInput.setAttribute('placeholder', instance.input.placeholder);
+              }
+            }
+          },
+          onChange: function(selectedDates, dateStr, instance) {
+            const [start, end] = selectedDates;
+            if (start && end) {
+              const startStr = flatpickr.formatDate(start, 'Y-m-d');
+              const endStr = flatpickr.formatDate(end, 'Y-m-d');
+              dateFrom.value = `${startStr} - ${endStr}`;
+              const startAlt = flatpickr.formatDate(start, 'M j, Y');
+              const endAlt = flatpickr.formatDate(end, 'M j, Y');
+              instance.altInput.value = `${startAlt} - ${endAlt}`;
+              if (dateTo) {
+                dateTo.value = endStr;
+              }
+            } else if (selectedDates.length === 1) {
+              const only = selectedDates[0];
+              const dateStrYmd = flatpickr.formatDate(only, 'Y-m-d');
+              const dateStrAlt = flatpickr.formatDate(only, 'M j, Y');
+              dateFrom.value = `${dateStrYmd} - ${dateStrYmd}`;
+              instance.altInput.value = `${dateStrAlt} - ${dateStrAlt}`;
+              if (dateTo) {
+                dateTo.value = dateStrYmd;
+              }
+            }
+            applyFilters();
+          }
+        });
+      }
+      // Reset handler
+      function resetFilters() {
+        if (search) search.value = '';
+        if (type) type.value = '';
+        if (branch) branch.value = '';
+        if (source) source.value = '';
+        if (fpFrom) {
+          // Reset to current date
+          const today = new Date();
+          const dateStr = flatpickr.formatDate(today, 'Y-m-d');
+          
+          fpFrom.setDate([today, today]);
+          dateFrom.value = `${dateStr} - ${dateStr}`;
+          const dateStrAlt = flatpickr.formatDate(today, 'M j, Y');
+          fpFrom.altInput.value = `${dateStrAlt} - ${dateStrAlt}`;
+          if (dateTo) {
+            dateTo.value = ''; // Clear dateTo to prevent initial filtering
+          }
+        }
+        applyFilters();
+      }
+
+      // Call reset on page load
+      document.addEventListener('DOMContentLoaded', resetFilters);
+    })();
+    </script>
+
+    {% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 {% endblock %}
-
-
-<!-- {% if user.is_headquater_admin or user.get_role_type in 'super_admin,finance_manager' %} -->
- <!-- {% endif %} -->
+{% endblock %}

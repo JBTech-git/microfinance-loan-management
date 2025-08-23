@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.contrib.auth.hashers import check_password
 from django.utils import timezone
 from .models import BranchManager, BranchTransaction
-from headquater.models import Branch
+from headquater.models import Branch, HeadquartersWallet, HeadquartersTransactions, FundTransfers
 from .decorators import branch_manager_required
 from agent.models import Agent
 from rest_framework.views import APIView
@@ -1326,6 +1326,119 @@ class WalletView(TemplateView):
         
         return context
 
+
+class MoneyTransferToHQAPI(APIView):
+    def post(self, request, *args, **kwargs):
+        branch_manager_id = request.session.get('branch_manager_id')
+
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            # Fetch branch and inputs
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch = branch_manager.branch
+
+            data = request.data if hasattr(request, 'data') else request.POST
+            # Expect amount, mode, reference, note
+            amount_raw = data.get('amount')
+            mode_raw = (data.get('mode') or '').strip()
+            reference = (data.get('reference') or '').strip()
+            note = (data.get('note') or '').strip()
+
+            if amount_raw is None or str(amount_raw).strip() == '':
+                return Response({'detail': 'Amount is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            try:
+                amount = Decimal(str(amount_raw)).quantize(Decimal('0.01'))
+            except Exception:
+                return Response({'detail': 'Invalid amount.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            if amount <= Decimal('0.00'):
+                return Response({'detail': 'Amount must be greater than 0.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            # Map frontend mode to BranchTransaction payment_mode choices
+            mode_map = {
+                'NEFT/RTGS': 'Bank Transfer',
+                'NEFT': 'Bank Transfer',
+                'RTGS': 'Bank Transfer',
+                'UPI': 'UPI',
+                'Cheque': 'Cheque',
+                'Cash': 'Cash',
+            }
+            payment_mode = mode_map.get(mode_raw, 'Other')
+
+            # For bank/upi/cheque require reference
+            if payment_mode in ['Bank Transfer', 'UPI', 'Cheque'] and not reference:
+                return Response({'detail': 'Reference is required for the selected payment mode.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            # Balance check and create transaction atomically
+            with transaction.atomic():
+                branch.refresh_from_db()
+                if branch.wallet_balance < amount:
+                    return Response({'detail': 'Insufficient wallet balance.'}, status=status.HTTP_400_BAD_REQUEST)
+
+                # Create BranchTransaction as DEBIT with purpose OTHER and description
+                bt = BranchTransaction.objects.create(
+                    branch=branch,
+                    disbursement_log=None,
+                    payment_mode=payment_mode,
+                    transaction_type='DEBIT',
+                    purpose='OTHER',
+                    amount=amount,
+                    description=(note or 'Transfer to Headquarters') + (f" | Ref: {reference}" if reference else ''),
+                    created_by=branch,
+                )
+
+                # Deduct wallet (branch)
+                branch.wallet_balance = (Decimal(branch.wallet_balance) - amount).quantize(Decimal('0.01'))
+                branch.save(update_fields=['wallet_balance', 'wallet_updated'])
+
+                # Credit HQ wallet and create HQ transaction
+                hq_wallet = HeadquartersWallet.objects.first()
+                if not hq_wallet:
+                    hq_wallet = HeadquartersWallet.objects.create()
+
+                source_map = {
+                    'Bank Transfer': 'bank_transfer',
+                    'UPI': 'upi',
+                    'Cheque': 'cheque',
+                    'Cash': 'cash',
+                }
+                hq_tx = HeadquartersTransactions.objects.create(
+                    wallet=hq_wallet,
+                    transaction_type='Credit',
+                    amount=amount,
+                    description=f"Transfer from {branch.branch_name}: " + (note or '') + (f" | Ref: {reference}" if reference else ''),
+                    source=source_map.get(payment_mode, 'other'),
+                    reference_number=reference or None,
+                )
+
+                # Update HQ wallet balance
+                hq_wallet.balance = (Decimal(hq_wallet.balance) + amount).quantize(Decimal('0.01'))
+                hq_wallet.save(update_fields=['balance', 'last_updated'])
+
+                # Link both via FundTransfers
+                ft = FundTransfers.objects.create(
+                    hq_transaction=hq_tx,
+                    branch_transaction=bt,
+                    amount=amount,
+                    purpose='Transfer to HQ from ' + branch.branch_name,
+                )
+
+            return Response({
+                'success': True,
+                'message': 'Money transferred to HQ successfully.',
+                'transaction_id': bt.transaction_id,
+                'hq_transaction_id': hq_tx.transaction_id,
+                'transfer_id': ft.transfer_id,
+                'new_balance': str(branch.wallet_balance),
+            }, status=status.HTTP_200_OK)
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
 # for generated pdf report of fund release#
 class GenerateLoanPDFAPI(APIView):
     """Generate PDF for loan disbursement report using Playwright"""
@@ -1817,9 +1930,10 @@ class receiveEmiDetailAPI(APIView):
                 )
 
                 # Update branch wallet balance with the received amount
-                branch = branch_manager.branch
-                branch.wallet_balance = (branch.wallet_balance or Decimal('0')) + (collection.amount_received or Decimal('0'))
-                branch.save(update_fields=['wallet_balance', 'wallet_updated'])
+                with transaction.atomic():
+                    branch = branch_manager.branch
+                    branch.wallet_balance = (branch.wallet_balance or Decimal('0')) + (collection.amount_received or Decimal('0'))
+                    branch.save(update_fields=['wallet_balance', 'wallet_updated'])
         except Exception as e:
             return Response({'detail': f'Failed to verify collection: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

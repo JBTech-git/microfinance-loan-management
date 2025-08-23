@@ -43,6 +43,7 @@ from .views import (
     GenerateLoanPDFAPI,
     ### for wallet ###
     WalletView,
+    MoneyTransferToHQAPI,
     ### for repayment ###
     RepaymentView,
     EmiStatementAPIView,
@@ -136,6 +137,7 @@ urlpatterns +=[
 
 urlpatterns +=[
     path('wallet/', WalletView.as_view(), name='branch_wallet'),
+    path('api/money-transfer-to-hq/', MoneyTransferToHQAPI.as_view(), name='api_money_Transfer_to_branch'),
 ]
 
 # repayment #

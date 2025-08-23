@@ -200,8 +200,11 @@
         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
       </svg>
     </button>
-    <h3 class="text-lg font-semibold mb-4">Collection Details</h3>
-
+    <div class="flex items-center justify-start gap-2 mb-4">
+       <h3 class="text-lg font-semibold ">Collection Details -</h3>
+       <p id="cd-collected-id" class="text-sm">-</p>
+    </div>
+    <hr class="mb-4">
     <div id="collection-detail-loading" class="text-sm text-gray-500 hidden">Loading...</div>
     <div id="collection-detail-error" class="text-sm text-red-600 hidden"></div>
 
@@ -214,17 +217,6 @@
         <div>
           <div class="text-xs text-gray-500">Customer</div>
           <div id="cd-customer" class="text-sm">-</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <div class="text-xs text-gray-500">EMI ID</div>
-          <div id="cd-emi-id" class="text-sm">-</div>
-        </div>
-        <div>
-          <div class="text-xs text-gray-500">Collection ID</div>
-          <div id="cd-collected-id" class="text-sm">-</div>
         </div>
       </div>
 
@@ -252,8 +244,8 @@
 
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <div class="text-xs text-gray-500">Payment Ref</div>
-          <div id="cd-payment-ref" class="text-sm break-all">-</div>
+            <div class="text-xs text-gray-500">Verified At</div>
+            <div id="cd-verified-at" class="text-sm">-</div>
         </div>
         <div>
           <div class="text-xs text-gray-500">Collected At</div>
@@ -263,8 +255,8 @@
 
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <div class="text-xs text-gray-500">Verified At</div>
-          <div id="cd-verified-at" class="text-sm">-</div>
+            <div class="text-xs text-gray-500">Collector ID</div>
+            <div id="cd-collector-id" class="text-sm">-</div>
         </div>
         <div>
           <div class="text-xs text-gray-500">Collector</div>
@@ -274,18 +266,23 @@
 
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <div class="text-xs text-gray-500">Collector ID</div>
-          <div id="cd-collector-id" class="text-sm">-</div>
+            <div class="text-xs text-gray-500">Collector Phone</div>
+            <div id="cd-coolector-phone" class="text-sm"></div>
         </div>
+        <div>
+            <div class="text-xs text-gray-500">Collector Email</div>
+            <div id="cd-coolector-email" class="text-sm"></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
         <div>
           <div class="text-xs text-gray-500">Collector Branch</div>
           <div id="cd-collector-branch" class="text-sm">-</div>
         </div>
-      </div>
-
-      <div>
-        <div class="text-xs text-gray-500">Remarks</div>
-        <div id="cd-remarks" class="text-sm whitespace-pre-wrap">-</div>
+        <div>
+          <div class="text-xs text-gray-500">Remarks</div>
+          <div id="cd-remarks" class="text-sm whitespace-pre-wrap">-</div>
+        </div>
       </div>
     </div>
   </div>
@@ -1108,22 +1105,27 @@
         }
         const data = await res.json();
 
+        console.log('collection data-',data);
+        
+
         // Populate fields
         document.getElementById('cd-loan-ref').textContent = fmt(data.loan_ref_no);
         document.getElementById('cd-customer').textContent = fmt(data.customer_name);
-        document.getElementById('cd-emi-id').textContent = fmt(data.emi_id);
+        // document.getElementById('cd-emi-id').textContent = fmt(data.emi_id);
         document.getElementById('cd-collected-id').textContent = fmt(data.collected_id);
         document.getElementById('cd-status').textContent = fmt(data.status);
         document.getElementById('cd-payment-mode').textContent = fmt(data.payment_mode);
         document.getElementById('cd-amount').textContent = fmtMoney(data.amount_received);
         document.getElementById('cd-late-fee').textContent = fmtMoney(data.late_fee);
-        document.getElementById('cd-payment-ref').textContent = fmt(data.payment_reference);
+        // document.getElementById('cd-payment-ref').textContent = fmt(data.payment_reference);
         document.getElementById('cd-collected-at').textContent = fmtDate(data.collected_at);
         document.getElementById('cd-verified-at').textContent = fmtDate(data.verified_at);
         const collectorName = data?.collector?.name || '-';
         const collectorType = data?.collector?.type || '-';
         document.getElementById('cd-collector').textContent = `${collectorName} (${collectorType})`;
         document.getElementById('cd-collector-id').textContent = fmt(data?.collector?.id);
+        document.getElementById('cd-coolector-phone').textContent = fmt(data?.collector?.phone);
+        document.getElementById('cd-coolector-email').textContent = fmt(data?.collector?.email);
         document.getElementById('cd-collector-branch').textContent = fmt(data?.collector?.branch_name);
         document.getElementById('cd-remarks').textContent = fmt(data.remarks);
       } catch (err) {

@@ -1076,14 +1076,20 @@ class GetEmiCollectionDetailByEmiAPI(APIView):
             collector_type = 'agent' if agent else 'branch'
             collector_id = None
             collector_name = None
+            collector_phone= None
+            collector_email= None
             collector_branch = None
             if agent:
                 collector_id = getattr(agent, 'agent_id', None)
                 collector_name = getattr(agent, 'full_name', None)
+                collector_phone= getattr(agent, 'phone', None)
+                collector_email= getattr(agent, 'email', None)
             elif manager:
                 collector_id = getattr(manager, 'manager_id', None)
                 full = f"{getattr(manager, 'first_name', '')} {getattr(manager, 'last_name', '')}".strip()
                 collector_name = full or getattr(manager, 'email', None)
+                collector_phone= getattr(manager, 'phone_number', None)
+                collector_email= getattr(manager, 'email', None)
                 collector_branch = getattr(getattr(manager, 'branch', None), 'branch_name', None)
 
             data = {
@@ -1105,6 +1111,8 @@ class GetEmiCollectionDetailByEmiAPI(APIView):
                     'type': collector_type,
                     'id': collector_id,
                     'name': collector_name,
+                    'phone': collector_phone,
+                    'email': collector_email,
                     'branch_name': collector_branch,
                 }
             }
