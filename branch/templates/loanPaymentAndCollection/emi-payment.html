@@ -672,6 +672,9 @@
                 btn.textContent = 'Receive';
             }
 
+            // Ensure the View Collection Detail button is visible immediately
+            ensureViewCollectionButton(String(scheduleId));
+
             applyCollectedStateToTable();
             window.showToast && showToast('EMI collected successfully', 'success');
         })
@@ -832,10 +835,10 @@
     function openReceiveConfirmModal(emiId, triggerButtonId) {
         const modal = document.getElementById('receive-confirm-modal');
         const panel = document.getElementById('receive-confirm-panel');
-        const btn = document.getElementById('receive-confirm-btn');
         modal.dataset.emiId = emiId;
         if (triggerButtonId) modal.dataset.triggerId = triggerButtonId;
 
+        const btn = document.getElementById('receive-confirm-btn');
         btn.disabled = false;
         btn.textContent = 'Receive';
         modal.classList.remove('hidden');
@@ -1024,21 +1027,33 @@
                 }
                 // row background to light green
                 Array.from(tr.classList).filter(c => c.startsWith('bg-')).forEach(c => tr.classList.remove(c));
-                tr.classList.add('bg-gray-200');
+                tr.classList.add('bg-gray-100');
                 // Disable Receive button
-                const recvBtn = tr.querySelector('button[id^="receive-btn-"]');
+                const recvBtn = document.getElementById(`receive-btn-${emiId}`) || tr.querySelector('button[id^="receive-btn-"]');
                 if (recvBtn) {
                     recvBtn.disabled = true;
-                    recvBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    recvBtn.textContent = 'Verified';
+                    // reset previous classes and apply a neutral disabled look
+                    recvBtn.classList.remove('bg-green-100','text-green-800','hover:bg-blue-500','hover:text-white','border','border-blue-500');
+                    recvBtn.classList.add('bg-gray-200','text-gray-500','border','border-gray-300','opacity-60','cursor-not-allowed');
                 }
+                // Ensure the View Collection Detail button is visible immediately
+                ensureViewCollectionButton(String(emiId));
             }
+
+            // Update global state to reflect verified status immediately
+            window.EMI_STATUS_BY_ID = window.EMI_STATUS_BY_ID || new Map();
+            window.COLLECTED_EMI_IDS = window.COLLECTED_EMI_IDS || new Set();
+            window.EMI_STATUS_BY_ID.set(String(emiId), 'verified');
+            window.COLLECTED_EMI_IDS.add(String(emiId));
 
             closeReceiveConfirmModal();
         } catch (err) {
             window.showToast && showToast(err.message || 'Receive failed', 'error');
         } finally {
             btn.disabled = false;
-            btn.textContent = 'Verified';
+            // restore modal button label for next time
+            btn.textContent = 'Receive';
         }
     }
 
@@ -1136,6 +1151,35 @@
         document.getElementById('collection-detail-loading').classList.add('hidden');
         document.getElementById('collection-detail-content').classList.remove('opacity-50');
       }
+    }
+
+    // Ensure "View Collection Detail" button is present in the row action cell
+    function ensureViewCollectionButton(emiId) {
+        const tr = document.querySelector(`#emi-schedules-tbody tr[data-id="${emiId}"]`);
+        if (!tr) return;
+        const actionsCell = tr.querySelector('td:last-child');
+        if (!actionsCell) return;
+        // If already present, do nothing
+        const existing = actionsCell.querySelector('button[title="Collection Detail"]');
+        if (existing) return;
+        const btn = document.createElement('button');
+        btn.setAttribute('title', 'Collection Detail');
+        btn.className = 'text-gray-600 hover:text-gray-900';
+        btn.onclick = () => viewCollectDetail(String(emiId));
+        btn.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" title="Collection Detail" fill="#000000" height="40px" width="40px" version="1.1" viewBox="0 0 40 40" enable-background="new 0 0 40 40" xml:space="preserve">
+                <g>
+                    <g>
+                        <g>
+                            <path d="M26.5,27h-13c-0.8,0-1.5-0.7-1.5-1.5v-11c0-0.8,0.7-1.5,1.5-1.5h4c0.8,0,1.5,0.7,1.5,1.5v1c0,0.3,0.2,0.5,0.5,0.5h7     c0.8,0,1.5,0.7,1.5,1.5v8C28,26.3,27.3,27,26.5,27z M13.5,14c-0.3,0-0.5,0.2-0.5,0.5v11c0,0.3,0.2,0.5,0.5,0.5h13     c0.3,0,0.5-0.2,0.5-0.5v-8c0-0.3-0.2-0.5-0.5-0.5h-7c-0.8,0-1.5-0.7-1.5-1.5v-1c0-0.3-0.2-0.5-0.5-0.5H13.5z"/>
+                        </g>
+                        <g>
+                            <path d="M21.2,24.4c-0.1,0-0.3,0-0.4-0.1L20,23.9l-0.9,0.4c-0.3,0.2-0.8,0.1-1-0.2c-0.2-0.2-0.2-0.4-0.2-0.7l0.1-1l-0.7-0.7     c-0.2-0.2-0.3-0.5-0.2-0.8c0.1-0.3,0.3-0.5,0.7-0.6l1-0.2l0.5-0.9c0.3-0.6,1.2-0.6,1.5,0l0.5,0.9l1,0.2c0.3,0.1,0.6,0.3,0.7,0.6     c0.1,0.3,0,0.6-0.2,0.8l-0.7,0.7l0.1,1c0,0.2,0,0.5-0.2,0.7C21.7,24.3,21.5,24.4,21.2,24.4z M18.3,21.3l0.5,0.5     c0.2,0.2,0.3,0.5,0.2,0.7L19,23.3l0.7-0.3c0.2-0.1,0.5-0.1,0.7,0l0.7,0.3l-0.1-0.7c0-0.3,0-0.5,0.2-0.7l0.5-0.5l-0.7-0.1     c-0.3,0-0.5-0.2-0.6-0.4L20,20.1l-0.3,0.7c-0.1,0.2-0.3,0.4-0.6,0.4L18.3,21.3z"/>
+                        </g>
+                    </g>
+                </g>
+            </svg>`;
+        actionsCell.appendChild(btn);
     }
 </script>
 

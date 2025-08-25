@@ -202,7 +202,7 @@
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
                 <li><a href="{% url 'branch:disbursement_list' %}" class="menu-dropdown-item group" :class="getPage() === 'disbursedByHQ' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Disbursed by HQ</a></li>
                 <li><a href="{% url 'branch:disbursed_fund_relese' %}" class="menu-dropdown-item group" :class="getPage() === 'confirmReleaseFunds' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Confirm/Release Funds</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'onHoldDisbursements' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">On-Hold Disbursements</a></li>
+                <!-- <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'onHoldDisbursements' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">On-Hold Disbursements</a></li> -->
               </ul>
             </div>
           </li>

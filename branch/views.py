@@ -23,6 +23,10 @@ from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from zoneinfo import ZoneInfo
 
+from django.core.mail import EmailMultiAlternatives, get_connection
+from django.conf import settings
+
+
 # for generated pdf report of fund release#
 import asyncio
 from playwright.async_api import async_playwright
@@ -1058,9 +1062,6 @@ class DisbursementSubmitAPIView(APIView):
 
             #--- Email Notification: Loan Disbursed ---
             try:
-                from django.template.loader import render_to_string
-                from django.core.mail import EmailMultiAlternatives, get_connection
-                from django.conf import settings
                 import logging
                 
                 # Set up logging
@@ -1934,18 +1935,133 @@ class receiveEmiDetailAPI(APIView):
                     branch = branch_manager.branch
                     branch.wallet_balance = (branch.wallet_balance or Decimal('0')) + (collection.amount_received or Decimal('0'))
                     branch.save(update_fields=['wallet_balance', 'wallet_updated'])
+
+                # Compute next upcoming unpaid EMI for the same loan
+                try:
+                    today = timezone.now().date()
+                    next_emi = (
+                        LoanEMISchedule.objects
+                        .filter(loan_application=emi.loan_application, paid=False, installment_date__gte=today)
+                        .exclude(id=emi.id)
+                        .order_by('installment_date', 'id')
+                        .first()
+                    )
+                    next_emi_amount = getattr(next_emi, 'installment_amount', None) if next_emi else None
+                    next_emi_due_date = getattr(next_emi, 'installment_date', None) if next_emi else None
+                except Exception as _next_err:
+                    next_emi = None
+                    next_emi_amount = None
+                    next_emi_due_date = None
+                    print(f"[Email] Could not compute next EMI: {_next_err}")
+
+                # Gather all unpaid EMIs before and including the next EMI's due date
+                unpaid_emis_to_next = []
+                unpaid_emis_total = None
+                if next_emi:
+                    unpaid_qs = (
+                        LoanEMISchedule.objects
+                        .filter(
+                            loan_application=emi.loan_application,
+                            paid=False,
+                            installment_date__lte=next_emi.installment_date,
+                        )
+                        .order_by('installment_date', 'id')
+                    )
+                    # Build a simple serializable list for the template
+                    total = Decimal('0')
+                    for s in unpaid_qs:
+                        amt = s.installment_amount or Decimal('0')
+                        total += amt
+                        unpaid_emis_to_next.append({
+                            'id': s.id,
+                            'amount': amt,
+                            'due_date': s.installment_date,
+                            'is_overdue': bool(s.installment_date and s.installment_date < today),
+                        })
+                    unpaid_emis_total = total
+                else:
+                    unpaid_emis_to_next = []
+                    unpaid_emis_total = Decimal('0')
+
+                #--- Email Notification: EMI Payment Received ---
+                try:
+                    loan_application = emi.loan_application
+                    customer = getattr(loan_application, 'customer', None)
+                    customer_email = getattr(customer, 'email', '') or ''
+                    customer_email = customer_email.strip() if isinstance(customer_email, str) else ''
+
+                    if customer_email:
+                        subject = f"EMI Payment Received - Ref: {loan_application.loan_ref_no}"
+
+                        message_text = (
+                            "SUNDARAM FINANCE\n"
+                            "==================\n\n"
+                            "EMI Payment Receipt\n\n"
+                            f"Reference No: {loan_application.loan_ref_no}\n"
+                            f"EMI ID: {emi.id}\n"
+                            f"Installment Amount: {collection.amount_received}\n"
+                            f"Paid Date: {emi.paid_date}\n"
+                            f"Payment Ref: {emi.payment_reference or collection.payment_reference or 'N/A'}\n"
+                            f"Next EMI Amount: {next_emi_amount if next_emi_amount is not None else 'N/A'}\n"
+                            f"Next EMI Date: {next_emi_due_date if next_emi_due_date else 'N/A'}\n\n"
+                            "Thank you for your payment."
+                        )
+
+                        # Prepare HTML using the shared template
+                        try:
+                            context = {
+                                'purpose_flag': 'emi_received',
+                                'sub_header': 'EMI Payment Received',
+                                'loan_ref_no': loan_application.loan_ref_no,
+                                'emi_id': emi.id,
+                                'installment_amount': collection.amount_received,
+                                'paid_date': emi.paid_date,
+                                'payment_reference': emi.payment_reference or collection.payment_reference or 'N/A',
+                                'next_emi_amount': next_emi_amount if next_emi_amount is not None else 'N/A',
+                                'next_emi_due_date': next_emi_due_date if next_emi_due_date else 'N/A',
+                                'unpaid_emis_to_next': unpaid_emis_to_next,
+                                'unpaid_emis_total': unpaid_emis_total,
+                            }
+                            message_html = render_to_string('loan/loan_application_email.html', context)
+                        except Exception as _tmpl_err:
+                            message_html = None
+                            print(f"[Email] Could not render EMI HTML template: {_tmpl_err}")
+
+                        from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@sundaramfinance.com')
+                        email = EmailMultiAlternatives(
+                            subject=subject,
+                            body=message_text,
+                            from_email=from_email,
+                            to=[customer_email],
+                            reply_to=[from_email]
+                        )
+                        if message_html:
+                            email.attach_alternative(message_html, "text/html")
+                        # Send silently to avoid failing the main flow if email fails
+                        email.send(fail_silently=True)
+                        print(f"[Email] EMI receipt sent to customer: {customer_email}")
+                    else:
+                        print("[Email] Skipped sending EMI receipt: customer email not available")
+                except Exception as e:
+                    print(f"[Email Error] EMI receipt send failed: {str(e)}")
+                #--- End Email Notification ---
+
+                return Response({
+                    'success': True,
+                    'message': 'EMI collection verified and marked as paid.',
+                    'emi_id': emi.id,
+                    'paid': emi.paid,
+                    'paid_date': emi.paid_date,
+                    'payment_reference': emi.payment_reference,
+                    'collection_id': collection.collected_id,
+                    'verified_by': branch_manager.id,
+                    'verified_at': collection.verified_at,
+                    'status': collection.status,
+                    'next_emi_amount': next_emi_amount,
+                    'next_emi_due_date': next_emi_due_date,
+                    'unpaid_emis_to_next': unpaid_emis_to_next,
+                    'unpaid_emis_total': unpaid_emis_total,
+                }, status=status.HTTP_200_OK)
+            
         except Exception as e:
             return Response({'detail': f'Failed to verify collection: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-        return Response({
-            'success': True,
-            'message': 'EMI collection verified and marked as paid.',
-            'emi_id': emi.id,
-            'paid': emi.paid,
-            'paid_date': emi.paid_date,
-            'payment_reference': emi.payment_reference,
-            'collection_id': collection.collected_id,
-            'verified_by': branch_manager.id,
-            'verified_at': collection.verified_at,
-            'status': collection.status
-        }, status=status.HTTP_200_OK)
