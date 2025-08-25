@@ -213,7 +213,7 @@
                                 data-type="{{ transaction.transaction_type }}"
                                 data-source="{% if transaction.source %}{{ transaction.get_source_display }}{% else %}-{% endif %}"
                                 data-date="{{ transaction.transaction_date|date:'Y-m-d' }}"
-                                data-branch="{% if transaction.source == 'transfer_out' or transaction.source == 'transfer_in' %}{{ transaction.description|default:'' }}{% else %}-{% endif %}">
+                                data-branch="{{ transaction.branch_name|default:'-' }}">
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">{{ transaction.transaction_date|date:"M d, Y H:i" }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
@@ -226,11 +226,7 @@
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                                    {% if transaction.source == 'transfer_out' or transaction.source == 'transfer_in' %}
-                                        {{ transaction.description|default:'-' }}
-                                    {% else %}
-                                        -
-                                    {% endif %}
+                                    {{ transaction.branch_name|default:'-' }}
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                                     {% if transaction.source %}
@@ -765,7 +761,7 @@
       if (branch) {
         const seen = new Set();
         rows().forEach(tr => {
-          const b = parseBranch(tr.dataset.branch || '-');
+          const b = tr.dataset.branch || '-';
           if (b && b !== '-' && !seen.has(b)) {
             const opt = document.createElement('option');
             opt.value = b; opt.textContent = b;
@@ -825,7 +821,7 @@
           const rowType = (tr.dataset.type || '').trim();
           const rowSource = (tr.dataset.source || '').trim();
           const rowDate = (tr.dataset.date || '').trim();
-          const rowBranch = parseBranch(tr.dataset.branch || '-');
+          const rowBranch = tr.dataset.branch || '-';
 
           const matchSearch = !q || text.includes(q);
           // Type filtering: if a type is chosen, enforce it; otherwise allow both

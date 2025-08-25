@@ -176,6 +176,14 @@ class NewLoanApplicationAPI(APIView):
                 if errors:
                     return Response({'success': False, 'errors': errors}, status=400)
 
+                # ✅ Test mode block (no DB creation happens)
+                if request.data.get("test_mode") == "true":
+                    return Response({
+                        'success': True,
+                        'message': 'Validation successful (test mode, no DB records created).',
+                        'validated_data': request.data
+                    }, status=200)
+
                 # All validation passed, now create objects
                 agent_id = request.session.get('agent_id')
                 branch_manager_id = request.session.get('branch_manager_id')
@@ -287,42 +295,6 @@ class NewLoanApplicationAPI(APIView):
                     import traceback
                     print("[Email Send Error]", traceback.format_exc())
                 # --- End Email Notification ---
-
-                # # --- Email Notification ---
-                # try:
-                #     recipient_list = []
-                #     # Customer email
-                #     if customer.email:
-                #         recipient_list.append(customer.email)
-                #     # Branch email (from branch object used in loan_application)
-                #     branch_email = getattr(loan_application.branch, 'email', None)
-                #     if branch_email:
-                #         recipient_list.append(branch_email)
-                #     # HQ email from settings (add to settings if not present)
-                #     hq_email = getattr(settings, 'HQ_NOTIFICATION_EMAIL', None)
-                #     if hq_email:
-                #         recipient_list.append(hq_email)
-
-                #     if recipient_list:
-                #         subject = f"New Loan Application Received - Ref: {loan_application.loan_ref_no}"
-                #         message = "SUNDARAM\n"
-                #         message += "=========\n\n"
-                #         message += "A new loan application has been received.\n\n"
-                #         message += f"Reference No: {loan_application.loan_ref_no}\n"
-                #         message += f"Customer Name: {customer.full_name}\n"
-                #         message += f"Contact Number: {customer.contact}\n"
-                #         message += f"Loan Amount Requested: {data.get('loan_amount')}\n"
-                #         send_mail(
-                #             subject,
-                #             message,
-                #             getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@example.com'),
-                #             recipient_list,
-                #             fail_silently=True,
-                #         )
-                # except Exception as e:
-                #     import traceback
-                #     print("[Email Send Error]", traceback.format_exc())
-                # # --- End Email Notification ---
 
                 customer.loan_application = loan_application
                 customer.save()
