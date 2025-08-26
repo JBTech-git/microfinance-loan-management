@@ -274,15 +274,23 @@ class NewLoanApplicationAPI(APIView):
                             message_html = render_to_string('loan/loan_application_email.html', context)
                         except Exception:
                             message_html = None
-                        email = EmailMultiAlternatives(
-                            subject,
-                            message_text,
-                            getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@example.com'),
-                            recipient_list,
-                        )
-                        if message_html:
-                            email.attach_alternative(message_html, "text/html")
-                        email.send(fail_silently=True)
+
+                        # Send individually to each recipient to avoid exposing addresses
+                        from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@example.com')
+                        for recipient in recipient_list:
+                            try:
+                                email = EmailMultiAlternatives(
+                                    subject,
+                                    message_text,
+                                    from_email,
+                                    [recipient],
+                                )
+                                if message_html:
+                                    email.attach_alternative(message_html, "text/html")
+                                email.send(fail_silently=True)
+                            except Exception:
+                                # Swallow individual send errors to not block application flow
+                                pass
 
                 except Exception as e:
                     import traceback

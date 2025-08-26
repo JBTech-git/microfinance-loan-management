@@ -378,6 +378,20 @@
                     option.textContent = cat.name;
                     select.appendChild(option);
                 });
+                // Re-apply draft selection (if any) after options are loaded
+                try {
+                    const draft = localStorage.getItem('loanApplicationDraft');
+                    if (draft) {
+                        const data = JSON.parse(draft);
+                        if (data && data.loan_category) {
+                            select.value = String(data.loan_category);
+                            // Trigger change for any dependent logic
+                            select.dispatchEvent(new Event('change'));
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Failed to apply draft for loan_category:', e);
+                }
             })
             .catch(error => {
                 console.error('Error loading loan categories:', error);
@@ -421,6 +435,20 @@
                         updateEMI();
                     }
                 });
+                // Re-apply draft selection (if any) after options are loaded
+                try {
+                    const draft = localStorage.getItem('loanApplicationDraft');
+                    if (draft) {
+                        const data = JSON.parse(draft);
+                        if (data && data.tenure_months) {
+                            select.value = String(data.tenure_months);
+                            // Trigger change to update interest and EMI
+                            select.dispatchEvent(new Event('change'));
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Failed to apply draft for tenure_months:', e);
+                }
             })
             .catch(error => {
                 console.error('Error loading loan tenures:', error);
