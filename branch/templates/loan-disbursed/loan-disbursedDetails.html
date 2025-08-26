@@ -3,13 +3,24 @@
 {% block title %}loanPendingApplications{% endblock %}
 
 {% block page_id %}disbursedByHQ{% endblock %}
+{% block extra_head %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<link rel="stylesheet" href="{% static 'main/css/submit-loader/submit-loader.css' %}">
+{% endblock %}
 {% block content %}
 <div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
+    <div id="full-page-loader" class="full-page-loader" >
+        <div class="w-auto relative ">
+        <div class="loader">
+        </div>
+        <span class="absolute text-[15px] top-[36%] left-[12%] text-[#8c8b8b]">Submitting..</span>
+        </div>
+        
+    </div>
     <!-- Breadcrumb Start -->
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 class="text-title-md2 font-bold text-black dark:text-white">
-            Loan Disbursement
+            Loan Disbursement 
         </h2>
         <nav>
             <ol class="flex items-center gap-2">
@@ -248,61 +259,122 @@ function handleDisbursementSubmit(event) {
     submitButton.disabled = true;
     
     // Call API
-    fetch('/branch/api/disbursement-submit/', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-        },
-        body: JSON.stringify(apiData)
-    })
-    .then(async response => {
-        const data = await response.json();
-        if (!response.ok) {
-            // Handle HTTP error status codes
-            let errorMessage = 'Something went wrong';
-            if (response.status === 500) {
-                errorMessage = 'Internal server error. Please try again later.';
-                if (data.detail) {
-                    errorMessage += `\n\nError details: ${data.detail}`;
-                }
-            } else if (response.status === 400) {
-                if (data.detail) {
-                    errorMessage = data.detail;
-                } else {
-                    errorMessage = 'Validation error. Please check your input.';
-                }
+    // fetch('/branch/api/disbursement-submit/', {
+    //     method: 'POST',
+    //     headers: {
+    //         'Content-Type': 'application/json',
+    //         'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+    //     },
+    //     body: JSON.stringify(apiData)
+    // })
+    // .then(async response => {
+    //     const data = await response.json();
+    //     if (!response.ok) {
+    //         // Handle HTTP error status codes
+    //         let errorMessage = 'Something went wrong';
+    //         if (response.status === 500) {
+    //             errorMessage = 'Internal server error. Please try again later.';
+    //             if (data.detail) {
+    //                 errorMessage += `\n\nError details: ${data.detail}`;
+    //             }
+    //         } else if (response.status === 400) {
+    //             if (data.detail) {
+    //                 errorMessage = data.detail;
+    //             } else {
+    //                 errorMessage = 'Validation error. Please check your input.';
+    //             }
+    //         }
+    //         throw new Error(errorMessage);
+    //     }
+    //     return data;
+    // })
+    // .then(data => {
+    //     if (data.success) {
+    //         showToast('Loan disbursed successfully - Fund Released!', 'success');
+    //         // Redirect to disbursement list after a short delay
+    //         setTimeout(() => {
+    //             window.location.href = '/branch/disbursement/';
+    //         }, 1500);
+    //     } else {
+    //         throw new Error(data.detail || 'Something went wrong');
+    //     }
+    // })
+    // .catch(error => {
+    //     console.error('Error:', error);
+    //     // Show the error message in a toast
+    //     const errorMessage = error.message || 'Failed to process your request. Please try again.';
+    //     // Clean up the message to remove any technical details if needed
+    //     const cleanMessage = errorMessage.includes('Error:') 
+    //         ? errorMessage.split('Error:')[1].trim() 
+    //         : errorMessage;
+    //     showToast(cleanMessage, 'error');
+    // })
+    // .finally(() => {
+    //     // Reset button state
+    //     submitButton.textContent = originalText;
+    //     submitButton.disabled = false;
+    // });
+
+
+    // Show loader before making request
+showLoader();
+
+fetch('/branch/api/disbursement-submit/', {
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+    },
+    body: JSON.stringify(apiData)
+})
+.then(async response => {
+    const data = await response.json();
+    if (!response.ok) {
+        // Handle HTTP error status codes
+        let errorMessage = 'Something went wrong';
+        if (response.status === 500) {
+            errorMessage = 'Internal server error. Please try again later.';
+            if (data.detail) {
+                errorMessage += `\n\nError details: ${data.detail}`;
             }
-            throw new Error(errorMessage);
+        } else if (response.status === 400) {
+            if (data.detail) {
+                errorMessage = data.detail;
+            } else {
+                errorMessage = 'Validation error. Please check your input.';
+            }
         }
-        return data;
-    })
-    .then(data => {
-        if (data.success) {
-            showToast('Loan disbursed successfully - Fund Released!', 'success');
-            // Redirect to disbursement list after a short delay
-            setTimeout(() => {
-                window.location.href = '/branch/disbursement/';
-            }, 1500);
-        } else {
-            throw new Error(data.detail || 'Something went wrong');
-        }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        // Show the error message in a toast
-        const errorMessage = error.message || 'Failed to process your request. Please try again.';
-        // Clean up the message to remove any technical details if needed
-        const cleanMessage = errorMessage.includes('Error:') 
-            ? errorMessage.split('Error:')[1].trim() 
-            : errorMessage;
-        showToast(cleanMessage, 'error');
-    })
-    .finally(() => {
-        // Reset button state
-        submitButton.textContent = originalText;
-        submitButton.disabled = false;
-    });
+        throw new Error(errorMessage);
+    }
+    return data;
+})
+.then(data => {
+    if (data.success) {
+        showToast('Loan disbursed successfully - Fund Released!', 'success');
+        // Redirect to disbursement list after a short delay
+        setTimeout(() => {
+            window.location.href = '/branch/disbursement/';
+        }, 1500);
+    } else {
+        throw new Error(data.detail || 'Something went wrong');
+    }
+})
+.catch(error => {
+    console.error('Error:', error);
+    // Show the error message in a toast
+    const errorMessage = error.message || 'Failed to process your request. Please try again.';
+    const cleanMessage = errorMessage.includes('Error:') 
+        ? errorMessage.split('Error:')[1].trim() 
+        : errorMessage;
+    showToast(cleanMessage, 'error');
+})
+.finally(() => {
+    // Reset button state
+    submitButton.textContent = originalText;
+    submitButton.disabled = false;
+    hideLoader(); // Always hide loader when request finishes
+});
+
 }
 
 document.querySelectorAll('input, select, textarea').forEach(field => {
@@ -407,8 +479,13 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 });
 </script>
+
+{% endblock %}
+
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="/static/branch/js/formValidation.js"></script>
-{% endblock %}
+
+<script src="/static/main/js/main.js"></script>
+
 {% endblock %}
