@@ -31,7 +31,13 @@
             data-field="fullName"
             class="mb-2 text-lg font-semibold text-center text-gray-800 dark:text-white/90 xl:text-left"
           >
-            Musharof Chowdhury
+          {% if user.get_full_name %}
+    {{ user.get_full_name }}
+  {% elif user.first_name %}
+    {{ user.first_name }}
+  {% else %}
+    {{ user.username }}
+  {% endif %}
           </h4>
           <div
             class="flex flex-col items-center gap-1 text-center xl:flex-row xl:gap-3 xl:text-left"
@@ -180,7 +186,13 @@
               data-field="firstName"
               class="text-sm font-medium text-gray-800 dark:text-white/90"
             >
-              Musharof
+             {% if user.get_full_name %}
+    {{ user.get_full_name }}
+  {% elif user.first_name %}
+    {{ user.first_name }}
+  {% else %}
+    {{ user.username }}
+  {% endif %}
             </p>
           </div>
 

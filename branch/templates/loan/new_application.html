@@ -6,77 +6,8 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-<style>
-    /* Loading state for address fields */
-    .loading {
-        background-color: #f3f4f6 !important;
-        color: #6b7280 !important;
-        font-style: italic;
-    }
-    
-    /* Auto-filled state for address fields */
-    .auto-filled {
-        background-color: #f0f9ff !important;
-        border-color: #0ea5e9 !important;
-    }
-    
-    /* Success state for auto-filled fields */
-    .auto-filled:focus {
-        border-color: #10b981 !important;
-        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1) !important;
-    }
-    
-    /* Dark mode support */
-    .dark .loading {
-        background-color: #374151 !important;
-        color: #9ca3af !important;
-    }
-    
-    .dark .auto-filled {
-        background-color: #1e3a8a !important;
-        border-color: #3b82f6 !important;
-    }
-    
-    /* Full page loader overlay */
-    .full-page-loader {
-        display: none;
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-color: rgba(255, 255, 255, 0.8);
-        z-index: 99999;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        backdrop-filter: blur(4px);
-    }
-    
-    .loader {
-        width: 48px;
-        height: 48px;
-        border: 5px solid #f3f3f3;
-        border-top: 5px solid #3b82f6;
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
-    }
-    
-    @keyframes spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-    }
-    
-    /* Dark mode support */
-    .dark .full-page-loader {
-        background-color: rgba(17, 24, 39, 0.8);
-    }
-    
-    .dark .loader {
-        border-color: #374151;
-        border-top-color: #3b82f6;
-    }
-</style>
+ <link rel="stylesheet" href="{% static 'main/css/submit-loader/submit-loader.css' %}">
+
 {% endblock %}
 
 {% block content %}
@@ -103,8 +34,13 @@
     </div>
 
     {% if is_active %}
-    <div id="full-page-loader" class="full-page-loader" style="display: none;">
-        <div class="loader"></div>
+    <div id="full-page-loader" class="full-page-loader" >
+        <div class="w-auto relative ">
+        <div class="loader">
+        </div>
+        <span class="absolute text-[15px] top-[36%] left-[12%] text-[#8c8b8b]">Submitting..</span>
+        </div>
+        
     </div>
     <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
         <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
@@ -589,19 +525,7 @@
 <script>
 // Prevent duplicate form submissions
 let isSubmitting = false;
-const fullPageLoader = document.getElementById('full-page-loader');
 
-// Show loader function
-function showLoader() {
-    fullPageLoader.style.display = 'flex';
-    document.body.style.overflow = 'hidden';
-}
-
-// Hide loader function
-function hideLoader() {
-    fullPageLoader.style.display = 'none';
-    document.body.style.overflow = '';
-}
 
 // Hook preview modal submit button to trigger form submit with loader (no logic changes)
 const submitPreviewBtn = document.getElementById('submit-preview');
@@ -693,33 +617,45 @@ document.getElementById('loan-application-form').addEventListener('submit', asyn
     }
     
     try {
-        const response = await fetch('/branch/api/application/', {
-            method: 'POST',
-            body: formData
-        });
-        const result = await response.json();
-        if (result.success) {
-            showToast(result.message + ' (Customer ID: ' + result.customer_id + ')', 'success');
-            form.reset();
-            return;
-        } else if (result.errors) {
-            // Show field-specific errors
-            for (const [field, msg] of Object.entries(result.errors)) {
-                const errDiv = document.getElementById('error-' + field);
-                if (errDiv) errDiv.textContent = msg;
-            }
-            showToast('Please fix the errors below.', 'error');
-        } else {
-            showToast(result.message || 'An error occurred.', 'error');
+    const response = await fetch('/branch/api/application/', {
+        method: 'POST',
+        body: formData
+    });
+    const result = await response.json();
+
+    if (result.success) {
+        showToast(result.message + ' (Customer ID: ' + result.customer_id + ')', 'success');
+        form.reset();
+
+        // keep loader until redirect OR a short timeout
+        setTimeout(() => {
+            hideLoader();
+            isSubmitting = false;
+        }, 1000); // optional small delay for smoother UX
+
+        // Example redirect:
+        // window.location.href = "/success-page";
+        return; // 🚨 Important: exit so we don’t hit the finally block
+    } else if (result.errors) {
+        // Show field-specific errors
+        for (const [field, msg] of Object.entries(result.errors)) {
+            const errDiv = document.getElementById('error-' + field);
+            if (errDiv) errDiv.textContent = msg;
         }
-    } catch (error) {
-        console.error('Error submitting form:', error);
-        showToast('Network error occurred. Please try again.', 'error');
-    } finally {
-        // Reset submission flag
+        showToast('Please fix the errors below.', 'error');
+    } else {
+        showToast(result.message || 'An error occurred.', 'error');
+    }
+} catch (error) {
+    console.error('Error submitting form:', error);
+    showToast('Network error occurred. Please try again.', 'error');
+} finally {
+    // ✅ Only hide loader if NOT successful
+    if (!result?.success) {
         isSubmitting = false;
         hideLoader();
     }
+}
 });
 // Clear error message for a field when its value changes
 ['input', 'change'].forEach(eventType => {
@@ -754,6 +690,7 @@ if (loanCategoryField) {
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="/static/loan/js/loan-application.js"></script>
 <script src="/static/loan/js/formValidation.js"></script>
+<script src="/static/main/js/main.js"></script>
 {% endblock %}
 {% endif %}
 {% endblock %}
