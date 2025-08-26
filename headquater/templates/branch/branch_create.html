@@ -4,8 +4,21 @@
 {% block title %}Branch Register{% endblock %}
 
 {% block page_id %}BranchManagement{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'main/css/submit-loader/submit-loader.css' %}">
+{% endblock %}
 {% block content %}
 <div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
+    <!-- loader form submit  -->
+     <div id="full-page-loader" class="full-page-loader" >
+        <div class="w-auto relative ">
+        <div class="loader">
+        </div>
+        <span class="absolute text-[15px] top-[36%] left-[12%] text-[#8c8b8b]">Submitting..</span>
+        </div>
+        
+    </div>
+
     <!-- Breadcrumb Start -->
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 class="text-title-md2 font-bold text-black dark:text-white">
@@ -40,3 +53,7 @@
     </div>
 </div>
 {% endblock %}
+
+  {% block extra_js %}
+  
+  {% endblock %}

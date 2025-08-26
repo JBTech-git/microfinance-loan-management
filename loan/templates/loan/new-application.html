@@ -92,7 +92,7 @@
                                 <option value="Others">Others</option>
                             </select>
                             <span
-                                class="absolute z-30 text-gray-500 -translate-y-1/2 right-4 top-1/2 dark:text-gray-400">
+                                class="absolute z-30 text-gray-500 -translate-y-1/2 right-4 top-[32px] dark:text-gray-400">
                                 <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none"
                                     xmlns="http://www.w3.org/2000/svg">
                                     <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke="" stroke-width="1.5"
@@ -341,7 +341,7 @@
                                     <option value="mobile_bill">Post-paid Mobile Bill</option>
                                 </select>
                                 <span
-                                    class="absolute z-30 text-gray-500 -translate-y-1/2 right-4 top-1/2 dark:text-gray-400">
+                                    class="absolute z-30 text-gray-500 -translate-y-1/2 right-4 top-[32px] dark:text-gray-400">
                                     <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none"
                                         xmlns="http://www.w3.org/2000/svg">
                                         <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke="" stroke-width="1.5"
@@ -722,11 +722,13 @@ if (loanCategoryField) {
 </script>
 
 
+
+{% endif %}
+{% endblock %}
+
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="/static/loan/js/loan-application.js"></script>
 <script src="/static/loan/js/formValidation.js"></script>
 <script src="/static/main/js/main.js"></script>
-{% endblock %}
-{% endif %}
 {% endblock %}

@@ -5,11 +5,23 @@
 
 {% block page_id %}agent_create{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'main/css/submit-loader/submit-loader.css' %}">
+{% endblock %}
+
 {% block content %}
 <div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
 
     <!-- Breadcrumb Start -->
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div id="full-page-loader" class="full-page-loader" >
+        <div class="w-auto relative ">
+        <div class="loader">
+        </div>
+        <span class="absolute text-[15px] top-[36%] left-[12%] text-[#8c8b8b]">Submitting..</span>
+        </div>
+        
+    </div>
         <h2 class="text-title-md2 font-bold text-black dark:text-white">
             Create New Agent
         </h2>
@@ -166,65 +178,82 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="/static/main/js/main.js"></script>
 <script src="{% static 'agent/js/agentFormValidation.js' %}"></script>
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const form = document.getElementById('createAgentForm');
-        window.agentFormValidation.setupAgentFormRealtimeValidation(form, false);
-        window.agentFormValidation.setupPasswordVisibilityToggle(form);
-        form.addEventListener('submit', function(e) {
-            e.preventDefault();
-            form.querySelectorAll('.error-message').forEach(el => el.textContent = '');
-            form.querySelectorAll('input, select').forEach(el => el.classList.remove('border-danger'));
-            const submitButton = form.querySelector('button[type="submit"]');
-            const originalText = submitButton.textContent;
-            if (!window.agentFormValidation.validateAgentForm(form, false)) {
-                submitButton.disabled = false;
-                submitButton.textContent = originalText;
-                return;
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('createAgentForm');
+    window.agentFormValidation.setupAgentFormRealtimeValidation(form, false);
+    window.agentFormValidation.setupPasswordVisibilityToggle(form);
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        // Reset errors
+        form.querySelectorAll('.error-message').forEach(el => el.textContent = '');
+        form.querySelectorAll('input, select').forEach(el => el.classList.remove('border-danger'));
+
+        const submitButton = form.querySelector('button[type="submit"]');
+        const originalText = submitButton.textContent;
+
+        // Validation before submit
+        if (!window.agentFormValidation.validateAgentForm(form, false)) {
+            submitButton.disabled = false;
+            submitButton.textContent = originalText;
+            return;
+        }
+
+        const formData = new FormData(form);
+
+        // Disable & show loader
+        submitButton.disabled = true;
+        submitButton.textContent = 'Creating...';
+        showLoader();
+
+        fetch('/branch/api/agent/create/', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
             }
-            const formData = new FormData(form);
-            submitButton.disabled = true;
-            submitButton.textContent = 'Creating...';
-            fetch('/branch/api/agent/create/', {
-                method: 'POST',
-                body: formData,
-                headers: {
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-                }
-            })
-                .then(response => {
-                    if (!response.ok) {
-                        return response.json().then(data => {
-                            throw new Error(JSON.stringify(data));
-                        });
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    window.showToast(data.message || 'Agent Created successfully!', 'success');
-                    setTimeout(()=>{
-                        window.location.href = '/branch/agent/';
-                    }, 2000);
-                })
-                .catch(error => {
-                    try {
-                        const errors = JSON.parse(error.message);
-                        Object.entries(errors).forEach(([field, messages]) => {
-                            const input = document.querySelector(`[name="${field}"]`);
-                            if (input) {
-                                window.agentFormValidation.showError(input, Array.isArray(messages) ? messages.join(', ') : messages);
-                            }
-                        });
-                    } catch (e) {
-                        alert('An error occurred while creating the agent. Please try again.');
-                    }
-                })
-                .finally(() => {
-                    submitButton.disabled = false;
-                    submitButton.textContent = originalText;
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(data => {
+                    throw new Error(JSON.stringify(data));
                 });
+            }
+            return response.json();
+        })
+        .then(data => {
+            window.showToast(data.message || 'Agent Created successfully!', 'success');
+            setTimeout(() => {
+                window.location.href = '/branch/agent/';
+            }, 2000);
+        })
+        .catch(error => {
+            try {
+                const errors = JSON.parse(error.message);
+                Object.entries(errors).forEach(([field, messages]) => {
+                    const input = document.querySelector(`[name="${field}"]`);
+                    if (input) {
+                        window.agentFormValidation.showError(
+                            input,
+                            Array.isArray(messages) ? messages.join(', ') : messages
+                        );
+                    }
+                });
+            } catch (e) {
+                alert('An error occurred while creating the agent. Please try again.');
+            }
+        })
+        .finally(() => {
+            submitButton.disabled = false;
+            submitButton.textContent = originalText;
+            hideLoader(); // Always hide loader after request completes
         });
     });
+});
 </script>
+
 {% endblock %}

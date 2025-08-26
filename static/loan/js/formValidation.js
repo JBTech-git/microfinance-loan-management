@@ -1,10 +1,10 @@
 // Loan Application Form Validation
-(function() {
-    // Track touched state for fields
-    if (!window.touchedFields) {
-        window.touchedFields = new Set();
-    }
-    const touchedFields = window.touchedFields;
+(function () {
+  // Track touched state for fields
+  if (!window.touchedFields) {
+    window.touchedFields = new Set();
+  }
+  const touchedFields = window.touchedFields;
 
     // Helper: show error for a field
     function showFieldError(field, message) {

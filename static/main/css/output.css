@@ -1066,6 +1066,10 @@ select {
   top: 36%;
 }
 
+.top-\[32px\] {
+  top: 32px;
+}
+
 .z-10 {
   z-index: 10;
 }
