@@ -211,6 +211,7 @@
             if (e.target === confirmModal) closeConfirm();
         });
 
+
         const tbody = document.getElementById('emi-collect-tbody');
         const noMsg = document.getElementById('no-emi-collect');
 
@@ -225,9 +226,19 @@
             const amountReceived = parseFloat(btn.dataset.installmentAmount || '0');
             const principalReceived = parseFloat(btn.dataset.principalAmount || '0');
             const interestReceived = parseFloat(btn.dataset.interestAmount || '0');
+            const emiId = btn.dataset.emiId;
 
             if (!assignmentId) {
                 window.showToast('Missing assignment id', 'error');
+                return;
+            }
+
+            // If this is a Re-collect button, confirm and run recollectEmi()
+            const isRecollect = btn.textContent && btn.textContent.trim().toLowerCase() === 're-collect';
+            if (isRecollect) {
+                openConfirm('Confirm to re-collect this EMI?', () => {
+                    recollectEmi(btn, emiId);
+                }, btn);
                 return;
             }
 
@@ -288,6 +299,18 @@
                 }
 
                 data.forEach(collectEMI => {
+                    // Determine if EMI is collectible today (installment date is today or in the past)
+                    const rawDate = collectEMI.installment_date;
+                    const parsed = new Date(rawDate);
+                    const install = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+                    const today = new Date();
+                    today.setHours(0,0,0,0);
+                    const isCollectible = install <= today;
+
+                    const btnText = isCollectible ? 'Collect' : 'Upcoming';
+                    const btnDisabledAttr = isCollectible ? '' : 'aria-disabled="true" disabled';
+                    const btnExtraClasses = isCollectible ? '' : ' opacity-50 cursor-not-allowed pointer-events-none';
+
                     tbody.innerHTML += `
                     <tr>
                         <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.assignment_id}</p></td>
@@ -299,11 +322,13 @@
                         <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.interest_amount}</p></td>
                         <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.installment_date}</p></td>
                         <td class="px-6 py-2">
-                                <a href="#" class="btn-collect inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600 transition"
+                                <a href="#" class="btn-collect inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600 transition${btnExtraClasses}"
+                                   ${btnDisabledAttr}
                                    data-assignment-id="${collectEMI.assignment_id}"
+                                   data-emi-id="${collectEMI.emi}"
                                    data-installment-amount="${collectEMI.installment_amount}"
                                    data-principal-amount="${collectEMI.principal_amount}"
-                                   data-interest-amount="${collectEMI.interest_amount}">Collect</a>
+                                   data-interest-amount="${collectEMI.interest_amount}">${btnText}</a>
                         </td>
                     </tr>
                     `
@@ -313,11 +338,21 @@
                 fetch('/agent/api/emi-collected-detail/')
                     .then(res => res.json())
                     .then(statusList => {
+                        console.log('statusList-', statusList);
+                        
                         const collectedSet = new Set(
                             (statusList || [])
-                                .filter(item => item.status === 'collected')
+                                .filter(item => item.status === 'collected' || item.status === 'verified')
                                 .map(item => String(item.assignment_id))
                         );
+
+                        const collectedReject = new Set(
+                            (statusList || [])
+                                .filter(item => item.status === 'rejected')
+                                .map(item => String(item.assignment_id))
+                        );
+                        console.log('collected status-', collectedReject);
+                        
                         document.querySelectorAll('.btn-collect').forEach(btn => {
                             const aid = btn.dataset.assignmentId;
                             if (collectedSet.has(String(aid))) {
@@ -330,12 +365,91 @@
                                 const row = btn.closest('tr');
                                 if (row) row.classList.add('bg-green-50');
                             }
+                            if (collectedReject.has(String(aid))){
+                                btn.textContent = 'Re-collect';
+                                btn.disabled = false;
+                                btn.classList.remove('bg-brand-500', 'hover:bg-brand-600', 'text-white', 'bg-green-500');
+                                btn.classList.add('bg-orange-600', 'border', 'border-orange-900', 'text-white');
+                                btn.setAttribute('title', ''); // remove native title
+
+                                const row = btn.closest('tr');
+                                if (row) row.classList.add('bg-orange-50');
+
+                                // Modern tooltip with Tailwind
+                                const parent = btn.parentElement;
+                                if (parent) {
+                                    parent.classList.add('relative', 'inline-block', 'group');
+                                    // Avoid duplicate tooltip
+                                    if (!parent.querySelector('.recollect-tooltip')) {
+                                        // Find corresponding rejected item to fetch emi_id
+                                        const rejectedItem = (statusList || []).find(item => String(item.assignment_id) === String(aid) && item.status === 'rejected');
+                                        const emiIdForTip = rejectedItem && rejectedItem.emi_id ? String(rejectedItem.emi_id) : null;
+                                        const reasonText = rejectedItem && rejectedItem.remarks ? String(rejectedItem.remarks) : null;
+                                        const base = emiIdForTip ? `Re-collect the emi (EMI: ${emiIdForTip}).` : 'Re-collect the emi.';
+                                        const tip = document.createElement('span');
+                                        tip.className = 'recollect-tooltip pointer-events-none absolute z-20 left-1/2 -translate-x-1/2 bottom-full mb-2 whitespace-nowrap rounded-md bg-orange-50 border border-orange-700 px-2 py-2 text-xs text-gray-800 opacity-0 transition-opacity duration-200 group-hover:opacity-100 shadow-lg';
+                                        tip.textContent = reasonText ? `${base}  Reason: ${reasonText}.` : base;
+
+                                        const arrow = document.createElement('span');
+                                        arrow.className = 'recollect-tooltip-arrow pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[calc(100%-2px)] w-0 h-0 border-x-6 border-x-transparent border-t-6 border-t-gray-900 opacity-0 transition-opacity duration-200 group-hover:opacity-100';
+
+                                        parent.appendChild(tip);
+                                        parent.appendChild(arrow);
+                                        // Intentionally not using a static aria-describedby id to avoid duplicates
+                                    }
+                                }
+                                
+                            }
                         });
                     })
                     .catch(() => {
                         // Non-blocking: do nothing if status fetch fails
                     });
             })
+
+            // Dedicated handler for Re-collect action
+            async function recollectEmi(btn, emiId) {
+                if (!emiId) {
+                    window.showToast && window.showToast('Missing EMI id', 'error');
+                    return;
+                }
+                // button loading state
+                btn.disabled = true;
+                const prevLabel = btn.textContent;
+                btn.textContent = 'Re-collecting...';
+
+                try {
+                    const res = await fetch(`/branch/api/emi-re-collected/${encodeURIComponent(emiId)}/`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCSRFToken(),
+                        },
+                        body: JSON.stringify({})
+                    });
+
+                    const json = await res.json();
+                    if (res.ok && json.success) {
+                        btn.textContent = 'Collected';
+                        btn.classList.remove('bg-brand-500', 'hover:bg-brand-600', 'text-white', 'bg-green-500', 'bg-orange-600', 'border', 'border-orange-900');
+                        btn.classList.add('cursor-not-allowed', 'bg-green-100', 'border', 'border-green-500', 'text-green-700');
+                        const row = btn.closest('tr');
+                        if (row) {
+                            row.classList.remove('bg-orange-50');
+                            row.classList.add('bg-green-50');
+                        }
+                        window.showToast && window.showToast('EMI re-collected successfully', 'success');
+                    } else {
+                        btn.disabled = false;
+                        btn.textContent = prevLabel || 'Re-collect';
+                        window.showToast && window.showToast((json && (json.message || json.detail)) || 'Failed to re-collect EMI', 'error');
+                    }
+                } catch (err) {
+                    btn.disabled = false;
+                    btn.textContent = prevLabel || 'Re-collect';
+                    window.showToast && window.showToast('Network error while re-collecting EMI', 'error');
+                }
+            }
     })
 </script>
 

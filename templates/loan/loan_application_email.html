@@ -95,6 +95,8 @@
     <div style="font-size:15px;letter-spacing:1px;">{{ sub_header|default:'Loan Rejected' }} - {{ loan_ref_no }}</div>
     {% elif purpose_flag == 'loan_approved' %}
     <div style="font-size:15px;letter-spacing:1px;">{{ sub_header|default:'Loan Approved' }} - {{ loan_ref_no }}</div>
+    {% elif purpose_flag == 'emi_received' %}
+    <div style="font-size:15px;letter-spacing:1px;">{{ sub_header|default:'EMI Payment Received' }} - {{ loan_ref_no }}</div>
     {% else %}
     <div style="font-size:15px;letter-spacing:1px;">{{ sub_header|default:'Loan Disbursed' }} - {{ loan_ref_no }}</div>
     {% endif %}
@@ -155,6 +157,75 @@
         </table>
     </div>
     {% endif %}
+    {% if purpose_flag == 'emi_received' %}
+    <div class="details">
+        <table class="loan-table">
+            <thead>
+                <tr>
+                    <th>Reference No:</th>
+                    <th>EMI ID:</th>
+                    <th>Installment Amount:</th>
+                    <th>Paid Date:</th>
+                    <th>Payment Ref:</th>
+                </tr>
+            </thead>
+            <tbody style="border-bottom: 1px #d1c8c8 solid;">
+                <tr>
+                    <td>{{ loan_ref_no }}</td>
+                    <td>{{ emi_id }}</td>
+                    <td>{{ installment_amount }}</td>
+                    <td>{{ paid_date }}</td>
+                    <td>{{ payment_reference }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+     {% if unpaid_emis_to_next and unpaid_emis_to_next|length > 0 %}
+     <div class="details" style="margin-top:8px;">
+        <div style="color:#005baa; padding:14px 0px;">
+            <div style="font-size:12px; letter-spacing:0.6px; text-transform:uppercase; opacity:0.95; font-weight:700;">Unpaid EMIs up to Next Due</div>
+            <table class="loan-table" style="margin-top:8px;">
+                <thead>
+                    <tr>
+                        <th>EMI ID</th>
+                        <th>Amount</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in unpaid_emis_to_next %}
+                    <tr>
+                        <td>{{ u.id }}</td>
+                        <td>{{ u.amount }}</td>
+                        <td>{{ u.due_date }}</td>
+                        <td>{% if u.is_overdue %}<span style="color:#b91c1c; font-weight:700;">Overdue</span>{% else %}Upcoming{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="1" style="text-align:right;">Total</th>
+                        <th>{{ unpaid_emis_total }}</th>
+                        <th colspan="2"></th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+     </div>
+     {% endif %}
+     {% if next_emi_amount or next_emi_due_date %}
+     <div class="details" style="margin-top:8px;">
+        <div style="color:#005baa; padding:14px 16px;">
+            <div style="font-size:12px; letter-spacing:0.6px; text-transform:uppercase; opacity:0.95; font-weight: 700;">Next EMI :</div>
+            <div style="margin-top:6px;">
+                <div style="font-size:12px; font-weight:500;">Amount: <span style="font-size:14px; font-weight:800; color: rgb(248, 66, 66);">{{ next_emi_amount|default:'N/A' }}</span></div>
+                <div style="font-size:12px; font-weight:500; margin-top:4px;">Due: <span style="font-weight:800; color: rgb(248, 66, 66);">{{ next_emi_due_date|default:'N/A' }}</span></div>
+            </div>
+         </div>
+     </div>
+     {% endif %}
+     {% endif %}
     <div class="footer">
         This is an automated notification from Sundaram Loan Management System.
     </div>

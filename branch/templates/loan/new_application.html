@@ -36,6 +36,46 @@
         background-color: #1e3a8a !important;
         border-color: #3b82f6 !important;
     }
+    
+    /* Full page loader overlay */
+    .full-page-loader {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(255, 255, 255, 0.8);
+        z-index: 99999;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(4px);
+    }
+    
+    .loader {
+        width: 48px;
+        height: 48px;
+        border: 5px solid #f3f3f3;
+        border-top: 5px solid #3b82f6;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    /* Dark mode support */
+    .dark .full-page-loader {
+        background-color: rgba(17, 24, 39, 0.8);
+    }
+    
+    .dark .loader {
+        border-color: #374151;
+        border-top-color: #3b82f6;
+    }
 </style>
 {% endblock %}
 
@@ -63,6 +103,9 @@
     </div>
 
     {% if is_active %}
+    <div id="full-page-loader" class="full-page-loader" style="display: none;">
+        <div class="loader"></div>
+    </div>
     <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
         <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
             <form id="loan-application-form" enctype="multipart/form-data">
@@ -546,6 +589,36 @@
 <script>
 // Prevent duplicate form submissions
 let isSubmitting = false;
+const fullPageLoader = document.getElementById('full-page-loader');
+
+// Show loader function
+function showLoader() {
+    fullPageLoader.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+}
+
+// Hide loader function
+function hideLoader() {
+    fullPageLoader.style.display = 'none';
+    document.body.style.overflow = '';
+}
+
+// Hook preview modal submit button to trigger form submit with loader (no logic changes)
+const submitPreviewBtn = document.getElementById('submit-preview');
+if (submitPreviewBtn) {
+    submitPreviewBtn.addEventListener('click', () => {
+        if (isSubmitting) return; // respect existing guard
+        // show loader immediately for UX; the submit handler will manage isSubmitting and final hide
+        showLoader();
+        const formEl = document.getElementById('loan-application-form');
+        if (formEl && typeof formEl.requestSubmit === 'function') {
+            formEl.requestSubmit();
+        } else if (formEl) {
+            const evt = new Event('submit', { bubbles: true, cancelable: true });
+            formEl.dispatchEvent(evt);
+        }
+    });
+}
 
 document.getElementById('loan-application-form').addEventListener('submit', async function(e) {
     e.preventDefault();
@@ -555,6 +628,7 @@ document.getElementById('loan-application-form').addEventListener('submit', asyn
         return;
     }
     isSubmitting = true;
+    showLoader();
     
     // Clear previous errors
     document.querySelectorAll('[id^="error-"]').forEach(el => el.textContent = '');
@@ -644,6 +718,7 @@ document.getElementById('loan-application-form').addEventListener('submit', asyn
     } finally {
         // Reset submission flag
         isSubmitting = false;
+        hideLoader();
     }
 });
 // Clear error message for a field when its value changes

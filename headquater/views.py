@@ -1503,6 +1503,24 @@ class HQWallet(LoginRequiredMixin, View):
         hq_transactions = HeadquartersTransactions.objects.select_related('wallet') \
                                                       .order_by('-transaction_date')[:50]
         
+        # Map branch names to HQ transactions using FundTransfers (if branch_transaction exists)
+        try:
+            from collections import defaultdict
+            transfer_qs = FundTransfers.objects.select_related('hq_transaction', 'branch_transaction__branch') \
+                                             .filter(hq_transaction__in=hq_transactions, branch_transaction__isnull=False)
+            hq_to_branch = {}
+            for ft in transfer_qs:
+                if ft.hq_transaction_id and ft.branch_transaction and ft.branch_transaction.branch:
+                    hq_to_branch[ft.hq_transaction_id] = ft.branch_transaction.branch.branch_name
+            # attach a transient attribute for template usage
+            for tx in hq_transactions:
+                setattr(tx, 'branch_name', hq_to_branch.get(tx.transaction_id))
+        except Exception:
+            # Fallback: ensure attribute exists to avoid template errors
+            for tx in hq_transactions:
+                if not hasattr(tx, 'branch_name'):
+                    setattr(tx, 'branch_name', None)
+        
         # Initialize balance form
         balance_form = self.balance_form_class(user=request.user)
         
@@ -1767,6 +1785,22 @@ class HQWallet(LoginRequiredMixin, View):
         hq_transactions = HeadquartersTransactions.objects.select_related('wallet') \
                                                       .order_by('-transaction_date')[:50]
         
+        # Map branch names to HQ transactions using FundTransfers (if branch_transaction exists)
+        try:
+            from collections import defaultdict
+            transfer_qs = FundTransfers.objects.select_related('hq_transaction', 'branch_transaction__branch') \
+                                             .filter(hq_transaction__in=hq_transactions, branch_transaction__isnull=False)
+            hq_to_branch = {}
+            for ft in transfer_qs:
+                if ft.hq_transaction_id and ft.branch_transaction and ft.branch_transaction.branch:
+                    hq_to_branch[ft.hq_transaction_id] = ft.branch_transaction.branch.branch_name
+            for tx in hq_transactions:
+                setattr(tx, 'branch_name', hq_to_branch.get(tx.transaction_id))
+        except Exception:
+            for tx in hq_transactions:
+                if not hasattr(tx, 'branch_name'):
+                    setattr(tx, 'branch_name', None)
+        
         # Get recent fund transfers with related data
         recent_transfers = FundTransfers.objects.select_related(
             'hq_transaction', 'branch_transaction__branch'
@@ -1809,5 +1843,3 @@ class HQWallet(LoginRequiredMixin, View):
             'monthly_expenses': float(monthly_expenses) if monthly_expenses else 0.00,
         }
         return render(request, self.template_name, context)
-
-

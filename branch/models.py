@@ -43,12 +43,25 @@ class BranchTransaction(models.Model):
     transaction_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
     branch = models.ForeignKey('headquater.Branch', on_delete=models.CASCADE, related_name='transactions')
     disbursement_log = models.ForeignKey('loan.DisbursementLog', on_delete=models.SET_NULL, null=True, blank=True, related_name='branch_transactions')
+    payment_mode = models.CharField(
+        max_length=20,
+        choices=[
+            ('Cash', 'Cash'),
+            ('Bank Transfer', 'Bank Transfer'),
+            ('UPI', 'UPI'),
+            ('Cheque', 'Cheque'),
+            ('Other', 'Other'),
+        ],
+        null=True,
+        blank=True,
+    )
     transaction_type = models.CharField(max_length=10, choices=[
         ('CREDIT', 'Credit'),
         ('DEBIT', 'Debit')
     ], null=False)
     purpose = models.CharField(max_length=20, choices=[
         ('LOAN_PAYMENT', 'Loan Payment'),
+        ('EMI_PAYMENT', 'Emi Payment'),
         ('BRANCH_RENOVATION', 'Branch Renovation'),
         ('EMPLOYEE_PAYMENT', 'Employee Payment'),
         ('OTHER', 'Other')

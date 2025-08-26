@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.contrib.auth.hashers import check_password
 from django.utils import timezone
 from .models import BranchManager, BranchTransaction
-from headquater.models import Branch
+from headquater.models import Branch, HeadquartersWallet, HeadquartersTransactions, FundTransfers
 from .decorators import branch_manager_required
 from agent.models import Agent
 from rest_framework.views import APIView
@@ -22,6 +22,10 @@ from django.db import transaction
 from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from zoneinfo import ZoneInfo
+
+from django.core.mail import EmailMultiAlternatives, get_connection
+from django.conf import settings
+
 
 # for generated pdf report of fund release#
 import asyncio
@@ -959,6 +963,7 @@ class DisbursementSubmitAPIView(APIView):
             BranchTransaction.objects.create(
                 branch=branch_manager.branch,
                 disbursement_log=disbursement_log,
+                payment_mode=getattr(disbursement_log, 'disb_mode', None),
                 transaction_type='DEBIT',
                 purpose='LOAN_PAYMENT',
                 amount=disbursed_amount,
@@ -1057,9 +1062,6 @@ class DisbursementSubmitAPIView(APIView):
 
             #--- Email Notification: Loan Disbursed ---
             try:
-                from django.template.loader import render_to_string
-                from django.core.mail import EmailMultiAlternatives, get_connection
-                from django.conf import settings
                 import logging
                 
                 # Set up logging
@@ -1291,10 +1293,15 @@ class WalletView(TemplateView):
         # Get branch wallet details
         context['wallet'] = Branch.objects.get(branch_id=branch_id)
         
-        # Get all transactions for the branch
-        context['transactions'] = BranchTransaction.objects.filter(
+        # Get all transactions (both debit and credit), including those without a disbursement_log
+        tx_qs = BranchTransaction.objects.filter(
             branch_id=branch_id
-        ).select_related('disbursement_log')
+        ).select_related('disbursement_log').order_by('-transaction_date')
+        
+        context['transactions'] = tx_qs
+        context['transactions_debit'] = tx_qs.filter(transaction_type='DEBIT')
+        context['transactions_credit'] = tx_qs.filter(transaction_type='CREDIT')
+        context['transactions_without_disbursement'] = tx_qs.filter(disbursement_log__isnull=True)
         
         # Get all disbursement logs for the branch with related loan and transaction info
         from loan.models import DisbursementLog
@@ -1319,6 +1326,119 @@ class WalletView(TemplateView):
         )
         
         return context
+
+
+class MoneyTransferToHQAPI(APIView):
+    def post(self, request, *args, **kwargs):
+        branch_manager_id = request.session.get('branch_manager_id')
+
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            # Fetch branch and inputs
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch = branch_manager.branch
+
+            data = request.data if hasattr(request, 'data') else request.POST
+            # Expect amount, mode, reference, note
+            amount_raw = data.get('amount')
+            mode_raw = (data.get('mode') or '').strip()
+            reference = (data.get('reference') or '').strip()
+            note = (data.get('note') or '').strip()
+
+            if amount_raw is None or str(amount_raw).strip() == '':
+                return Response({'detail': 'Amount is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            try:
+                amount = Decimal(str(amount_raw)).quantize(Decimal('0.01'))
+            except Exception:
+                return Response({'detail': 'Invalid amount.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            if amount <= Decimal('0.00'):
+                return Response({'detail': 'Amount must be greater than 0.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            # Map frontend mode to BranchTransaction payment_mode choices
+            mode_map = {
+                'NEFT/RTGS': 'Bank Transfer',
+                'NEFT': 'Bank Transfer',
+                'RTGS': 'Bank Transfer',
+                'UPI': 'UPI',
+                'Cheque': 'Cheque',
+                'Cash': 'Cash',
+            }
+            payment_mode = mode_map.get(mode_raw, 'Other')
+
+            # For bank/upi/cheque require reference
+            if payment_mode in ['Bank Transfer', 'UPI', 'Cheque'] and not reference:
+                return Response({'detail': 'Reference is required for the selected payment mode.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            # Balance check and create transaction atomically
+            with transaction.atomic():
+                branch.refresh_from_db()
+                if branch.wallet_balance < amount:
+                    return Response({'detail': 'Insufficient wallet balance.'}, status=status.HTTP_400_BAD_REQUEST)
+
+                # Create BranchTransaction as DEBIT with purpose OTHER and description
+                bt = BranchTransaction.objects.create(
+                    branch=branch,
+                    disbursement_log=None,
+                    payment_mode=payment_mode,
+                    transaction_type='DEBIT',
+                    purpose='OTHER',
+                    amount=amount,
+                    description=(note or 'Transfer to Headquarters') + (f" | Ref: {reference}" if reference else ''),
+                    created_by=branch,
+                )
+
+                # Deduct wallet (branch)
+                branch.wallet_balance = (Decimal(branch.wallet_balance) - amount).quantize(Decimal('0.01'))
+                branch.save(update_fields=['wallet_balance', 'wallet_updated'])
+
+                # Credit HQ wallet and create HQ transaction
+                hq_wallet = HeadquartersWallet.objects.first()
+                if not hq_wallet:
+                    hq_wallet = HeadquartersWallet.objects.create()
+
+                source_map = {
+                    'Bank Transfer': 'bank_transfer',
+                    'UPI': 'upi',
+                    'Cheque': 'cheque',
+                    'Cash': 'cash',
+                }
+                hq_tx = HeadquartersTransactions.objects.create(
+                    wallet=hq_wallet,
+                    transaction_type='credit',
+                    amount=amount,
+                    description=f"Transfer from {branch.branch_name}: " + (note or '') + (f" | Ref: {reference}" if reference else ''),
+                    source=source_map.get(payment_mode, 'other'),
+                    reference_number=reference or None,
+                )
+
+                # Update HQ wallet balance
+                hq_wallet.balance = (Decimal(hq_wallet.balance) + amount).quantize(Decimal('0.01'))
+                hq_wallet.save(update_fields=['balance', 'last_updated'])
+
+                # Link both via FundTransfers
+                ft = FundTransfers.objects.create(
+                    hq_transaction=hq_tx,
+                    branch_transaction=bt,
+                    amount=amount,
+                    purpose='Transfer to HQ from ' + branch.branch_name,
+                )
+
+            return Response({
+                'success': True,
+                'message': 'Money transferred to HQ successfully.',
+                'transaction_id': bt.transaction_id,
+                'hq_transaction_id': hq_tx.transaction_id,
+                'transfer_id': ft.transfer_id,
+                'new_balance': str(branch.wallet_balance),
+            }, status=status.HTTP_200_OK)
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 
 # for generated pdf report of fund release#
 class GenerateLoanPDFAPI(APIView):
@@ -1525,8 +1645,9 @@ class upcomingEMIAPIView(APIView):
             # Calculate date ranges based on frequency
             today = now.date()
             next_day = today + timedelta(days=1)
-            next_week = today + timedelta(weeks=1)
-            next_month = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
+            week_end = today + timedelta(days=7)
+            # First day of next month (acts as an exclusive upper bound)
+            next_month_start = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
             
             # Get all ACTIVE agents for the branch, ordered by name
             branch_agents = list(
@@ -1536,7 +1657,8 @@ class upcomingEMIAPIView(APIView):
                 .values('agent_id', 'full_name', 'phone')
             )
             
-            # Get daily EMIs
+            # Build upcoming EMIs for each frequency independently
+            # Note: LoanEMISchedule.installment_date is a DateField, so compare with dates only
             daily_emis = LoanEMISchedule.objects.select_related(
                 'loan_application',
                 'loan_application__customer',
@@ -1545,60 +1667,45 @@ class upcomingEMIAPIView(APIView):
                 loan_application__branch=branch,
                 paid=False,
                 frequency='daily',
-                installment_date__range=(today, next_day),
-                installment_date__gt=now
-            ).order_by('installment_date')[:10]  # Limit to 10 to prevent too many results
+                installment_date=next_day
+            ).order_by('installment_date')
             
-            # Get weekly EMIs if no daily EMIs found
-            weekly_emis = []
-            if not daily_emis.exists():
-                weekly_emis = LoanEMISchedule.objects.select_related(
-                    'loan_application',
-                    'loan_application__customer',
-                    'loan_application__agent'
-                ).filter(
-                    loan_application__branch=branch,
-                    paid=False,
-                    frequency='weekly',
-                    installment_date__range=(today, next_week),
-                    installment_date__gt=now
-                ).order_by('installment_date')[:10]  # Limit to 10
+            weekly_emis = LoanEMISchedule.objects.select_related(
+                'loan_application',
+                'loan_application__customer',
+                'loan_application__agent'
+            ).filter(
+                loan_application__branch=branch,
+                paid=False,
+                frequency='weekly',
+                installment_date__gt=next_day,
+                installment_date__lte=week_end
+            ).order_by('installment_date')
             
-            # Get monthly EMIs if no weekly EMIs found
-            monthly_emis = []
-            if not daily_emis.exists() and not weekly_emis:
-                monthly_emis = LoanEMISchedule.objects.select_related(
-                    'loan_application',
-                    'loan_application__customer',
-                    'loan_application__agent'
-                ).filter (
-                    loan_application__branch=branch,
-                    paid=False,
-                    frequency='monthly',
-                    installment_date__range=(today, next_month),
-                    installment_date__gt=now
-                ).order_by('installment_date')[:10]  # Limit to 10
+            monthly_emis = LoanEMISchedule.objects.select_related(
+                'loan_application',
+                'loan_application__customer',
+                'loan_application__agent'
+            ).filter (
+                loan_application__branch=branch,
+                paid=False,
+                frequency='monthly',
+                installment_date__gt=week_end,
+                installment_date__lt=next_month_start
+            ).order_by('installment_date')
             
-            # Combine all EMIs
+            # Combine all EMIs and sort by installment date
             all_emis = list(daily_emis) + list(weekly_emis) + list(monthly_emis)
-            
-            # Sort all EMIs by installment date
             all_emis.sort(key=lambda x: x.installment_date)
             
             # Prepare response data
             emi_data = []
             for emi in all_emis:
-                installment_date = emi.installment_date
-                if hasattr(installment_date, 'date'):
-                    date_str = installment_date.strftime('%Y-%m-%d')
-                    time_str = installment_date.strftime('%H:%M')
-                    days_remaining = (installment_date.date() - today).days
-                    status_val = 'Upcoming' if installment_date > now else 'Due'
-                else:
-                    date_str = installment_date.strftime('%Y-%m-%d')
-                    time_str = '00:00'
-                    days_remaining = (installment_date - today).days
-                    status_val = 'Upcoming' if installment_date > today else 'Due'
+                installment_date = emi.installment_date  # DateField
+                date_str = installment_date.strftime('%Y-%m-%d')
+                time_str = '00:00'
+                days_remaining = (installment_date - today).days
+                status_val = 'Upcoming' if installment_date > today else 'Due'
                 
                 # Find active agent assignment (if any) for this EMI schedule
                 active_assignment = (
@@ -1810,18 +1917,151 @@ class receiveEmiDetailAPI(APIView):
                 collection.verified_at = timezone.now()
                 collection.status = 'verified'
                 collection.save()
+
+                # Record branch CREDIT transaction for this EMI receipt
+                BranchTransaction.objects.create(
+                    branch=branch_manager.branch,
+                    disbursement_log=None,
+                    payment_mode=getattr(collection, 'payment_mode', None),
+                    transaction_type='CREDIT',
+                    purpose='EMI_PAYMENT',
+                    amount=collection.amount_received,
+                    description=f"EMI received for {emi.loan_application.loan_ref_no} (EMI ID: {emi.id}, Collection: {collection.collected_id})",
+                    created_by=branch_manager.branch
+                )
+
+                # Update branch wallet balance with the received amount
+                with transaction.atomic():
+                    branch = branch_manager.branch
+                    branch.wallet_balance = (branch.wallet_balance or Decimal('0')) + (collection.amount_received or Decimal('0'))
+                    branch.save(update_fields=['wallet_balance', 'wallet_updated'])
+
+                # Compute next upcoming unpaid EMI for the same loan
+                try:
+                    today = timezone.now().date()
+                    next_emi = (
+                        LoanEMISchedule.objects
+                        .filter(loan_application=emi.loan_application, paid=False, installment_date__gte=today)
+                        .exclude(id=emi.id)
+                        .order_by('installment_date', 'id')
+                        .first()
+                    )
+                    next_emi_amount = getattr(next_emi, 'installment_amount', None) if next_emi else None
+                    next_emi_due_date = getattr(next_emi, 'installment_date', None) if next_emi else None
+                except Exception as _next_err:
+                    next_emi = None
+                    next_emi_amount = None
+                    next_emi_due_date = None
+                    print(f"[Email] Could not compute next EMI: {_next_err}")
+
+                # Gather all unpaid EMIs before and including the next EMI's due date
+                unpaid_emis_to_next = []
+                unpaid_emis_total = None
+                if next_emi:
+                    unpaid_qs = (
+                        LoanEMISchedule.objects
+                        .filter(
+                            loan_application=emi.loan_application,
+                            paid=False,
+                            installment_date__lte=next_emi.installment_date,
+                        )
+                        .order_by('installment_date', 'id')
+                    )
+                    # Build a simple serializable list for the template
+                    total = Decimal('0')
+                    for s in unpaid_qs:
+                        amt = s.installment_amount or Decimal('0')
+                        total += amt
+                        unpaid_emis_to_next.append({
+                            'id': s.id,
+                            'amount': amt,
+                            'due_date': s.installment_date,
+                            'is_overdue': bool(s.installment_date and s.installment_date < today),
+                        })
+                    unpaid_emis_total = total
+                else:
+                    unpaid_emis_to_next = []
+                    unpaid_emis_total = Decimal('0')
+
+                #--- Email Notification: EMI Payment Received ---
+                try:
+                    loan_application = emi.loan_application
+                    customer = getattr(loan_application, 'customer', None)
+                    customer_email = getattr(customer, 'email', '') or ''
+                    customer_email = customer_email.strip() if isinstance(customer_email, str) else ''
+
+                    if customer_email:
+                        subject = f"EMI Payment Received - Ref: {loan_application.loan_ref_no}"
+
+                        message_text = (
+                            "SUNDARAM FINANCE\n"
+                            "==================\n\n"
+                            "EMI Payment Receipt\n\n"
+                            f"Reference No: {loan_application.loan_ref_no}\n"
+                            f"EMI ID: {emi.id}\n"
+                            f"Installment Amount: {collection.amount_received}\n"
+                            f"Paid Date: {emi.paid_date}\n"
+                            f"Payment Ref: {emi.payment_reference or collection.payment_reference or 'N/A'}\n"
+                            f"Next EMI Amount: {next_emi_amount if next_emi_amount is not None else 'N/A'}\n"
+                            f"Next EMI Date: {next_emi_due_date if next_emi_due_date else 'N/A'}\n\n"
+                            "Thank you for your payment."
+                        )
+
+                        # Prepare HTML using the shared template
+                        try:
+                            context = {
+                                'purpose_flag': 'emi_received',
+                                'sub_header': 'EMI Payment Received',
+                                'loan_ref_no': loan_application.loan_ref_no,
+                                'emi_id': emi.id,
+                                'installment_amount': collection.amount_received,
+                                'paid_date': emi.paid_date,
+                                'payment_reference': emi.payment_reference or collection.payment_reference or 'N/A',
+                                'next_emi_amount': next_emi_amount if next_emi_amount is not None else 'N/A',
+                                'next_emi_due_date': next_emi_due_date if next_emi_due_date else 'N/A',
+                                'unpaid_emis_to_next': unpaid_emis_to_next,
+                                'unpaid_emis_total': unpaid_emis_total,
+                            }
+                            message_html = render_to_string('loan/loan_application_email.html', context)
+                        except Exception as _tmpl_err:
+                            message_html = None
+                            print(f"[Email] Could not render EMI HTML template: {_tmpl_err}")
+
+                        from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@sundaramfinance.com')
+                        email = EmailMultiAlternatives(
+                            subject=subject,
+                            body=message_text,
+                            from_email=from_email,
+                            to=[customer_email],
+                            reply_to=[from_email]
+                        )
+                        if message_html:
+                            email.attach_alternative(message_html, "text/html")
+                        # Send silently to avoid failing the main flow if email fails
+                        email.send(fail_silently=True)
+                        print(f"[Email] EMI receipt sent to customer: {customer_email}")
+                    else:
+                        print("[Email] Skipped sending EMI receipt: customer email not available")
+                except Exception as e:
+                    print(f"[Email Error] EMI receipt send failed: {str(e)}")
+                #--- End Email Notification ---
+
+                return Response({
+                    'success': True,
+                    'message': 'EMI collection verified and marked as paid.',
+                    'emi_id': emi.id,
+                    'paid': emi.paid,
+                    'paid_date': emi.paid_date,
+                    'payment_reference': emi.payment_reference,
+                    'collection_id': collection.collected_id,
+                    'verified_by': branch_manager.id,
+                    'verified_at': collection.verified_at,
+                    'status': collection.status,
+                    'next_emi_amount': next_emi_amount,
+                    'next_emi_due_date': next_emi_due_date,
+                    'unpaid_emis_to_next': unpaid_emis_to_next,
+                    'unpaid_emis_total': unpaid_emis_total,
+                }, status=status.HTTP_200_OK)
+            
         except Exception as e:
             return Response({'detail': f'Failed to verify collection: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-        return Response({
-            'success': True,
-            'message': 'EMI collection verified and marked as paid.',
-            'emi_id': emi.id,
-            'paid': emi.paid,
-            'paid_date': emi.paid_date,
-            'payment_reference': emi.payment_reference,
-            'collection_id': collection.collected_id,
-            'verified_by': branch_manager.id,
-            'verified_at': collection.verified_at,
-            'status': collection.status
-        }, status=status.HTTP_200_OK)

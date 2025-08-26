@@ -26,6 +26,36 @@
         box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1) !important;
     }
     
+    /* Full page loader overlay */
+    .full-page-loader {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(255, 255, 255, 0.8);
+        z-index: 9999;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(4px);
+    }
+    
+    .loader {
+        width: 48px;
+        height: 48px;
+        border: 5px solid #f3f3f3;
+        border-top: 5px solid #3b82f6;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
     /* Dark mode support */
     .dark .loading {
         background-color: #374151 !important;
@@ -35,6 +65,15 @@
     .dark .auto-filled {
         background-color: #1e3a8a !important;
         border-color: #3b82f6 !important;
+    }
+    
+    .dark .full-page-loader {
+        background-color: rgba(17, 24, 39, 0.8);
+    }
+    
+    .dark .loader {
+        border-color: #374151;
+        border-top-color: #3b82f6;
     }
 </style>
 {% endblock %}
@@ -63,6 +102,9 @@
     </div>
 
     {% if is_active %}
+    <div id="full-page-loader" class="full-page-loader" style="display: none;">
+        <div class="loader"></div>
+    </div>
     <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
         <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
             <form id="loan-application-form" enctype="multipart/form-data">
@@ -570,6 +612,11 @@ document.getElementById('loan-application-form').addEventListener('submit', asyn
             return;
         }
         isSubmitting = true;
+        const loader = document.getElementById('full-page-loader');
+        if (loader) {
+            loader.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
         
         // Clear previous errors and messages
         document.querySelectorAll('[id^="error-"]').forEach(el => {
@@ -722,6 +769,11 @@ document.getElementById('loan-application-form').addEventListener('submit', asyn
             }
             // Reset submission flag
             isSubmitting = false;
+            const loader = document.getElementById('full-page-loader');
+            if (loader) {
+                loader.style.display = 'none';
+                document.body.style.overflow = '';
+            }
         }
     });
 // Clear error message for a field when its value changes
