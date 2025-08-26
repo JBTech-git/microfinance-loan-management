@@ -1200,18 +1200,6 @@ class DisbursementSubmitAPIView(APIView):
                 # Create email
                 from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@sundaramfinance.com')
                 print(f"[Email] Sending from: {from_email}")
-                print(f"[Email] Sending to: {', '.join(recipient_list)}")
-                
-                email = EmailMultiAlternatives(
-                    subject=subject,
-                    body=message_text,
-                    from_email=from_email,
-                    to=recipient_list,
-                    reply_to=[from_email]
-                )
-                
-                if message_html:
-                    email.attach_alternative(message_html, "text/html")
                 
                 # Test connection before sending
                 try:
@@ -1222,14 +1210,28 @@ class DisbursementSubmitAPIView(APIView):
                 except Exception as e:
                     print(f"[Email Error] Failed to connect to email server: {str(e)}")
                 
-                # Send email
-                try:
-                    email.send(fail_silently=False)
-                    print(f"[Email] Successfully sent email to {len(recipient_list)} recipients")
-                except Exception as send_error:
-                    print(f"[Email Error] Failed to send email: {str(send_error)}")
-                    import traceback
-                    print(traceback.format_exc())
+                # Send individual emails to each recipient to avoid exposing addresses
+                success_count = 0
+                for recipient in recipient_list:
+                    try:
+                        print(f"[Email] Sending to: {recipient}")
+                        email = EmailMultiAlternatives(
+                            subject=subject,
+                            body=message_text,
+                            from_email=from_email,
+                            to=[recipient],
+                            reply_to=[from_email]
+                        )
+                        if message_html:
+                            email.attach_alternative(message_html, "text/html")
+                        email.send(fail_silently=False)
+                        success_count += 1
+                        print(f"[Email] Successfully sent email to: {recipient}")
+                    except Exception as send_error:
+                        print(f"[Email Error] Failed to send email to {recipient}: {str(send_error)}")
+                        import traceback
+                        print(traceback.format_exc())
+                print(f"[Email] Email send complete. Success: {success_count}/{len(recipient_list)}")
                 
             except Exception as e:
                 print(f"[Email Error] Unexpected error in email notification: {str(e)}")

@@ -6,833 +6,752 @@
   }
   const touchedFields = window.touchedFields;
 
-  // Helper: show error for a field
-  function showFieldError(field, message) {
-    // For current address fields, only show if section is visible and checkbox is unchecked
-    const sameAddressCheckbox = document.getElementById("same-address");
-    const isCurrentField = [
-      "current_address_line_1",
-      "current_state",
-      "current_post_code",
-      "current_city_or_town",
-      "current_district",
-      "residential_proof_type",
-      "residential_proof_file",
-    ].includes(field.name);
-
-    if (isCurrentField && sameAddressCheckbox && sameAddressCheckbox.checked) {
-      clearFieldError(field);
-      touchedFields.delete(field.name); // Remove touched state so error doesn't reappear
-      return;
-    }
-
-    // Only show error if field is touched or after submit/continue, and there is a message
-    // Also ensure we don't show errors on page load
-    if (
-      !message ||
-      (!touchedFields.has(field.name) && !window._showAllErrors)
-    ) {
-      clearFieldError(field);
-      return;
-    }
-
-    const errDiv = document.getElementById("error-" + field.name);
-    if (errDiv) errDiv.textContent = message;
-    field.classList.add("border-red-500");
-  }
-  // Helper: clear error for a field
-  function clearFieldError(field) {
-    const errDiv = document.getElementById("error-" + field.name);
-    if (errDiv) errDiv.textContent = "";
-    field.classList.remove("border-red-500");
-  }
-
-  // Make clearFieldError available globally
-  window.clearFieldError = clearFieldError;
-  // Validation rules for custom fields
-  function customValidation(field) {
-    // Check if same address checkbox is checked
-    const sameAddressCheckbox = document.getElementById("same-address");
-    const isSame = sameAddressCheckbox && sameAddressCheckbox.checked;
-
-    // If same address is checked, skip validation for current address fields
-    if (
-      isSame &&
-      ["current_address_line_1", "current_state", "current_post_code"].includes(
-        field.name
-      )
-    ) {
-      return null;
-    }
-
-    if (field.name === "adhar_number") {
-      // Remove spaces for validation
-      const cleanValue = field.value.replace(/\s/g, "");
-      if (!/^\d{12}$/.test(cleanValue))
-        return "Adhar number must be exactly 12 digits.";
-    }
-    if (field.name === "pan_number") {
-      if (!/^[A-Z]{5}\d{4}[A-Z]$/.test(field.value))
-        return "PAN number must be 5 letters, 4 digits, 1 letter (e.g., ABCDE1234F).";
-    }
-    if (field.name === "contact") {
-      if (!/^\d{10}$/.test(field.value))
-        return "Contact number must be exactly 10 digits.";
-    }
-    if (field.name === "voter_number") {
-      if (!/^[A-Za-z]{3}\d{7}$/.test(field.value))
-        return "Voter ID must be 3 letters followed by 7 digits (e.g. ABC1234567).";
-    }
-    if (field.name === "email") {
-      if (field.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field.value)) {
-        return "Please enter a valid email address.";
-      }
-    }
-    if (field.name === "post_code") {
-      if (!/^\d{6}$/.test(field.value))
-        return "Post code must be exactly 6 digits.";
-    }
-    if (field.name === "current_post_code") {
-      if (!isSame && !/^\d{6}$/.test(field.value))
-        return "Current post code must be exactly 6 digits.";
-    }
-    if (field.name === "loan_amount") {
-      const amount = parseFloat(field.value.replace(/,/g, ""));
-      if (isNaN(amount) || amount <= 0)
-        return "Please enter a valid loan amount.";
-      if (amount < 1000) return "Loan amount must be at least ₹1,000.";
-      if (amount > 10000000) return "Loan amount cannot exceed ₹1,00,00,000.";
-    }
-
-    // For current address fields, only require if checkbox is unchecked
-    if (!isSame) {
-      if (field.name === "current_post_code") {
-        if (!field.value) return "This field is required.";
-      }
-      if (field.name === "current_state") {
-        if (!field.value) return "This field is required.";
-      }
-      if (field.name === "current_address_line_1") {
-        if (!field.value) return "This field is required.";
-      }
-      if (field.name === "current_city_or_town") {
-        if (!field.value) return "This field is required.";
-      }
-      if (field.name === "current_district") {
-        if (!field.value) return "This field is required.";
-      }
-      // Residential proof is required only if current address is different from permanent address
-      if (field.name === "residential_proof_type") {
-        if (!field.value)
-          return "This field is required when current address differs from permanent address.";
-      }
-      if (field.name === "residential_proof_file") {
-        if (!field.value)
-          return "This field is required when current address differs from permanent address.";
-      }
-    }
-    return null;
-  }
-  // Attach instant validation to all required fields and optional fields that need validation
-  function attachInstantValidation() {
-    const form = document.getElementById("loan-application-form");
-    if (!form) return;
-    const requiredFields = form.querySelectorAll(
-      "input[required], select[required]"
-    );
-    const optionalFields = form.querySelectorAll('input[name="email"]'); // Add email field for validation
-
-    // Combine required and optional fields for validation
-    const allFields = [...requiredFields, ...optionalFields];
-
-    allFields.forEach((field) => {
-      field.addEventListener("input", function () {
-        touchedFields.add(this.name);
-        clearFieldError(this);
-        if (!this.value) {
-          // Only show required error for required fields
-          if (this.hasAttribute("required")) {
-            showFieldError(this, "This field is required.");
-          }
-        } else {
-          // Custom validation
-          const customMsg = customValidation(this);
-          if (customMsg) {
-            showFieldError(this, customMsg);
-          }
+    // Helper: show error for a field
+    function showFieldError(field, message) {
+        // For current address fields, only show if section is visible and checkbox is unchecked
+        const sameAddressCheckbox = document.getElementById('same-address');
+        const isCurrentField = ['current_address_line_1', 'current_state', 'current_post_code', 'current_city_or_town', 'current_district', 'residential_proof_type', 'residential_proof_file'].includes(field.name);
+        
+        if (isCurrentField && sameAddressCheckbox && sameAddressCheckbox.checked) {
+            clearFieldError(field);
+            touchedFields.delete(field.name); // Remove touched state so error doesn't reappear
+            return;
         }
-      });
-      field.addEventListener("blur", function () {
-        touchedFields.add(this.name);
-        if (!this.value) {
-          // Only show required error for required fields
-          if (this.hasAttribute("required")) {
-            showFieldError(this, "This field is required.");
-          }
-        } else {
-          const customMsg = customValidation(this);
-          if (customMsg) {
-            showFieldError(this, customMsg);
-          }
+        
+        // Only show error if field is touched or after submit/continue, and there is a message
+        // Also ensure we don't show errors on page load
+        if (!message || (!touchedFields.has(field.name) && !window._showAllErrors)) {
+            clearFieldError(field);
+            return;
         }
-      });
-      field.addEventListener("change", function () {
-        // For select fields, also track on change event
-        touchedFields.add(this.name);
-      });
-      // Clear any existing errors and ensure no validation shows by default
-      clearFieldError(field);
-      // Remove from touched fields to prevent showing errors on page load
-      touchedFields.delete(field.name);
-    });
-  }
-  // PAN and Voter ID uppercase logic
-  function setupUppercaseInputs() {
-    var panInput = document.getElementById("pan_number");
-    var voterInput = document.getElementById("voter_number");
-    if (panInput) {
-      panInput.addEventListener("input", function () {
-        this.value = this.value.toUpperCase();
-      });
+        
+        const errDiv = document.getElementById('error-' + field.name);
+        if (errDiv) errDiv.textContent = message;
+        field.classList.add('border-red-500');
     }
-    if (voterInput) {
-      voterInput.addEventListener("input", function () {
-        this.value = this.value.toUpperCase();
-      });
+    // Helper: clear error for a field
+    function clearFieldError(field) {
+        const errDiv = document.getElementById('error-' + field.name);
+        if (errDiv) errDiv.textContent = '';
+        field.classList.remove('border-red-500');
     }
-  }
-
-  // Name field title case formatting
-  function setupNameFormatting() {
-    var nameInput = document.getElementById("full_name");
-    if (nameInput) {
-      nameInput.addEventListener("input", function () {
-        // Convert to title case (first letter of each word capitalized)
-        this.value = this.value.replace(/\w\S*/g, function (txt) {
-          return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
+    
+    // Make clearFieldError available globally
+    window.clearFieldError = clearFieldError;
+    // Validation rules for custom fields
+    function customValidation(field) {
+        // Check if same address checkbox is checked
+        const sameAddressCheckbox = document.getElementById('same-address');
+        const isSame = sameAddressCheckbox && sameAddressCheckbox.checked;
+        
+        // If same address is checked, skip validation for current address fields
+        if (isSame && ['current_address_line_1', 'current_state', 'current_post_code'].includes(field.name)) {
+            return null;
+        }
+        
+        if (field.name === 'adhar_number') {
+            // Remove spaces for validation
+            const cleanValue = field.value.replace(/\s/g, '');
+            if (!/^\d{12}$/.test(cleanValue)) return 'Adhar number must be exactly 12 digits.';
+        }
+        if (field.name === 'pan_number') {
+            if (!/^[A-Z]{5}\d{4}[A-Z]$/.test(field.value)) return 'PAN number must be 5 letters, 4 digits, 1 letter (e.g., ABCDE1234F).';
+        }
+        if (field.name === 'contact') {
+            if (!/^\d{10}$/.test(field.value)) return 'Contact number must be exactly 10 digits.';
+        }
+        if (field.name === 'voter_number') {
+            if (!/^[A-Za-z]{3}\d{7}$/.test(field.value)) return 'Voter ID must be 3 letters followed by 7 digits (e.g. ABC1234567).';
+        }
+        if (field.name === 'email') {
+            if (field.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field.value)) {
+                return 'Please enter a valid email address.';
+            }
+        }
+        if (field.name === 'post_code') {
+            if (!/^\d{6}$/.test(field.value)) return 'Post code must be exactly 6 digits.';
+        }
+        if (field.name === 'current_post_code') {
+            if (!isSame && !/^\d{6}$/.test(field.value)) return 'Current post code must be exactly 6 digits.';
+        }
+        if (field.name === 'loan_amount') {
+            const amount = parseFloat(field.value.replace(/,/g, ''));
+            if (isNaN(amount) || amount <= 0) return 'Please enter a valid loan amount.';
+            if (amount < 1000) return 'Loan amount must be at least ₹1,000.';
+            if (amount > 10000000) return 'Loan amount cannot exceed ₹1,00,00,000.';
+        }
+        
+        // For current address fields, only require if checkbox is unchecked
+        if (!isSame) {
+            if (field.name === 'current_post_code') {
+                if (!field.value) return 'This field is required.';
+            }
+            if (field.name === 'current_state') {
+                if (!field.value) return 'This field is required.';
+            }
+            if (field.name === 'current_address_line_1') {
+                if (!field.value) return 'This field is required.';
+            }
+            if (field.name === 'current_city_or_town') {
+                if (!field.value) return 'This field is required.';
+            }
+            if (field.name === 'current_district') {
+                if (!field.value) return 'This field is required.';
+            }
+            // Residential proof is required only if current address is different from permanent address
+            if (field.name === 'residential_proof_type') {
+                if (!field.value) return 'This field is required when current address differs from permanent address.';
+            }
+            if (field.name === 'residential_proof_file') {
+                if (!field.value) return 'This field is required when current address differs from permanent address.';
+            }
+        }
+        return null;
+    }
+    // Attach instant validation to all required fields and optional fields that need validation
+    function attachInstantValidation() {
+        const form = document.getElementById('loan-application-form');
+        if (!form) return;
+        const requiredFields = form.querySelectorAll('input[required], select[required]');
+        const optionalFields = form.querySelectorAll('input[name="email"]'); // Add email field for validation
+        
+        // Combine required and optional fields for validation
+        const allFields = [...requiredFields, ...optionalFields];
+        
+        allFields.forEach(field => {
+            field.addEventListener('input', function() {
+                touchedFields.add(this.name);
+                clearFieldError(this);
+                if (!this.value) {
+                    // Only show required error for required fields
+                    if (this.hasAttribute('required')) {
+                        showFieldError(this, 'This field is required.');
+                    }
+                } else {
+                    // Custom validation
+                    const customMsg = customValidation(this);
+                    if (customMsg) {
+                        showFieldError(this, customMsg);
+                    }
+                }
+            });
+            field.addEventListener('blur', function() {
+                touchedFields.add(this.name);
+                if (!this.value) {
+                    // Only show required error for required fields
+                    if (this.hasAttribute('required')) {
+                        showFieldError(this, 'This field is required.');
+                    }
+                } else {
+                    const customMsg = customValidation(this);
+                    if (customMsg) {
+                        showFieldError(this, customMsg);
+                    }
+                }
+            });
+            field.addEventListener('change', function() {
+                // For select fields, also track on change event
+                touchedFields.add(this.name);
+            });
+            // Clear any existing errors and ensure no validation shows by default
+            clearFieldError(field);
+            // Remove from touched fields to prevent showing errors on page load
+            touchedFields.delete(field.name);
         });
-      });
-
-      // Also format on blur for better UX
-      nameInput.addEventListener("blur", function () {
-        if (this.value) {
-          this.value = this.value.replace(/\w\S*/g, function (txt) {
-            return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
+    }
+    // PAN and Voter ID uppercase logic
+    function setupUppercaseInputs() {
+        var panInput = document.getElementById('pan_number');
+        var voterInput = document.getElementById('voter_number');
+        if (panInput) {
+            panInput.addEventListener('input', function() {
+                this.value = this.value.toUpperCase();
+            });
+        }
+        if (voterInput) {
+            voterInput.addEventListener('input', function() {
+                this.value = this.value.toUpperCase();
+            });
+        }
+    }
+    
+    // Name field title case formatting
+    function setupNameFormatting() {
+        var nameInput = document.getElementById('full_name');
+        if (nameInput) {
+            nameInput.addEventListener('input', function() {
+                // Convert to title case (first letter of each word capitalized)
+                this.value = this.value.replace(/\w\S*/g, function(txt) {
+                    return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
+                });
+            });
+            
+            // Also format on blur for better UX
+            nameInput.addEventListener('blur', function() {
+                if (this.value) {
+                    this.value = this.value.replace(/\w\S*/g, function(txt) {
+                        return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase();
+                    });
+                }
+            });
+        }
+    }
+    
+    // Aadhaar number formatting with spaces
+    function setupAadhaarFormatting() {
+        var aadhaarInput = document.getElementById('adhar_number');
+        if (aadhaarInput) {
+            aadhaarInput.addEventListener('input', function() {
+                // Remove all non-digit characters
+                let value = this.value.replace(/\D/g, '');
+                
+                // Limit to 12 digits
+                value = value.slice(0, 12);
+                
+                // Add spaces after every 4 digits
+                let formattedValue = '';
+                if (value.length > 0) {
+                    formattedValue = value.match(/.{1,4}/g).join(' ');
+                }
+                
+                this.value = formattedValue;
+            });
+            
+            // Handle paste events
+            aadhaarInput.addEventListener('paste', function(e) {
+                e.preventDefault();
+                const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+                // Remove non-digit characters and paste
+                const cleanValue = pastedText.replace(/\D/g, '');
+                this.value = cleanValue;
+                this.dispatchEvent(new Event('input'));
+            });
+        }
+    }
+    // Initialize flatpickr datepicker for all .datepicker fields
+    function setupDatepicker() {
+        if (window.flatpickr) {
+          // Calculate the date 21 years ago from today
+          const today = new Date();
+          const maxDate = new Date(
+            today.getFullYear() - 21,
+            today.getMonth(),
+            today.getDate()
+          );
+    
+          document.querySelectorAll(".datepicker").forEach(function (el) {
+            flatpickr(el, {
+              mode: "single",
+              dateFormat: "Y-m-d",
+              maxDate: maxDate,
+              allowInput: true,
+            });
+    
+            // Restrict input to numbers, hyphen, and slash only
+            el.addEventListener("keypress", function (e) {
+              const char = String.fromCharCode(e.which);
+              if (!/[0-9\-\/]/.test(char)) {
+                e.preventDefault();
+              }
+            });
+    
+            // Prevent pasting invalid characters
+            el.addEventListener("paste", function (e) {
+              const pasteData = (e.clipboardData || window.clipboardData).getData(
+                "text"
+              );
+              if (!/^[0-9\-\/]*$/.test(pasteData)) {
+                e.preventDefault();
+              }
+            });
           });
         }
-      });
-    }
-  }
-
-  // Aadhaar number formatting with spaces
-  function setupAadhaarFormatting() {
-    var aadhaarInput = document.getElementById("adhar_number");
-    if (aadhaarInput) {
-      aadhaarInput.addEventListener("input", function () {
-        // Remove all non-digit characters
-        let value = this.value.replace(/\D/g, "");
-
-        // Limit to 12 digits
-        value = value.slice(0, 12);
-
-        // Add spaces after every 4 digits
-        let formattedValue = "";
-        if (value.length > 0) {
-          formattedValue = value.match(/.{1,4}/g).join(" ");
-        }
-
-        this.value = formattedValue;
-      });
-
-      // Handle paste events
-      aadhaarInput.addEventListener("paste", function (e) {
-        e.preventDefault();
-        const pastedText = (e.clipboardData || window.clipboardData).getData(
-          "text"
-        );
-        // Remove non-digit characters and paste
-        const cleanValue = pastedText.replace(/\D/g, "");
-        this.value = cleanValue;
-        this.dispatchEvent(new Event("input"));
-      });
-    }
-  }
-  // Initialize flatpickr datepicker for all .datepicker fields
-  function setupDatepicker() {
-    if (window.flatpickr) {
-      // Calculate the date 21 years ago from today
-      const today = new Date();
-      const maxDate = new Date(
-        today.getFullYear() - 21,
-        today.getMonth(),
-        today.getDate()
-      );
-
-      document.querySelectorAll(".datepicker").forEach(function (el) {
-        flatpickr(el, {
-          mode: "single",
-          dateFormat: "Y-m-d",
-          maxDate: maxDate,
-          allowInput: true,
+      }
+      
+    // Toggle current address section and validation based on checkbox
+    function setupCurrentAddressToggle() {
+        var checkbox = document.getElementById('same-address');
+        if (!checkbox) return;
+        
+        checkbox.addEventListener('change', function() {
+            toggleCurrentAddress(this);
         });
-
-        // Restrict input to numbers, hyphen, and slash only
-        el.addEventListener("keypress", function (e) {
-          const char = String.fromCharCode(e.which);
-          if (!/[0-9\-\/]/.test(char)) {
-            e.preventDefault();
-          }
-        });
-
-        // Prevent pasting invalid characters
-        el.addEventListener("paste", function (e) {
-          const pasteData = (e.clipboardData || window.clipboardData).getData(
-            "text"
-          );
-          if (!/^[0-9\-\/]*$/.test(pasteData)) {
-            e.preventDefault();
-          }
-        });
-      });
+        
+        // Initial state
+        toggleCurrentAddress(checkbox);
     }
-  }
-
-  // Toggle current address section and validation based on checkbox
-  function setupCurrentAddressToggle() {
-    var checkbox = document.getElementById("same-address");
-    if (!checkbox) return;
-
-    checkbox.addEventListener("change", function () {
-      toggleCurrentAddress(this);
-    });
-
-    // Initial state
-    toggleCurrentAddress(checkbox);
-  }
-
-  // Function to update current address fields with permanent address values
-  function updateCurrentAddress() {
-    const sameAddressCheckbox = document.getElementById("same-address");
-    if (sameAddressCheckbox && sameAddressCheckbox.checked) {
-      const addressLine1 = document.getElementById("address_line_1");
-      const addressLine2 = document.getElementById("address_line_2");
-      const landmark = document.getElementById("landmark");
-      const postOffice = document.getElementById("post_office");
-      const cityOrTown = document.getElementById("city_or_town");
-      const district = document.getElementById("district");
-      const state = document.getElementById("state");
-      const country = document.getElementById("country");
-      const postCode = document.getElementById("post_code");
-
-      const currentAddressLine1 = document.getElementById(
-        "current_address_line_1"
-      );
-      const currentAddressLine2 = document.getElementById(
-        "current_address_line_2"
-      );
-      const currentLandmark = document.getElementById("current_landmark");
-      const currentPostOffice = document.getElementById("current_post_office");
-      const currentCityOrTown = document.getElementById("current_city_or_town");
-      const currentDistrict = document.getElementById("current_district");
-      const currentState = document.getElementById("current_state");
-      const currentCountry = document.getElementById("current_country");
-      const currentPostCode = document.getElementById("current_post_code");
-
-      if (addressLine1 && currentAddressLine1)
-        currentAddressLine1.value = addressLine1.value;
-      if (addressLine2 && currentAddressLine2)
-        currentAddressLine2.value = addressLine2.value;
-      if (landmark && currentLandmark) currentLandmark.value = landmark.value;
-      if (postOffice && currentPostOffice)
-        currentPostOffice.value = postOffice.value;
-      if (cityOrTown && currentCityOrTown)
-        currentCityOrTown.value = cityOrTown.value;
-      if (district && currentDistrict) currentDistrict.value = district.value;
-      if (state && currentState) currentState.value = state.value;
-      if (country && currentCountry) currentCountry.value = country.value;
-      if (postCode && currentPostCode) currentPostCode.value = postCode.value;
-
-      // Reset manually edited flags when copying from permanent address
-      const currentFields = [
-        currentPostOffice,
-        currentCityOrTown,
-        currentDistrict,
-        currentState,
-      ];
-      currentFields.forEach((field) => {
-        if (field) {
-          delete field.dataset.manuallyEdited;
+    
+    // Function to update current address fields with permanent address values
+    function updateCurrentAddress() {
+        const sameAddressCheckbox = document.getElementById('same-address');
+        if (sameAddressCheckbox && sameAddressCheckbox.checked) {
+            const addressLine1 = document.getElementById('address_line_1');
+            const addressLine2 = document.getElementById('address_line_2');
+            const landmark = document.getElementById('landmark');
+            const postOffice = document.getElementById('post_office');
+            const cityOrTown = document.getElementById('city_or_town');
+            const district = document.getElementById('district');
+            const state = document.getElementById('state');
+            const country = document.getElementById('country');
+            const postCode = document.getElementById('post_code');
+            
+            const currentAddressLine1 = document.getElementById('current_address_line_1');
+            const currentAddressLine2 = document.getElementById('current_address_line_2');
+            const currentLandmark = document.getElementById('current_landmark');
+            const currentPostOffice = document.getElementById('current_post_office');
+            const currentCityOrTown = document.getElementById('current_city_or_town');
+            const currentDistrict = document.getElementById('current_district');
+            const currentState = document.getElementById('current_state');
+            const currentCountry = document.getElementById('current_country');
+            const currentPostCode = document.getElementById('current_post_code');
+            
+            if (addressLine1 && currentAddressLine1) currentAddressLine1.value = addressLine1.value;
+            if (addressLine2 && currentAddressLine2) currentAddressLine2.value = addressLine2.value;
+            if (landmark && currentLandmark) currentLandmark.value = landmark.value;
+            if (postOffice && currentPostOffice) currentPostOffice.value = postOffice.value;
+            if (cityOrTown && currentCityOrTown) currentCityOrTown.value = cityOrTown.value;
+            if (district && currentDistrict) currentDistrict.value = district.value;
+            if (state && currentState) currentState.value = state.value;
+            if (country && currentCountry) currentCountry.value = country.value;
+            if (postCode && currentPostCode) currentPostCode.value = postCode.value;
+            
+            // Reset manually edited flags when copying from permanent address
+            const currentFields = [currentPostOffice, currentCityOrTown, currentDistrict, currentState];
+            currentFields.forEach(field => {
+                if (field) {
+                    delete field.dataset.manuallyEdited;
+                }
+            });
+            
+            // Clear residential proof fields when same address is checked
+            const residentialProofTypeSelect = document.getElementById('residential_proof_type');
+            const residentialProofFileInput = document.getElementById('residential_proof_file');
+            
+            if (residentialProofTypeSelect) {
+                residentialProofTypeSelect.selectedIndex = 0;
+                clearFieldError(residentialProofTypeSelect);
+            }
+            
+            if (residentialProofFileInput) {
+                residentialProofFileInput.value = '';
+                clearFieldError(residentialProofFileInput);
+            }
         }
-      });
-
-      // Clear residential proof fields when same address is checked
-      const residentialProofTypeSelect = document.getElementById(
-        "residential_proof_type"
-      );
-      const residentialProofFileInput = document.getElementById(
-        "residential_proof_file"
-      );
-
-      if (residentialProofTypeSelect) {
-        residentialProofTypeSelect.selectedIndex = 0;
-        clearFieldError(residentialProofTypeSelect);
-      }
-
-      if (residentialProofFileInput) {
-        residentialProofFileInput.value = "";
-        clearFieldError(residentialProofFileInput);
-      }
     }
-  }
-
-  // Make updateCurrentAddress available globally
-  window.updateCurrentAddress = updateCurrentAddress;
-
-  // Toggle current address section and handle address copying
-  function toggleCurrentAddress(checkbox) {
-    const currentAddressSection = document.getElementById(
-      "current-address-section"
-    );
-    const residentialProofSection = document.querySelector(
-      ".residential-proof-section"
-    );
-
-    if (checkbox.checked) {
-      currentAddressSection.classList.add("hidden");
-      if (residentialProofSection) {
-        residentialProofSection.classList.add("hidden");
-      }
-      updateCurrentAddress();
-      // Clear errors for current address fields
-      [
-        "current_address_line_1",
-        "current_state",
-        "current_post_code",
-        "current_city_or_town",
-        "current_district",
-        "residential_proof_type",
-        "residential_proof_file",
-      ].forEach((id) => {
-        const field = document.getElementById(id);
-        if (field) {
-          clearFieldError(field);
-        }
-      });
-    } else {
-      currentAddressSection.classList.remove("hidden");
-      if (residentialProofSection) {
-        residentialProofSection.classList.remove("hidden");
-      }
-      // Clear any existing errors but don't trigger validation yet
-      [
-        "current_address_line_1",
-        "current_state",
-        "current_post_code",
-        "current_city_or_town",
-        "current_district",
-        "residential_proof_type",
-        "residential_proof_file",
-      ].forEach((id) => {
-        const field = document.getElementById(id);
-        if (field) {
-          clearFieldError(field);
-        }
-      });
-    }
-  }
-
-  // Add event listeners to permanent address fields to update current address when checkbox is checked
-  function setupAddressFieldListeners() {
-    const sameAddressCheckbox = document.getElementById("same-address");
-    if (!sameAddressCheckbox) return;
-
-    const permanentAddressFields = [
-      "address_line_1",
-      "address_line_2",
-      "landmark",
-      "post_office",
-      "city_or_town",
-      "district",
-      "state",
-      "country",
-      "post_code",
-    ];
-
-    permanentAddressFields.forEach((fieldName) => {
-      const field = document.getElementById(fieldName);
-      if (field) {
-        field.addEventListener("input", function () {
-          if (sameAddressCheckbox.checked) {
+    
+    // Make updateCurrentAddress available globally
+    window.updateCurrentAddress = updateCurrentAddress;
+    
+    // Toggle current address section and handle address copying
+    function toggleCurrentAddress(checkbox) {
+        const currentAddressSection = document.getElementById('current-address-section');
+        const residentialProofSection = document.querySelector('.residential-proof-section');
+        
+        if (checkbox.checked) {
+            currentAddressSection.classList.add('hidden');
+            if (residentialProofSection) {
+                residentialProofSection.classList.add('hidden');
+            }
             updateCurrentAddress();
-          }
-        });
-      }
-    });
-  }
-
-  // Make toggleCurrentAddress available globally
-  window.toggleCurrentAddress = toggleCurrentAddress;
-
-  // Preview Modal Functions
-  function showPreviewModal() {
-    const modal = document.getElementById("preview-modal");
-    if (!modal) return;
-
-    // Populate preview fields with form data
-    populatePreviewFields();
-
-    // Show the modal
-    modal.classList.remove("hidden");
-    document.body.style.overflow = "hidden"; // Prevent background scrolling
-  }
-
-  function hidePreviewModal() {
-    const modal = document.getElementById("preview-modal");
-    if (!modal) return;
-
-    modal.classList.add("hidden");
-    document.body.style.overflow = ""; // Restore scrolling
-  }
-
-  function populatePreviewFields() {
-    const form = document.getElementById("loan-application-form");
-    if (!form) return;
-
-    // Get all form fields
-    const formData = new FormData(form);
-
-    // Handle same address checkbox
-    const sameAddressCheckbox = document.getElementById("same-address");
-    if (sameAddressCheckbox && sameAddressCheckbox.checked) {
-      // Copy permanent address to current address fields
-      formData.set("current_address_line_1", formData.get("address_line_1"));
-      formData.set("current_address_line_2", formData.get("address_line_2"));
-      formData.set("current_landmark", formData.get("landmark"));
-      formData.set("current_post_office", formData.get("post_office"));
-      formData.set("current_city_or_town", formData.get("city_or_town"));
-      formData.set("current_district", formData.get("district"));
-      formData.set("current_state", formData.get("state"));
-      formData.set("current_country", formData.get("country"));
-      formData.set("current_post_code", formData.get("post_code"));
-
-      // Clear residential proof fields when same address is checked
-      formData.delete("residential_proof_type");
-      formData.delete("residential_proof_file");
-
-      // Clear the file input field
-      const residentialProofFileInput = document.getElementById(
-        "residential_proof_file"
-      );
-      if (residentialProofFileInput) {
-        residentialProofFileInput.value = "";
-      }
-
-      // Clear the select field
-      const residentialProofTypeSelect = document.getElementById(
-        "residential_proof_type"
-      );
-      if (residentialProofTypeSelect) {
-        residentialProofTypeSelect.selectedIndex = 0;
-      }
-    }
-
-    // Populate all preview fields
-    for (const [fieldName, value] of formData.entries()) {
-      const previewField = document.getElementById("preview_" + fieldName);
-      if (previewField) {
-        if (
-          fieldName.includes("_proof") ||
-          fieldName === "photo" ||
-          fieldName === "signature" ||
-          fieldName === "collaterol" ||
-          fieldName === "residential_proof_file"
-        ) {
-          // For file fields, show the filename
-          const fileInput = document.getElementById(fieldName);
-          if (
-            fileInput &&
-            fileInput.type === "file" &&
-            fileInput.files &&
-            fileInput.files.length > 0
-          ) {
-            previewField.value = fileInput.files[0].name;
-          } else {
-            previewField.value = "No file selected";
-          }
+            // Clear errors for current address fields
+            ['current_address_line_1', 'current_state', 'current_post_code', 'current_city_or_town', 'current_district', 'residential_proof_type', 'residential_proof_file'].forEach(id => {
+                const field = document.getElementById(id);
+                if (field) {
+                    clearFieldError(field);
+                }
+            });
         } else {
-          previewField.value = value || "";
+            currentAddressSection.classList.remove('hidden');
+            if (residentialProofSection) {
+                residentialProofSection.classList.remove('hidden');
+            }
+            // Clear any existing errors but don't trigger validation yet
+            ['current_address_line_1', 'current_state', 'current_post_code', 'current_city_or_town', 'current_district', 'residential_proof_type', 'residential_proof_file'].forEach(id => {
+                const field = document.getElementById(id);
+                if (field) {
+                    clearFieldError(field);
+                }
+            });
         }
-      }
     }
-
-    // Handle select fields that might not be captured by FormData
-    const selectFields = [
-      "loan_category",
-      "tenure_months",
-      "gender",
-      "residential_proof_type",
-    ];
-    selectFields.forEach((fieldName) => {
-      const field = document.getElementById(fieldName);
-      const previewField = document.getElementById("preview_" + fieldName);
-      if (field && previewField) {
-        const selectedOption = field.options[field.selectedIndex];
-        previewField.value = selectedOption ? selectedOption.text : "";
-      }
-    });
-  }
-
-  function setupPreviewModal() {
-    // Close modal when clicking the X button
-    const closeBtn = document.getElementById("close-preview-x");
-    if (closeBtn) {
-      closeBtn.addEventListener("click", hidePreviewModal);
-    }
-
-    // Close modal when clicking the Cancel button
-    const cancelBtn = document.getElementById("close-preview");
-    if (cancelBtn) {
-      cancelBtn.addEventListener("click", hidePreviewModal);
-    }
-
-    // Submit form when clicking the Submit button
-    const submitBtn = document.getElementById("submit-preview");
-    if (submitBtn) {
-      submitBtn.addEventListener("click", function () {
-        // Trigger form submission
-        const form = document.getElementById("loan-application-form");
-        if (form) {
-          form.dispatchEvent(new Event("submit"));
-        }
-        hidePreviewModal();
-      });
-    }
-
-    // Close modal when clicking outside
-    const modal = document.getElementById("preview-modal");
-    if (modal) {
-      modal.addEventListener("click", function (e) {
-        if (e.target === modal) {
-          hidePreviewModal();
-        }
-      });
-    }
-
-    // Close modal with Escape key
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") {
-        hidePreviewModal();
-      }
-    });
-  }
-
-  // Make functions available globally
-  window.showPreviewModal = showPreviewModal;
-  window.hidePreviewModal = hidePreviewModal;
-
-  // Validate all required fields and return true if all valid, false otherwise
-  function validateAllFields() {
-    const form = document.getElementById("loan-application-form");
-    if (!form) return false;
-    let valid = true;
-
-    // Only show all errors during form submission
-    window._showAllErrors = true;
-
-    const requiredFields = form.querySelectorAll(
-      "input[required], select[required]"
-    );
-    requiredFields.forEach((field) => {
-      // For current address fields, skip validation if checkbox is checked
-      const sameAddressCheckbox = document.getElementById("same-address");
-      const isCurrentField = [
-        "current_address_line_1",
-        "current_state",
-        "current_post_code",
-        "current_city_or_town",
-        "current_district",
-        "residential_proof_type",
-        "residential_proof_file",
-      ].includes(field.name);
-
-      if (
-        isCurrentField &&
-        sameAddressCheckbox &&
-        sameAddressCheckbox.checked
-      ) {
-        clearFieldError(field);
-        return;
-      }
-
-      clearFieldError(field);
-      if (!field.value) {
-        showFieldError(field, "This field is required.");
-        valid = false;
-      } else {
-        const customMsg = customValidation(field);
-        if (customMsg) {
-          showFieldError(field, customMsg);
-          valid = false;
-        }
-      }
-    });
-
-    // Reset the flag after validation
-    setTimeout(() => {
-      window._showAllErrors = false;
-    }, 100);
-    return valid;
-  }
-  // Intercept Continue button to validate before showing preview modal
-  window.addEventListener("DOMContentLoaded", function () {
-    // Initialize clean state - no validation errors on page load
-    function initializeCleanState() {
-      // Clear all error messages
-      document
-        .querySelectorAll('[id^="error-"]')
-        .forEach((el) => (el.textContent = ""));
-      // Remove red borders
-      document
-        .querySelectorAll(".border-red-500")
-        .forEach((el) => el.classList.remove("border-red-500"));
-      // Clear touched fields to prevent showing errors by default
-      touchedFields.clear();
-      // Reset the show all errors flag
-      window._showAllErrors = false;
-    }
-
-    // Initialize clean state
-    initializeCleanState();
-
-    attachInstantValidation();
-    setupUppercaseInputs();
-    setupNameFormatting();
-    setupAadhaarFormatting();
-    setupDatepicker();
-    setupCurrentAddressToggle();
-    setupPreviewModal();
-
+    
     // Add event listeners to permanent address fields to update current address when checkbox is checked
-    const permanentAddressFields = [
-      "address_line_1",
-      "address_line_2",
-      "landmark",
-      "post_office",
-      "city_or_town",
-      "district",
-      "state",
-      "country",
-      "post_code",
-    ];
-    permanentAddressFields.forEach((fieldName) => {
-      const field = document.getElementById(fieldName);
-      if (field) {
-        field.addEventListener("input", function () {
-          const sameAddressCheckbox = document.getElementById("same-address");
-          if (sameAddressCheckbox && sameAddressCheckbox.checked) {
-            updateCurrentAddress();
-          }
+    function setupAddressFieldListeners() {
+        const sameAddressCheckbox = document.getElementById('same-address');
+        if (!sameAddressCheckbox) return;
+        
+        const permanentAddressFields = [
+            'address_line_1', 'address_line_2', 'landmark', 'post_office', 
+            'city_or_town', 'district', 'state', 'country', 'post_code'
+        ];
+        
+        permanentAddressFields.forEach(fieldName => {
+            const field = document.getElementById(fieldName);
+            if (field) {
+                field.addEventListener('input', function() {
+                    if (sameAddressCheckbox.checked) {
+                        updateCurrentAddress();
+                    }
+                });
+            }
         });
-      }
-    });
-
-    // Add event listeners to current address fields to prevent auto-fill when manually editing
-    const currentAddressFields = [
-      "current_post_office",
-      "current_city_or_town",
-      "current_district",
-      "current_state",
-    ];
-    currentAddressFields.forEach((fieldName) => {
-      const field = document.getElementById(fieldName);
-      if (field) {
-        field.addEventListener("input", function () {
-          // If user manually edits a field, don't let auto-fill override it
-          this.dataset.manuallyEdited = "true";
-          this.classList.remove("auto-filled");
+    }
+    
+    // Make toggleCurrentAddress available globally
+    window.toggleCurrentAddress = toggleCurrentAddress;
+    
+    // Preview Modal Functions
+    function showPreviewModal() {
+        const modal = document.getElementById('preview-modal');
+        if (!modal) return;
+        
+        // Populate preview fields with form data
+        populatePreviewFields();
+        
+        // Show the modal
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden'; // Prevent background scrolling
+    }
+    
+    function hidePreviewModal() {
+        const modal = document.getElementById('preview-modal');
+        if (!modal) return;
+        
+        modal.classList.add('hidden');
+        document.body.style.overflow = ''; // Restore scrolling
+    }
+    
+    function populatePreviewFields() {
+        const form = document.getElementById('loan-application-form');
+        if (!form) return;
+        
+        // Get all form fields
+        const formData = new FormData(form);
+        
+        // Handle same address checkbox
+        const sameAddressCheckbox = document.getElementById('same-address');
+        if (sameAddressCheckbox && sameAddressCheckbox.checked) {
+            // Copy permanent address to current address fields
+            formData.set('current_address_line_1', formData.get('address_line_1'));
+            formData.set('current_address_line_2', formData.get('address_line_2'));
+            formData.set('current_landmark', formData.get('landmark'));
+            formData.set('current_post_office', formData.get('post_office'));
+            formData.set('current_city_or_town', formData.get('city_or_town'));
+            formData.set('current_district', formData.get('district'));
+            formData.set('current_state', formData.get('state'));
+            formData.set('current_country', formData.get('country'));
+            formData.set('current_post_code', formData.get('post_code'));
+            
+            // Clear residential proof fields when same address is checked
+            formData.delete('residential_proof_type');
+            formData.delete('residential_proof_file');
+            
+            // Clear the file input field
+            const residentialProofFileInput = document.getElementById('residential_proof_file');
+            if (residentialProofFileInput) {
+                residentialProofFileInput.value = '';
+            }
+            
+            // Clear the select field
+            const residentialProofTypeSelect = document.getElementById('residential_proof_type');
+            if (residentialProofTypeSelect) {
+                residentialProofTypeSelect.selectedIndex = 0;
+            }
+        }
+        
+        // Populate all preview fields
+        for (const [fieldName, value] of formData.entries()) {
+            const previewField = document.getElementById('preview_' + fieldName);
+            if (previewField) {
+                if (fieldName.includes('_proof') || fieldName === 'photo' || fieldName === 'signature' || fieldName === 'collaterol' || fieldName === 'residential_proof_file') {
+                    // For file fields, show the filename
+                    const fileInput = document.getElementById(fieldName);
+                    if (
+                        fileInput &&
+                        fileInput.type === "file" &&
+                        fileInput.files &&
+                        fileInput.files.length > 0
+                    ) {
+                        previewField.value = fileInput.files[0].name;
+                    } else {
+                        previewField.value = 'No file selected';
+                    }
+                } else {
+                    previewField.value = value || '';
+                }
+            }
+        }
+        
+        // Handle select fields that might not be captured by FormData
+        const selectFields = ['loan_category', 'tenure_months', 'gender', 'residential_proof_type'];
+        selectFields.forEach(fieldName => {
+            const field = document.getElementById(fieldName);
+            const previewField = document.getElementById('preview_' + fieldName);
+            if (field && previewField) {
+                const selectedOption = field.options[field.selectedIndex];
+                previewField.value = selectedOption ? selectedOption.text : '';
+            }
         });
-      }
-    });
-
-    // Add event listeners to permanent address fields to remove auto-filled class when manually edited
-    const permanentAddressFieldsForAutoFill = [
-      "post_office",
-      "city_or_town",
-      "district",
-      "state",
-    ];
-    permanentAddressFieldsForAutoFill.forEach((fieldName) => {
-      const field = document.getElementById(fieldName);
-      if (field) {
-        field.addEventListener("input", function () {
-          this.classList.remove("auto-filled");
+    }
+    
+    function setupPreviewModal() {
+        // Close modal when clicking the X button
+        const closeBtn = document.getElementById('close-preview-x');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', hidePreviewModal);
+        }
+        
+        // Close modal when clicking the Cancel button
+        const cancelBtn = document.getElementById('close-preview');
+        if (cancelBtn) {
+            cancelBtn.addEventListener('click', hidePreviewModal);
+        }
+        
+        // Submit form when clicking the Submit button
+        const submitBtn = document.getElementById('submit-preview');
+        if (submitBtn) {
+            submitBtn.addEventListener('click', function() {
+                // Trigger form submission
+                const form = document.getElementById('loan-application-form');
+                if (form) {
+                    form.dispatchEvent(new Event('submit'));
+                }
+                hidePreviewModal();
+            });
+        }
+        
+        // Close modal when clicking outside
+        const modal = document.getElementById('preview-modal');
+        if (modal) {
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    hidePreviewModal();
+                }
+            });
+        }
+        
+        // Close modal with Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                hidePreviewModal();
+            }
         });
-      }
+    }
+    
+    // Make functions available globally
+    window.showPreviewModal = showPreviewModal;
+    window.hidePreviewModal = hidePreviewModal;
+    
+    // Validate all required fields and return true if all valid, false otherwise
+    function validateAllFields() {
+        const form = document.getElementById('loan-application-form');
+        if (!form) return false;
+        let valid = true;
+        
+        // Only show all errors during form submission
+        window._showAllErrors = true;
+        
+        const requiredFields = form.querySelectorAll('input[required], select[required]');
+        requiredFields.forEach(field => {
+            // For current address fields, skip validation if checkbox is checked
+            const sameAddressCheckbox = document.getElementById('same-address');
+            const isCurrentField = ['current_address_line_1', 'current_state', 'current_post_code', 'current_city_or_town', 'current_district', 'residential_proof_type', 'residential_proof_file'].includes(field.name);
+            
+            if (isCurrentField && sameAddressCheckbox && sameAddressCheckbox.checked) {
+                clearFieldError(field);
+                return;
+            }
+            
+            clearFieldError(field);
+            if (!field.value) {
+                showFieldError(field, 'This field is required.');
+                valid = false;
+            } else {
+                const customMsg = customValidation(field);
+                if (customMsg) {
+                    showFieldError(field, customMsg);
+                    valid = false;
+                }
+            }
+        });
+        
+        // Reset the flag after validation
+        setTimeout(() => { window._showAllErrors = false; }, 100);
+        return valid;
+    }
+    // Intercept Continue button to validate before showing preview modal
+    window.addEventListener('DOMContentLoaded', function() {
+        // Initialize clean state - no validation errors on page load
+        function initializeCleanState() {
+            // Clear all error messages
+            document.querySelectorAll('[id^="error-"]').forEach(el => el.textContent = '');
+            // Remove red borders
+            document.querySelectorAll('.border-red-500').forEach(el => el.classList.remove('border-red-500'));
+            // Clear touched fields to prevent showing errors by default
+            touchedFields.clear();
+            // Reset the show all errors flag
+            window._showAllErrors = false;
+        }
+        
+        // Initialize clean state
+        initializeCleanState();
+        
+        attachInstantValidation();
+        setupUppercaseInputs();
+        setupNameFormatting();
+        setupAadhaarFormatting();
+        setupDatepicker();
+        setupCurrentAddressToggle();
+        setupPreviewModal();
+        
+        // Add event listeners to permanent address fields to update current address when checkbox is checked
+        const permanentAddressFields = ['address_line_1', 'address_line_2', 'landmark', 'post_office', 'city_or_town', 'district', 'state', 'country', 'post_code'];
+        permanentAddressFields.forEach(fieldName => {
+            const field = document.getElementById(fieldName);
+            if (field) {
+                field.addEventListener('input', function() {
+                    const sameAddressCheckbox = document.getElementById('same-address');
+                    if (sameAddressCheckbox && sameAddressCheckbox.checked) {
+                        updateCurrentAddress();
+                    }
+                });
+            }
+        });
+        
+        // Add event listeners to current address fields to prevent auto-fill when manually editing
+        const currentAddressFields = ['current_post_office', 'current_city_or_town', 'current_district', 'current_state'];
+        currentAddressFields.forEach(fieldName => {
+            const field = document.getElementById(fieldName);
+            if (field) {
+                field.addEventListener('input', function() {
+                    // If user manually edits a field, don't let auto-fill override it
+                    this.dataset.manuallyEdited = 'true';
+                    this.classList.remove('auto-filled');
+                });
+            }
+        });
+        
+        // Add event listeners to permanent address fields to remove auto-filled class when manually edited
+        const permanentAddressFieldsForAutoFill = ['post_office', 'city_or_town', 'district', 'state'];
+        permanentAddressFieldsForAutoFill.forEach(fieldName => {
+            const field = document.getElementById(fieldName);
+            if (field) {
+                field.addEventListener('input', function() {
+                    this.classList.remove('auto-filled');
+                });
+            }
+        });
+        
+        var continueBtn = document.getElementById('continue-btn');
+        var form = document.getElementById('loan-application-form');
+        if (continueBtn && form) {
+            continueBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                if (!validateAllFields()) {
+                    // Optionally scroll to first error
+                    const firstError = form.querySelector('.border-red-500');
+                    if (firstError) firstError.scrollIntoView({behavior: 'smooth', block: 'center'});
+                    return false;
+                }
+                // If valid, show the preview modal
+                showPreviewModal();
+            });
+        }
+        
+        // Save as Draft checkbox logic: if checked on submit, save draft
+        const saveDraftCheckbox = document.getElementById('save-draft-checkbox');
+        const submitPreviewBtn = document.getElementById('submit-preview');
+        if (submitPreviewBtn && saveDraftCheckbox) {
+            // Use a flag to prevent double toast on modal open
+            let lastDraftChecked = saveDraftCheckbox.checked;
+            saveDraftCheckbox.addEventListener('change', function() {
+                if (saveDraftCheckbox.checked) {
+                    // Ensure EMI is up to date before capturing form data
+                    if (window.updateEMI) {
+                        try { window.updateEMI(); } catch (e) { console.warn('updateEMI() failed before draft save', e); }
+                    }
+                    const form = document.getElementById('loan-application-form');
+                    const formData = new FormData(form);
+                    localStorage.setItem('loanApplicationDraft', JSON.stringify(Object.fromEntries(formData.entries())));
+                    // Only show toast if this is a real user change (not just modal open)
+                    if (!lastDraftChecked) {
+                        showToast('Application saved as draft! You can resume your application later from this device.', 'success');
+                    }
+                } else {
+                    localStorage.removeItem('loanApplicationDraft');
+                    // No toast when unchecked
+                }
+                lastDraftChecked = saveDraftCheckbox.checked;
+            });
+        }
+        // On page load, check for draft and prefill form
+        const draft = localStorage.getItem('loanApplicationDraft');
+        if (draft) {
+            const data = JSON.parse(draft);
+            Object.keys(data).forEach(key => {
+                const field = document.querySelector(`[name='${key}']`);
+                if (field) {
+                    if (field.type === 'file') {
+                        // Cannot set file input value programmatically except to empty string
+                        field.value = '';
+                        // Show a small hint if we have a stored filename in draft
+                        const draftFilename = data[key + '_filename'] || data[key] || null;
+                        if (typeof window.setFileDraftHint === 'function') {
+                            try { setFileDraftHint(field, draftFilename || null); } catch (e) { console.warn('setFileDraftHint failed', e); }
+                        } else if (draftFilename) {
+                            // Fallback: store as data attribute so UI can optionally read it
+                            field.dataset.draftFilename = draftFilename;
+                        }
+                    } else if (field.type === 'checkbox') {
+                        // Restore checkbox state from draft
+                        const val = data[key];
+                        const isChecked = val === 'on' || val === true || val === 'true' || val === 1 || val === '1';
+                        field.checked = !!isChecked;
+                        // If it's the same-address checkbox, ensure UI is synced
+                        if (field.id === 'same-address' || field.name === 'same_address') {
+                            toggleCurrentAddress(field);
+                        }
+                    } else {
+                        field.value = data[key];
+                    }
+                }
+            });
+            // Ensure current address section visibility matches restored checkbox
+            const sameAddressCheckboxEl = document.getElementById('same-address');
+            if (sameAddressCheckboxEl) {
+                toggleCurrentAddress(sameAddressCheckboxEl);
+            }
+            // After restoration, trigger formatting and dependent calculations (EMI)
+            setTimeout(() => {
+                try {
+                    const loanAmountEl = document.getElementById('loan_amount');
+                    if (loanAmountEl && loanAmountEl.value) {
+                        // Trigger input/blur so formatting and listeners in initializeEMICalculator apply
+                        loanAmountEl.dispatchEvent(new Event('input', { bubbles: true }));
+                        loanAmountEl.dispatchEvent(new Event('blur', { bubbles: true }));
+                    }
+                    const tenureEl = document.getElementById('tenure_months');
+                    if (tenureEl && tenureEl.value) {
+                        tenureEl.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    const interestEl = document.getElementById('interest_rate');
+                    if (interestEl) {
+                        interestEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                    if (window.updateEMI) {
+                        window.updateEMI();
+                    }
+                } catch (e) {
+                    console.warn('Post-draft restoration recalculation failed', e);
+                }
+            }, 150);
+            // If a draft exists but the persisted flag was never set, default to checked for better UX
+            if (localStorage.getItem('loanApplicationDraftEnabled') === null) {
+                localStorage.setItem('loanApplicationDraftEnabled', '1');
+                const saveDraftCheckboxEl = document.getElementById('save-draft-checkbox');
+                if (saveDraftCheckboxEl) saveDraftCheckboxEl.checked = true;
+            }
+            // showToast('A saved draft was loaded. You can continue your application or submit as draft.', 'info');
+        }
     });
-
-    var continueBtn = document.getElementById("continue-btn");
-    var form = document.getElementById("loan-application-form");
-    if (continueBtn && form) {
-      continueBtn.addEventListener("click", function (e) {
-        e.preventDefault();
-        if (!validateAllFields()) {
-          // Optionally scroll to first error
-          const firstError = form.querySelector(".border-red-500");
-          if (firstError)
-            firstError.scrollIntoView({ behavior: "smooth", block: "center" });
-          return false;
-        }
-        // If valid, show the preview modal
-        showPreviewModal();
-      });
-    }
-
-    // Save as Draft checkbox logic: if checked on submit, save draft
-    const saveDraftCheckbox = document.getElementById("save-draft-checkbox");
-    const submitPreviewBtn = document.getElementById("submit-preview");
-    if (submitPreviewBtn && saveDraftCheckbox) {
-      // Use a flag to prevent double toast on modal open
-      let lastDraftChecked = saveDraftCheckbox.checked;
-      saveDraftCheckbox.addEventListener("change", function () {
-        if (saveDraftCheckbox.checked) {
-          const form = document.getElementById("loan-application-form");
-          const formData = new FormData(form);
-          localStorage.setItem(
-            "loanApplicationDraft",
-            JSON.stringify(Object.fromEntries(formData.entries()))
-          );
-          // Only show toast if this is a real user change (not just modal open)
-          if (!lastDraftChecked) {
-            showToast(
-              "Application saved as draft! You can resume your application later from this device.",
-              "success"
-            );
-          }
-        } else {
-          localStorage.removeItem("loanApplicationDraft");
-          // No toast when unchecked
-        }
-        lastDraftChecked = saveDraftCheckbox.checked;
-      });
-    }
-    // On page load, check for draft and prefill form
-    const draft = localStorage.getItem("loanApplicationDraft");
-    if (draft) {
-      const data = JSON.parse(draft);
-      Object.keys(data).forEach((key) => {
-        const field = document.querySelector(`[name='${key}']`);
-        if (field) {
-          if (field.type === "file") {
-            // Cannot set file input value programmatically except to empty string
-            field.value = "";
-            // Optionally, show a message to the user that a file was previously uploaded
-            // e.g., document.getElementById('file-info-' + key).textContent = 'File previously uploaded';
-          } else {
-            field.value = data[key];
-          }
-        }
-      });
-      // showToast('A saved draft was loaded. You can continue your application or submit as draft.', 'info');
-    }
-  });
-})();
+})(); 
