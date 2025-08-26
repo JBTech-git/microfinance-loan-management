@@ -54,9 +54,13 @@
             const cleanValue = field.value.replace(/\s/g, '');
             if (!/^\d{12}$/.test(cleanValue)) return 'Adhar number must be exactly 12 digits.';
         }
-        if (field.name === 'pan_number') {
-            if (!/^[A-Z]{5}\d{4}[A-Z]$/.test(field.value)) return 'PAN number must be 5 letters, 4 digits, 1 letter (e.g., ABCDE1234F).';
-        }
+       if (field.name === 'pan_number') {
+    const panValue = field.value.toUpperCase(); // normalize
+    field.value = panValue; // optional: force uppercase in field
+    if (!/^[A-Z]{5}\d{4}[A-Z]$/.test(panValue)) {
+        return 'PAN number must be 5 letters, 4 digits, 1 letter (e.g., ABCDE1234F).';
+    }
+} 
         if (field.name === 'contact') {
             if (!/^\d{10}$/.test(field.value)) return 'Contact number must be exactly 10 digits.';
         }
@@ -275,7 +279,7 @@
         
         checkbox.addEventListener('change', function() {
             toggleCurrentAddress(this);
-        });
+        });  
         
         // Initial state
         toggleCurrentAddress(checkbox);
