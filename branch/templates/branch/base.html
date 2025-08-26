@@ -120,14 +120,14 @@
     toastContainer.appendChild(toast);
 
     // Auto-remove only success toasts
-    // if (type === 'success') {
-    //     setTimeout(() => {
-    //         toast.classList.add('opacity-0');
-    //         setTimeout(() => {
-    //             toast.remove();
-    //         }, 500);
-    //     }, 5000);
-    // }
+    if (type === 'success') {
+        setTimeout(() => {
+            toast.classList.add('opacity-0');
+            setTimeout(() => {
+                toast.remove();
+            }, 500);
+        }, 5000);
+    }
 };
 
 // Dismiss function with fade-out

@@ -767,7 +767,7 @@ document.getElementById('loan-application-form').addEventListener('submit', asyn
                 submitButton.disabled = false;
                 submitButton.innerHTML = originalButtonText;
             }
-            // Reset submission flag and hide loader
+            // Reset submission flag
             isSubmitting = false;
             const loader = document.getElementById('full-page-loader');
             if (loader) {

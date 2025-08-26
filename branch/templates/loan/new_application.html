@@ -46,7 +46,7 @@
         right: 0;
         bottom: 0;
         background-color: rgba(255, 255, 255, 0.8);
-        z-index: 9999;
+        z-index: 99999;
         display: flex;
         justify-content: center;
         align-items: center;
@@ -601,6 +601,23 @@ function showLoader() {
 function hideLoader() {
     fullPageLoader.style.display = 'none';
     document.body.style.overflow = '';
+}
+
+// Hook preview modal submit button to trigger form submit with loader (no logic changes)
+const submitPreviewBtn = document.getElementById('submit-preview');
+if (submitPreviewBtn) {
+    submitPreviewBtn.addEventListener('click', () => {
+        if (isSubmitting) return; // respect existing guard
+        // show loader immediately for UX; the submit handler will manage isSubmitting and final hide
+        showLoader();
+        const formEl = document.getElementById('loan-application-form');
+        if (formEl && typeof formEl.requestSubmit === 'function') {
+            formEl.requestSubmit();
+        } else if (formEl) {
+            const evt = new Event('submit', { bubbles: true, cancelable: true });
+            formEl.dispatchEvent(evt);
+        }
+    });
 }
 
 document.getElementById('loan-application-form').addEventListener('submit', async function(e) {

@@ -176,13 +176,6 @@ class NewLoanApplicationAPI(APIView):
                 if errors:
                     return Response({'success': False, 'errors': errors}, status=400)
 
-                # ✅ Test mode block (no DB creation happens)
-                if request.data.get("test_mode") == "true":
-                    return Response({
-                        'success': True,
-                        'message': 'Validation successful (test mode, no DB records created).',
-                        'validated_data': request.data
-                    }, status=200)
 
                 # All validation passed, now create objects
                 agent_id = request.session.get('agent_id')
