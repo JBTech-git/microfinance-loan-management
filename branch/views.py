@@ -2186,5 +2186,9 @@ class receiveEmiDetailAPI(APIView):
             return Response({'detail': f'Failed to verify collection: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
 
+class DisburLoadPDF(TemplateView):
+    template_name='loan-disbursed/loan_disbursed_fund_pdf.html'
+        
+
 
 

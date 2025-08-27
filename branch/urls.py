@@ -1,6 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView, TemplateView
 from .views import (
+    DisburLoadPDF,
     BranchDashboardView,
     branch_home,
     BranchProfileView,
@@ -110,7 +111,9 @@ urlpatterns = [
     path('api/hq_approved_applications/', BranchApplicationApprovedViewByHQAPI.as_view(),
     name='api_hq_approved_applications'),
     path('api/hq-rejected-applications/', BranchApplicationRejectedViewByHQAPI.as_view(), name='api_hq_rejected_applications'),
-    path('loan/new-loan-application-pdf/', NewLaonApplicationPdf.as_view(), name='new_loan_application_pdf')
+    path('loan/new-loan-application-pdf/', NewLaonApplicationPdf.as_view(), name='new_loan_application_pdf'),
+    path('loan/loan-disbursed-pdf/', DisburLoadPDF.as_view(), name='loan_disbursed_pdf')
+
 ]
 
 # after applied form details edit #

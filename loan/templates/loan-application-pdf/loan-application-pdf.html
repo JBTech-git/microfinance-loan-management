@@ -14,6 +14,7 @@
     border-radius: 10px;
     border: 1px solid #ccc;
     box-shadow: 0px 6px 20px rgba(0,0,0,0.08);
+    position: relative;
   }
 
   /* Header */
@@ -50,8 +51,8 @@
   .section-title {
     font-size: 18px;
     font-weight: 600;
-    color: #007bff;
-    border-bottom: 2px solid #007bff;
+    color: #030368;
+    border-bottom: 2px solid #030368;
     margin: 30px 0 15px;
     padding-bottom: 5px;
   }
@@ -101,6 +102,15 @@
   border-bottom: 1px solid #030368;
   padding-bottom: 3px;
   }
+   .container .generated-head{
+    position: absolute;
+  top: 7px;
+  right: 19px;
+  color: #b5b5b5;
+  font-size: 15px;
+  margin: 0 !important;
+  font-style: italic;
+  }
 </style>
 
 </head>
@@ -123,6 +133,7 @@
     {% endif %}
     
   </div>
+  <p class="generated-head">Generated on 27/08/2025</p>
 
   <div>
     <h3 class="sub-head-loan"><i>Loan Application Summery</i></h3>
