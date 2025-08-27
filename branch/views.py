@@ -1220,6 +1220,20 @@ class DisbursementSubmitAPIView(APIView):
                         customer_email = loan_application.customer.email.strip()
                         if customer_email:
                             print("[Email] Generating PDF for customer email attachment...")
+                            # Convert logo to base64 for PDF
+                            import base64
+                            import os
+                            logo_base64 = None
+                            try:
+                                logo_path = os.path.join(settings.BASE_DIR, 'static', 'main', 'images', 'company-logo.png')
+                                if os.path.exists(logo_path):
+                                    with open(logo_path, 'rb') as logo_file:
+                                        logo_data = logo_file.read()
+                                        logo_base64 = base64.b64encode(logo_data).decode('utf-8')
+                                        logo_base64 = f"data:image/png;base64,{logo_base64}"
+                            except Exception as e:
+                                print(f"[PDF] Could not load logo: {str(e)}")
+                            
                             # Prepare context for PDF
                             pdf_context = {
                                 'loan_application': loan_application,
@@ -1227,6 +1241,7 @@ class DisbursementSubmitAPIView(APIView):
                                 'agent': loan_application.agent,
                                 'loan': loan_application.loan_details.first() if loan_application.loan_details.exists() else None,
                                 'generated_date': timezone.now().astimezone(ZoneInfo('Asia/Kolkata')).strftime('%B %d, %Y at %I:%M %p'),
+                                'logo_base64': logo_base64,
                             }
                             # Generate HTML content for PDF
                             html_content = render_to_string('loan-disbursed/loan_disbursed_fund_pdf.html', pdf_context)
@@ -1557,6 +1572,20 @@ class GenerateLoanPDFAPI(APIView):
             except LoanApplication.DoesNotExist:
                 return Response({'error': 'Loan application not found'}, status=status.HTTP_404_NOT_FOUND)
             
+            # Convert logo to base64 for PDF
+            import base64
+            import os
+            logo_base64 = None
+            try:
+                logo_path = os.path.join(settings.BASE_DIR, 'static', 'main', 'images', 'company-logo.png')
+                if os.path.exists(logo_path):
+                    with open(logo_path, 'rb') as logo_file:
+                        logo_data = logo_file.read()
+                        logo_base64 = base64.b64encode(logo_data).decode('utf-8')
+                        logo_base64 = f"data:image/png;base64,{logo_base64}"
+            except Exception as e:
+                print(f"[PDF] Could not load logo: {str(e)}")
+            
             # Prepare context data for PDF
             context = {
                 'loan_application': loan_application,
@@ -1564,6 +1593,7 @@ class GenerateLoanPDFAPI(APIView):
                 'agent': loan_application.agent,
                 'loan': loan_application.loan_details.first() if loan_application.loan_details.exists() else None,
                 'generated_date': timezone.now().astimezone(ZoneInfo('Asia/Kolkata')).strftime('%B %d, %Y at %I:%M %p'),
+                'logo_base64': logo_base64,
             }
             
             # Generate HTML content

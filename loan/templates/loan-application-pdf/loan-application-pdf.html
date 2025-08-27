@@ -154,11 +154,11 @@
   <div class="section-title">Loan Details</div>
   <table class="details">
     <tr><th>Loan Reference No</th><td>{{ loan_application.loan_ref_no|default:"N/A" }}</td></tr>
-    <tr><th>Loan Category</th><td>{{ loan_detail.loan_category|default:"N/A" }}</td></tr>
-    <tr><th>Loan Amount</th><td>₹ {{ loan_detail.loan_amount|floatformat:2|default:"N/A" }}</td></tr>
-    <tr><th>Tenure</th><td>{{ loan_detail.tenure|default:"N/A" }}</td></tr>
+    <tr><th>Loan Category</th><td>{{ loan_detail.loan_category.name|default:"N/A" }}</td></tr>
     <tr><th>Loan Purpose</th><td>{{ loan_detail.loan_purpose|default:"N/A" }}</td></tr>
-    <tr><th>Interest Rate</th><td>{{ loan_detail.interest_rate|default:"N/A" }}</td></tr>
+    <tr><th>Loan Amount</th><td>₹ {{ loan_detail.loan_amount|floatformat:2|default:"N/A" }}</td></tr>
+    <tr><th>Tenure</th><td>{{ loan_detail.tenure.display_name|default:"N/A" }}</td></tr>
+    <tr><th>Interest Rate</th><td>{{ loan_detail.interest_rate.rate_of_interest|default:"N/A" }}%</td></tr>
     <tr><th>Application Date</th><td>{{ loan_application.submitted_at|date:"d/m/Y"|default:"N/A" }}</td></tr>
   </table>
 
