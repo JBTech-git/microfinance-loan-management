@@ -643,6 +643,36 @@ document.getElementById('loan-application-form').addEventListener('submit', asyn
 
         if (response.ok && result.success) {
             showToast(result.message + ' (Customer ID: ' + result.customer_id + ')', 'success');
+            
+            // Handle automatic PDF download
+            if (result.pdf_download) {
+                try {
+                    console.log('[Download] Triggering automatic PDF download:', result.pdf_download.filename);
+                    // Create blob from base64
+                    const binaryString = atob(result.pdf_download.content);
+                    const bytes = new Uint8Array(binaryString.length);
+                    for (let i = 0; i < binaryString.length; i++) {
+                        bytes[i] = binaryString.charCodeAt(i);
+                    }
+                    const blob = new Blob([bytes], { type: 'application/pdf' });
+                    
+                    // Trigger automatic download
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = result.pdf_download.filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    console.log('[Download] PDF download triggered successfully');
+                } catch (pdfError) {
+                    console.error('[Download Error] Failed to trigger PDF download:', pdfError);
+                }
+            } else {
+                console.log('[Download] No PDF download data in response');
+            }
+            
             form.reset();
             window.scrollTo({ top: 0, behavior: 'smooth' });
 

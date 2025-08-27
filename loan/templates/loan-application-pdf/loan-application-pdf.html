@@ -1,10 +1,10 @@
-{% extends "agent/base.html" %}
 {% load static %}
-{% block title %}Over View{% endblock %}
-
-{% block page_id %}overview{% endblock %}
-
-{% block extra_head %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loan Application Summary</title>
 <style>
   .container {
     max-width: 900px;
@@ -103,11 +103,10 @@
   }
 </style>
 
-{% endblock %}
+</head>
+<body>
 
-{% block content %}
-
-<div class="container">
+<div class="">
   <!-- Header -->
   <div class="header">
     <div class="header-left-block">
@@ -117,7 +116,11 @@
     <p><b>Address:</b> Kolkata - 700128, West Bengal</p>
     <p><b>Email:</b> kssfsundaram@gmail.com</p>
     </div>
-    <img class="header-right-block" src="{% static 'main/images/company-logo.png' %}" alt="Company Logo">
+    {% if logo_base64 %}
+    <img class="header-right-block" src="{{ logo_base64 }}" alt="Company Logo">
+    {% else %}
+    <img class="header-right-block" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" alt="Company Logo">
+    {% endif %}
     
   </div>
 
@@ -126,25 +129,26 @@
     <!-- Applicant Info -->
   <div class="section-title" style="margin-top: 10px !important;">Applicant Information</div>
   <table class="details">
-    <tr><th>Full Name</th><td>John Doe</td></tr>
-    <tr><th>Date of Birth</th><td>20/08/2000</td></tr>
-    <tr><th>Gender</th><td>Male</td></tr>
-    <tr><th>Contact</th><td>+91 9876543210</td></tr>
-    <tr><th>Email</th><td>john@example.com</td></tr>
-    <tr><th>Aadhar Number</th><td>1234 5678 9012</td></tr>
-    <tr><th>PAN Number</th><td>ABCDE1234F</td></tr>
-    <tr><th>Voter ID</th><td>ABC1234567</td></tr>
+    <tr><th>Full Name</th><td>{{ customer.full_name|default:"N/A" }}</td></tr>
+    <tr><th>Date of Birth</th><td>{% if customer.date_of_birth %}{{ customer.date_of_birth|date:"d/m/Y" }}{% else %}N/A{% endif %}</td></tr>
+    <tr><th>Gender</th><td>{{ customer.gender|default:"N/A" }}</td></tr>
+    <tr><th>Contact</th><td>{{ customer.contact|default:"N/A" }}</td></tr>
+    <tr><th>Email</th><td>{{ customer.email|default:"N/A" }}</td></tr>
+    <tr><th>Aadhar Number</th><td>{{ customer.adhar_number|default:"N/A" }}</td></tr>
+    <tr><th>PAN Number</th><td>{{ customer.pan_number|default:"N/A" }}</td></tr>
+    <tr><th>Voter ID</th><td>{{ customer.voter_number|default:"N/A" }}</td></tr>
   </table>
 
   <!-- Loan Details -->
   <div class="section-title">Loan Details</div>
   <table class="details">
-    <tr><th>Loan Category</th><td>Personal Loan</td></tr>
-    <tr><th>Loan Amount</th><td>₹ 5,00,000</td></tr>
-    <tr><th>Tenure</th><td>36 Months</td></tr>
-    <tr><th>Loan Purpose</th><td>Home Renovation</td></tr>
-    <tr><th>Interest Rate (%)</th><td>10.5%</td></tr>
-    <tr><th>EMI Amount</th><td>₹ 16,245</td></tr>
+    <tr><th>Loan Reference No</th><td>{{ loan_application.loan_ref_no|default:"N/A" }}</td></tr>
+    <tr><th>Loan Category</th><td>{{ loan_detail.loan_category|default:"N/A" }}</td></tr>
+    <tr><th>Loan Amount</th><td>₹ {{ loan_detail.loan_amount|floatformat:2|default:"N/A" }}</td></tr>
+    <tr><th>Tenure</th><td>{{ loan_detail.tenure|default:"N/A" }}</td></tr>
+    <tr><th>Loan Purpose</th><td>{{ loan_detail.loan_purpose|default:"N/A" }}</td></tr>
+    <tr><th>Interest Rate</th><td>{{ loan_detail.interest_rate|default:"N/A" }}</td></tr>
+    <tr><th>Application Date</th><td>{{ loan_application.submitted_at|date:"d/m/Y"|default:"N/A" }}</td></tr>
   </table>
 
   <!-- Footer -->
@@ -154,8 +158,6 @@
   </div>
   </div>
 </div>
-{% endblock %}
 
-{% block extra_js %}
-
-{% endblock %}
+</body>
+</html>

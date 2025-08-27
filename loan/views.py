@@ -25,6 +25,14 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import time
 from django.core.mail import send_mail
 from django.conf import settings
+from django.utils import timezone
+from zoneinfo import ZoneInfo
+
+# for PDF generation
+import asyncio
+from playwright.async_api import async_playwright
+import subprocess
+import sys
 
 # Loan Application Views
 class NewLoanApplication(AgentSessionRequiredMixin, TemplateView):
@@ -208,9 +216,29 @@ class NewLoanApplicationAPI(APIView):
                     current_address_line_2 = data.get('current_address_line_2')
                     current_state = data['current_state']
                     current_post_code = data['current_post_code']
+
+                # Convert date_of_birth string to date object
+                from datetime import datetime
+                try:
+                    # Try to parse the date string (assuming format: YYYY-MM-DD or DD/MM/YYYY)
+                    date_str = data['date_of_birth']
+                    if '/' in date_str:
+                        # Handle DD/MM/YYYY format
+                        date_obj = datetime.strptime(date_str, '%d/%m/%Y').date()
+                    elif '-' in date_str:
+                        # Handle YYYY-MM-DD format
+                        date_obj = datetime.strptime(date_str, '%Y-%m-%d').date()
+                    else:
+                        # Try ISO format
+                        date_obj = datetime.fromisoformat(date_str).date()
+                except (ValueError, TypeError) as e:
+                    print(f"[Date Error] Failed to parse date_of_birth: {date_str}, error: {str(e)}")
+                    # Fallback to original string if parsing fails
+                    date_obj = data['date_of_birth']
+
                 customer_kwargs = dict(
                     full_name=data['full_name'],
-                    date_of_birth=data['date_of_birth'],
+                    date_of_birth=date_obj,
                     gender=data['gender'],
                     contact=data['contact'],
                     email=data.get('email'),
@@ -237,71 +265,10 @@ class NewLoanApplicationAPI(APIView):
                     loan_application_kwargs['created_by_branch_manager'] = created_by_branch_manager
                 loan_application = LoanApplication.objects.create(**loan_application_kwargs)
 
-                # --- Email Notification ---
-                try:
-                    recipient_list = []
-                    # Customer email
-                    if customer.email:
-                        recipient_list.append(customer.email)
-                    # Branch email (from branch object used in loan_application)
-                    branch_email = getattr(loan_application.branch, 'email', None)
-                    if branch_email:
-                        recipient_list.append(branch_email)
-                    # HQ email from settings (add to settings if not present)
-                    hq_email = getattr(settings, 'HQ_NOTIFICATION_EMAIL', None)
-                    if hq_email:
-                        recipient_list.append(hq_email)
-
-                    if recipient_list:
-                        subject = f"New Loan Application Received - Ref: {loan_application.loan_ref_no}"
-                        from django.template.loader import render_to_string
-                        from django.core.mail import EmailMultiAlternatives
-                        context = {
-                            'loan_ref_no': loan_application.loan_ref_no,
-                            'customer_name': customer.full_name,
-                            'customer_contact': customer.contact,
-                            'loan_amount': data.get('loan_amount'),
-                            'sub_header': 'New Loan Application Submitted',
-                            'purpose_flag': 'loan_application_submitted',
-                        }
-                        message_text = (
-                            "SUNDARAM\n"
-                            "=========\n\n"
-                            "A new loan application has been submitted.\n\n"
-                            f"Reference No: {loan_application.loan_ref_no}\n"
-                            f"Customer Name: {customer.full_name}\n"
-                            f"Contact Number: {customer.contact}\n"
-                            f"Loan Amount Requested: {data.get('loan_amount')}\n"
-                        )
-                        try:
-                            message_html = render_to_string('loan/loan_application_email.html', context)
-                        except Exception:
-                            message_html = None
-
-                        # Send individually to each recipient to avoid exposing addresses
-                        from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@example.com')
-                        for recipient in recipient_list:
-                            try:
-                                email = EmailMultiAlternatives(
-                                    subject,
-                                    message_text,
-                                    from_email,
-                                    [recipient],
-                                )
-                                if message_html:
-                                    email.attach_alternative(message_html, "text/html")
-                                email.send(fail_silently=True)
-                            except Exception:
-                                # Swallow individual send errors to not block application flow
-                                pass
-
-                except Exception as e:
-                    import traceback
-                    print("[Email Send Error]", traceback.format_exc())
-                # --- End Email Notification ---
-
                 customer.loan_application = loan_application
                 customer.save()
+                
+                # Create address and loan detail data FIRST
                 address_kwargs = dict(
                     loan_application=loan_application,
                     customer=customer,
@@ -365,13 +332,188 @@ class NewLoanApplicationAPI(APIView):
                 if agent:
                     document_kwargs['agent'] = agent
                 CustomerDocument.objects.create(**document_kwargs)
+
+                # --- Email Notification with PDF Attachment ---
+                try:
+                    recipient_list = []
+                    # Customer email
+                    if customer.email:
+                        recipient_list.append(customer.email)
+                    # Branch email (from branch object used in loan_application)
+                    branch_email = getattr(loan_application.branch, 'email', None)
+                    if branch_email:
+                        recipient_list.append(branch_email)
+                    # HQ email from settings (add to settings if not present)
+                    hq_email = getattr(settings, 'HQ_NOTIFICATION_EMAIL', None)
+                    if hq_email:
+                        recipient_list.append(hq_email)
+
+                    if recipient_list:
+                        subject = f"New Loan Application Received - Ref: {loan_application.loan_ref_no}"
+                        from django.template.loader import render_to_string
+                        from django.core.mail import EmailMultiAlternatives
+                        context = {
+                            'loan_ref_no': loan_application.loan_ref_no,
+                            'customer_name': customer.full_name,
+                            'customer_contact': customer.contact,
+                            'loan_amount': data.get('loan_amount'),
+                            'sub_header': 'New Loan Application Submitted',
+                            'purpose_flag': 'loan_application_submitted',
+                        }
+                        message_text = (
+                            "SUNDARAM\n"
+                            "=========\n\n"
+                            "A new loan application has been submitted.\n\n"
+                            f"Reference No: {loan_application.loan_ref_no}\n"
+                            f"Customer Name: {customer.full_name}\n"
+                            f"Contact Number: {customer.contact}\n"
+                            f"Loan Amount Requested: {data.get('loan_amount')}\n"
+                        )
+                        try:
+                            message_html = render_to_string('loan/loan_application_email.html', context)
+                        except Exception:
+                            message_html = None
+
+                        # Generate PDF for email attachment
+                        pdf_content = None
+                        try:
+                            print("[Email] Generating PDF for loan application attachment...")
+                            # Convert logo to base64 for PDF
+                            import base64
+                            import os
+                            logo_base64 = None
+                            try:
+                                logo_path = os.path.join(settings.BASE_DIR, 'static', 'main', 'images', 'company-logo.png')
+                                if os.path.exists(logo_path):
+                                    with open(logo_path, 'rb') as logo_file:
+                                        logo_data = logo_file.read()
+                                        logo_base64 = base64.b64encode(logo_data).decode('utf-8')
+                                        logo_base64 = f"data:image/png;base64,{logo_base64}"
+                            except Exception as e:
+                                print(f"[PDF] Could not load logo: {str(e)}")
+                            
+                            # Prepare context for PDF with actual data
+                            pdf_context = {
+                                'customer': customer,
+                                'loan_application': loan_application,
+                                'loan_detail': {
+                                    'loan_category': loan_category_instance,
+                                    'loan_amount': loan_amount_decimal,
+                                    'tenure': tenure_instance,
+                                    'loan_purpose': data['loan_purpose'],
+                                    'interest_rate': interest_instance,
+                                },
+                                'address': address_kwargs,
+                                'generated_date': timezone.now().astimezone(ZoneInfo('Asia/Kolkata')).strftime('%B %d, %Y at %I:%M %p'),
+                                'logo_base64': logo_base64,
+                            }
+                            # Debug: Print customer date_of_birth info
+                            print(f"[PDF Debug] Customer date_of_birth: {customer.date_of_birth}, type: {type(customer.date_of_birth)}")
+                            # Generate HTML content for PDF
+                            html_content = render_to_string('loan-application-pdf/loan-application-pdf.html', pdf_context)
+                            # Generate PDF
+                            pdf_content = self._generate_pdf_for_email(html_content)
+                            print("[Email] PDF generated successfully for email attachment")
+                        except Exception as pdf_error:
+                            print(f"[Email Error] Failed to generate PDF for email: {str(pdf_error)}")
+                            import traceback
+                            print(traceback.format_exc())
+                            pdf_content = None
+
+                        # Send individually to each recipient to avoid exposing addresses
+                        from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@example.com')
+                        for recipient in recipient_list:
+                            try:
+                                email = EmailMultiAlternatives(
+                                    subject,
+                                    message_text,
+                                    from_email,
+                                    [recipient],
+                                )
+                                if message_html:
+                                    email.attach_alternative(message_html, "text/html")
+                                
+                                # Attach PDF to all emails
+                                if pdf_content:
+                                    filename = f"loan_application_{loan_application.loan_ref_no}.pdf"
+                                    email.attach(filename, pdf_content, 'application/pdf')
+                                    print(f"[Email] PDF attached to email for {recipient}: {filename}")
+                                else:
+                                    print(f"[Email] No PDF content available for {recipient}")
+                                
+                                email.send(fail_silently=False)
+                                print(f"[Email] Successfully sent email to: {recipient}")
+                            except Exception as email_error:
+                                print(f"[Email Error] Failed to send email to {recipient}: {str(email_error)}")
+                                import traceback
+                                print(traceback.format_exc())
+
+                except Exception as e:
+                    import traceback
+                    print("[Email Send Error]", traceback.format_exc())
+                # --- End Email Notification ---
+
+                # Generate PDF for automatic download (reuse the same PDF content if available)
+                download_pdf_content = pdf_content  # Use the PDF generated for email
+                if not download_pdf_content:
+                    # If email PDF generation failed, try again for download
+                    try:
+                        print("[Download] Generating PDF for automatic download...")
+                        # Convert logo to base64 for PDF download as well
+                        import base64
+                        import os
+                        logo_base64 = None
+                        try:
+                            logo_path = os.path.join(settings.BASE_DIR, 'static', 'main', 'images', 'company-logo.png')
+                            if os.path.exists(logo_path):
+                                with open(logo_path, 'rb') as logo_file:
+                                    logo_data = logo_file.read()
+                                    logo_base64 = base64.b64encode(logo_data).decode('utf-8')
+                                    logo_base64 = f"data:image/png;base64,{logo_base64}"
+                        except Exception as e:
+                            print(f"[PDF Download] Could not load logo: {str(e)}")
+                        
+                        pdf_context = {
+                            'customer': customer,
+                            'loan_application': loan_application,
+                            'loan_detail': {
+                                'loan_category': loan_category_instance,
+                                'loan_amount': loan_amount_decimal,
+                                'tenure': tenure_instance,
+                                'loan_purpose': data['loan_purpose'],
+                                'interest_rate': interest_instance,
+                            },
+                            'address': address_kwargs,
+                            'generated_date': timezone.now().astimezone(ZoneInfo('Asia/Kolkata')).strftime('%B %d, %Y at %I:%M %p'),
+                            'logo_base64': logo_base64,
+                        }
+                        html_content = render_to_string('loan-application-pdf/loan-application-pdf.html', pdf_context)
+                        download_pdf_content = self._generate_pdf_for_email(html_content)
+                        print("[Download] PDF generated successfully for automatic download")
+                    except Exception as pdf_error:
+                        print(f"[Download Error] Failed to generate PDF for download: {str(pdf_error)}")
+                        download_pdf_content = None
+
                 # If we get here, the transaction was successful
-                return Response({
+                response_data = {
                     'success': True,
                     'message': 'Loan application submitted successfully',
                     'loan_ref_no': loan_application.loan_ref_no,
                     'customer_id': customer.customer_id,
-                })
+                }
+                
+                # Add PDF download data if generated successfully
+                if download_pdf_content:
+                    import base64
+                    pdf_base64 = base64.b64encode(download_pdf_content).decode('utf-8')
+                    response_data['pdf_download'] = {
+                        'filename': f"loan_application_{loan_application.loan_ref_no}.pdf",
+                        'content': pdf_base64,
+                        'content_type': 'application/pdf'
+                    }
+                    print(f"[Download] PDF ready for download: {response_data['pdf_download']['filename']}")
+                
+                return Response(response_data)
                 
             except Exception as e:
                 import time
@@ -411,6 +553,86 @@ class NewLoanApplicationAPI(APIView):
             'success': False,
             'message': 'The system is currently busy. Please try again in a few moments.'
         }, status=503)
+    ## function for pdf generate ##
+    def _generate_pdf_for_email(self, html_content):
+        """Generate PDF for email attachment using Playwright"""
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        try:
+            result = loop.run_until_complete(self._generate_pdf_async(html_content))
+            return result
+        except Exception as e:
+            print(f"Error in _generate_pdf_for_email: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            raise e
+        finally:
+            loop.close()
+    
+    async def _generate_pdf_async(self, html_content):
+        """Generate PDF from HTML content using Playwright with optimized performance"""
+        browser = None
+        try:
+            async with async_playwright() as p:
+                # Try launching with optimized settings for better performance
+                for attempt in (1, 2):
+                    try:
+                        browser = await p.chromium.launch(
+                            headless=True,
+                            args=[
+                                '--no-sandbox',
+                                '--disable-dev-shm-usage',
+                                '--disable-gpu',
+                                '--disable-web-security',
+                                '--disable-features=VizDisplayCompositor'
+                            ]
+                        )
+                        break
+                    except Exception as launch_err:
+                        msg = str(launch_err)
+                        if "Executable doesn't exist" in msg and attempt == 1:
+                            print("[PDF] Installing Playwright browsers...")
+                            subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], check=True)
+                        else:
+                            raise launch_err
+                
+                page = await browser.new_page()
+                
+                # Set shorter timeout and optimized page settings
+                page.set_default_timeout(30000)  # 30 seconds timeout
+                await page.set_content(html_content, wait_until='domcontentloaded')
+                
+                # Generate PDF with optimized settings
+                pdf_bytes = await page.pdf(
+                    format='A4',
+                    print_background=True,
+                    prefer_css_page_size=True,
+                    margin={
+                        'top': '15mm',
+                        'right': '15mm',
+                        'bottom': '15mm',
+                        'left': '15mm'
+                    }
+                )
+                
+                return pdf_bytes
+        except Exception as e:
+            print(f"[PDF Error] Failed to generate PDF: {str(e)}")
+            raise e
+        finally:
+            if browser:
+                try:
+                    await browser.close()
+                except:
+                    pass 
+
+    async def _install_playwright_chromium_for_email(self):
+        """Install Playwright Chromium browser if missing. Runs once when needed."""
+        cmd = [sys.executable, '-m', 'playwright', 'install', 'chromium']
+        def _run():
+            return subprocess.run(cmd, check=True, capture_output=True)
+        # Execute in a worker thread to avoid blocking the event loop
+        await asyncio.to_thread(_run)
 
 
 ### --------- after applied form details edit --------- ###    
