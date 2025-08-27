@@ -30,6 +30,8 @@ from django.conf import settings
 # for generated pdf report of fund release#
 import asyncio
 from playwright.async_api import async_playwright
+import subprocess
+import sys
 
 # Create your views here.
 
@@ -1210,6 +1212,31 @@ class DisbursementSubmitAPIView(APIView):
                 except Exception as e:
                     print(f"[Email Error] Failed to connect to email server: {str(e)}")
                 
+                # Generate PDF for customer email attachment
+                pdf_content = None
+                customer_email = None
+                try:
+                    if hasattr(loan_application, 'customer') and getattr(loan_application.customer, 'email', None):
+                        customer_email = loan_application.customer.email.strip()
+                        if customer_email:
+                            print("[Email] Generating PDF for customer email attachment...")
+                            # Prepare context for PDF
+                            pdf_context = {
+                                'loan_application': loan_application,
+                                'customer': loan_application.customer,
+                                'agent': loan_application.agent,
+                                'loan': loan_application.loan_details.first() if loan_application.loan_details.exists() else None,
+                                'generated_date': timezone.now().astimezone(ZoneInfo('Asia/Kolkata')).strftime('%B %d, %Y at %I:%M %p'),
+                            }
+                            # Generate HTML content for PDF
+                            html_content = render_to_string('loan-disbursed/loan_disbursed_fund_pdf.html', pdf_context)
+                            # Generate PDF using the same method as GenerateLoanPDFAPI
+                            pdf_content = self._generate_pdf_for_email(html_content)
+                            print("[Email] PDF generated successfully for email attachment")
+                except Exception as pdf_error:
+                    print(f"[Email Error] Failed to generate PDF for email: {str(pdf_error)}")
+                    pdf_content = None
+
                 # Send individual emails to each recipient to avoid exposing addresses
                 success_count = 0
                 for recipient in recipient_list:
@@ -1224,6 +1251,13 @@ class DisbursementSubmitAPIView(APIView):
                         )
                         if message_html:
                             email.attach_alternative(message_html, "text/html")
+                        
+                        # Attach PDF only to customer email
+                        if recipient == customer_email and pdf_content:
+                            filename = f"loan_disbursement_{loan_application.loan_ref_no}.pdf"
+                            email.attach(filename, pdf_content, 'application/pdf')
+                            print(f"[Email] PDF attached to customer email: {filename}")
+                        
                         email.send(fail_silently=False)
                         success_count += 1
                         print(f"[Email] Successfully sent email to: {recipient}")
@@ -1259,6 +1293,70 @@ class DisbursementSubmitAPIView(APIView):
             import traceback
             print('DisbursementSubmitAPIView error:', traceback.format_exc())
             return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    def _generate_pdf_for_email(self, html_content):
+        """Generate PDF for email attachment using the same logic as GenerateLoanPDFAPI"""
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        try:
+            result = loop.run_until_complete(self._generate_pdf_async(html_content))
+            return result
+        except Exception as e:
+            print(f"Error in _generate_pdf_for_email: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            raise e
+        finally:
+            loop.close()
+    
+    async def _generate_pdf_async(self, html_content):
+        """Generate PDF from HTML content using Playwright"""
+        async with async_playwright() as p:
+            try:
+                browser = None
+                # Try launching; if browsers are missing (after Playwright update), install and retry once
+                for attempt in (1, 2):
+                    try:
+                        browser = await p.chromium.launch(headless=True)
+                        break
+                    except Exception as launch_err:
+                        msg = str(launch_err)
+                        if attempt == 1 and ("Executable doesn't exist" in msg or 'Playwright was just installed or updated' in msg or 'was just installed or updated' in msg):
+                            await self._install_playwright_chromium_for_email()
+                            continue
+                        raise
+                page = await browser.new_page()
+                
+                # Set content and generate PDF
+                await page.set_content(html_content)
+                await page.wait_for_load_state('networkidle')
+                
+                # Generate PDF with proper settings
+                pdf_bytes = await page.pdf(
+                    format='A4',
+                    print_background=True,
+                    margin={
+                        'top': '20mm',
+                        'right': '20mm',
+                        'bottom': '20mm',
+                        'left': '20mm'
+                    }
+                )
+                
+                await browser.close()
+                return pdf_bytes
+            except Exception as e:
+                if 'browser' in locals() and browser:
+                    await browser.close()
+                raise e 
+
+    async def _install_playwright_chromium_for_email(self):
+        """Install Playwright Chromium browser if missing. Runs once when needed."""
+        cmd = [sys.executable, '-m', 'playwright', 'install', 'chromium']
+        def _run():
+            return subprocess.run(cmd, check=True, capture_output=True)
+        # Execute in a worker thread to avoid blocking the event loop
+        await asyncio.to_thread(_run)
 
 @method_decorator(branch_manager_required, name='dispatch')
 class DisbursedFundRelease(TemplateView):
@@ -1510,7 +1608,18 @@ class GenerateLoanPDFAPI(APIView):
             try:
                 # print("Launching Chromium browser...")
                 # Launch browser with headless mode
-                browser = await p.chromium.launch(headless=True)
+                browser = None
+                # Try launching; if browsers are missing (after Playwright update), install and retry once
+                for attempt in (1, 2):
+                    try:
+                        browser = await p.chromium.launch(headless=True)
+                        break
+                    except Exception as launch_err:
+                        msg = str(launch_err)
+                        if attempt == 1 and ("Executable doesn't exist" in msg or 'Playwright was just installed or updated' in msg or 'was just installed or updated' in msg):
+                            await self._install_playwright_chromium()
+                            continue
+                        raise
                 page = await browser.new_page()
                 
                 # print("Setting HTML content...")
@@ -1540,10 +1649,18 @@ class GenerateLoanPDFAPI(APIView):
                 return pdf_bytes
             except Exception as e:
                 # print(f'PDF generation error: {str(e)}')
-                if 'browser' in locals():
+                if 'browser' in locals() and browser:
                     # print("Closing browser due to error...")
                     await browser.close()
                 raise e 
+
+    async def _install_playwright_chromium(self):
+        """Install Playwright Chromium browser if missing. Runs once when needed."""
+        cmd = [sys.executable, '-m', 'playwright', 'install', 'chromium']
+        def _run():
+            return subprocess.run(cmd, check=True, capture_output=True)
+        # Execute in a worker thread to avoid blocking the event loop
+        await asyncio.to_thread(_run)
 
 
 # for repayment #
