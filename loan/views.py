@@ -71,6 +71,9 @@ class LoanDocumentRequest(AgentSessionRequiredMixin, TemplateView):
 class AgentApplicationDetailView(AgentSessionRequiredMixin, TemplateView):
     template_name = 'loan/agent_application_detail.html'
 
+class NewLaonApplicationPdf(TemplateView):
+    template_name='loan-application-pdf/loan-application-pdf.html'
+
 
 class NewLoanApplicationAPI(APIView):
     parser_classes = (MultiPartParser, FormParser)

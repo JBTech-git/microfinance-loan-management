@@ -54,7 +54,7 @@ from .views import (
     receiveEmiDetailAPI
 
 )
-from loan.views import NewLoanApplicationAPI, EmiCollectedAPIView, EmiCollectionRejectAPI, GetEmiCollectionDetailAPI, EmiReCollectAPI, GetEmiCollectionDetailByEmiAPI
+from loan.views import NewLoanApplicationAPI, EmiCollectedAPIView, EmiCollectionRejectAPI, GetEmiCollectionDetailAPI, EmiReCollectAPI, GetEmiCollectionDetailByEmiAPI, NewLaonApplicationPdf
 
 app_name = 'branch'
 
@@ -110,6 +110,7 @@ urlpatterns = [
     path('api/hq_approved_applications/', BranchApplicationApprovedViewByHQAPI.as_view(),
     name='api_hq_approved_applications'),
     path('api/hq-rejected-applications/', BranchApplicationRejectedViewByHQAPI.as_view(), name='api_hq_rejected_applications'),
+    path('loan/new-loan-application-pdf/', NewLaonApplicationPdf.as_view(), name='new_loan_application_pdf')
 ]
 
 # after applied form details edit #
