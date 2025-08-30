@@ -48,11 +48,16 @@ from .views import (
     ### for repayment ###
     RepaymentView,
     EmiStatementAPIView,
+    EmiScheduleView,
     upcomingEMIView,
     upcomingEMIAPIView,
     AssignAgentToEMI,
+    DueEmiView,
+    DueEmiAPIView,
+    OverDueEmiView,
+    OverDueEmiAPIView,
     ### for EMI ###
-    receiveEmiDetailAPI
+    receiveEmiDetailAPI,
 
 )
 from loan.views import NewLoanApplicationAPI, EmiCollectedAPIView, EmiCollectionRejectAPI, GetEmiCollectionDetailAPI, EmiReCollectAPI, GetEmiCollectionDetailByEmiAPI, NewLaonApplicationPdf
@@ -147,10 +152,15 @@ urlpatterns +=[
 # repayment #
 urlpatterns +=[
     path('repayment/', RepaymentView.as_view(), name='emi_payment'),
+    path('emi-schedule/', EmiScheduleView.as_view(), name='emi_schedule'),
     path('api/emi-statement/', EmiStatementAPIView.as_view(), name='api_emi_statement'),
     path('upcoming-emi/', upcomingEMIView.as_view(), name='upcoming_emi_payment'),
     path('api/upcoming-emi/', upcomingEMIAPIView.as_view(), name='api_upcoming_emi'),
-    path('api/assign-agent-to-emi/', AssignAgentToEMI.as_view(), name='assign_agent_to_emi')
+    path('api/assign-agent-to-emi/', AssignAgentToEMI.as_view(), name='assign_agent_to_emi'),
+    path('due-emi/', DueEmiView.as_view(), name='due_emi_view'),
+    path('api/due-emi/', DueEmiAPIView.as_view(), name='api_due_emi_view'),
+    path('over-due-emi/', OverDueEmiView.as_view(), name='over_due_emi_view'),
+    path('api/over-due-emi/', OverDueEmiAPIView.as_view(), name='api_over_due_emi'),
 ]
 
 # emi collect detail #

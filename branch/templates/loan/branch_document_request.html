@@ -133,17 +133,19 @@ document.getElementById('documentUploadForm').addEventListener('submit', functio
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            alert('Document uploaded successfully!');
+            showToast('Document uploaded successfully!');
+            setTimeout(()=>{
             closeDocumentUploadModal();
             // Redirect to loan pending application page
             window.location.href = '/branch/loan-pending/';
+            }, 1000)
         } else {
-            alert('Error: ' + (data.detail || data.message));
+            showToast('Error: ' + (data.detail || data.message));
         }
     })
     .catch(error => {
         console.error('Error:', error);
-        alert('An error occurred while uploading the document.');
+        showToast('An error occurred while uploading the document.');
     });
 });
 

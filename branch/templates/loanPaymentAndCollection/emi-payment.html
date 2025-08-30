@@ -34,15 +34,16 @@
                         <input type="text" id="loanSearch" placeholder="Search by Loan No"
                             class="w-full p-2 pl-3 pr-10 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                             autocomplete="off">
-                        <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                            <svg class="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
-                                fill="currentColor">
-                                <path fill-rule="evenodd"
-                                    d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-                                    clip-rule="evenodd" />
+                        <button type="button" id="searchActionBtn"
+                            class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700 group"
+                            aria-label="Search" title="Search">
+                            <!-- search icon (default) -->
+                            <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
                             </svg>
-                        </div>
+                        </button>
                     </div>
+
                     <div id="loanSuggestions"
                         class="hidden absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
                         <!-- Suggestions will be populated by JavaScript -->
@@ -53,74 +54,6 @@
         </div>
         <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
             <div class="custom-scrollbar overflow-x-auto">
-                <!-- EMI Schedules Table (initially hidden) -->
-                <div id="emi-schedules-container" class="mb-8 hidden">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-semibold" id="selected-loan-header">EMI Schedules for Loan: <span
-                                id="selected-loan-ref"></span></h3>
-                        <h3 class="text-sm text-gray-600 font-semibold">Total EMI Amount: <span
-                                class="text-lg text-gray-900 font-semibold" id="total-emi-amount"></span></h3>
-                        <h3 class="text-sm text-gray-600 font-semibold">Total Principal Amount: <span
-                                class="text-lg text-gray-900 font-semibold" id="total-principal-amount"></span></h3>
-                        <h3 class="text-sm text-gray-600 font-semibold">Total Interest Amount: <span
-                                class="text-lg text-gray-900 font-semibold" id="total-interest-amount"></span></h3>
-                        <button onclick="hideEmiSchedules()"
-                            class="text-sm hover:bg-red-100 hover:text-red-700 bg-red-500 text-white border border-red-500 transition-colors duration-300 p-2 rounded">
-                            <i class="fas fa-times"></i> Close
-                        </button>
-                    </div>
-                    <div class="overflow-x-auto bg-white rounded-lg shadow">
-                        <table class="min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
-                                <tr>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Installment Date
-                                    </th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        EMI Amount
-                                    </th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Principal
-                                    </th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Interest
-                                    </th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Status
-                                    </th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Overdue Days
-                                    </th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Late Fee
-                                    </th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Paid Date
-                                    </th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Assign Agent
-                                    </th>
-                                    <th scope="col"
-                                        class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Actions
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody id="emi-schedules-tbody" class="bg-white divide-y divide-gray-200">
-                                <!-- Populated by JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
 
                 <!-- Loans Table -->
                 <div id="loans-table-container" class="position-relative">
@@ -152,154 +85,39 @@
     </div>
 </div>
 
-<!-- Receive Confirmation Modal (anchored popover) -->
-<div id="receive-confirm-modal" class="fixed inset-0 z-50 hidden">
-  <!-- Panel is absolutely positioned near trigger -->
-  <div id="receive-confirm-panel" class="absolute w-full max-w-md rounded-lg bg-white p-6 shadow-2xl border border-gray-200">
-    <button type="button" onclick="closeReceiveConfirmModal()" aria-label="Close"
-            class="absolute top-2 right-4 text-red-600 hover:text-red-800 font-bold">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-      </svg>
-    </button>
-    <h3 class="mb-2 text-lg font-semibold text-gray-900">Confirm Receive</h3>
-    <p class="mb-6 text-sm text-gray-600">Are you sure you want to mark this EMI as received?</p>
-    <div class="flex items-center justify-between gap-3">
-      <button type="button" onclick="handleReceiveReject()" class="px-4 py-2 rounded border border-gray-300 text-gray-700 hover:bg-gray-100">Reject</button>
-      <button type="button" id="receive-confirm-btn" onclick="handleReceiveConfirm()" class="px-4 py-2 rounded bg-green-600 text-white hover:bg-green-700">Receive</button>
-    </div>
-  </div>
-</div>
-
-<!-- Reject Reason Modal (anchored popover) -->
-<div id="reject-reason-modal" class="fixed inset-0 z-50 hidden">
-  <div id="reject-reason-panel" class="absolute w-full max-w-md rounded-lg bg-white p-6 shadow-2xl border border-gray-200">
-    <button type="button" onclick="closeRejectReasonModal()" aria-label="Close"
-            class="absolute top-2 right-4 text-red-600 hover:text-red-800 font-bold">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-      </svg>
-    </button>
-    <h3 class="mb-2 text-lg font-semibold text-gray-900">Reject Receive</h3>
-    <p class="mb-4 text-sm text-gray-600">Please provide a reason for rejection.</p>
-    <textarea id="reject-reason-text" class="w-full rounded border border-gray-300 p-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500" rows="2" placeholder="Type reason..."></textarea>
-    <div class="mt-3 flex items-center justify-between gap-3">
-      <button type="button" onclick="handleRejectCancel()" class="px-4 py-2 rounded border border-gray-300 text-gray-700 hover:bg-gray-100">Cancel</button>
-      <button type="button" id="reject-confirm-btn" onclick="handleRejectConfirm()" class="px-4 py-2 rounded bg-red-400 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed" disabled>Reject</button>
-    </div>
-  </div>
-</div>
-
-<!-- View Collection Modal  -->
-<div id="view-collection-modal" class="fixed inset-0 z-99999 hidden">
-  <div class="absolute inset-0 bg-black/30" onclick="closeCollectionModal()"></div>
-  <div id="view-collection-panel" class="absolute w-full max-w-lg rounded-lg bg-white p-6 shadow-2xl border border-gray-200">
-    <button type="button" onclick="closeCollectionModal()" aria-label="Close"
-            class="absolute top-2 right-4 text-red-600 hover:text-red-800 font-bold">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-      </svg>
-    </button>
-    <div class="flex items-center justify-start gap-2 mb-4">
-       <h3 class="text-lg font-semibold ">Collection Details -</h3>
-       <p id="cd-collected-id" class="text-sm">-</p>
-    </div>
-    <hr class="mb-4">
-    <div id="collection-detail-loading" class="text-sm text-gray-500 hidden">Loading...</div>
-    <div id="collection-detail-error" class="text-sm text-red-600 hidden"></div>
-
-    <div id="collection-detail-content" class="space-y-3">
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <div class="text-xs text-gray-500">Loan Ref No</div>
-          <div id="cd-loan-ref" class="text-sm font-medium">-</div>
-        </div>
-        <div>
-          <div class="text-xs text-gray-500">Customer</div>
-          <div id="cd-customer" class="text-sm">-</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <div class="text-xs text-gray-500">Status</div>
-          <div id="cd-status" class="text-sm capitalize">-</div>
-        </div>
-        <div>
-          <div class="text-xs text-gray-500">Payment Mode</div>
-          <div id="cd-payment-mode" class="text-sm">-</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <div class="text-xs text-gray-500">Amount Received</div>
-          <div id="cd-amount" class="text-sm">-</div>
-        </div>
-        <div>
-          <div class="text-xs text-gray-500">Late Fee</div>
-          <div id="cd-late-fee" class="text-sm">-</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-            <div class="text-xs text-gray-500">Verified At</div>
-            <div id="cd-verified-at" class="text-sm">-</div>
-        </div>
-        <div>
-          <div class="text-xs text-gray-500">Collected At</div>
-          <div id="cd-collected-at" class="text-sm">-</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-            <div class="text-xs text-gray-500">Collector ID</div>
-            <div id="cd-collector-id" class="text-sm">-</div>
-        </div>
-        <div>
-          <div class="text-xs text-gray-500">Collector</div>
-          <div id="cd-collector" class="text-sm">-</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-            <div class="text-xs text-gray-500">Collector Phone</div>
-            <div id="cd-coolector-phone" class="text-sm"></div>
-        </div>
-        <div>
-            <div class="text-xs text-gray-500">Collector Email</div>
-            <div id="cd-coolector-email" class="text-sm"></div>
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <div class="text-xs text-gray-500">Collector Branch</div>
-          <div id="cd-collector-branch" class="text-sm">-</div>
-        </div>
-        <div>
-          <div class="text-xs text-gray-500">Remarks</div>
-          <div id="cd-remarks" class="text-sm whitespace-pre-wrap">-</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const searchInput = document.getElementById('loanSearch');
         const suggestionsContainer = document.getElementById('loanSuggestions');
+        const actionBtn = document.getElementById('searchActionBtn');
         let loansData = [];
+        let isRefresh = false; // toggles icon state
 
         // Initial load of loans
         fetchLoans();
 
-        // Show suggestions on input focus or click
-        searchInput.addEventListener('focus', showSuggestions);
-        searchInput.addEventListener('click', showSuggestions);
+        // Show ALL suggestions on input focus or click (ignore current text)
+        searchInput.addEventListener('focus', showAllSuggestions);
+        searchInput.addEventListener('click', showAllSuggestions);
+
+        // Action button click: either open suggestions (search mode) or clear and restore (refresh mode)
+        actionBtn.addEventListener('click', function (e) {
+            e.preventDefault();
+            if (!isRefresh) {
+                // Search mode: open suggestions
+                searchInput.focus();
+                showAllSuggestions();
+            } else {
+                // Refresh mode: clear and restore
+                searchInput.value = '';
+                if (Array.isArray(loansData) && loansData.length > 0) {
+                    renderLoansTable(loansData);
+                }
+                showAllSuggestions();
+                setIcon('search');
+            }
+        });
 
         // Hide suggestions when clicking outside
         document.addEventListener('click', function (e) {
@@ -307,6 +125,30 @@
                 suggestionsContainer.classList.add('hidden');
             }
         });
+
+        // Helper to toggle icon inside the action button
+        function setIcon(mode) {
+            const btn = document.getElementById('searchActionBtn');
+            if (!btn) return;
+            if (mode === 'refresh') {
+                btn.setAttribute('aria-label', 'Refresh');
+                btn.setAttribute('title', 'Refresh');
+                btn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" title="Refresh" fill="#000000" width="18px" height="18px" viewBox="0 0 512 512" data-name="Layer 1" id="Layer_1" class="h-4 w-4 transition-transform duration-500 group-hover:rotate-[180deg]">
+                        <path d="M64,256H34A222,222,0,0,1,430,118.15V85h30V190H355V160h67.27A192.21,192.21,0,0,0,256,64C150.13,64,64,150.13,64,256Zm384,0c0,105.87-86.13,192-192,192A192.21,192.21,0,0,1,89.73,352H157V322H52V427H82V393.85A222,222,0,0,0,478,256Z">
+                        </path>
+                    </svg>`;
+                isRefresh = true;
+            } else {
+                btn.setAttribute('aria-label', 'Search');
+                btn.setAttribute('title', 'Search');
+                btn.innerHTML = `
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" title="Search">
+                        <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
+                    </svg>`;
+                isRefresh = false;
+            }
+        }
 
         // Fetch loans for the dropdown
         function fetchLoans() {
@@ -351,16 +193,16 @@
                         ${loan.disbursed_date || 'N/A'}
                     </td>
                     <td class="px-4 py-3 whitespace-nowrap text-sm font-medium">
-                        <button onclick="fetchEmiSchedules('${loan.loan_ref_no}')" 
-                                class="text-indigo-600 hover:text-indigo-900">
+                        <a href="{% url 'branch:emi_schedule' %}?loan_ref_no=${loan.loan_ref_no}" 
+                           class="text-indigo-600 hover:text-indigo-900">
                             View EMI
-                        </button>
+                        </a>
                     </td>   
                 </tr>
             `).join('');
         }
 
-        // Show loan suggestions in the search dropdown
+        // Show loan suggestions in the search dropdown (filtered by input text)
         function showSuggestions() {
             if (loansData.length === 0) return;
 
@@ -386,41 +228,43 @@
             }
         }
 
-        // Update suggestions while typing
-        searchInput.addEventListener('input', showSuggestions);
+        // Show ALL loans in the dropdown (used on focus/click)
+        function showAllSuggestions() {
+            if (loansData.length === 0) return;
+            suggestionsContainer.innerHTML = loansData.map(loan => `
+                <div class="flex justify-between px-4 py-2 hover:bg-gray-100 cursor-pointer" 
+                     onclick="selectLoan('${loan.loan_ref_no}')">
+                    <div class="font-medium">${loan.loan_ref_no}</div>
+                    <div>-</div>
+                    <div class="text-sm text-gray-500">${loan.customer_name || 'N/A'}</div>
+                </div>
+            `).join('');
+            suggestionsContainer.classList.remove('hidden');
+        }
 
-        // Select a loan from suggestions
+        // Update suggestions while typing and restore table when cleared
+        searchInput.addEventListener('input', function () {
+            showSuggestions();
+            const term = searchInput.value.trim();
+            if (term === '' && loansData.length > 0) {
+                // When search is cleared, show all loans again
+                renderLoansTable(loansData);
+                setIcon('search');
+            } else if (term !== '') {
+                setIcon('search'); // keep search icon while typing
+            }
+        });
+
+        // Select a loan from suggestions: filter the table to that single loan
         window.selectLoan = function (loanRefNo) {
             searchInput.value = loanRefNo;
             suggestionsContainer.classList.add('hidden');
-            fetchEmiSchedules(loanRefNo);
+            if (Array.isArray(loansData) && loansData.length > 0) {
+                const selected = loansData.filter(l => String(l.loan_ref_no) === String(loanRefNo));
+                renderLoansTable(selected);
+            }
+            setIcon('refresh');
         };
-
-        // Initialize agent assignments
-        setTimeout(() => {
-            document.querySelectorAll('[id^="agent-display-"]').forEach(display => {
-                const loanRefNo = display.id.replace('agent-display-', '');
-                const select = document.getElementById(`agent-select-${loanRefNo}`);
-                if (select && select.value) {
-                    const selectedOption = select.options[select.selectedIndex];
-                    if (selectedOption && selectedOption.text) {
-                        updateAgentAssignmentUI(loanRefNo, selectedOption.text);
-                    }
-                }
-            });
-        }, 500);
-
-        // ---- fetching emi collected detail ---- //
-        fetch('/branch/api/emi-collected-detail/')
-            .then(response => response.json())
-            .then(data => {
-                // Build a Map of collected emi_ids and store globally
-                window.EMI_STATUS_BY_ID = new Map((data || []).map(item => [String(item.emi_id), item.status]));
-                window.COLLECTED_EMI_IDS = new Set((data || []).map(item => String(item.emi_id)));
-                // Apply to any currently rendered table
-                applyCollectedStateToTable();
-                console.log('emi collect data-', data);
-            })
 
     });
 
@@ -435,7 +279,7 @@
                 throw new Error('Invalid EMI schedule format');
             }
 
-            renderEmiSchedules(loanRefNo, data.schedules, data.agent_list);
+            // renderEmiSchedules(loanRefNo, data.schedules, data.agent_list);
 
         } catch (error) {
             console.error('Error:', error);
@@ -444,743 +288,7 @@
     }
 
 
-    // Render EMI schedules in the table
-    function renderEmiSchedules(loanRefNo, schedules, agent_list) {
-        const container = document.getElementById('emi-schedules-container');
-        const tbody = document.getElementById('emi-schedules-tbody');
-        const loanRefSpan = document.getElementById('selected-loan-ref');
-        const totalEmiAmountSpan = document.getElementById('total-emi-amount');
-        const totalPrincipalAmountSpan = document.getElementById('total-principal-amount');
-        const totalInterestAmountSpan = document.getElementById('total-interest-amount');
-        const todayMs = new Date().setHours(0, 0, 0, 0);
-
-        // Update the header with the selected loan reference
-        loanRefSpan.textContent = loanRefNo;
-
-        // Show the schedules container and hide the loans table
-        container.classList.remove('hidden');
-        document.getElementById('loans-table-container').classList.add('hidden');
-        document.getElementById('no-applications-message').classList.add('hidden');
-
-        // Render the schedules
-        if (schedules.length === 0) {
-            tbody.innerHTML = `
-            <tr>
-                <td colspan="7" class="px-6 py-4 text-center text-gray-500">
-                    No EMI schedules found for this loan
-                </td>
-            </tr>
-        `;
-            return;
-        }
-
-        tbody.innerHTML = schedules.map((schedule, index) => `
-        <tr class="${schedule.paid ? 'bg-green-50' : schedule.is_overdue ? 'bg-red-50' : ''}" 
-            data-id="${schedule.id}">
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                ${formatDate(schedule.installment_date)}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                ₹${parseFloat(schedule.installment_amount).toFixed(2)}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                ₹${parseFloat(schedule.principal_amount).toFixed(2)}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                ₹${parseFloat(schedule.interest_amount).toFixed(2)}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full emi-status 
-                    ${schedule.paid ? 'bg-green-100 text-green-800' : (schedule.is_overdue ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800')}">
-                    ${schedule.paid ? 'Collected' : (schedule.is_overdue ? `Overdue (${schedule.overdue_days} days)` : 'Pending')}
-                </span>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm ${schedule.overdue_days > 0 ? 'text-red-600 font-medium' : 'text-gray-900'}">
-                ${schedule.overdue_days > 0 ? schedule.overdue_days : '-'}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm ${schedule.late_fee > 0 ? 'text-red-600 font-medium' : 'text-gray-900'}">
-                ${schedule.late_fee > 0 ? '₹' + parseFloat(schedule.late_fee).toFixed(2) : '-'}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                ${schedule.paid_date ? formatDate(schedule.paid_date) : '-'}
-            </td>
-
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                <div class="flex items-center space-x-2 min-w-[80%]">
-                    <div id="agent-display-${loanRefNo}-${schedule.id}" class="${schedule.assigned_agent_id ? 'flex items-center' : 'hidden'}">
-                        ${schedule.assigned_agent_name ? `
-                            
-                            <button onclick="editAgentAssignment('${loanRefNo}-${schedule.id}')" 
-                                    class="ml-2 text-blue-600 hover:text-blue-800 text-sm transition-opacity opacity-60 hover:opacity-100">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                        ` : ''}
-                    </div>
-                    <select id="agent-select-${loanRefNo}-${schedule.id}" 
-                            class="block p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            onchange="toggleSaveButton('${loanRefNo}-${schedule.id}', this.value)">
-                        <option value="">Select Agent</option>
-                        ${(agent_list || []).map(agent =>
-            `<option value="${agent.agent_id}" ${schedule.assigned_agent_id === agent.agent_id ? 'selected' : ''}>
-                                ${agent.full_name}
-                            </option>`
-        ).join('')}
-                    </select>
-                    <button id="save-btn-${loanRefNo}-${schedule.id}" 
-                            onclick="saveAgentAssignment('${loanRefNo}-${schedule.id}', this.previousElementSibling.value, this)" 
-                            class="px-2 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 hidden">
-                        Save
-                    </button>
-                </div>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium flex">
-                ${(() => {
-                const dueMs = new Date(schedule.installment_date).setHours(0, 0, 0, 0);
-                const canPay = !schedule.paid && dueMs <= todayMs;
-                const btnClass = canPay
-                    ? 'bg-blue-50 text-blue-700 hover:bg-blue-500 hover:text-white transition-colors duration-300 border border-blue-500 mr-3 p-2 rounded'
-                    : 'bg-gray-100 text-gray-400 border border-gray-200 mr-3 p-2 rounded cursor-not-allowed';
-                return `<button ${canPay ? '' : 'disabled'} onclick="recordPayment('${loanRefNo}', '${schedule.id}')" class="${btnClass}">Collect</button>`;
-            })()}
-                ${(() => {
-                    const status = window.EMI_STATUS_BY_ID?.get(String(schedule.id));
-                    return status === 'collected' || status === 'verified' ? `
-                <button onclick="viewCollectDetail('${schedule.id}')" 
-                        class="text-gray-600 hover:text-gray-900" title="Collection Detail">
-                    <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" title="Collection Detail" fill="#000000" height="40px" width="40px" version="1.1" id="图层_1" viewBox="0 0 40 40" enable-background="new 0 0 40 40" xml:space="preserve">
-                     <g>
-                    	<g>
-                    		<g>
-                    			<path d="M26.5,27h-13c-0.8,0-1.5-0.7-1.5-1.5v-11c0-0.8,0.7-1.5,1.5-1.5h4c0.8,0,1.5,0.7,1.5,1.5v1c0,0.3,0.2,0.5,0.5,0.5h7     c0.8,0,1.5,0.7,1.5,1.5v8C28,26.3,27.3,27,26.5,27z M13.5,14c-0.3,0-0.5,0.2-0.5,0.5v11c0,0.3,0.2,0.5,0.5,0.5h13     c0.3,0,0.5-0.2,0.5-0.5v-8c0-0.3-0.2-0.5-0.5-0.5h-7c-0.8,0-1.5-0.7-1.5-1.5v-1c0-0.3-0.2-0.5-0.5-0.5H13.5z"/>
-                    			</g>
-                    			<g>
-                    				<path d="M21.2,24.4c-0.1,0-0.3,0-0.4-0.1L20,23.9l-0.9,0.4c-0.3,0.2-0.8,0.1-1-0.2c-0.2-0.2-0.2-0.4-0.2-0.7l0.1-1l-0.7-0.7     c-0.2-0.2-0.3-0.5-0.2-0.8c0.1-0.3,0.3-0.5,0.7-0.6l1-0.2l0.5-0.9c0.3-0.6,1.2-0.6,1.5,0l0.5,0.9l1,0.2c0.3,0.1,0.6,0.3,0.7,0.6     c0.1,0.3,0,0.6-0.2,0.8l-0.7,0.7l0.1,1c0,0.2,0,0.5-0.2,0.7C21.7,24.3,21.5,24.4,21.2,24.4z M18.3,21.3l0.5,0.5     c0.2,0.2,0.3,0.5,0.2,0.7L19,23.3l0.7-0.3c0.2-0.1,0.5-0.1,0.7,0l0.7,0.3l-0.1-0.7c0-0.3,0-0.5,0.2-0.7l0.5-0.5l-0.7-0.1     c-0.3,0-0.5-0.2-0.6-0.4L20,20.1l-0.3,0.7c-0.1,0.2-0.3,0.4-0.6,0.4L18.3,21.3z"/>
-                    			</g>
-                    		</g>
-                     </g>
-                    </svg>
-                </button>
-                    ` : '';
-                })()}
-            </td>
-        </tr>
-        ${index === schedules.length - 1 ? `
-            <tr class="bg-gray-50 font-medium">
-                <td class="px-6 py-3 text-sm text-gray-900">Total</td>
-                <td class="px-6 py-3 text-sm text-gray-900">₹${schedules.reduce((sum, s) => sum + parseFloat(s.installment_amount) || 0, 0).toFixed(2)}</td>
-                <td class="px-6 py-3 text-sm text-gray-900">₹${schedules.reduce((sum, s) => sum + parseFloat(s.principal_amount) || 0, 0).toFixed(2)}</td>
-                <td class="px-6 py-3 text-sm text-gray-900">₹${schedules.reduce((sum, s) => sum + parseFloat(s.interest_amount) || 0, 0).toFixed(2)}</td>
-                <td class="px-6 py-3 text-sm text-gray-900"></td>
-                <td class="px-6 py-3 text-sm text-gray-900"></td>
-                <td class="px-6 py-3 text-sm text-gray-900">₹${schedules.reduce((sum, s) => sum + (parseFloat(s.late_fee) || 0), 0).toFixed(2)}</td>
-                <td class="px-6 py-3 text-sm text-gray-900" colspan="2"></td>
-            </tr>
-        ` : ''}
-    `).join('');
-
-        // After render, apply collected state (from agent collections) to mark Paid/disable Payment
-        applyCollectedStateToTable();
-
-        // Update total amounts
-        totalEmiAmountSpan.textContent = '₹ ' + schedules.reduce((sum, s) => sum + parseFloat(s.installment_amount) || 0, 0).toFixed(2);
-        totalPrincipalAmountSpan.textContent = '₹ ' + schedules.reduce((sum, s) => sum + parseFloat(s.principal_amount) || 0, 0).toFixed(2);
-        totalInterestAmountSpan.textContent = '₹ ' + schedules.reduce((sum, s) => sum + parseFloat(s.interest_amount) || 0, 0).toFixed(2);
-    }
-
-    // Hide EMI schedules and show loans table
-    function hideEmiSchedules() {
-        document.getElementById('emi-schedules-container').classList.add('hidden');
-        document.getElementById('loans-table-container').classList.remove('hidden');
-        document.getElementById('loanSearch').value = '';
-    }
-
-    window.EMI_PAYMENT_CONFIG = {
-        assignAgentUrl: "{% url 'branch:assign_agent_to_emi' %}"
-    };
-
-
-    // CSRF helper
-    function getCSRFToken() {
-        const name = 'csrftoken=';
-        const parts = document.cookie.split('; ');
-        for (let i = 0; i < parts.length; i++) {
-            if (parts[i].startsWith(name)) {
-                return decodeURIComponent(parts[i].slice(name.length));
-            }
-        }
-        return '';
-    }
-
-    // Helper: format numbers to two decimals (returns Number, not string)
-    function toTwoDecimals(value) {
-        const n = parseFloat(String(value).replace(/[^0-9.\-]/g, ''));
-        return Number.isFinite(n) ? Number(n.toFixed(2)) : 0.00;
-    }
-
-    // Placeholder for record payment function
-    function recordPayment(loanRefNo, scheduleId) {
-        // Find the row and derive amounts from the displayed cells
-        const tr = document.querySelector(`#emi-schedules-tbody tr[data-id="${scheduleId}"]`);
-        const tds = tr ? tr.querySelectorAll('td') : [];
-        const emiAmount = toTwoDecimals(tds[1]?.textContent || 0);       // EMI Amount column
-        const principal = toTwoDecimals(tds[2]?.textContent || 0);       // Principal column
-        const interest = toTwoDecimals(tds[3]?.textContent || 0);        // Interest column
-
-        // Grab the button to show loading state
-        const actionsCell = tr ? tr.querySelector('td:last-child') : null;
-        const btn = actionsCell ? actionsCell.querySelector('button') : null; // first button is Collect
-        const originalBtnHtml = btn ? btn.innerHTML : '';
-        if (btn) {
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Collecting...';
-        }
-
-        // Track success to control final label restoration
-        let wasSuccessful = false;
-
-        fetch('/branch/api/emi-collect/', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': getCSRFToken(),
-            },
-            body: JSON.stringify({
-                emi_id: scheduleId,
-                loan_ref_no: loanRefNo,
-                amount_received: emiAmount,
-                principal_received: principal,
-                interest_received: interest,
-                payment_mode: 'Cash'
-            })
-        })
-        .then(async (res) => {
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok || !data.success) {
-                const msg = data.message || data.detail || 'Failed to collect EMI';
-                throw new Error(msg);
-            }
-            // Update in-memory status and UI
-            window.EMI_STATUS_BY_ID = window.EMI_STATUS_BY_ID || new Map();
-            window.COLLECTED_EMI_IDS = window.COLLECTED_EMI_IDS || new Set();
-            window.EMI_STATUS_BY_ID.set(String(scheduleId), data.status || 'collected');
-            window.COLLECTED_EMI_IDS.add(String(scheduleId));
-            wasSuccessful = true;
-
-            // Instance update: change button label immediately to 'Receive'
-            if (btn) {
-                btn.disabled = false;
-                btn.textContent = 'Receive';
-            }
-
-            // Ensure the View Collection Detail button is visible immediately
-            ensureViewCollectionButton(String(scheduleId));
-
-            applyCollectedStateToTable();
-            window.showToast && showToast('EMI collected successfully', 'success');
-        })
-        .catch((err) => {
-            window.showToast && showToast(err.message || 'Network error while collecting EMI', 'error');
-        })
-        .finally(() => {
-            if (btn) {
-                btn.disabled = false; // applyCollectedStateToTable may disable/replace this
-                // Only restore original text if NOT successful
-                if (!wasSuccessful) {
-                    btn.innerHTML = originalBtnHtml || 'Collect';
-                }
-            }
-        });
-    }
-
-
-    // Helper: apply collected EMI state to the currently rendered schedules table
-    function applyCollectedStateToTable() {
-        const collected = window.COLLECTED_EMI_IDS;
-        // console.log('collected-', collected);
-
-        if (!collected || !(collected instanceof Set)) return;
-        const tbody = document.getElementById('emi-schedules-tbody');
-        if (!tbody) return;
-        tbody.querySelectorAll('tr[data-id]').forEach(tr => {
-            const rowEmiId = tr.getAttribute('data-id');
-            const status = window.EMI_STATUS_BY_ID?.get(String(rowEmiId));
-            console.log('get emi id status-', status);
-            if (collected.has(String(rowEmiId))) {
-
-                // Status chip
-                const isVerified = status === 'verified';
-                const isRejected = status === 'rejected';
-                const statusSpan = tr.querySelector('.emi-status') || tr.querySelector('td:nth-child(5) span');
-                if (statusSpan) {
-                    if (isVerified) {
-                        statusSpan.textContent = 'Verified';
-                        statusSpan.className = 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-500 border border-gray-500';
-                    } else if (isRejected) {
-                        statusSpan.textContent = 'Rejected';
-                        statusSpan.className = 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 border border-red-500';
-                    } else {
-                        statusSpan.textContent = 'Collected';
-                        statusSpan.className = 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 border border-green-500';
-                    }
-                }
-
-                // Row background
-                Array.from(tr.classList)
-                    .filter(c => c.startsWith('bg-'))
-                    .forEach(c => tr.classList.remove(c));
-                tr.classList.add(isVerified ? 'bg-gray-100' : (isRejected ? 'bg-red-50' : 'bg-green-50'));
-
-                // Change Payment button based on status
-                const actionsCell = tr.querySelector('td:last-child');
-                const receiveBtn = actionsCell ? actionsCell.querySelector('button') : null; // first button is Payment
-
-                if (receiveBtn) {
-                    if (isVerified) {
-                        receiveBtn.disabled = true;
-                        receiveBtn.textContent = 'Verified';
-                        receiveBtn.className = 'bg-gray-200 text-gray-500 border border-gray-300 mr-3 p-2 rounded cursor-not-allowed';
-                        receiveBtn.id = `verified-btn-${rowEmiId}`;
-                        receiveBtn.onclick = null;
-                    } else if (isRejected) {
-                        receiveBtn.disabled = true;
-                        receiveBtn.textContent = 'Rejected';
-                        receiveBtn.className = 'bg-red-500 text-white border border-red-900 mr-3 p-2 rounded cursor-not-allowed';
-                        receiveBtn.id = `rejected-btn-${rowEmiId}`;
-                        receiveBtn.onclick = null;
-                    } else {
-                        receiveBtn.disabled = false;
-                        receiveBtn.textContent = 'Receive';
-                        receiveBtn.className = 'bg-green-500 text-white border border-green-900 hover:bg-green-800 mr-3 p-2 rounded';
-                        receiveBtn.id = `receive-btn-${rowEmiId}`;
-                        receiveBtn.onclick = (e) => viewReceivedDetail(e.currentTarget.id);
-                    }
-                }
-                // Disable agent assignment controls
-                const agentCell = tr.querySelector('td:nth-child(9)');
-                if (agentCell) {
-                    const selectEl = agentCell.querySelector('select[id^="agent-select-"]');
-                    if (selectEl) {
-                        selectEl.disabled = true;
-                        selectEl.classList.add('bg-gray-100', 'text-gray-400', 'cursor-not-allowed');
-                    }
-                    const saveBtn = agentCell.querySelector('button[id^="save-btn-"]');
-                    if (saveBtn) {
-                        saveBtn.disabled = true;
-                        saveBtn.classList.add('opacity-50', 'cursor-not-allowed');
-                        saveBtn.classList.remove('hover:bg-blue-700');
-                    }
-                    const editBtn = agentCell.querySelector('button[onclick^="editAgentAssignment("]');
-                    if (editBtn) {
-                        editBtn.disabled = true;
-                        editBtn.classList.add('opacity-50', 'cursor-not-allowed');
-                        editBtn.classList.remove('hover:text-blue-800');
-                    }
-                }
-            }
-        });
-    }
-
-
-    /// --------- after collect receive(paid amount) ------- ///
-    function viewReceivedDetail(buttonId) {
-        // buttonId format: receive-btn-<emiId>
-        const emiId = String(buttonId).replace('receive-btn-', '');
-        openReceiveConfirmModal(emiId, buttonId);
-    }
-
-    // Utility: position a popover panel under the trigger element
-    function positionPopover(panelEl, triggerEl) {
-        if (!panelEl || !triggerEl) return;
-        const rect = triggerEl.getBoundingClientRect();
-        const scrollX = window.scrollX || window.pageXOffset;
-        const scrollY = window.scrollY || window.pageYOffset;
-
-        // Desired position: 8px below trigger, left aligned but clamped to viewport
-        const gap = 8;
-        const panelWidth = Math.min(420, document.documentElement.clientWidth - 20); // max-w
-        panelEl.style.width = panelWidth + 'px';
-
-        let left = rect.left + scrollX; // align left
-        let top = rect.bottom + gap + scrollY; // below
-
-        // Clamp horizontally within viewport
-        const maxLeft = scrollX + document.documentElement.clientWidth - panelWidth - 10;
-        if (left > maxLeft) left = Math.max(10 + scrollX, maxLeft);
-        if (left < 10 + scrollX) left = 10 + scrollX;
-
-        // If not enough space below, place above
-        const estimatedHeight = panelEl.offsetHeight || 220;
-        const bottomSpace = (scrollY + document.documentElement.clientHeight) - rect.bottom;
-        if (bottomSpace < estimatedHeight + gap) {
-            top = rect.top + scrollY - estimatedHeight - gap;
-        }
-
-        panelEl.style.left = left + 'px';
-        panelEl.style.top = top + 'px';
-    }
-
-    // Backdrop click handler to close if clicking outside panel
-    function handleBackdropClick(e) {
-        const receivePanel = document.getElementById('receive-confirm-panel');
-        const rejectPanel = document.getElementById('reject-reason-panel');
-        if (receivePanel && !receivePanel.contains(e.target) && e.currentTarget.id === 'receive-confirm-modal') {
-            closeReceiveConfirmModal();
-        }
-        if (rejectPanel && !rejectPanel.contains(e.target) && e.currentTarget.id === 'reject-reason-modal') {
-            closeRejectReasonModal();
-        }
-    }
-
-    // Modal helpers
-    function openReceiveConfirmModal(emiId, triggerButtonId) {
-        const modal = document.getElementById('receive-confirm-modal');
-        const panel = document.getElementById('receive-confirm-panel');
-        modal.dataset.emiId = emiId;
-        if (triggerButtonId) modal.dataset.triggerId = triggerButtonId;
-
-        const btn = document.getElementById('receive-confirm-btn');
-        btn.disabled = false;
-        btn.textContent = 'Receive';
-        modal.classList.remove('hidden');
-        // position under the clicked button
-        const triggerEl = document.getElementById(triggerButtonId) || document.querySelector(`#emi-schedules-tbody tr[data-id="${emiId}"] td:last-child button`);
-        positionPopover(panel, triggerEl);
-
-        // Reposition on resize/scroll
-        modal._reposition = () => positionPopover(panel, triggerEl);
-        window.addEventListener('resize', modal._reposition);
-        window.addEventListener('scroll', modal._reposition, { passive: true });
-    }
-
-    function closeReceiveConfirmModal() {
-        const modal = document.getElementById('receive-confirm-modal');
-        modal.classList.add('hidden');
-        const panel = document.getElementById('receive-confirm-panel');
-        // Cleanup listeners
-        if (modal._reposition) {
-            window.removeEventListener('resize', modal._reposition);
-            window.removeEventListener('scroll', modal._reposition);
-            delete modal._reposition;
-        }
-        delete modal.dataset.emiId;
-        delete modal.dataset.triggerId;
-        // Optional: clear inline position
-        panel.style.left = '';
-        panel.style.top = '';
-    }
-
-    // When user clicks Reject on the confirm modal, open reason modal
-    function handleReceiveReject() {
-        const receiveModal = document.getElementById('receive-confirm-modal');
-        const emiId = receiveModal.dataset.emiId;
-        const triggerId = receiveModal.dataset.triggerId;
-        closeReceiveConfirmModal();
-        openRejectReasonModal(emiId, triggerId);
-    }
-
-    // Reject Reason modal helpers
-    function openRejectReasonModal(emiId, triggerButtonId) {
-        const modal = document.getElementById('reject-reason-modal');
-        const panel = document.getElementById('reject-reason-panel');
-        const btn = document.getElementById('reject-confirm-btn');
-        const textarea = document.getElementById('reject-reason-text');
-        modal.dataset.emiId = emiId;
-        if (triggerButtonId) modal.dataset.triggerId = triggerButtonId;
-        textarea.value = '';
-        btn.disabled = true;
-        modal.classList.remove('hidden');
-        modal.classList.add('block');
-        // enable/disable button based on input
-        textarea.oninput = function () {
-            btn.disabled = !this.value.trim();
-        };
-        const triggerEl = document.getElementById(triggerButtonId) || document.querySelector(`#emi-schedules-tbody tr[data-id="${emiId}"] td:last-child button`);
-        positionPopover(panel, triggerEl);
-        // Reposition on resize/scroll
-        modal._reposition = () => positionPopover(panel, triggerEl);
-        window.addEventListener('resize', modal._reposition);
-        window.addEventListener('scroll', modal._reposition, { passive: true });
-    }
-
-    function closeRejectReasonModal() {
-        const modal = document.getElementById('reject-reason-modal');
-        modal.classList.add('hidden');
-        const panel = document.getElementById('reject-reason-panel');
-        if (modal._reposition) {
-            window.removeEventListener('resize', modal._reposition);
-            window.removeEventListener('scroll', modal._reposition);
-            delete modal._reposition;
-        }
-        delete modal.dataset.emiId;
-        delete modal.dataset.triggerId;
-        panel.style.left = '';
-        panel.style.top = '';
-    }
-
-    // Cancel from reject modal: go back to receive confirm modal
-    function handleRejectCancel() {
-        const modal = document.getElementById('reject-reason-modal');
-        const emiId = modal.dataset.emiId;
-        const triggerId = modal.dataset.triggerId;
-        closeRejectReasonModal();
-        if (emiId) openReceiveConfirmModal(emiId, triggerId || `receive-btn-${emiId}`);
-    }
-
-    async function handleRejectConfirm() {
-        const modal = document.getElementById('reject-reason-modal');
-        const btn = document.getElementById('reject-confirm-btn');
-        const textarea = document.getElementById('reject-reason-text');
-        const emiId = modal.dataset.emiId;
-        const reason = textarea.value.trim();
-        if (!emiId || !reason) return;
-
-        btn.disabled = true;
-        btn.textContent = 'Rejecting...';
-        try {
-            const csrftoken = getCSRFToken();
-            const res = await fetch(`/branch/api/emi-collection-reject/${emiId}/`, {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': csrftoken,
-                },
-                body: JSON.stringify({ reason })
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.detail || data.message || 'Reject failed');
-
-            // Toast
-            window.showToast && showToast(`EMI ${emiId} collection rejected`, 'info');
-
-            // Update UI: mark as Rejected but keep Receive action enabled for future
-            const tr = document.querySelector(`#emi-schedules-tbody tr[data-id="${emiId}"]`);
-            if (tr) {
-                // status chip to Rejected (red)
-                const statusSpan = tr.querySelector('.emi-status') || tr.querySelector('td:nth-child(5) span');
-                if (statusSpan) {
-                    statusSpan.textContent = 'Rejected';
-                    statusSpan.className = 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 border border-red-500';
-                }
-                // row background to light red
-                Array.from(tr.classList).filter(c => c.startsWith('bg-')).forEach(c => tr.classList.remove(c));
-                tr.classList.add('bg-red-50');
-                // ensure Receive button is enabled for retry
-                const actionsCell = tr.querySelector('td:last-child');
-                const receiveBtn = actionsCell ? actionsCell.querySelector('button') : null;
-                if (receiveBtn) {
-                    receiveBtn.disabled = true;
-                    receiveBtn.textContent = 'Reject';
-                    receiveBtn.className = 'bg-red-500 text-white border border-red-900 hover:bg-red-800 mr-3 p-2 rounded';
-                    receiveBtn.id = `receive-btn-${emiId}`;
-                    receiveBtn.onclick = (e) => viewReceivedDetail(e.currentTarget.id);
-                }
-            }
-
-            // Sync global state back to collected (not verified)
-            window.EMI_STATUS_BY_ID = window.EMI_STATUS_BY_ID || new Map();
-            window.COLLECTED_EMI_IDS = window.COLLECTED_EMI_IDS || new Set();
-            window.EMI_STATUS_BY_ID.set(String(emiId), 'rejected');
-            window.COLLECTED_EMI_IDS.add(String(emiId));
-        } catch (err) {
-            window.showToast && showToast(`Reject failed for EMI ${emiId}: ${err.message}`, 'error');
-        } finally {
-            closeRejectReasonModal();
-            // restore button text for next time
-            btn.textContent = 'Reject';
-        }
-    }
-
-    async function handleReceiveConfirm() {
-        const modal = document.getElementById('receive-confirm-modal');
-        const btn = document.getElementById('receive-confirm-btn');
-        const emiId = modal.dataset.emiId;
-        if (!emiId) return;
-
-        btn.disabled = true;
-        btn.textContent = 'Receiving...';
-        try {
-            const csrftoken = getCSRFToken();
-            const res = await fetch(`/branch/api/emi-recieve/${emiId}/`, {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': csrftoken,
-                },
-                body: JSON.stringify({})
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.detail || data.message || 'Receive failed');
-
-            // Toast
-            window.showToast && showToast(`EMI ${emiId} received`, 'success');
-
-            // Update UI: mark as Received and disable the Receive button
-            const tr = document.querySelector(`#emi-schedules-tbody tr[data-id="${emiId}"]`);
-            if (tr) {
-                // status chip to Received (green)
-                const statusSpan = tr.querySelector('.emi-status') || tr.querySelector('td:nth-child(5) span');
-                if (statusSpan) {
-                    statusSpan.textContent = 'Verified';
-                    statusSpan.className = 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-200 text-gray-500 border border-gray-500';
-                }
-                // row background to light green
-                Array.from(tr.classList).filter(c => c.startsWith('bg-')).forEach(c => tr.classList.remove(c));
-                tr.classList.add('bg-gray-100');
-                // Disable Receive button
-                const recvBtn = document.getElementById(`receive-btn-${emiId}`) || tr.querySelector('button[id^="receive-btn-"]');
-                if (recvBtn) {
-                    recvBtn.disabled = true;
-                    recvBtn.textContent = 'Verified';
-                    // reset previous classes and apply a neutral disabled look
-                    recvBtn.classList.remove('bg-green-100','text-green-800','hover:bg-blue-500','hover:text-white','border','border-blue-500');
-                    recvBtn.classList.add('bg-gray-200','text-gray-500','border','border-gray-300','opacity-60','cursor-not-allowed');
-                }
-                // Ensure the View Collection Detail button is visible immediately
-                ensureViewCollectionButton(String(emiId));
-            }
-
-            // Update global state to reflect verified status immediately
-            window.EMI_STATUS_BY_ID = window.EMI_STATUS_BY_ID || new Map();
-            window.COLLECTED_EMI_IDS = window.COLLECTED_EMI_IDS || new Set();
-            window.EMI_STATUS_BY_ID.set(String(emiId), 'verified');
-            window.COLLECTED_EMI_IDS.add(String(emiId));
-
-            closeReceiveConfirmModal();
-        } catch (err) {
-            window.showToast && showToast(err.message || 'Receive failed', 'error');
-        } finally {
-            btn.disabled = false;
-            // restore modal button label for next time
-            btn.textContent = 'Receive';
-        }
-    }
-
-
-    // ------- Collection detail modal helpers --------
-    function openCollectionModal(triggerEl) {
-      const modal = document.getElementById('view-collection-modal');
-      const panel = document.getElementById('view-collection-panel');
-      modal.classList.remove('hidden');
-      // Position similar to other popovers; if no trigger, center
-    //   if (triggerEl) {
-    //     positionPopover(panel, triggerEl);
-    //     modal._reposition = () => positionPopover(panel, triggerEl);
-    //     window.addEventListener('resize', modal._reposition);
-    //     window.addEventListener('scroll', modal._reposition, { passive: true });
-    //   } else {
-        // center fallback
-        panel.style.left = '50%';
-        panel.style.top = '30%';
-        panel.style.transform = 'translateX(-50%)';
-    //   }
-    }
-
-    function closeCollectionModal() {
-      const modal = document.getElementById('view-collection-modal');
-      const panel = document.getElementById('view-collection-panel');
-      modal.classList.add('hidden');
-      if (modal._reposition) {
-        window.removeEventListener('resize', modal._reposition);
-        window.removeEventListener('scroll', modal._reposition);
-        delete modal._reposition;
-      }
-      // cleanup content
-      document.getElementById('collection-detail-error').classList.add('hidden');
-      document.getElementById('collection-detail-error').textContent = '';
-    }
-
-    // Format util
-    function fmt(val) { return (val === null || val === undefined || val === '') ? '-' : String(val); }
-    function fmtMoney(val) { return val ? `₹${val}` : '-'; }
-    function fmtDate(val) { try { if (!val) return '-'; const d = new Date(val); return isNaN(d) ? fmt(val) : d.toLocaleString(); } catch { return fmt(val); } }
-
-    // view Collection details 
-    async function viewCollectDetail(emiId, triggerId) {
-      try {
-        const loadingEl = document.getElementById('collection-detail-loading');
-        const errorEl = document.getElementById('collection-detail-error');
-        const contentEl = document.getElementById('collection-detail-content');
-
-        // Reset state
-        errorEl.classList.add('hidden');
-        errorEl.textContent = '';
-        loadingEl.classList.remove('hidden');
-        contentEl.classList.add('opacity-50');
-
-        // Open modal near the trigger if possible
-        const triggerEl = triggerId ? document.getElementById(triggerId) : document.querySelector(`#emi-schedules-tbody tr[data-id="${emiId}"] td:last-child button`);
-        openCollectionModal(triggerEl);
-
-        const res = await fetch(`/branch/api/emi-collection-detail/${emiId}/`, { credentials: 'same-origin' });
-        if (!res.ok) {
-          const t = await res.text().catch(()=>'');
-          throw new Error(t || `Failed to load detail (${res.status})`);
-        }
-        const data = await res.json();
-
-        console.log('collection data-',data);
-        
-
-        // Populate fields
-        document.getElementById('cd-loan-ref').textContent = fmt(data.loan_ref_no);
-        document.getElementById('cd-customer').textContent = fmt(data.customer_name);
-        // document.getElementById('cd-emi-id').textContent = fmt(data.emi_id);
-        document.getElementById('cd-collected-id').textContent = fmt(data.collected_id);
-        document.getElementById('cd-status').textContent = fmt(data.status);
-        document.getElementById('cd-payment-mode').textContent = fmt(data.payment_mode);
-        document.getElementById('cd-amount').textContent = fmtMoney(data.amount_received);
-        document.getElementById('cd-late-fee').textContent = fmtMoney(data.late_fee);
-        // document.getElementById('cd-payment-ref').textContent = fmt(data.payment_reference);
-        document.getElementById('cd-collected-at').textContent = fmtDate(data.collected_at);
-        document.getElementById('cd-verified-at').textContent = fmtDate(data.verified_at);
-        const collectorName = data?.collector?.name || '-';
-        const collectorType = data?.collector?.type || '-';
-        document.getElementById('cd-collector').textContent = `${collectorName} (${collectorType})`;
-        document.getElementById('cd-collector-id').textContent = fmt(data?.collector?.id);
-        document.getElementById('cd-coolector-phone').textContent = fmt(data?.collector?.phone);
-        document.getElementById('cd-coolector-email').textContent = fmt(data?.collector?.email);
-        document.getElementById('cd-collector-branch').textContent = fmt(data?.collector?.branch_name);
-        document.getElementById('cd-remarks').textContent = fmt(data.remarks);
-      } catch (err) {
-        const errorEl = document.getElementById('collection-detail-error');
-        errorEl.textContent = err.message || 'Unable to load collection details';
-        errorEl.classList.remove('hidden');
-      } finally {
-        document.getElementById('collection-detail-loading').classList.add('hidden');
-        document.getElementById('collection-detail-content').classList.remove('opacity-50');
-      }
-    }
-
-    // Ensure "View Collection Detail" button is present in the row action cell
-    function ensureViewCollectionButton(emiId) {
-        const tr = document.querySelector(`#emi-schedules-tbody tr[data-id="${emiId}"]`);
-        if (!tr) return;
-        const actionsCell = tr.querySelector('td:last-child');
-        if (!actionsCell) return;
-        // If already present, do nothing
-        const existing = actionsCell.querySelector('button[title="Collection Detail"]');
-        if (existing) return;
-        const btn = document.createElement('button');
-        btn.setAttribute('title', 'Collection Detail');
-        btn.className = 'text-gray-600 hover:text-gray-900';
-        btn.onclick = () => viewCollectDetail(String(emiId));
-        btn.innerHTML = `
-            <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" title="Collection Detail" fill="#000000" height="40px" width="40px" version="1.1" viewBox="0 0 40 40" enable-background="new 0 0 40 40" xml:space="preserve">
-                <g>
-                    <g>
-                        <g>
-                            <path d="M26.5,27h-13c-0.8,0-1.5-0.7-1.5-1.5v-11c0-0.8,0.7-1.5,1.5-1.5h4c0.8,0,1.5,0.7,1.5,1.5v1c0,0.3,0.2,0.5,0.5,0.5h7     c0.8,0,1.5,0.7,1.5,1.5v8C28,26.3,27.3,27,26.5,27z M13.5,14c-0.3,0-0.5,0.2-0.5,0.5v11c0,0.3,0.2,0.5,0.5,0.5h13     c0.3,0,0.5-0.2,0.5-0.5v-8c0-0.3-0.2-0.5-0.5-0.5h-7c-0.8,0-1.5-0.7-1.5-1.5v-1c0-0.3-0.2-0.5-0.5-0.5H13.5z"/>
-                        </g>
-                        <g>
-                            <path d="M21.2,24.4c-0.1,0-0.3,0-0.4-0.1L20,23.9l-0.9,0.4c-0.3,0.2-0.8,0.1-1-0.2c-0.2-0.2-0.2-0.4-0.2-0.7l0.1-1l-0.7-0.7     c-0.2-0.2-0.3-0.5-0.2-0.8c0.1-0.3,0.3-0.5,0.7-0.6l1-0.2l0.5-0.9c0.3-0.6,1.2-0.6,1.5,0l0.5,0.9l1,0.2c0.3,0.1,0.6,0.3,0.7,0.6     c0.1,0.3,0,0.6-0.2,0.8l-0.7,0.7l0.1,1c0,0.2,0,0.5-0.2,0.7C21.7,24.3,21.5,24.4,21.2,24.4z M18.3,21.3l0.5,0.5     c0.2,0.2,0.3,0.5,0.2,0.7L19,23.3l0.7-0.3c0.2-0.1,0.5-0.1,0.7,0l0.7,0.3l-0.1-0.7c0-0.3,0-0.5,0.2-0.7l0.5-0.5l-0.7-0.1     c-0.3,0-0.5-0.2-0.6-0.4L20,20.1l-0.3,0.7c-0.1,0.2-0.3,0.4-0.6,0.4L18.3,21.3z"/>
-                        </g>
-                    </g>
-                </g>
-            </svg>`;
-        actionsCell.appendChild(btn);
-    }
+    
 </script>
 
 {% block extra_js %}

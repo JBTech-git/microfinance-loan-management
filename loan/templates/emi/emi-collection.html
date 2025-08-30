@@ -50,7 +50,7 @@
             </div>
             <div></div>
         </div>
-        <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
+        <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6 overflow-auto">
             <div class="">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">
@@ -109,12 +109,19 @@
     <div class="absolute inset-0 bg-black/50"></div>
     <div id="confirm-panel" class="absolute w-[320px] rounded-lg bg-white p-5 shadow-xl border border-gray-200">
         <h3 class="text-lg font-semibold text-gray-800">Confirm</h3>
-        <p id="confirm-modal-text" class="mt-2 text-sm text-gray-600">Confirm to mark this EMI as collected?</p>
+        <p id="confirm-modal-text" class="mt-2 text-sm text-gray-600 hidden">Confirm to mark this EMI as collected?</p>
+        <div class="mt-2">
+            <label for="confirm-amount" class="block text-sm text-gray-700">Enter Collected amount</label>
+            <input id="confirm-amount" type="number" step="0.01" inputmode="decimal"
+                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                   placeholder="0.00" value="0" />
+            <p id="confirm-amount-error" class="hidden mt-1 text-xs text-red-600"></p>
+        </div>
         <div class="mt-5 flex justify-between">
             <button id="confirm-cancel" type="button"
                 class="px-4 py-2 rounded border border-gray-300 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
             <button id="confirm-ok" type="button"
-                class="px-4 py-2 rounded bg-brand-500 text-sm text-white hover:bg-brand-600">Confirm</button>
+                class="px-4 py-2 rounded bg-brand-500 text-sm text-white hover:bg-brand-600">Collected</button>
         </div>
     </div>
 </div>
@@ -148,6 +155,8 @@
         const confirmText = document.getElementById('confirm-modal-text');
         const confirmOk = document.getElementById('confirm-ok');
         const confirmCancel = document.getElementById('confirm-cancel');
+        const confirmAmount = document.getElementById('confirm-amount');
+        const confirmAmountError = document.getElementById('confirm-amount-error');
         let confirmCallback = null;
 
         function openConfirm(message, onConfirm, anchorEl) {
@@ -157,19 +166,43 @@
             confirmModal.classList.remove('hidden');
             // Place panel below/right of the anchor, clamped within viewport
             try {
-                if (anchorEl && confirmPanel) {
+                if (confirmPanel) {
+                    const isMobile = window.innerWidth < 768; // Tailwind md breakpoint
+                    if (!anchorEl || isMobile) {
+                        // Centered modal for small screens or when no anchor available
+                        confirmPanel.style.position = 'fixed';
+                        confirmPanel.style.top = '50%';
+                        confirmPanel.style.left = '50%';
+                        confirmPanel.style.transform = 'translate(-50%, -50%)';
+                        confirmPanel.style.visibility = 'visible';
+                        confirmPanel.style.width = 'min(92vw, 360px)';
+                        return;
+                    }
+
                     const rect = anchorEl.getBoundingClientRect();
                     // Temporarily set visibility hidden to measure size without flicker
                     confirmPanel.style.visibility = 'hidden';
+                    confirmPanel.style.transform = '';
+                    confirmPanel.style.position = 'absolute';
                     confirmPanel.style.top = '0px';
                     confirmPanel.style.left = '0px';
+                    confirmPanel.style.width = '';
                     // Force a reflow to get offsetWidth/Height
                     const panelWidth = confirmPanel.offsetWidth || 320;
                     const panelHeight = confirmPanel.offsetHeight || 160;
 
                     const margin = 8;
                     let top = rect.bottom + margin + window.scrollY;
+                    // Base left aligned to anchor's left
                     let left = rect.left + window.scrollX;
+
+                    // Responsive left-shift: increase offset as screen width grows (md+)
+                    const baseW = 1024; // start shifting from lg
+                    const step = 256;
+                    const perStep = 16; // px shift per bucket
+                    const buckets = Math.max(0, Math.floor((window.innerWidth - baseW) / step));
+                    const shift = buckets * perStep;
+                    left = (left - 120) - shift;
 
                     // Clamp within viewport width
                     const maxLeft = window.scrollX + window.innerWidth - panelWidth - 16;
@@ -178,23 +211,23 @@
                     // If bottom overflows viewport height, place above the button
                     const bottomOverflow = top + panelHeight - (window.scrollY + window.innerHeight);
                     if (bottomOverflow > 0) {
-                        top = rect.top + window.scrollY - panelHeight - margin;
+                        top = rect.top - panelHeight - margin + window.scrollY;
                     }
 
-                    // Final clamp for top
-                    const minTop = window.scrollY + 16;
-                    const maxTop = window.scrollY + window.innerHeight - panelHeight - 16;
-                    top = Math.max(minTop, Math.min(top, maxTop));
-
+                    // Apply final position
                     confirmPanel.style.top = `${top}px`;
                     confirmPanel.style.left = `${left}px`;
                     confirmPanel.style.visibility = 'visible';
                 }
             } catch (e) {
-                // Fallback: keep default position if anything fails
+                // Fallback: center the modal
+                confirmPanel.style.position = 'fixed';
+                confirmPanel.style.top = '50%';
+                confirmPanel.style.left = '50%';
+                confirmPanel.style.transform = 'translate(-50%, -50%)';
+                confirmPanel.style.width = 'min(92vw, 360px)';
+                confirmPanel.style.visibility = 'visible';
             }
-            // focus confirm button for quick action
-            confirmOk.focus();
         }
 
         function closeConfirm() {
@@ -203,7 +236,19 @@
         }
 
         confirmOk.addEventListener('click', () => {
-            if (typeof confirmCallback === 'function') confirmCallback();
+            // validate amount
+            const val = (confirmAmount?.value || '').trim();
+            const num = Number(val);
+            if (!val || isNaN(num) || num <= 0) {
+                if (confirmAmountError) {
+                    confirmAmountError.textContent = 'Please enter a valid collected amount greater than 0.';
+                    confirmAmountError.classList.remove('hidden');
+                }
+                confirmAmount?.focus();
+                return;
+            }
+            if (confirmAmountError) confirmAmountError.classList.add('hidden');
+            if (typeof confirmCallback === 'function') confirmCallback(val);
             closeConfirm();
         });
         confirmCancel.addEventListener('click', closeConfirm);
@@ -236,16 +281,56 @@
             // If this is a Re-collect button, confirm and run recollectEmi()
             const isRecollect = btn.textContent && btn.textContent.trim().toLowerCase() === 're-collect';
             if (isRecollect) {
-                openConfirm('Confirm to re-collect this EMI?', () => {
-                    recollectEmi(btn, emiId);
-                }, btn);
+                // Prefill modal amount (default to 0.00) and let recollectEmi handle the confirmation
+                if (confirmAmount) {
+                    confirmAmount.value = '0.00';
+                    if (confirmAmountError) confirmAmountError.classList.add('hidden');
+                }
+                recollectEmi(btn, emiId);
                 return;
             }
 
+            // Prefill modal amount (default to 0.00)
+            if (confirmAmount) {
+                confirmAmount.value = '0.00';
+                if (confirmAmountError) confirmAmountError.classList.add('hidden');
+            }
             // Ask for confirmation via modal, then proceed (position near this button)
-            openConfirm('Confirm to mark this EMI as collected?', async () => {
+            openConfirm('Confirm to mark this EMI as collected?', async (collectedAmount) => {
                 btn.disabled = true;
                 btn.textContent = 'Collecting...';
+
+                const installmentAmount = amountReceived;
+                const principalAmount = principalReceived;
+                const interestAmount = interestReceived;
+                console.log(installmentAmount);
+                console.log(collectedAmount);
+                console.log(principalAmount);
+                console.log(interestAmount);
+
+                // full installment amount
+                const fullInstallment = Math.floor(collectedAmount / installmentAmount);
+                // console.log('full installment-', fullInstallment);
+                const balance = collectedAmount % installmentAmount;
+                // console.log('balance-', balance);
+                // full installment split 
+                const fullprincipal = fullInstallment * principalAmount;
+                // console.log('full principal received-', fullprincipal);
+                const fullinterest = fullInstallment * interestAmount;
+                // console.log('full interest received-', fullinterest);
+
+                // balance installment split
+                const balancePrincipal = balance * (principalAmount / installmentAmount);
+                // console.log('balance principal received-', balancePrincipal);
+                const balanceInterest = balance * (interestAmount / installmentAmount);
+                // console.log('balance interest received-', balanceInterest);
+
+                // total 
+                const totalPrincipal = +(fullprincipal + balancePrincipal).toFixed(2);
+                // console.log('total principal received-', totalPrincipal);
+                const totalInterest = +(fullinterest + balanceInterest).toFixed(2);
+                // console.log('total interest received-', totalInterest);
+                
 
                 try {
                     const res = await fetch('/agent/api/emi-collected/', {
@@ -256,9 +341,9 @@
                         },
                         body: JSON.stringify({
                             assignment_id: assignmentId,
-                            amount_received: toTwoDecimals(amountReceived),
-                            principal_received: toTwoDecimals(principalReceived),
-                            interest_received: toTwoDecimals(interestReceived),
+                            amount_received: toTwoDecimals(collectedAmount),
+                            principal_received: toTwoDecimals(totalPrincipal),
+                            interest_received: toTwoDecimals(totalInterest),
                             payment_mode: 'Cash'
                         })
                     });
@@ -271,6 +356,22 @@
                         const row = btn.closest('tr');
                         if (row) row.classList.add('bg-green-50');
                         window.showToast('EMI collected successfully', 'success');
+
+                        // Instantly enable the next available 'Collect' button and disable the rest
+                        const allButtons = Array.from(document.querySelectorAll('.btn-collect'));
+                        const collectButtons = allButtons.filter(b => b.textContent && b.textContent.trim() === 'Collect');
+                        collectButtons.forEach((b, idx) => {
+                            if (idx === 0) {
+                                b.disabled = false;
+                                b.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+                                if (!b.classList.contains('bg-brand-500')) {
+                                    b.classList.add('bg-brand-500', 'hover:bg-brand-600', 'text-white');
+                                }
+                            } else {
+                                b.disabled = true;
+                                b.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+                            }
+                        });
                     } else {
                         btn.disabled = false;
                         btn.textContent = 'Collect';
@@ -300,16 +401,16 @@
 
                 data.forEach(collectEMI => {
                     // Determine if EMI is collectible today (installment date is today or in the past)
-                    const rawDate = collectEMI.installment_date;
-                    const parsed = new Date(rawDate);
-                    const install = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
-                    const today = new Date();
-                    today.setHours(0,0,0,0);
-                    const isCollectible = install <= today;
+                    // const rawDate = collectEMI.installment_date;
+                    // const parsed = new Date(rawDate);
+                    // const install = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+                    // const today = new Date();
+                    // today.setHours(0,0,0,0);
+                    // const isCollectible = install <= today;
 
-                    const btnText = isCollectible ? 'Collect' : 'Upcoming';
-                    const btnDisabledAttr = isCollectible ? '' : 'aria-disabled="true" disabled';
-                    const btnExtraClasses = isCollectible ? '' : ' opacity-50 cursor-not-allowed pointer-events-none';
+                    // const btnText = isCollectible ? 'Collect' : 'Upcoming';
+                    // const btnDisabledAttr = isCollectible ? '' : 'aria-disabled="true" disabled';
+                    // const btnExtraClasses = isCollectible ? '' : ' opacity-50 cursor-not-allowed pointer-events-none';
 
                     tbody.innerHTML += `
                     <tr>
@@ -322,17 +423,21 @@
                         <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.interest_amount}</p></td>
                         <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.installment_date}</p></td>
                         <td class="px-6 py-2">
-                                <a href="#" class="btn-collect inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600 transition${btnExtraClasses}"
-                                   ${btnDisabledAttr}
+                                <a href="#" class="btn-collect inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600 " 
+                                  
                                    data-assignment-id="${collectEMI.assignment_id}"
                                    data-emi-id="${collectEMI.emi}"
                                    data-installment-amount="${collectEMI.installment_amount}"
                                    data-principal-amount="${collectEMI.principal_amount}"
-                                   data-interest-amount="${collectEMI.interest_amount}">${btnText}</a>
+                                   data-interest-amount="${collectEMI.interest_amount}">Collect</a> 
                         </td>
                     </tr>
                     `
                 })
+
+                // transition${btnExtraClasses}
+                // ${btnDisabledAttr}
+                // ${btnText}
 
                 // After rendering, fetch collection statuses and update buttons
                 fetch('/agent/api/emi-collected-detail/')
@@ -401,6 +506,26 @@
                                 
                             }
                         });
+
+                        // After applying statuses, allow only the first available 'Collect' button
+                        const allButtons = Array.from(document.querySelectorAll('.btn-collect'));
+                        // Filter buttons that are still in 'Collect' state (not disabled and label is 'Collect')
+                        const availableCollectButtons = allButtons.filter(btn => !btn.disabled && btn.textContent.trim() === 'Collect');
+
+                        availableCollectButtons.forEach((btn, idx) => {
+                            if (idx === 0) {
+                                // Ensure first available is enabled and styled as primary action
+                                btn.disabled = false;
+                                btn.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+                                if (!btn.classList.contains('bg-brand-500')) {
+                                    btn.classList.add('bg-brand-500', 'hover:bg-brand-600', 'text-white');
+                                }
+                            } else {
+                                // Disable any further 'Collect' buttons
+                                btn.disabled = true;
+                                btn.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+                            }
+                        });
                     })
                     .catch(() => {
                         // Non-blocking: do nothing if status fetch fails
@@ -409,46 +534,64 @@
 
             // Dedicated handler for Re-collect action
             async function recollectEmi(btn, emiId) {
-                if (!emiId) {
-                    window.showToast && window.showToast('Missing EMI id', 'error');
-                    return;
-                }
-                // button loading state
-                btn.disabled = true;
-                const prevLabel = btn.textContent;
-                btn.textContent = 'Re-collecting...';
+                // Ask for collected amount first, then proceed like normal collect
+                openConfirm('Confirm to re-collect this EMI?', async (collectedAmount) => {
+                    // Compute split based on the same logic used for collect
+                    const installmentAmount = parseFloat(btn.dataset.installmentAmount || '0');
+                    const principalAmount = parseFloat(btn.dataset.principalAmount || '0');
+                    const interestAmount = parseFloat(btn.dataset.interestAmount || '0');
 
-                try {
-                    const res = await fetch(`/branch/api/emi-re-collected/${encodeURIComponent(emiId)}/`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRFToken': getCSRFToken(),
-                        },
-                        body: JSON.stringify({})
-                    });
+                    const fullInstallment = Math.floor(collectedAmount / installmentAmount);
+                    const balance = collectedAmount % installmentAmount;
+                    const fullprincipal = fullInstallment * principalAmount;
+                    const fullinterest = fullInstallment * interestAmount;
+                    const balancePrincipal = balance * (principalAmount / installmentAmount);
+                    const balanceInterest = balance * (interestAmount / installmentAmount);
+                    const totalPrincipal = +(fullprincipal + balancePrincipal).toFixed(2);
+                    const totalInterest = +(fullinterest + balanceInterest).toFixed(2);
 
-                    const json = await res.json();
-                    if (res.ok && json.success) {
-                        btn.textContent = 'Collected';
-                        btn.classList.remove('bg-brand-500', 'hover:bg-brand-600', 'text-white', 'bg-green-500', 'bg-orange-600', 'border', 'border-orange-900');
-                        btn.classList.add('cursor-not-allowed', 'bg-green-100', 'border', 'border-green-500', 'text-green-700');
-                        const row = btn.closest('tr');
-                        if (row) {
-                            row.classList.remove('bg-orange-50');
-                            row.classList.add('bg-green-50');
+                    // button loading state
+                    btn.disabled = true;
+                    const prevLabel = btn.textContent;
+                    btn.textContent = 'Re-collecting...';
+
+                    try {
+                        const res = await fetch(`/branch/api/emi-re-collected/${encodeURIComponent(emiId)}/`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': getCSRFToken(),
+                            },
+                            body: JSON.stringify({
+                                amount_received: toTwoDecimals(collectedAmount),
+                                principal_received: toTwoDecimals(totalPrincipal),
+                                interest_received: toTwoDecimals(totalInterest),
+                                payment_mode: 'Cash'
+                            })
+                        });
+
+                        const json = await res.json();
+                        if (res.ok && json.success) {
+                            btn.textContent = 'Collected';
+                            btn.classList.remove('bg-brand-500', 'hover:bg-brand-600', 'text-white', 'bg-green-500', 'bg-orange-600', 'border', 'border-orange-900');
+                            btn.classList.add('cursor-not-allowed', 'bg-green-100', 'border', 'border-green-500', 'text-green-700');
+                            const row = btn.closest('tr');
+                            if (row) {
+                                row.classList.remove('bg-orange-50');
+                                row.classList.add('bg-green-50');
+                            }
+                            window.showToast && window.showToast('EMI re-collected successfully', 'success');
+                        } else {
+                            btn.disabled = false;
+                            btn.textContent = prevLabel || 'Re-collect';
+                            window.showToast && window.showToast((json && (json.message || json.detail)) || 'Failed to re-collect EMI', 'error');
                         }
-                        window.showToast && window.showToast('EMI re-collected successfully', 'success');
-                    } else {
+                    } catch (err) {
                         btn.disabled = false;
                         btn.textContent = prevLabel || 'Re-collect';
-                        window.showToast && window.showToast((json && (json.message || json.detail)) || 'Failed to re-collect EMI', 'error');
+                        window.showToast && window.showToast('Network error while re-collecting EMI', 'error');
                     }
-                } catch (err) {
-                    btn.disabled = false;
-                    btn.textContent = prevLabel || 'Re-collect';
-                    window.showToast && window.showToast('Network error while re-collecting EMI', 'error');
-                }
+                }, btn);
             }
     })
 </script>

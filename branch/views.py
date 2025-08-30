@@ -1698,6 +1698,10 @@ class GenerateLoanPDFAPI(APIView):
 class RepaymentView(TemplateView):
     template_name = 'loanPaymentAndCollection/emi-payment.html'
 
+@method_decorator(branch_manager_required, name='dispatch')
+class EmiScheduleView(TemplateView):
+    template_name = 'loanPaymentAndCollection/emi-scedule.html'
+
 
 class EmiStatementAPIView(APIView):
     def get(self, request, *args, **kwargs):
@@ -2216,9 +2220,204 @@ class receiveEmiDetailAPI(APIView):
             return Response({'detail': f'Failed to verify collection: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
 
+
+@method_decorator(branch_manager_required, name='dispatch')
+class DueEmiView(TemplateView):
+    template_name='loanPaymentAndCollection/due-emi.html'
+
+class DueEmiAPIView(APIView):
+    def get(self, request):
+        branch_manager_id = request.session.get('branch_manager_id')
+
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        
+        try:
+            from datetime import timedelta
+            from django.utils import timezone
+            from django.db.models import Q
+            from zoneinfo import ZoneInfo
+            
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch = branch_manager.branch
+            now = timezone.now().astimezone(ZoneInfo('Asia/Kolkata'))
+            
+            # Get today's date for filtering due EMIs
+            today = now.date()
+            
+            # Get all ACTIVE agents for the branch, ordered by name
+            branch_agents = list(
+                Agent.objects
+                .filter(branch=branch, status='active')
+                .order_by('full_name')
+                .values('agent_id', 'full_name', 'phone')
+            )
+            
+            # Get all unpaid EMIs that are due today or overdue (installment_date <= today)
+            # This includes daily, weekly, and monthly EMIs that are due
+            all_emis = LoanEMISchedule.objects.select_related(
+                'loan_application',
+                'loan_application__customer',
+                'loan_application__agent'
+            ).filter(
+                loan_application__branch=branch,
+                paid=False,
+                # Only today's EMIs
+                installment_date=today
+            ).exclude(
+                # Exclude EMIs that have already been collected or verified
+                collections__status__in=['collected', 'verified']
+            ).order_by('installment_date').distinct()
+            
+            # Prepare response data
+            emi_data = []
+            for emi in all_emis:
+                installment_date = emi.installment_date  # DateField
+                date_str = installment_date.strftime('%Y-%m-%d')
+                time_str = '00:00'
+                days_remaining = (installment_date - today).days
+                status_val = 'Upcoming' if installment_date > today else 'Due'
+                
+                # Find active agent assignment (if any) for this EMI schedule
+                active_assignment = (
+                    EmiAgentAssign.objects.select_related('agent')
+                    .filter(emi=emi, is_active=True)
+                    .first()
+                )
+                assigned_agent_id = active_assignment.agent.agent_id if active_assignment and active_assignment.agent else None
+                assigned_agent_name = active_assignment.agent.full_name if active_assignment and active_assignment.agent else None
+
+                emi_data.append({
+                    'id': emi.id,
+                    'loan_ref_no': emi.loan_application.loan_ref_no,
+                    'customer_name': emi.loan_application.customer.full_name if emi.loan_application.customer else 'N/A',
+                    'installment_date': date_str,
+                    'installment_time': time_str,
+                    'installment_amount': emi.installment_amount,
+                    'principal_amount': emi.principal_amount,
+                    'interest_amount': emi.interest_amount,
+                    'frequency': emi.frequency,
+                    'days_remaining': days_remaining,
+                    'is_overdue': emi.is_overdue,
+                    'overdue_days': emi.overdue_days,
+                    'status': status_val,
+                    # All branch agents to populate the dropdown
+                    'assigned_agent': branch_agents,
+                    # Currently assigned agent for this EMI (if any)
+                    'assigned_agent_id': assigned_agent_id,
+                    'assigned_agent_name': assigned_agent_name,
+                    'late_fee': float(emi.late_fee) if hasattr(emi, 'late_fee') and emi.late_fee is not None else 0.0,
+                    'paid_date': emi.paid_date.strftime('%Y-%m-%d') if emi.paid_date else None
+                })
+            
+            if emi_data:
+                return Response(emi_data, status=status.HTTP_200_OK)
+            else:
+                return Response({'detail': 'No due EMIs found.'}, status=status.HTTP_404_NOT_FOUND)
+                
+        except Exception as e:
+            return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@method_decorator(branch_manager_required, name='dispatch')
+class OverDueEmiView(TemplateView):
+    template_name = 'loanPaymentAndCollection/overdue-emi.html'
+
+
+class OverDueEmiAPIView(APIView):
+    def get(self, request):
+        branch_manager_id = request.session.get('branch_manager_id')
+
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        
+        try:
+            from datetime import timedelta
+            from django.utils import timezone
+            from django.db.models import Q
+            from zoneinfo import ZoneInfo
+            
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch = branch_manager.branch
+            now = timezone.now().astimezone(ZoneInfo('Asia/Kolkata'))
+            
+            # Get today's date for filtering due EMIs
+            today = now.date()
+
+            # Get all ACTIVE agents for the branch, ordered by name
+            branch_agents = list(
+                Agent.objects
+                .filter(branch=branch, status='active')
+                .order_by('full_name')
+                .values('agent_id', 'full_name', 'phone')
+            )
+            
+            # Get all unpaid EMIs that are overdue (installment_date < today)
+            # This includes daily, weekly, and monthly EMIs that are past due
+            all_emis = LoanEMISchedule.objects.select_related(
+                'loan_application',
+                'loan_application__customer',
+                'loan_application__agent'
+            ).filter(
+                loan_application__branch=branch,
+                paid=False,
+                installment_date__lt=today
+            ).exclude(
+                # Exclude EMIs that have already been collected or verified
+                collections__status__in=['collected', 'verified']
+            ).order_by('installment_date').distinct()
+            
+            # Prepare response data
+            emi_data = []
+            for emi in all_emis:
+                installment_date = emi.installment_date  # DateField
+                date_str = installment_date.strftime('%Y-%m-%d')
+                time_str = '00:00'
+                days_remaining = (installment_date - today).days
+                status_val = 'Overdue'
+                
+                # Find active agent assignment (if any) for this EMI schedule
+                active_assignment = (
+                    EmiAgentAssign.objects.select_related('agent')
+                    .filter(emi=emi, is_active=True)
+                    .first()
+                )
+                assigned_agent_id = active_assignment.agent.agent_id if active_assignment and active_assignment.agent else None
+                assigned_agent_name = active_assignment.agent.full_name if active_assignment and active_assignment.agent else None
+
+                emi_data.append({
+                    'id': emi.id,
+                    'loan_ref_no': emi.loan_application.loan_ref_no,
+                    'customer_name': emi.loan_application.customer.full_name if emi.loan_application.customer else 'N/A',
+                    'installment_date': date_str,
+                    'installment_time': time_str,
+                    'installment_amount': emi.installment_amount,
+                    'principal_amount': emi.principal_amount,
+                    'interest_amount': emi.interest_amount,
+                    'frequency': emi.frequency,
+                    'days_remaining': days_remaining,
+                    'is_overdue': emi.is_overdue,
+                    'overdue_days': emi.overdue_days,
+                    'status': status_val,
+                    # All branch agents to populate the dropdown
+                    'assigned_agent': branch_agents,
+                    # Currently assigned agent for this EMI (if any)
+                    'assigned_agent_id': assigned_agent_id,
+                    'assigned_agent_name': assigned_agent_name,
+                    'late_fee': float(emi.late_fee) if hasattr(emi, 'late_fee') and emi.late_fee is not None else 0.0,
+                    'paid_date': emi.paid_date.strftime('%Y-%m-%d') if emi.paid_date else None
+                })
+            
+            if emi_data:
+                return Response(emi_data, status=status.HTTP_200_OK)
+            else:
+                return Response({'detail': 'No overdue EMIs found.'}, status=status.HTTP_404_NOT_FOUND)
+                
+        except Exception as e:
+            return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
 class DisburLoadPDF(TemplateView):
     template_name='loan-disbursed/loan_disbursed_fund_pdf.html'
-        
-
 
 

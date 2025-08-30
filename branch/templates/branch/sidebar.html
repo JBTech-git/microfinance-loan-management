@@ -26,8 +26,8 @@
       'onHoldDisbursements': 'DisbursementManagement',
       'viewRepayments': 'RepaymentManagement',
       'upcomingEMIPayments': 'RepaymentManagement',
-      'pendingVerifications': 'RepaymentManagement',
-      'overdueLoans': 'RepaymentManagement',
+      'dueEMIView': 'RepaymentManagement',
+      'OverdueEmiView': 'RepaymentManagement',
       'lateFeeApplications': 'RepaymentManagement',
       'lateFeeWaiverRequests': 'ExceptionHandling',
       'approvedExceptions': 'ExceptionHandling',
@@ -216,8 +216,8 @@
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
                 <li><a href="{% url 'branch:emi_payment' %}" class="menu-dropdown-item group" :class="getPage() === 'viewRepayments' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">EMI Repayments</a></li>
                 <li><a href="{% url 'branch:upcoming_emi_payment' %}" class="menu-dropdown-item group" :class="getPage() === 'upcomingEMIPayments' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Upcoming EMI</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'pendingVerifications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Pending Verifications</a></li>
-                <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'overdueLoans' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Overdue Loans</a></li>
+                <li><a href="{% url 'branch:due_emi_view' %}" class="menu-dropdown-item group" :class="getPage() === 'dueEMIView' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Due EMI</a></li>
+                <li><a href="{% url 'branch:over_due_emi_view' %}" class="menu-dropdown-item group" :class="getPage() === 'OverdueEmiView' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Overdue EMI</a></li>
                 <li><a href="#" class="menu-dropdown-item group" :class="getPage() === 'lateFeeApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Late Fee Applications</a></li>
               </ul>
             </div>

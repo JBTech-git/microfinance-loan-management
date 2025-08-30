@@ -55,9 +55,9 @@
                     <table class="min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50">
                             <tr>
-                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                <!-- <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                     Customer
-                                </th>
+                                </th> -->
                                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                     Loan Ref
                                 </th>
@@ -87,6 +87,9 @@
                                 </th>
                                 <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                     Assign Agent
+                                </th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Action
                                 </th>
                             </tr>
                         </thead>
@@ -173,9 +176,7 @@
                 row.setAttribute('data-loan-ref', emi.loan_ref_no || '');
 
                 row.innerHTML = `
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <div class="text-sm font-medium text-gray-900">${emi.customer_name || '-'}</div>
-                    </td>
+                    
                     <td class="px-6 py-4 whitespace-nowrap">
                         <div class="text-sm text-gray-900">${emi.loan_ref_no || '-'}</div>
                     </td>
@@ -209,7 +210,7 @@
                         <div class="flex items-center space-x-2">
                             <div id="agent-display-${elementId}" class="hidden"></div>
                             <select id="agent-select-${elementId}"
-                                    class="block w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
+                                    class="block min-w-[150px] w-auto p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
                                     onchange="toggleSaveButton('${elementId}', this.value)">
                                 <option value="">Select Agent</option>
                                 ${emi.assigned_agent && emi.assigned_agent.length > 0 ? 
@@ -225,6 +226,12 @@
                             </button>
                         </div>
                     </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <a href="{% url 'branch:emi_schedule' %}?loan_ref_no=${emi.loan_ref_no}" 
+                           class="text-indigo-600 hover:text-indigo-900">
+                            View EMI Schedule
+                        </a>
+                    </td>  
                 `;
                 
                 tbody.appendChild(row);

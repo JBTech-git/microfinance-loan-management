@@ -34,7 +34,7 @@ function getCookie(name) {
     const agentSelect = document.getElementById(`agent-select-${elementId}`);
     const saveBtn = document.getElementById(`save-btn-${elementId}`);
     if (!agentDisplay || !agentSelect || !saveBtn) return;
-  
+
     if (agentName) {
       agentDisplay.innerHTML = `
         <div class="flex items-center space-x-2">
@@ -46,7 +46,13 @@ function getCookie(name) {
         </div>
       `;
       agentDisplay.classList.remove('hidden');
-      agentSelect.classList.add('hidden');
+      // If config requests to keep select visible, do not hide it
+      const keepVisible = !!(window.EMI_PAYMENT_CONFIG && window.EMI_PAYMENT_CONFIG.keepSelectVisible);
+      if (!keepVisible) {
+        agentSelect.classList.add('hidden');
+      } else {
+        agentSelect.classList.remove('hidden');
+      }
       saveBtn.classList.add('hidden');
     } else {
       agentDisplay.classList.add('hidden');
@@ -63,6 +69,21 @@ function getCookie(name) {
     const agentSelect = document.getElementById(`agent-select-${elementId}`);
     const saveBtn = document.getElementById(`save-btn-${elementId}`);
     if (!agentDisplay || !agentSelect || !saveBtn) return;
+    
+    // Get the currently displayed agent name to preserve selection
+    const currentAgentSpan = agentDisplay.querySelector('span');
+    const currentAgentName = currentAgentSpan ? currentAgentSpan.textContent.trim() : '';
+    
+    // Find and select the corresponding option in the dropdown
+    if (currentAgentName) {
+      const matchingOption = Array.from(agentSelect.options).find(option => 
+        option.text.trim() === currentAgentName
+      );
+      if (matchingOption) {
+        agentSelect.value = matchingOption.value;
+      }
+    }
+    
     agentDisplay.classList.add('hidden');
     agentSelect.classList.remove('hidden');
     saveBtn.classList.remove('hidden');
@@ -135,7 +156,23 @@ function getCookie(name) {
   
       const selectedOption = selectElement.options[selectElement.selectedIndex];
       const agentName = (result.assigned_agent_name || (selectedOption ? selectedOption.text : '')).trim();
-      updateAgentAssignmentUI(elementId, agentName);
+      
+      const keepVisible = !!(window.EMI_PAYMENT_CONFIG && window.EMI_PAYMENT_CONFIG.keepSelectVisible);
+      if (keepVisible) {
+        // Ensure select shows the saved agent, keep it visible, and hide Save until next change
+        if (agentId && selectElement.value !== agentId) {
+          selectElement.value = agentId;
+        }
+        // Mirror display text (kept hidden by template)
+        const display = document.getElementById(`agent-display-${elementId}`);
+        if (display) {
+          const span = display.querySelector('span');
+          if (span) span.textContent = agentName;
+        }
+        saveBtn.classList.add('hidden');
+      } else {
+        updateAgentAssignmentUI(elementId, agentName);
+      }
     } catch (e) {
       console.error('Error in saveAgentAssignment:', e);
       window.showToast && showToast(e.message || 'An error occurred while assigning agent', 'error');
