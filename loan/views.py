@@ -317,7 +317,10 @@ class NewLoanApplicationAPI(APIView):
                     rate_of_interest=rate_of_interest_decimal,
                     installment_size=emi_amount_decimal,
                     realizable_amount=emi_amount_decimal * Decimal(tenure_instance.value),
-                    number_of_installments=tenure_instance.value
+                    number_of_installments=tenure_instance.value,
+                    remaining_balance=0,
+                    remaining_principal=0,
+                    remaining_interest=0,
                 )
                 document_kwargs = dict(
                     loan_application=loan_application,
@@ -1264,6 +1267,8 @@ class GetEmiCollectionDetailAPI(APIView):
                     'amount_received',
                     'principal_received',
                     'interest_received',
+                    'collected_by_agent',
+                    'collected_by_branch',
                     'emi__installment_amount',
                     'emi__principal_amount',
                     'emi__interest_amount',
@@ -1291,6 +1296,8 @@ class GetEmiCollectionDetailAPI(APIView):
                     'amount_received',
                     'principal_received',
                     'interest_received',
+                    'collected_by_agent',
+                    'collected_by_branch',
                     'emi__installment_amount',
                     'emi__principal_amount',
                     'emi__interest_amount',
@@ -1309,6 +1316,8 @@ class GetEmiCollectionDetailAPI(APIView):
                 'amount_received': row['amount_received'],
                 'principal_received': row['principal_received'],
                 'interest_received': row['interest_received'],
+                'collected_by_agent': row['collected_by_agent'],
+                'collected_by_branch': row['collected_by_branch'],
                 'installment_amount': row.get('emi__installment_amount'),
                 'principal_amount': row.get('emi__principal_amount'),
                 'interest_amount': row.get('emi__interest_amount'),
