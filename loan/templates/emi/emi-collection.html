@@ -283,7 +283,7 @@
             if (isRecollect) {
                 // Prefill modal amount (default to 0.00) and let recollectEmi handle the confirmation
                 if (confirmAmount) {
-                    confirmAmount.value = '0.00';
+                    confirmAmount.value = '';
                     if (confirmAmountError) confirmAmountError.classList.add('hidden');
                 }
                 recollectEmi(btn, emiId);

@@ -1069,7 +1069,7 @@ class EmiCollectedAPIView(APIView):
                 d = Decimal(str(val))
             except Exception:
                 d = Decimal(str(default or 0))
-            return d.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            return d.quantize(Decimal('0.00'), rounding=ROUND_HALF_UP)
 
         default_amount = getattr(assignment, 'installment_amount', getattr(schedule, 'installment_amount', 0))
         default_principal = getattr(assignment, 'principal_amount', getattr(schedule, 'principal_amount', 0))
@@ -1198,7 +1198,7 @@ class EmiReCollectAPI(APIView):
                 return None
             try:
                 d = Decimal(str(val))
-                return d.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+                return d.quantize(Decimal('0.00'), rounding=ROUND_HALF_UP)
             except (InvalidOperation, ValueError, TypeError):
                 return None
 
@@ -1256,7 +1256,18 @@ class GetEmiCollectionDetailAPI(APIView):
                     loan_application__branch=manager.branch,
                     status__in=['collected', 'verified', 'rejected']
                 )
-                .values('assignment__assignment_id', 'emi__id', 'status', 'remarks', 'amount_received', 'principal_received', 'interest_received')
+                .values(
+                    'assignment__assignment_id',
+                    'emi__id',
+                    'status',
+                    'remarks',
+                    'amount_received',
+                    'principal_received',
+                    'interest_received',
+                    'emi__installment_amount',
+                    'emi__principal_amount',
+                    'emi__interest_amount',
+                )
                 .distinct()
             )
         # Agent: return collections for active assignments for this agent
@@ -1272,7 +1283,18 @@ class GetEmiCollectionDetailAPI(APIView):
             collected_rows = list(
                 EmiCollectionDetail.objects
                 .filter(assignment__assignment_id__in=assignment_ids, status__in=['collected','verified','rejected'])
-                .values('assignment__assignment_id', 'emi__id', 'status', 'remarks', 'amount_received', 'principal_received', 'interest_received')
+                .values(
+                    'assignment__assignment_id',
+                    'emi__id',
+                    'status',
+                    'remarks',
+                    'amount_received',
+                    'principal_received',
+                    'interest_received',
+                    'emi__installment_amount',
+                    'emi__principal_amount',
+                    'emi__interest_amount',
+                )
                 .distinct()
             )
         else:
@@ -1287,6 +1309,9 @@ class GetEmiCollectionDetailAPI(APIView):
                 'amount_received': row['amount_received'],
                 'principal_received': row['principal_received'],
                 'interest_received': row['interest_received'],
+                'installment_amount': row.get('emi__installment_amount'),
+                'principal_amount': row.get('emi__principal_amount'),
+                'interest_amount': row.get('emi__interest_amount'),
             }
             for row in collected_rows
         ]

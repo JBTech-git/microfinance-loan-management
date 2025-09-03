@@ -1643,6 +1643,10 @@ select {
   min-width: 1102px;
 }
 
+.min-w-\[150px\] {
+  min-width: 150px;
+}
+
 .min-w-\[200px\] {
   min-width: 200px;
 }
@@ -1661,22 +1665,6 @@ select {
 
 .min-w-full {
   min-width: 100%;
-}
-
-.min-w-\[00px\] {
-  min-width: 00px;
-}
-
-.min-w-\[100px\] {
-  min-width: 100px;
-}
-
-.min-w-\[130px\] {
-  min-width: 130px;
-}
-
-.min-w-\[150px\] {
-  min-width: 150px;
 }
 
 .max-w-10 {
@@ -3962,11 +3950,6 @@ body {
 .hover\:bg-red-700:hover {
   --tw-bg-opacity: 1;
   background-color: rgb(185 28 28 / var(--tw-bg-opacity, 1));
-}
-
-.hover\:bg-red-800:hover {
-  --tw-bg-opacity: 1;
-  background-color: rgb(153 27 27 / var(--tw-bg-opacity, 1));
 }
 
 .hover\:bg-white:hover {

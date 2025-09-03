@@ -51,14 +51,50 @@
                 <!-- EMI Schedules Table -->
                 <div id="emi-schedules-container" class="mb-8">
                     <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-semibold" id="selected-loan-header">EMI Schedules for Loan: <span
+                        <h3 class="text-lg font-semibold" id="selected-loan-header">EMI Schedules for Loan: #<span
                                 id="selected-loan-ref">Select a loan</span></h3>
-                        <h3 class="text-sm text-gray-600 font-semibold">Total Amount: <span
-                                class="text-lg text-gray-900 font-semibold" id="total-emi-amount">₹0.00</span></h3>
-                        <h3 class="text-sm text-gray-600 font-semibold">Total Principal Amount: <span
-                                class="text-lg text-gray-900 font-semibold" id="total-principal-amount">₹0.00</span></h3>
-                        <h3 class="text-sm text-gray-600 font-semibold">Total Interest Amount: <span
-                                class="text-lg text-gray-900 font-semibold" id="total-interest-amount">₹0.00</span></h3>
+                        <div>
+                            <div>
+                                <h3 class="text-sm text-gray-600 font-semibold">Total Amount: <span
+                                        class="text-lg text-blue-700 font-bold" id="total-emi-amount">₹0.00</span></h3>
+                            </div>
+                            <div>
+                                <div class="flex gap-2">
+                                    <h3 class="text-xs text-gray-600 font-semibold">Collected: <span
+                                        class="text-sm text-green-600 font-semibold" id="collected-emi-amount">₹ 0.00</span></h3>
+                                    <h3 class="text-xs text-gray-600 font-semibold">Remaining: <span
+                                            class="text-sm text-red-600 font-semibold" id="remaining-emi-amount">₹ 0.00</span></h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div>
+                                <h3 class="text-sm text-gray-600 font-semibold">Principal Amount: <span
+                                        class="text-lg text-blue-700 font-bold" id="total-principal-amount">₹0.00</span></h3>
+                            </div>
+                            <div>
+                                <div class="flex gap-2">
+                                    <h3 class="text-xs text-gray-600 font-semibold">Collected: <span
+                                        class="text-sm text-green-600 font-semibold" id="collected-principal-amount">₹0.00</span></h3>
+                                    <h3 class="text-xs text-gray-600 font-semibold">Remaining: <span
+                                            class="text-sm text-red-600 font-semibold" id="remaining-principal-amount">₹0.00</span></h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div>
+                                <h3 class="text-sm text-gray-600 font-semibold">Interest Amount: <span
+                                        class="text-lg text-blue-700 font-bold" id="total-interest-amount">₹0.00</span></h3>
+                            </div>
+                            <div>
+                                <div class="flex gap-2">
+                                    <h3 class="text-xs text-gray-600 font-semibold">Collected: <span
+                                        class="text-sm text-green-600 font-semibold" id="collected-interest-amount">₹0.00</span></h3>
+                                    <h3 class="text-xs text-gray-600 font-semibold">Remaining: <span
+                                            class="text-sm text-red-600 font-semibold" id="remaining-interest-amount">₹0.00</span></h3>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     <div class="overflow-x-auto bg-white rounded-lg shadow">
                         <table class="min-w-full divide-y divide-gray-200">
@@ -290,6 +326,8 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+
+        applyCollectedStateToTable();
         // const searchInput = document.getElementById('loanSearch');
         // const suggestionsContainer = document.getElementById('loanSuggestions');
         let loansData = [];
@@ -324,7 +362,7 @@
                 .then(response => response.json())
                 .then(data => {
                     loansData = data;
-                    console.log('Loan data loaded:', loansData);
+                    // console.log('Loan data loaded:', loansData);
                 })
                 .catch(error => {
                     console.error('Error fetching loan data:', error);
@@ -391,11 +429,70 @@
                 window.COLLECTED_EMI_AMOUNTS = new Map((data || []).map(item => [String(item.emi_id), item.amount_received]));
                 window.COLLECTED_EMI_PRINCIPAL_AMOUNTS = new Map((data || []).map(item => [String(item.emi_id), item.principal_received]));
                 window.COLLECTED_EMI_INTEREST_AMOUNTS = new Map((data || []).map(item => [String(item.emi_id), item.interest_received]));
+                window.SCHEDULE_INSTALLMENT_AMOUNTS = new Map((data || []).map(item => [String(item.emi_id), item.installment_amount]));
+                window.SCHEDULE_PRINCIPAL_AMOUNTS = new Map((data || []).map(item => [String(item.emi_id), item.principal_amount]));
+                window.SCHEDULE_INTEREST_AMOUNTS = new Map((data || []).map(item => [String(item.emi_id), item.interest_amount]));
                 // Apply to any currently rendered table
                 applyCollectedStateToTable();
                 console.log('emi collect data-', data);
-            })
+        })
 
+        // ------- fetching all paid emi scedule --------- //
+        fetch('/branch/api/paid-emi-scedule/')
+        .then(response => response.json())
+        .then(data => {
+            // console.log('paid emi scedule-', data);
+            // Make count globally accessible
+            window.PAID_EMI_COUNT = (data && typeof data.count === 'number') ? data.count : 0;
+            window.PAID_EMI_DATA = data.results;
+        })
+
+
+        // ------- fetching all paid emi scedule based on loan_ref_no --------- //
+        if (loanRefNo) {
+            fetch(`/branch/api/loan-emi-collected/${encodeURIComponent(loanRefNo)}/`)
+                .then(response => {
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response.json();
+                })
+                .then(data => {
+                    // data is { count, results } per API
+                    const items = Array.isArray(data?.results) ? data.results : Array.isArray(data) ? data : [];
+
+                    const toNum = v => {
+                        const n = typeof v === 'string' ? parseFloat(v) : (typeof v === 'number' ? v : 0);
+                        return Number.isFinite(n) ? n : 0;
+                    };
+                    const sumBy = (arr, key) => arr.reduce((acc, it) => acc + toNum(it?.[key]), 0);
+
+                    const paidEmiSum = sumBy(items, 'installment_amount');
+                    const paidPrincipalSum = sumBy(items, 'principal_amount');
+                    const paidInterestSum = sumBy(items, 'interest_amount');
+
+                    // Update header counters
+                    const emiEl = document.getElementById('collected-emi-amount');
+                    const prinEl = document.getElementById('collected-principal-amount');
+                    const intEl = document.getElementById('collected-interest-amount');
+                    if (emiEl) emiEl.textContent = `₹ ${paidEmiSum.toFixed(2)}`;
+                    if (prinEl) prinEl.textContent = `₹ ${paidPrincipalSum.toFixed(2)}`;
+                    if (intEl) intEl.textContent = `₹ ${paidInterestSum.toFixed(2)}`;
+
+                    // Expose globally if needed elsewhere
+                    window.PAID_EMI_SUM_BY_LOAN = {
+                        loanRefNo,
+                        total_installment_amount: paidEmiSum,
+                        total_principal_amount: paidPrincipalSum,
+                        total_interest_amount: paidInterestSum,
+                    };
+
+                    console.log('paid emi scedule based on loan_ref_no-', data);
+                })
+                .catch(err => {
+                    console.error('Failed to fetch paid EMI schedule by loan_ref_no:', err);
+                });
+        }
+
+        
     });
 
     // Fetch EMI schedules for a specific loan
@@ -403,7 +500,7 @@
         try {
             const response = await fetch(`{% url 'branch:api_emi_statement' %}?loan_ref_no=${loanRefNo}`);
             const data = await response.json();
-            console.log('fetch emi data', data);
+            // console.log('fetch emi data', data);
 
             if (!data || !Array.isArray(data.schedules)) {
                 throw new Error('Invalid EMI schedule format');
@@ -421,9 +518,9 @@
     function renderEmiSchedules(loanRefNo, schedules, agent_list) {
         const tbody = document.getElementById('emi-schedules-tbody');
         const loanRefSpan = document.getElementById('selected-loan-ref');
-        const totalEmiAmountSpan = document.getElementById('total-emi-amount');
-        const totalPrincipalAmountSpan = document.getElementById('total-principal-amount');
-        const totalInterestAmountSpan = document.getElementById('total-interest-amount');
+        const remainingEmiAmountSpan = document.getElementById('remaining-emi-amount');
+        const remainingPrincipalAmountSpan = document.getElementById('remaining-principal-amount');
+        const remainingInterestAmountSpan = document.getElementById('remaining-interest-amount');
 
         // Update the header with the selected loan reference
         loanRefSpan.textContent = loanRefNo;
@@ -438,11 +535,17 @@
             totalPrincipalAmount += toTwoDecimals(schedule.principal_amount);
             totalInterestAmount += toTwoDecimals(schedule.interest_amount);
         });
+        console.log('totalEmiAmount', totalEmiAmount);
+        console.log('totalPrincipalAmount', totalPrincipalAmount);
+        console.log('totalInterestAmount', totalInterestAmount);
+        document.getElementById('total-emi-amount').textContent = `₹${totalEmiAmount.toFixed(2)}`;
+        document.getElementById('total-principal-amount').textContent = `₹${totalPrincipalAmount.toFixed(2)}`;
+        document.getElementById('total-interest-amount').textContent = `₹${totalInterestAmount.toFixed(2)}`;
 
         // Update total amounts
-        totalEmiAmountSpan.textContent = `₹${totalEmiAmount.toFixed(2)}`;
-        totalPrincipalAmountSpan.textContent = `₹${totalPrincipalAmount.toFixed(2)}`;
-        totalInterestAmountSpan.textContent = `₹${totalInterestAmount.toFixed(2)}`;
+        remainingEmiAmountSpan.textContent = `₹${totalEmiAmount.toFixed(2)}`;
+        remainingPrincipalAmountSpan.textContent = `₹${totalPrincipalAmount.toFixed(2)}`;
+        remainingInterestAmountSpan.textContent = `₹${totalInterestAmount.toFixed(2)}`;
 
         // Render the schedules
         if (schedules.length === 0) {
@@ -462,7 +565,7 @@
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                 ${formatDate(schedule.installment_date)}
             </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" >
                 ₹${parseFloat(schedule.installment_amount).toFixed(2)}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
@@ -545,11 +648,6 @@
 
 
 
-        // <!-- Keep display container hidden; we only use it to mirror text, not to toggle UI -->
-        //             <div id="agent-display-${loanRefNo}-${schedule.id}" class="hidden">
-        //                 <span class="text-sm text-gray-700">${schedule.assigned_agent_name || ''}</span>
-        //             </div>
-
         // Apply collected state styling
         applyCollectedStateToTable();
 
@@ -587,9 +685,11 @@
     }
 
     // Helper: apply collected EMI state to the currently rendered schedules table
-    function applyCollectedStateToTable() {
+    function applyCollectedStateToTable(emiNo) {
         const collected = window.COLLECTED_EMI_IDS;
-        // console.log('collected-', collected);
+        console.log('collected-', collected);
+        console.log('EMI NO- ', emiNo);
+        
 
         if (!collected || !(collected instanceof Set)) return;
         const tbody = document.getElementById('emi-schedules-tbody');
@@ -597,7 +697,7 @@
         tbody.querySelectorAll('tr[data-id]').forEach(tr => {
             const rowEmiId = tr.getAttribute('data-id');
             const status = window.EMI_STATUS_BY_ID?.get(String(rowEmiId));
-            console.log('get emi id status-', status);
+            // console.log('get emi id status-', status);
             if (collected.has(String(rowEmiId))) {
 
                 // Status chip
@@ -674,13 +774,27 @@
 
         // ---- Recalculate and set header totals (no extra helper) after received EMI ---- //
         try {
+            const tbody = document.getElementById('emi-schedules-tbody');
+            if (!tbody) return;
+
             let totalEmi = 0;
             let totalPrincipal = 0;
             let totalInterest = 0;
 
+            const paidCount = Number(window.PAID_EMI_COUNT || 0);
+            const parsedEmiNo = Number(emiNo);
+            const subtractCount = (
+              emiNo === undefined || emiNo === null ||
+              (typeof emiNo === 'string' && emiNo.trim() === '') ||
+              !Number.isFinite(parsedEmiNo)
+            ) ? paidCount : parsedEmiNo;
+
+            let remainingSubtract = Math.max(0, Number(subtractCount) || 0);
+            // console.log('remainingSubtract-', remainingSubtract);
+            
             // Sum scheduled amounts from visible rows
-            tbody.querySelectorAll('tr[data-id]').forEach(tr => {
-                if (tr.offsetParent === null) return; // skip hidden rows
+            const visibleRows = Array.from(tbody.querySelectorAll('tr[data-id]')).filter(tr => tr.offsetParent !== null);
+            visibleRows.forEach(tr => {
                 const tds = tr.querySelectorAll('td');
                 const norm = (txt) => toTwoDecimals(String(txt || '').replace(/[^0-9.\-]/g, ''));
                 totalEmi += norm(tds[1]?.textContent);
@@ -689,24 +803,56 @@
             });
 
             // Subtract received amounts for collected/verified rows if present
-            tbody.querySelectorAll('tr[data-id]').forEach(tr => {
-                if (tr.offsetParent === null) return;
+            visibleRows.forEach(tr => {
                 const id = String(tr.getAttribute('data-id'));
-                const status = window.EMI_STATUS_BY_ID?.get(id);
-                if (status  === 'verified') {
-                    const rEmi = toTwoDecimals(window.COLLECTED_EMI_AMOUNTS.get(id) || 0);
-                    const rPrin = toTwoDecimals(window.COLLECTED_EMI_PRINCIPAL_AMOUNTS.get(id) || 0);
-                    const rInt = toTwoDecimals(window.COLLECTED_EMI_INTEREST_AMOUNTS.get(id) || 0);
-                    totalEmi = Math.max(0, totalEmi - rEmi);
-                    totalPrincipal = Math.max(0, totalPrincipal - rPrin);
-                    totalInterest = Math.max(0, totalInterest - rInt);
+                const mapStatus = window.EMI_STATUS_BY_ID?.get(id);
+                const statusSpan = tr.querySelector('.emi-status');
+                const txt = (statusSpan?.textContent || '').toLowerCase();
+                const domPaid = txt.includes('collected') || txt.includes('verified');
+                const mapPaid = (mapStatus === 'verified' || mapStatus === 'collected');
+                if ((domPaid || mapPaid) && remainingSubtract > 0) {
+                    
+                    const sceduleEmi = toTwoDecimals(window.SCHEDULE_INSTALLMENT_AMOUNTS.get(id) || 0);
+                    // console.log('sceduleEmi-', sceduleEmi);
+                    
+                    const scedulePrincipal = toTwoDecimals(window.SCHEDULE_PRINCIPAL_AMOUNTS.get(id) || 0);
+                    const sceduleInterest = toTwoDecimals(window.SCHEDULE_INTEREST_AMOUNTS.get(id) || 0);
+
+                    totalEmi = Math.max(0, totalEmi - sceduleEmi);
+                    totalPrincipal = Math.max(0, totalPrincipal - scedulePrincipal);
+                    totalInterest = Math.max(0, totalInterest - sceduleInterest);
+                    remainingSubtract--;
                 }
             });
+            
+
+            // If every visible row is collected/verified, force totals to zero
+            const unpaidExists = visibleRows.some(tr => {
+                const id = String(tr.getAttribute('data-id'));
+                const mapStatus = window.EMI_STATUS_BY_ID?.get(id);
+                const statusSpan = tr.querySelector('.emi-status');
+                const txt = (statusSpan?.textContent || '').toLowerCase();
+                const domPaid = txt.includes('collected') || txt.includes('verified');
+                const mapPaid = (mapStatus === 'verified' || mapStatus === 'collected');
+                return !(domPaid || mapPaid);
+            });
+            if (!unpaidExists) {
+                totalEmi = 0;
+                totalPrincipal = 0;
+                totalInterest = 0;
+            }
+
+            // Clamp tiny float residuals (e.g., 0.004 -> 0)
+            const clampZero = (n) => (Math.abs(n) < 0.005 ? 0 : n);
+            totalEmi = clampZero(totalEmi);
+            totalPrincipal = clampZero(totalPrincipal);
+            totalInterest = clampZero(totalInterest);
 
             const fmt = (n) => `₹${toTwoDecimals(n).toFixed(2)}`;
-            const totalEmiEl = document.getElementById('total-emi-amount');
-            const totalPrincipalEl = document.getElementById('total-principal-amount');
-            const totalInterestEl = document.getElementById('total-interest-amount');
+            const remainingEmiEl = document.getElementById('remaining-emi-amount');
+            const remainingPrincipalEl = document.getElementById('remaining-principal-amount');
+            const remainingInterestEl = document.getElementById('remaining-interest-amount');
+            
 
             // Helpers: read current displayed value and animate smooth decrease
             const getDisplayedNumber = (el) => {
@@ -716,7 +862,7 @@
                 return Number.isFinite(num) ? num : NaN;
             };
 
-            const animateDecrease = (el, from, to, duration = 800) => {
+            const animateDecrease = (el, from, to, duration = 1500) => {
                 if (!el) return;
                 const start = performance.now();
                 const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
@@ -731,24 +877,31 @@
             };
 
             const tgtEmi = toTwoDecimals(totalEmi);
+            // console.log('dasksajfkf-', tgtEmi);
             const tgtPrin = toTwoDecimals(totalPrincipal);
             const tgtInt = toTwoDecimals(totalInterest);
 
-            const curEmi = getDisplayedNumber(totalEmiEl);
-            const curPrin = getDisplayedNumber(totalPrincipalEl);
-            const curInt = getDisplayedNumber(totalInterestEl);
+            const curEmi = getDisplayedNumber(remainingEmiEl);
+            // console.log('jjjjjjj-', curEmi);
+            const curPrin = getDisplayedNumber(remainingPrincipalEl);
+            const curInt = getDisplayedNumber(remainingInterestEl);
 
-            if (totalEmiEl) {
-                if (Number.isFinite(curEmi) && tgtEmi < curEmi) animateDecrease(totalEmiEl, curEmi, tgtEmi);
-                else totalEmiEl.textContent = fmt(tgtEmi);
+            // console.log('paid emi data-', window.PAID_EMI_DATA);
+
+            // const allPaidEmi = window.PAID_EMI_DATA?.filter(item => item.paid === true);
+            // console.log('allPaidEmi-', allPaidEmi);
+            
+            if (remainingEmiEl) {
+                if (Number.isFinite(curEmi) && tgtEmi < curEmi) animateDecrease(remainingEmiEl, curEmi, tgtEmi);
+                else remainingEmiEl.textContent = fmt(tgtEmi);
             }
-            if (totalPrincipalEl) {
-                if (Number.isFinite(curPrin) && tgtPrin < curPrin) animateDecrease(totalPrincipalEl, curPrin, tgtPrin);
-                else totalPrincipalEl.textContent = fmt(tgtPrin);
+            if (remainingPrincipalEl) {
+                if (Number.isFinite(curPrin) && tgtPrin < curPrin) animateDecrease(remainingPrincipalEl, curPrin, tgtPrin);
+                else remainingPrincipalEl.textContent = fmt(tgtPrin);
             }
-            if (totalInterestEl) {
-                if (Number.isFinite(curInt) && tgtInt < curInt) animateDecrease(totalInterestEl, curInt, tgtInt);
-                else totalInterestEl.textContent = fmt(tgtInt);
+            if (remainingInterestEl) {
+                if (Number.isFinite(curInt) && tgtInt < curInt) animateDecrease(remainingInterestEl, curInt, tgtInt);
+                else remainingInterestEl.textContent = fmt(tgtInt);
             }
         } catch (e) {
             console.warn('Failed to update header totals:', e);
@@ -865,10 +1018,11 @@
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Collecting...';
             }
 
+            console.log('confirmAmount-', confirmAmount);
             // ----------------------------------//
             // full installment amount
             const fullInstallment = Math.floor(confirmAmount / emiAmount);
-            // console.log('full installment-', fullInstallment);
+            console.log('full installment-', fullInstallment);
             const balance = confirmAmount % emiAmount;
             // console.log('balance-', balance);
             // full installment split 
@@ -888,63 +1042,64 @@
             // console.log('total interest received-', totalInterest);
             // ------------------------------------- //
 
-            // Track success to control final label restoration
-            let wasSuccessful = false;
+        // Track success to control final label restoration
+        let wasSuccessful = false;
 
-            fetch('/branch/api/emi-collect/', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': getCSRFToken(),
-                },
-                body: JSON.stringify({
-                    emi_id: scheduleId,
-                    loan_ref_no: loanRefNo,
+        fetch('/branch/api/emi-collect/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken(),
+                        },
+                        body: JSON.stringify({
+                emi_id: scheduleId,
+                loan_ref_no: loanRefNo,
                     amount_received: toTwoDecimals(confirmAmount),
                     principal_received: totalPrincipal,
                     interest_received: totalInterest,
-                    payment_mode: 'Cash'
-                })
-            })
-            .then(async (res) => {
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok || !data.success) {
-                    const msg = data.message || data.detail || 'Failed to collect EMI';
-                    throw new Error(msg);
-                }
-                // Update in-memory status and UI
-                window.EMI_STATUS_BY_ID = window.EMI_STATUS_BY_ID || new Map();
-                window.COLLECTED_EMI_IDS = window.COLLECTED_EMI_IDS || new Set();
-                window.EMI_STATUS_BY_ID.set(String(scheduleId), data.status || 'collected');
-                window.COLLECTED_EMI_IDS.add(String(scheduleId));
-                wasSuccessful = true;
+                            payment_mode: 'Cash'
+                        })
+        })
+        .then(async (res) => {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+                const msg = data.message || data.detail || 'Failed to collect EMI';
+                throw new Error(msg);
+            }
+            // Update in-memory status and UI
+                    window.EMI_STATUS_BY_ID = window.EMI_STATUS_BY_ID || new Map();
+                    window.COLLECTED_EMI_IDS = window.COLLECTED_EMI_IDS || new Set();
+            window.EMI_STATUS_BY_ID.set(String(scheduleId), data.status || 'collected');
+            window.COLLECTED_EMI_IDS.add(String(scheduleId));
+            wasSuccessful = true;
 
-                // Instance update: change button label immediately to 'Receive'
-                if (btn) {
-                    btn.disabled = false;
-                    btn.textContent = 'Receive';
-                }
+            // Instance update: change button label immediately to 'Receive'
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Receive';
+            }
 
-                // Ensure the View Collection Detail button is visible immediately
-                ensureViewCollectionButton(String(scheduleId));
+            // Ensure the View Collection Detail button is visible immediately
+            ensureViewCollectionButton(String(scheduleId));
 
-                // --------Refresh button states to enable next EMI-------//
-                refreshCollectButtonStates();
-                applyCollectedStateToTable();
-                window.showToast && showToast('EMI collected successfully', 'success');
-            })
-            .catch((err) => {
-                window.showToast && showToast(err.message || 'Network error while collecting EMI', 'error');
-            })
-            .finally(() => {
-                if (btn) {
-                    btn.disabled = false; // applyCollectedStateToTable may disable/replace this
-                    // Only restore original text if NOT successful
-                    if (!wasSuccessful) {
-                        btn.innerHTML = originalBtnHtml || 'Collect';
-                    }
-                }
-            });
+            // --------Refresh button states to enable next EMI-------//
+            refreshCollectButtonStates();
+            applyCollectedStateToTable(emiAmount);
+            window.showToast && showToast('EMI collected successfully', 'success');
+            setTimeout(() => window.location.reload(), 4000);
+        })
+        .catch((err) => {
+            window.showToast && showToast(err.message || 'Network error while collecting EMI', 'error');
+        })
+        .finally(() => {
+            if (btn) {
+                btn.disabled = false; // applyCollectedStateToTable may disable/replace this
+                // Only restore original text if NOT successful
+                if (!wasSuccessful) {
+                    btn.innerHTML = originalBtnHtml || 'Collect';
+        }
+            }
+        });
         }, btn);
     }
 
@@ -1217,65 +1372,221 @@
         const emiId = modal.dataset.emiId;
         if (!emiId) return;
 
+        const tr = document.querySelector(`#emi-schedules-tbody tr[data-id="${emiId}"]`);
+        const tds = tr ? tr.querySelectorAll('td') : [];
+        const emiAmount = toTwoDecimals(tds[1]?.textContent || 0);       // EMI Amount column
+        const principal_amount = toTwoDecimals(tds[2]?.textContent || 0);       // Principal column
+        const interest_amount = toTwoDecimals(tds[3]?.textContent || 0);        // Interest column
+
+        // Loan ref for payloads
+        const loanRef = document.getElementById('selected-loan-ref')?.textContent || '';
+
+        let fetchRemainingBalance = 0;
+        let fetchRemainingPrincipal = 0;
+        let fetchRemainingInterest = 0;
+        // Fetch server-side remaining values (if any) and override local computed remainders
+        try {
+            if (loanRef) {
+                const res = await fetch(`/branch/api/loan-emi-remaining/${encodeURIComponent(loanRef)}/`, {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && typeof data === 'object') {
+                        if (data.remaining_balance !== null && data.remaining_balance !== undefined) {
+                            fetchRemainingBalance = toTwoDecimals(data.remaining_balance);
+                            console.log('remaining_balance=', fetchRemainingBalance);
+                        }
+                        if (data.remaining_principal !== null && data.remaining_principal !== undefined) {
+                            fetchRemainingPrincipal = toTwoDecimals(data.remaining_principal);
+                            console.log('remaining_principal=', fetchRemainingPrincipal);
+                        }
+                        if (data.remaining_interest !== null && data.remaining_interest !== undefined) {
+                            fetchRemainingInterest = toTwoDecimals(data.remaining_interest);
+                            console.log('remaining_interest=', fetchRemainingInterest);
+                        }
+                    }
+                }
+            }
+        } catch (err) {
+            console.error('Error fetching remaining values:', err);
+        }
+
+        const idStr = String(emiId);
+
+        // Guard: require collected amount for this EMI to be at least the EMI amount
+        const collectedForThisEmi = toTwoDecimals(window.COLLECTED_EMI_AMOUNTS?.get(idStr) || 0);
+        if (collectedForThisEmi < emiAmount) {
+          window.showToast && showToast('Collected amount is less than EMI amount. Please collect the full EMI before Receive.', 'error');
+          return;
+        }
+        // Budget to cascade across subsequent EMIs
+        let amountBudget = toTwoDecimals(window.COLLECTED_EMI_AMOUNTS?.get(idStr) || 0);
+        const total_emi = Math.floor(amountBudget / (emiAmount || 0));
+        let remain_balance = amountBudget % (emiAmount || 0);
+        console.log('receive: amount=', amountBudget, 'full_emis=', total_emi, 'remain=', remain_balance);
+        if (fetchRemainingBalance && fetchRemainingBalance > 0) {
+            amountBudget = fetchRemainingBalance + amountBudget;
+            remain_balance = amountBudget % (emiAmount || 0);
+        }else{
+            amountBudget = amountBudget;
+            remain_balance = amountBudget % (emiAmount || 0);
+        }
+        console.log('receive: after amount=', amountBudget, '+',fetchRemainingBalance, 'after full_emis=', total_emi, 'after remain=', remain_balance);
+
+        let principalBudget = toTwoDecimals(window.COLLECTED_EMI_PRINCIPAL_AMOUNTS?.get(idStr) || 0);
+        const total_principal = Math.floor(principalBudget / (principal_amount || 0));
+        let remain_principal = principalBudget % (principal_amount || 0);
+        console.log('receive: principal=', principalBudget, 'full_principal=', total_principal, 'remain=', remain_principal);
+        if (fetchRemainingPrincipal && fetchRemainingPrincipal > 0) {
+            principalBudget = fetchRemainingPrincipal + principalBudget;
+            remain_principal = principalBudget % (principal_amount || 0);
+        }else{
+            principalBudget = principalBudget;
+            remain_principal = principalBudget % (principal_amount || 0);
+        }
+        console.log('recive: after principle=', principalBudget, '+',fetchRemainingPrincipal, 'after full_principal=', total_principal, 'afterremain=', remain_principal);
+
+        let interestBudget = toTwoDecimals(window.COLLECTED_EMI_INTEREST_AMOUNTS?.get(idStr) || 0);
+        const total_interest = Math.floor(interestBudget / (interest_amount || 0));
+        let ramain_interest = interestBudget % (interest_amount || 0);
+        console.log('receive: interest=', interestBudget, 'full_interest=', total_interest, 'remain=', ramain_interest);
+        if (fetchRemainingInterest && fetchRemainingInterest > 0) {
+            interestBudget = fetchRemainingInterest + interestBudget;
+            ramain_interest = interestBudget % (interest_amount || 0);
+        }else{
+            interestBudget = interestBudget;
+            ramain_interest = interestBudget % (interest_amount || 0);
+        }
+        console.log('receive: after interest=', interestBudget, '+',fetchRemainingInterest, 'after full_interest=', total_interest, 'after remain=', ramain_interest);
+        
+
         btn.disabled = true;
         btn.textContent = 'Receiving...';
+
         try {
             const csrftoken = getCSRFToken();
-            const res = await fetch(`/branch/api/emi-recieve/${emiId}/`, {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': csrftoken,
-                },
-                body: JSON.stringify({})
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.detail || data.message || 'Receive failed');
 
-            // Toast
-            window.showToast && showToast(`EMI ${emiId} received`, 'success');
+            // Iterate from current EMI forward; for each fully-covered EMI:
+            // - If not yet collected, collect full EMI first
+            // - Then verify
+            const rows = Array.from(document.querySelectorAll('#emi-schedules-tbody tr[data-id]'));
+            let startIndex = rows.findIndex(r => r.getAttribute('data-id') === idStr);
+            if (startIndex < 0) startIndex = 0;
 
-            // Update UI: mark as Received and disable the Receive button
-            const tr = document.querySelector(`#emi-schedules-tbody tr[data-id="${emiId}"]`);
-            if (tr) {
-                // status chip to Received (green)
-                const statusSpan = tr.querySelector('.emi-status') || tr.querySelector('td:nth-child(5) span');
-                if (statusSpan) {
-                    statusSpan.textContent = 'Verified';
-                    statusSpan.className = 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-200 text-gray-500 border border-gray-500';
+            let remainingForFulls = toTwoDecimals(amountBudget);
+            let remainingPrincipal = toTwoDecimals(principalBudget);
+            let remainingInterest = toTwoDecimals(interestBudget);
+            let lastProcessedIndex = startIndex - 1;
+ 
+            for (let i = startIndex; i < rows.length && remainingForFulls > 0; i++) {
+                const row = rows[i];
+                const rowEmiId = row.getAttribute('data-id');
+                const cells = row.querySelectorAll('td');
+                const rowEmi = toTwoDecimals(cells[1]?.textContent || 0);
+                const rowPrincipal = toTwoDecimals(cells[2]?.textContent || 0);
+                const rowInterest = toTwoDecimals(cells[3]?.textContent || 0);
+
+                // cannot fully cover this row by amount or its principal/interest composition; stop
+                if (remainingForFulls < rowEmi || remainingPrincipal < rowPrincipal || remainingInterest < rowInterest) break;
+ 
+                const status = window.EMI_STATUS_BY_ID?.get(String(rowEmiId));
+                const isCollected = window.COLLECTED_EMI_IDS?.has(String(rowEmiId));
+                const alreadyVerified = status === 'verified';
+ 
+                // Step 1: ensure collected in DB if not yet
+                if (!isCollected) {
+                    const collectRes = await fetch('/branch/api/emi-collect/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrftoken,
+                        },
+                        body: JSON.stringify({
+                            emi_id: rowEmiId,
+                            loan_ref_no: loanRef,
+                            amount_received: toTwoDecimals(rowEmi),
+                            principal_received: toTwoDecimals(rowPrincipal),
+                            interest_received: toTwoDecimals(rowInterest),
+                            payment_mode: 'Cash'
+                        })
+                    });
+                    const collectData = await collectRes.json().catch(() => ({}));
+                    if (!collectRes.ok) throw new Error(collectData.detail || collectData.message || `Failed to collect EMI ${rowEmiId}`);
+
+                    // Update collected state maps
+                    window.EMI_STATUS_BY_ID = window.EMI_STATUS_BY_ID || new Map();
+                    window.COLLECTED_EMI_IDS = window.COLLECTED_EMI_IDS || new Set();
+                    window.COLLECTED_EMI_AMOUNTS = window.COLLECTED_EMI_AMOUNTS || new Map();
+                    window.COLLECTED_EMI_PRINCIPAL_AMOUNTS = window.COLLECTED_EMI_PRINCIPAL_AMOUNTS || new Map();
+                    window.COLLECTED_EMI_INTEREST_AMOUNTS = window.COLLECTED_EMI_INTEREST_AMOUNTS || new Map();
+
+                    window.EMI_STATUS_BY_ID.set(String(rowEmiId), 'collected');
+                    window.COLLECTED_EMI_IDS.add(String(rowEmiId));
+                    window.COLLECTED_EMI_AMOUNTS.set(String(rowEmiId), toTwoDecimals(rowEmi));
+                    window.COLLECTED_EMI_PRINCIPAL_AMOUNTS.set(String(rowEmiId), toTwoDecimals(rowPrincipal));
+                    window.COLLECTED_EMI_INTEREST_AMOUNTS.set(String(rowEmiId), toTwoDecimals(rowInterest));
                 }
-                // row background to light green
-                Array.from(tr.classList).filter(c => c.startsWith('bg-')).forEach(c => tr.classList.remove(c));
-                tr.classList.add('bg-gray-100');
-                // Disable Receive button
-                const recvBtn = document.getElementById(`receive-btn-${emiId}`) || tr.querySelector('button[id^="receive-btn-"]');
-                if (recvBtn) {
-                    recvBtn.disabled = true;
-                    recvBtn.textContent = 'Verified';
-                    // reset previous classes and apply a neutral disabled look
-                    recvBtn.classList.remove('bg-green-100','text-green-800','hover:bg-blue-500','hover:text-white','border','border-blue-500');
-                    recvBtn.classList.add('bg-gray-200','text-gray-500','border','border-gray-300','opacity-60','cursor-not-allowed');
+
+                // Step 2: verify in DB
+                if (!alreadyVerified) {
+                    // Include remaining values only for the first verification in this cascade
+                    const verifyPayload = (i === startIndex) ? {
+                        loan_ref_no: loanRef,
+                        remaining_balance: toTwoDecimals(remain_balance),
+                        remaining_principal: toTwoDecimals(remain_principal),
+                        remaining_interest: toTwoDecimals(ramain_interest)
+                    } : {};
+
+                    const verifyRes = await fetch(`/branch/api/emi-recieve/${rowEmiId}/`, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrftoken,
+                        },
+                        body: JSON.stringify(verifyPayload)
+                    });
+                    const verifyData = await verifyRes.json().catch(() => ({}));
+                    if (!verifyRes.ok) throw new Error(verifyData.detail || verifyData.message || `Receive failed for EMI ${rowEmiId}`);
+
+                    // Mark verified
+                    window.EMI_STATUS_BY_ID = window.EMI_STATUS_BY_ID || new Map();
+                    window.EMI_STATUS_BY_ID.set(String(rowEmiId), 'verified');
+
+                    // Update UI for this row
+                    const statusSpan = row.querySelector('.emi-status') || row.querySelector('td:nth-child(5) span');
+                    if (statusSpan) {
+                        statusSpan.textContent = 'Verified';
+                        statusSpan.className = 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-200 text-gray-500 border border-gray-500';
+                    }
+                    Array.from(row.classList).filter(c => c.startsWith('bg-')).forEach(c => row.classList.remove(c));
+                    row.classList.add('bg-gray-100');
+                    const actionsCell = row.querySelector('td:last-child');
+                    const recvBtn = document.getElementById(`receive-btn-${rowEmiId}`) || actionsCell?.querySelector('button[id^="receive-btn-"]');
+                    if (recvBtn) {
+                        recvBtn.disabled = true;
+                        recvBtn.textContent = 'Verified';
+                        recvBtn.classList.remove('bg-green-100','text-green-800','hover:bg-blue-500','hover:text-white','border','border-blue-500');
+                        recvBtn.classList.add('bg-gray-200','text-gray-500','border','border-gray-300','opacity-60','cursor-not-allowed');
+                    }
                 }
-                // Ensure the View Collection Detail button is visible immediately
-                ensureViewCollectionButton(String(emiId));
+
+                // Decrease budget by full EMI and continue
+                remainingForFulls = toTwoDecimals(remainingForFulls - rowEmi);
             }
 
-            // Update global state to reflect verified status immediately
-            window.EMI_STATUS_BY_ID = window.EMI_STATUS_BY_ID || new Map();
-            window.COLLECTED_EMI_IDS = window.COLLECTED_EMI_IDS || new Set();
-            window.EMI_STATUS_BY_ID.set(String(emiId), 'verified');
-            window.COLLECTED_EMI_IDS.add(String(emiId));
-
-            // Instantly adjust header totals based on this row's amounts
-            applyCollectedStateToTable()
-
+            window.showToast && showToast('EMIs collected and verified successfully', 'success');
+            applyCollectedStateToTable(total_emi);
+            refreshCollectButtonStates();
+            setTimeout(() => window.location.reload(), 3000);
             closeReceiveConfirmModal();
         } catch (err) {
             window.showToast && showToast(err.message || 'Receive failed', 'error');
         } finally {
             btn.disabled = false;
-            // restore button text for next time
             btn.textContent = 'Receive';
         }
     }
@@ -1396,7 +1707,7 @@
                 <g>
                     <g>
                         <g>
-                            <path d="M26.5,27h-13c-0.8,0-1.5-0.7-1.5-1.5v-11c0-0.8,0.7-1.5,1.5-1.5h4c0.8,0,1.5,0.7,1.5,1.5v1c0,0.3,0.2,0.5,0.5,0.5h7     c0.8,0,1.5,0.7,1.5,1.5v8C28,26.3,27.3,27,26.5,27z M13.5,14c-0.3,0-0.5,0.2-0.5,0.5v11c0,0.3,0.2,0.5,0.5,0.5h13c0.3,0,0.5-0.2,0.5-0.5v-8c0-0.3-0.2-0.5-0.5-0.5h-7c-0.8,0-1.5-0.7-1.5-1.5v-1c0-0.3-0.2-0.5-0.5-0.5H13.5z"/>
+                <path d="M26.5,27h-13c-0.8,0-1.5-0.7-1.5-1.5v-11c0-0.8,0.7-1.5,1.5-1.5h4c0.8,0,1.5,0.7,1.5,1.5v1c0,0.3,0.2,0.5,0.5,0.5h7c0.8,0,1.5,0.7,1.5,1.5v8C28,26.3,27.3,27,26.5,27z M13.5,14c-0.3,0-0.5,0.2-0.5,0.5v11c0,0.3,0.2,0.5,0.5,0.5h13c0.3,0,0.5-0.2,0.5-0.5v-8c0-0.3-0.2-0.5-0.5-0.5h-7c-0.8,0-1.5-0.7-1.5-1.5v-1c0-0.3-0.2-0.5-0.5-0.5H13.5z"/>
                         </g>
                         <g>
                             <path d="M21.2,24.4c-0.1,0-0.3,0-0.4-0.1L20,23.9l-0.9,0.4c-0.3,0.2-0.8,0.1-1-0.2c-0.2-0.2-0.2-0.4-0.2-0.7l0.1-1l-0.7-0.7     c-0.2-0.2-0.3-0.5-0.2-0.8c0.1-0.3,0.3-0.5,0.7-0.6l1-0.2l0.5-0.9c0.3-0.6,1.2-0.6,1.5,0l0.5,0.9l1,0.2c0.3,0.1,0.6,0.3,0.7,0.6     c0.1,0.3,0,0.6-0.2,0.8l-0.7,0.7l0.1,1c0,0.2,0,0.5-0.2,0.7C21.7,24.3,21.5,24.4,21.2,24.4z M18.3,21.3l0.5,0.5     c0.2,0.2,0.3,0.5,0.2,0.7L19,23.3l0.7-0.3c0.2-0.1,0.5-0.1,0.7,0l0.7,0.3l-0.1-0.7c0-0.3,0-0.5,0.2-0.7l0.5-0.5l-0.7-0.1     c-0.3,0-0.5-0.2-0.6-0.4L20,20.1l-0.3,0.7c-0.1,0.2-0.3,0.4-0.6,0.4L18.3,21.3z"/>
@@ -1420,7 +1731,7 @@
         // Fallback to EMI payment index
         window.location.href = "{% url 'branch:emi_payment' %}";
     }
-
+  
     // --- Collect Confirm Modal helpers (added) ---
     function openConfirm(message, onConfirm, anchorEl) {
 
@@ -1430,6 +1741,8 @@
         const confirmOk = document.getElementById('confirm-ok');
         const confirmCancel = document.getElementById('confirm-cancel');
         const confirmAmount = document.getElementById('confirm-amount');
+        console.log('confirmAmount--', confirmAmount);
+        
         const confirmAmountError = document.getElementById('confirm-amount-error');
     
       if (confirmText) confirmText.textContent = message || 'Are you sure?';
@@ -1466,18 +1779,19 @@
             const buckets = Math.max(0, Math.floor((window.innerWidth - baseW) / step));
             const shift = buckets * perStep;
             left = (left - 120) - shift;
-            const maxLeft = window.scrollX + window.innerWidth - panelWidth - 16;
+            const maxLeft = window.scrollX + window.innerWidth - panelWidth - 10;
             left = Math.max(window.scrollX + 16, Math.min(left, maxLeft));
             const bottomOverflow = top + panelHeight - (window.scrollY + window.innerHeight);
             if (bottomOverflow > 0) {
-              top = rect.top - panelHeight - margin + window.scrollY;
+              top = rect.top + scrollY - panelHeight - margin;
             }
+
             confirmPanel.style.top = `${top}px`;
             confirmPanel.style.left = `${left}px`;
             confirmPanel.style.visibility = 'visible';
           }
-        }
-     } catch (e) {
+          }
+        } catch (e) {
           // Fallback center
           confirmPanel.style.position = 'fixed';
           confirmPanel.style.top = '50%';
@@ -1488,7 +1802,7 @@
 
         // Prefill amount to 0.00 and clear errors
         if (confirmAmount) {
-          confirmAmount.value = '0.00';
+          confirmAmount.value = '';
           if (confirmAmountError) confirmAmountError.classList.add('hidden');
         }
 

@@ -1901,8 +1901,6 @@ class upcomingEMIAPIView(APIView):
             return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-
-
 class AssignAgentToEMI(APIView):
     def post(self, request, *args, **kwargs):
         branch_manager_id = request.session.get('branch_manager_id')
@@ -2040,7 +2038,41 @@ class receiveEmiDetailAPI(APIView):
         if not collection:
             return Response({'detail': 'No collection record found for this EMI.'}, status=status.HTTP_404_NOT_FOUND)
 
-        # Idempotency: if already verified and EMI marked paid, return success
+        period = (
+            LoanPeriod.objects
+            .filter(loan_application=emi.loan_application)
+            .order_by('-created_at', '-id')
+            .first()
+        )
+        # Try to persist remaining values on the LoanApplication if provided
+        # We always attach to the EMI's loan_application to avoid cross-branch issues
+        try:
+            remaining_updates = {}
+            rb = request.data.get('remaining_balance', None)
+            rp = request.data.get('remaining_principal', None)
+            ri = request.data.get('remaining_interest', None)
+            # Parse and validate if provided (allow "0" / 0)
+            if rb is not None and rb != '':
+                remaining_updates['remaining_balance'] = Decimal(str(rb))
+            if rp is not None and rp != '':
+                remaining_updates['remaining_principal'] = Decimal(str(rp))
+            if ri is not None and ri != '':
+                remaining_updates['remaining_interest'] = Decimal(str(ri))
+            if remaining_updates:
+                # loan_app = emi.loan_application
+                # for k, v in remaining_updates.items():
+                #     setattr(loan_app, k, v)
+                # # Persist only the updated fields
+                # loan_app.save(update_fields=list(remaining_updates.keys()))
+                if period:
+                    for k, v in remaining_updates.items():
+                        setattr(period, k, v)
+                    period.save(update_fields=list(remaining_updates.keys()))
+        except Exception as _remain_err:
+            # Don't fail the main flow if remaining values are malformed; report as 400 only if they were provided
+            return Response({'detail': f'Invalid remaining values: {_remain_err}'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Idempotency: if already verified and EMI marked paid, return success (after any remaining-values update above)
         if collection.status == 'verified' and emi.paid:
             return Response({
                 'success': True,
@@ -2051,7 +2083,10 @@ class receiveEmiDetailAPI(APIView):
                 'collection_id': collection.collected_id,
                 'verified_by': branch_manager.id,
                 'verified_at': collection.verified_at,
-                'status': collection.status
+                'status': collection.status,
+                'remaining_balance': getattr(emi.loan_application, 'remaining_balance', None),
+                'remaining_principal': getattr(emi.loan_application, 'remaining_principal', None),
+                'remaining_interest': getattr(emi.loan_application, 'remaining_interest', None),
             }, status=status.HTTP_200_OK)
 
         try:
@@ -2213,13 +2248,131 @@ class receiveEmiDetailAPI(APIView):
                     'next_emi_amount': next_emi_amount,
                     'next_emi_due_date': next_emi_due_date,
                     'unpaid_emis_to_next': unpaid_emis_to_next,
-                    'unpaid_emis_total': unpaid_emis_total,
+                    # 'unpaid_emis_total': unpaid_emis_total,
+                    # 'remaining_balance': getattr(emi.loan_application, 'remaining_balance', None),
+                    # 'remaining_principal': getattr(emi.loan_application, 'remaining_principal', None),
+                    # 'remaining_interest': getattr(emi.loan_application, 'remaining_interest', None),
+                    'remaining_balance': getattr(period, 'remaining_balance', None) if period else None,
+                    'remaining_principal': getattr(period, 'remaining_principal', None) if period else None,
+                    'remaining_interest': getattr(period, 'remaining_interest', None) if period else None,
                 }, status=status.HTTP_200_OK)
             
         except Exception as e:
             return Response({'detail': f'Failed to verify collection: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
+## get Emi scedule data ##
+class GetEmiScedulePaidDataAPI(APIView):
+    def get(self, request):
 
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch = branch_manager.branch   
+            # Fetch all paid EMI schedules for this branch
+            paid_emis = (
+                LoanEMISchedule.objects
+                .select_related('loan_application')
+                .filter(loan_application__branch=branch, paid=True)
+                .order_by('-paid_date', '-installment_date')
+            )
+            data = [
+                {
+                    'emi_id': emi.id,
+                    'loan_ref_no': emi.loan_application.loan_ref_no,
+                    'installment_date': emi.installment_date,
+                    'installment_amount': emi.installment_amount,
+                    'principal_amount': emi.principal_amount,
+                    'interest_amount': emi.interest_amount,
+                    'paid': emi.paid,
+                    'paid_date': emi.paid_date,
+                    'payment_reference': emi.payment_reference,
+                }
+                for emi in paid_emis
+            ]
+        
+            return Response({'count': len(data), 'results': data}, status=status.HTTP_200_OK)
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({'detail': f'Failed to fetch paid EMI schedules: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+##### loan paid emi collected API #####
+class loanPaidEmiCollectedAPI(APIView):
+    def get(self, request, loan_ref_no, *args, **kwargs):
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch = branch_manager.branch
+
+            # Ensure the loan exists in this branch
+            try:
+                loan_app = LoanApplication.objects.get(loan_ref_no=loan_ref_no, branch=branch)
+            except LoanApplication.DoesNotExist:
+                return Response({'detail': 'Loan not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+            # Fetch all paid EMIs for this loan
+            paid_emis = (
+                LoanEMISchedule.objects
+                .select_related('loan_application')
+                .filter(loan_application=loan_app, paid=True)
+                .order_by('-paid_date', '-installment_date')
+            )
+
+            results = [
+                {
+                    'emi_id': emi.id,
+                    'loan_ref_no': emi.loan_application.loan_ref_no,
+                    'installment_date': emi.installment_date,
+                    'installment_amount': emi.installment_amount,
+                    'principal_amount': emi.principal_amount,
+                    'interest_amount': emi.interest_amount,
+                    'paid': emi.paid,
+                    'paid_date': emi.paid_date,
+                    'payment_reference': emi.payment_reference,
+                }
+                for emi in paid_emis
+            ]
+
+            return Response({'count': len(results), 'results': results}, status=status.HTTP_200_OK)
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+########### Loan remaining API ################
+class LoanRemainingAPI(APIView):
+    def get(self, request, loan_ref_no, *args, **kwargs):
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            manager = BranchManager.objects.get(id=branch_manager_id)
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            loan_app = LoanApplication.objects.get(loan_ref_no=loan_ref_no, branch=manager.branch)
+        except LoanApplication.DoesNotExist:
+            return Response({'detail': 'Loan not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Get latest LoanPeriod for this loan application
+        period = LoanPeriod.objects.filter(loan_application=loan_app).order_by('-created_at').first()
+        if not period:
+            return Response({'detail': 'Loan period not found for this loan.'}, status=status.HTTP_404_NOT_FOUND)
+
+        data = {
+            'loan_ref_no': loan_app.loan_ref_no,
+            'remaining_balance': getattr(period, 'remaining_balance', None),
+            'remaining_principal': getattr(period, 'remaining_principal', None),
+            'remaining_interest': getattr(period, 'remaining_interest', None),
+        }
+        return Response(data, status=status.HTTP_200_OK)
+##########
 
 @method_decorator(branch_manager_required, name='dispatch')
 class DueEmiView(TemplateView):
@@ -2419,5 +2572,3 @@ class OverDueEmiAPIView(APIView):
 
 class DisburLoadPDF(TemplateView):
     template_name='loan-disbursed/loan_disbursed_fund_pdf.html'
-
-

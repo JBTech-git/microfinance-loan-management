@@ -4,7 +4,7 @@ from headquater.models import Branch, HeadquarterEmployee
 import uuid
 from django.utils import timezone
 from django.core.exceptions import ValidationError
-
+from decimal import Decimal, ROUND_HALF_UP
 
 
 class LoanApplication(models.Model):
@@ -54,8 +54,8 @@ class LoanApplication(models.Model):
 
     def __str__(self):
         return f"{self.loan_ref_no} - {self.customer.full_name}"
-    
-    
+
+
 class CustomerDetail(models.Model):
     loan_application = models.ForeignKey('LoanApplication', on_delete=models.SET_NULL, null=True, blank=True, related_name='customer_details')
     customer_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
@@ -334,6 +334,10 @@ class LoanPeriod(models.Model):
     installment_size = models.DecimalField(max_digits=12, decimal_places=2, help_text="EMI or installment amount")
     realizable_amount = models.DecimalField(max_digits=12, decimal_places=2, help_text="Total amount to be realized (principal + interest)")
     number_of_installments = models.PositiveIntegerField(help_text="Number of installments")
+    # Remaining amounts after receive/verification actions
+    remaining_balance = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, default=None)
+    remaining_principal = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, default=None)
+    remaining_interest = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, default=None)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -543,6 +547,13 @@ class EmiCollectionDetail(models.Model):
         if not self.collected_id:
             short_uuid = str(uuid.uuid4())[:8].upper()
             self.collected_id = f"COL-{short_uuid}"
+        # Normalize monetary fields to two decimal places
+        if self.amount_received is not None:
+            self.amount_received = Decimal(self.amount_received).quantize(Decimal('0.00'), rounding=ROUND_HALF_UP)
+        if self.principal_received is not None:
+            self.principal_received = Decimal(self.principal_received).quantize(Decimal('0.00'), rounding=ROUND_HALF_UP)
+        if self.interest_received is not None:
+            self.interest_received = Decimal(self.interest_received).quantize(Decimal('0.00'), rounding=ROUND_HALF_UP)
         # Validate XOR constraint before saving
         self.full_clean()
         super().save(*args, **kwargs)
