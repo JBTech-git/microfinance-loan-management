@@ -1450,3 +1450,52 @@ class GetEmiCollectionDetailByEmiAPI(APIView):
             return Response(data, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class EmiCollectedOnlyDataAPI(APIView):
+    def get(self, request, loan_ref_no: str):
+        try:
+            rows = (
+                EmiCollectionDetail.objects
+                .filter(
+                    loan_application__loan_ref_no=loan_ref_no,
+                    collected=True
+                )
+                .order_by('-collected_at')
+                .values(
+                    'collected_id',
+                    'emi_id',
+                    'loan_application__loan_ref_no',
+                    'amount_received',
+                    'principal_received',
+                    'interest_received',
+                    'payment_mode',
+                    'payment_reference',
+                    'collected_at',
+                    'verified_at',
+                    'status',
+                    'remarks',
+                )
+            )
+
+            data = [
+                {
+                    'collected_id': r['collected_id'],
+                    'emi_id': r['emi_id'],
+                    'loan_ref_no': r['loan_application__loan_ref_no'],
+                    'amount_received': str(r['amount_received']) if r['amount_received'] is not None else None,
+                    'principal_received': str(r['principal_received']) if r['principal_received'] is not None else None,
+                    'interest_received': str(r['interest_received']) if r['interest_received'] is not None else None,
+                    'payment_mode': r['payment_mode'],
+                    'payment_reference': r['payment_reference'],
+                    'collected_at': r['collected_at'],
+                    'verified_at': r['verified_at'],
+                    'status': r['status'],
+                    'remarks': r['remarks'],
+                }
+                for r in rows
+            ]
+
+            return Response(data, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

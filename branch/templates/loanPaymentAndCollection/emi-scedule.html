@@ -63,7 +63,7 @@
                             </div>
                             <div>
                                 <div class="flex gap-2">
-                                    <h3 class="text-xs text-gray-600 font-semibold">Collected: <span
+                                    <h3 class="text-xs text-gray-600 font-semibold">Received: <span
                                         class="text-sm text-green-600 font-semibold" id="collected-emi-amount">₹ 0.00</span></h3>
                                     <h3 class="text-xs text-gray-600 font-semibold">Due: <span
                                             class="text-sm text-red-600 font-semibold" id="remaining-emi-amount">₹ 0.00</span></h3>
@@ -79,7 +79,7 @@
                             </div>
                             <div>
                                 <div class="flex gap-2">
-                                    <h3 class="text-xs text-gray-600 font-semibold">Collected: <span
+                                    <h3 class="text-xs text-gray-600 font-semibold">Received: <span
                                         class="text-sm text-green-600 font-semibold" id="collected-principal-amount">₹0.00</span></h3>
                                     <h3 class="text-xs text-gray-600 font-semibold">Due: <span
                                             class="text-sm text-red-600 font-semibold" id="remaining-principal-amount">₹0.00</span></h3>
@@ -95,13 +95,19 @@
                             </div>
                             <div>
                                 <div class="flex gap-2">
-                                    <h3 class="text-xs text-gray-600 font-semibold">Collected: <span
+                                    <h3 class="text-xs text-gray-600 font-semibold">Received: <span
                                         class="text-sm text-green-600 font-semibold" id="collected-interest-amount">₹0.00</span></h3>
                                     <h3 class="text-xs text-gray-600 font-semibold">Due: <span
                                             class="text-sm text-red-600 font-semibold" id="remaining-interest-amount">₹0.00</span></h3>
                                     <h3 class="text-xs text-gray-600 font-semibold">Excess: <span
                                             class="text-sm text-blue-600 font-semibold" id="excess-emi-interest">₹ 0.00</span></h3>
                                 </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div>
+                                <h3 class="text-sm text-gray-600 font-semibold mb-5 flex items-center gap-1">Total Collected: <p class="text-md text-blue-700 font-bold"> ₹ </p> <span
+                                        class="text-lg text-blue-700 font-bold" id="total-collected-amount"> 0.00</span></h3>
                             </div>
                         </div>
                     </div>
@@ -517,6 +523,25 @@
                     console.error('Failed to fetch paid EMI schedule by loan_ref_no:', err);
                 });
         }
+
+        fetch(`/branch/api/emi-collect-only-data/${encodeURIComponent(loanRefNo)}/`)
+            .then(res => res.json())
+            .then(data => {
+                console.log('emi collect only data-', data);
+                const totalCollected = (data || []).reduce((sum, item) => {
+                    const amt = parseFloat(item.amount_received);
+                    return sum + (Number.isFinite(amt) ? amt : 0);
+                }, 0);
+
+                window.TOTAL_COLLECTED = totalCollected.toFixed(2);
+            })
+            .catch(err => {
+                console.error('Failed to fetch emi collect only data:', err);
+            });
+
+            setTimeout(()=>{
+                document.getElementById('total-collected-amount').textContent = toTwoDecimals(window.TOTAL_COLLECTED || 0) - toTwoDecimals(window.TOTAL_EMI_AMOUNT || 0);
+            }, 3000)
 
         
     });
@@ -1090,6 +1115,7 @@
             const totalPaid = toTwoDecimals(window.PAID_EMI_SUM_BY_LOAN?.total_installment_amount || 0);
             const remainingBalance = toTwoDecimals(window.REMAINING_EMI_DATA?.remaining_balance || 0);
             console.log('remainingBalance-', remainingBalance);
+            const totalCollected = toTwoDecimals(window.TOTAL_COLLECTED || 0);
             
             // const dueAmount = toTwoDecimals(totalEmi - totalPaid);
             const dueAmount = toTwoDecimals(Math.max(0, totalEmi - totalPaid));
@@ -1098,6 +1124,7 @@
             console.log('lastInstallmentAmount-', lastInstallmentAmount);
             const paidPlusRemaining = toTwoDecimals(remainingBalance + lastInstallmentAmount);
             console.log('paidPlusRemaining-', paidPlusRemaining);
+            const totalCollectedPlusRemaining = toTwoDecimals(totalEmi - totalCollected);
 
             const maxPayable = toTwoDecimals((dueAmount - remainingBalance)); // exactly finish the loan
             console.log('maxPayable-', maxPayable);
@@ -1127,7 +1154,12 @@
                 window.showToast && showToast(`Collected amount must be less than Due amount.  (₹${toTwoDecimals(dueAmount).toFixed(2)})`, 'error');
                 return;
             }
-    
+            // 3) Collected amount must be less than the total collected amount
+            if (amount > totalCollectedPlusRemaining) {
+                if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                window.showToast && showToast(`Collected amount must be less than total collected amount.  (₹${toTwoDecimals(totalCollectedPlusRemaining).toFixed(2)})`, 'error');
+                return;
+            }
             
             if (amount > maxPayable) {
                 if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
@@ -1268,6 +1300,7 @@
             const totalPaid = toTwoDecimals(window.PAID_EMI_SUM_BY_LOAN?.total_installment_amount || 0);
             const remainingBalance = toTwoDecimals(window.REMAINING_EMI_DATA?.remaining_balance || 0);
             console.log('remainingBalance-', remainingBalance);
+            const totalCollected = toTwoDecimals(window.TOTAL_COLLECTED || 0);
             
             // const dueAmount = toTwoDecimals(totalEmi - totalPaid);
             const dueAmount = toTwoDecimals(Math.max(0, totalEmi - totalPaid));
@@ -1276,6 +1309,7 @@
             console.log('lastInstallmentAmount-', lastInstallmentAmount);
             const paidPlusRemaining = toTwoDecimals(remainingBalance + lastInstallmentAmount);
             console.log('paidPlusRemaining-', paidPlusRemaining);
+            const totalCollectedPlusRemaining = toTwoDecimals(totalEmi - totalCollected);
 
             const maxPayable = toTwoDecimals((dueAmount - remainingBalance)); // exactly finish the loan
             console.log('maxPayable-', maxPayable);
@@ -1306,6 +1340,12 @@
                 return;
             }
     
+            // 3) Collected amount must be less than the total collected amount
+            if (amount > totalCollectedPlusRemaining) {
+                if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                window.showToast && showToast(`Collected amount must be less than total collected amount.  (₹${toTwoDecimals(totalCollectedPlusRemaining).toFixed(2)})`, 'error');
+                return;
+            }
             
             if (amount > maxPayable) {
                 if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }

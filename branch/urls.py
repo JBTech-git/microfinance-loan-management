@@ -62,7 +62,7 @@ from .views import (
     LoanRemainingAPI,
     loanPaidEmiCollectedAPI,
 )
-from loan.views import NewLoanApplicationAPI, EmiCollectedAPIView, EmiCollectionRejectAPI, GetEmiCollectionDetailAPI, EmiReCollectAPI, GetEmiCollectionDetailByEmiAPI, NewLaonApplicationPdf
+from loan.views import NewLoanApplicationAPI, EmiCollectedAPIView, EmiCollectionRejectAPI, GetEmiCollectionDetailAPI, EmiReCollectAPI, GetEmiCollectionDetailByEmiAPI, NewLaonApplicationPdf, EmiCollectedOnlyDataAPI
 
 app_name = 'branch'
 
@@ -176,4 +176,5 @@ urlpatterns +=[
     path('api/emi-collection-detail/<int:emi_id>/', GetEmiCollectionDetailByEmiAPI.as_view(), name='api_emi_collection_detail_by_emi'),
     path('api/loan-emi-collected/<str:loan_ref_no>/', loanPaidEmiCollectedAPI.as_view(), name='api_paid_emi_collected'),
     path('api/loan-emi-remaining/<str:loan_ref_no>/', LoanRemainingAPI.as_view(), name='loan-remaining'),
+    path('api/emi-collect-only-data/<str:loan_ref_no>/', EmiCollectedOnlyDataAPI.as_view(), name='api_emi_collect_only_data'),
 ]

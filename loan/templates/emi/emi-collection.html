@@ -313,6 +313,24 @@
 
             // Also refresh remaining and paid EMI aggregates for this specific loan
             if (loanRefNo) {
+
+                // fetch emi collect only data
+                fetch(`/branch/api/emi-collect-only-data/${encodeURIComponent(loanRefNo)}/`)
+                    .then(res => res.json())
+                    .then(data => {
+                        console.log('emi collect only data-', data);
+                        const totalCollected = (data || []).reduce((sum, item) => {
+                            const amt = parseFloat(item.amount_received);
+                            return sum + (Number.isFinite(amt) ? amt : 0);
+                        }, 0);
+
+                        window.TOTAL_COLLECTED = totalCollected.toFixed(2);
+                        console.log('total collected---', window.TOTAL_COLLECTED);
+                    })
+                    .catch(err => {
+                        console.error('Failed to fetch emi collect only data:', err);
+                    });
+            
                 // Remaining EMI details
                 fetch(`/branch/api/loan-emi-remaining/${encodeURIComponent(loanRefNo)}/`)
                     .then(response => response.json())
@@ -414,6 +432,7 @@
                 const totalPaid = toTwoDecimals(window.PAID_EMI_SUM_BY_LOAN?.total_installment_amount || 0);
                 const remainingBalance = toTwoDecimals(window.REMAINING_EMI_DATA?.remaining_balance || 0);
                 console.log('remainingBalance-', toFixed2(remainingBalance));
+                const totalCollected = toTwoDecimals(window.TOTAL_COLLECTED || 0);
 
                 // const dueAmount = toTwoDecimals(totalEmi - totalPaid);
                 const dueAmount = toTwoDecimals(Math.max(0, totalEmi - totalPaid));
@@ -422,6 +441,7 @@
                 console.log('lastInstallmentAmount-', toFixed2(lastInstallmentAmount));
                 const paidPlusRemaining = toTwoDecimals(remainingBalance + lastInstallmentAmount);
                 console.log('paidPlusRemaining-', toFixed2(paidPlusRemaining));
+                const totalCollectedPlusRemaining = toTwoDecimals(totalEmi - totalCollected);
 
                 const maxPayable = toTwoDecimals((dueAmount - remainingBalance)); // exactly finish the loan
                 console.log('maxPayable-', toFixed2(maxPayable));
@@ -451,6 +471,13 @@
                 if (!(amountNum <= Number(dueAmount))) {
                     if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
                     window.showToast && showToast(`Collected amount must be less than Due amount.  (₹${toFixed2(dueAmount)})`, 'error');
+                    return;
+                }
+
+                // 3) Collected amount must be less than the total collected amount
+                if (amountNum > Number(totalCollectedPlusRemaining)) {
+                    if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                    window.showToast && showToast(`Collected amount must be less than total collected amount.  (₹${toFixed2(totalCollectedPlusRemaining)})`, 'error');
                     return;
                 }
 
@@ -713,6 +740,8 @@
                     const dueAmount = toTwoDecimals(Math.max(0, totalEmi - totalPaid));
                     const lastInstallmentAmount = toTwoDecimals(singleInstallmentAmount - remainingBalance || 0);
                     const maxPayable = toTwoDecimals((dueAmount - remainingBalance)); // exactly finish the loan
+                    const totalCollected = toTwoDecimals(window.TOTAL_COLLECTED || 0);
+                    const totalCollectedPlusRemaining = toTwoDecimals(totalEmi - totalCollected);
 
                     // Must be a valid positive number
                     if (!Number.isFinite(amountNum) || amountNum <= 0) {
@@ -727,6 +756,11 @@
                     // 2) Collected amount must be less than the due amount
                     if (!(amountNum <= Number(dueAmount))) {
                         window.showToast && showToast(`Collected amount must be less than Due amount.  (₹${toFixed2(dueAmount)})`, 'error');
+                        return;
+                    }
+                    // 3) Collected amount must be less than the total collected amount
+                    if (amountNum > Number(totalCollectedPlusRemaining)) {
+                        window.showToast && showToast(`Collected amount must be less than total collected amount.  (₹${toFixed2(totalCollectedPlusRemaining)})`, 'error');
                         return;
                     }
                     // Additional guard when trying to close a loan with extra payment
