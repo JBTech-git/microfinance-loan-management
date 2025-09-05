@@ -128,6 +128,34 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+
+        async function fetchEmiSchedules(loanRefNo) {
+            try {
+                const response = await fetch(`{% url 'branch:api_emi_statement' %}?loan_ref_no=${loanRefNo}`);
+                const data = await response.json();
+                console.log('fetch emi data', data.schedules);
+                
+                if (!data || !Array.isArray(data.schedules)) {
+                throw new Error('Invalid EMI schedule format');
+                }
+
+                const totalEmiAmount = (data.schedules || []).reduce((sum, schedule) => {
+                    const val = typeof schedule.installment_amount === 'string' ? parseFloat(schedule.installment_amount) : Number(schedule.installment_amount || 0);
+                    return sum + (Number.isFinite(val) ? val : 0);
+                }, 0);
+                window.TOTAL_EMI_AMOUNT = totalEmiAmount;
+                console.log('TOTAL_EMI_AMOUNT (sum):', window.TOTAL_EMI_AMOUNT);
+            } catch (error) {
+            console.error('Error:', error);
+            alert('An error occurred while fetching EMI schedules');
+            }
+        }
+
+        
+
+        
+
+
         function getCSRFToken() {
             const name = 'csrftoken=';
             const decodedCookie = decodeURIComponent(document.cookie);
@@ -148,6 +176,12 @@
             // Round to 2 DP and format as string with exactly 2 decimals
             return (Math.round(n * 100) / 100).toFixed(2);
         }
+
+        // Always format any amount to a 2-decimal string for display
+        const toFixed2 = (v) => {
+            const n = (typeof v === 'string') ? Number(v.replace(/,/g, '')) : Number(v);
+            return Number.isFinite(n) ? n.toFixed(2) : (0).toFixed(2);
+        };
 
         // Modal helpers
         const confirmModal = document.getElementById('confirm-modal');
@@ -256,6 +290,9 @@
             if (e.target === confirmModal) closeConfirm();
         });
 
+        confirmAmount.addEventListener('blur', () => {
+            confirmAmount.value = toFixed2(confirmAmount.value);
+        });
 
         const tbody = document.getElementById('emi-collect-tbody');
         const noMsg = document.getElementById('no-emi-collect');
@@ -266,6 +303,68 @@
             if (!btn) return;
             e.preventDefault();
             if (btn.disabled) return;
+
+            // Fetch and render EMI schedules for this specific loan before proceeding
+            const loanRefNo = btn.dataset.loanRefNo;
+            console.log('after clic loanRefNo---', loanRefNo);
+            if (loanRefNo && typeof fetchEmiSchedules === 'function') {
+                try { fetchEmiSchedules(loanRefNo); } catch (err) { console.error('Failed to fetch EMI schedules for loan:', loanRefNo, err); }
+            }
+
+            // Also refresh remaining and paid EMI aggregates for this specific loan
+            if (loanRefNo) {
+                // Remaining EMI details
+                fetch(`/branch/api/loan-emi-remaining/${encodeURIComponent(loanRefNo)}/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        console.log('remaining emi scedule----', window.REMAINING_EMI_DATA = data);
+                        window.REMAINING_EMI_DATA = data;
+                    })
+                    .catch(err => console.error('Failed to fetch remaining EMI data:', err));
+
+                // Paid EMI schedule sums for this loan
+                fetch(`/branch/api/loan-emi-collected/${encodeURIComponent(loanRefNo)}/`)
+                    .then(response => {
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        return response.json();
+                    })
+                    .then(data => {
+                        const items = Array.isArray(data?.results) ? data.results : Array.isArray(data) ? data : [];
+                        const singleInstallmentAmount = items[0]?.installment_amount ?? 0;
+
+                        const toNum = v => {
+                            const n = typeof v === 'string' ? parseFloat(v) : (typeof v === 'number' ? v : 0);
+                            return Number.isFinite(n) ? n : 0;
+                        };
+                        const sumBy = (arr, key) => arr.reduce((acc, it) => acc + toNum(it?.[key]), 0);
+
+                        const paidEmiSum = sumBy(items, 'installment_amount');
+                        const paidPrincipalSum = sumBy(items, 'principal_amount');
+                        const paidInterestSum = sumBy(items, 'interest_amount');
+
+                        // Update header counters if present on this page
+                        const emiEl = document.getElementById('collected-emi-amount');
+                        const prinEl = document.getElementById('collected-principal-amount');
+                        const intEl = document.getElementById('collected-interest-amount');
+                        if (emiEl) emiEl.textContent = `₹ ${paidEmiSum.toFixed(2)}`;
+                        if (prinEl) prinEl.textContent = `₹ ${paidPrincipalSum.toFixed(2)}`;
+                        if (intEl) intEl.textContent = `₹ ${paidInterestSum.toFixed(2)}`;
+
+                        // Expose globally for validation logic
+                        window.PAID_EMI_SUM_BY_LOAN = {
+                            loanRefNo,
+                            total_installment_amount: paidEmiSum,
+                            total_principal_amount: paidPrincipalSum,
+                            total_interest_amount: paidInterestSum,
+                            single_installment_amount: singleInstallmentAmount,
+                        };
+
+                        console.log('paid emi scedule based on loan_ref_no-', data);
+                    })
+                    .catch(err => {
+                        console.error('Failed to fetch paid EMI schedule by loan_ref_no:', err);
+                    });
+            }
 
             const assignmentId = btn.dataset.assignmentId;
             const amountReceived = parseFloat(btn.dataset.installmentAmount || '0');
@@ -297,40 +396,100 @@
             }
             // Ask for confirmation via modal, then proceed (position near this button)
             openConfirm('Confirm to mark this EMI as collected?', async (collectedAmount) => {
+                const originalBtnHtml = btn.innerHTML;
                 btn.disabled = true;
                 btn.textContent = 'Collecting...';
+
+                // Ensure the entered amount is normalized to two decimals for display
+                if (confirmAmount) {
+                    confirmAmount.value = toFixed2(confirmAmount.value);
+                }
+
+                // ---- Validation rules on collected amount ----
+                const amount = toTwoDecimals(collectedAmount);
+                const amountNum = Number(amount);
+                console.log('amount-', toFixed2(amountNum));
+                const totalEmi = toTwoDecimals(window.TOTAL_EMI_AMOUNT || 0);
+                const singleInstallmentAmount = toTwoDecimals(window.PAID_EMI_SUM_BY_LOAN?.single_installment_amount || 0);
+                const totalPaid = toTwoDecimals(window.PAID_EMI_SUM_BY_LOAN?.total_installment_amount || 0);
+                const remainingBalance = toTwoDecimals(window.REMAINING_EMI_DATA?.remaining_balance || 0);
+                console.log('remainingBalance-', toFixed2(remainingBalance));
+
+                // const dueAmount = toTwoDecimals(totalEmi - totalPaid);
+                const dueAmount = toTwoDecimals(Math.max(0, totalEmi - totalPaid));
+                console.log('dueAmount-', toFixed2(dueAmount));
+                const lastInstallmentAmount = toTwoDecimals(singleInstallmentAmount - remainingBalance || 0);
+                console.log('lastInstallmentAmount-', toFixed2(lastInstallmentAmount));
+                const paidPlusRemaining = toTwoDecimals(remainingBalance + lastInstallmentAmount);
+                console.log('paidPlusRemaining-', toFixed2(paidPlusRemaining));
+
+                const maxPayable = toTwoDecimals((dueAmount - remainingBalance)); // exactly finish the loan
+                console.log('maxPayable-', toFixed2(maxPayable));
+
+                // Detect second-to-last EMI (keep lastEmiId available)
+                const rows = Array.from(document.querySelectorAll('#emi-schedules-tbody tr[data-id]'));
+                console.log('rows------', rows);
+
+                const lastEmiId = rows.at(-1)?.getAttribute('data-id') ?? null;
+                const secondLastEmiId = rows.at(-2)?.getAttribute('data-id') ?? null;
+                const isSecondLastEmi = String(emiId) === String(secondLastEmiId);
+                const isLastEmi = String(emiId) === String(lastEmiId);
+
+                // Must be a valid positive number
+                if (!Number.isFinite(amountNum) || amountNum <= 0) {
+                    if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                    window.showToast && showToast('Please enter a valid collected amount greater than 0.', 'error');
+                    return;
+                }
+                // 1) Collected amount must be less than the total EMI amount
+                if (!(amountNum <= Number(totalEmi))) {
+                    if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                    window.showToast && showToast(`Collected amount must be less than total EMI amount (₹${toFixed2(totalEmi)}).`, 'error');
+                    return;
+                }
+                // 2) Collected amount must be less than the due amount
+                if (!(amountNum <= Number(dueAmount))) {
+                    if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                    window.showToast && showToast(`Collected amount must be less than Due amount.  (₹${toFixed2(dueAmount)})`, 'error');
+                    return;
+                }
+
+                if (amountNum > Number(maxPayable)) {
+                    if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                    window.showToast && showToast(
+                        `Max you can collect now (final EMI) is ₹${toFixed2(maxPayable)}. Your existing extra collected amount ₹${toFixed2(remainingBalance)}.`,
+                        'error'
+                    );
+                    return;
+                }
+
+                // On the last EMI, amount must be EXACTLY equal to maxPayable (no less, no more)
+                if (isLastEmi) {
+                    const epsilon = 0.01; // rounding tolerance
+                    const diff = Math.abs(amountNum - Number(maxPayable));
+                    if (diff > epsilon) {
+                        if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                        const relation = amountNum < Number(maxPayable) ? 'less than' : 'greater than';
+                        window.showToast && showToast(
+                            `Final EMI must be exactly ₹${toFixed2(maxPayable)}. You entered ₹${toFixed2(amountNum)} (${relation} required amount).`,
+                            'error'
+                        );
+                        return;
+                    }
+                }
 
                 const installmentAmount = amountReceived;
                 const principalAmount = principalReceived;
                 const interestAmount = interestReceived;
-                console.log(installmentAmount);
-                console.log(collectedAmount);
-                console.log(principalAmount);
-                console.log(interestAmount);
 
-                // full installment amount
                 const fullInstallment = Math.floor(collectedAmount / installmentAmount);
-                // console.log('full installment-', fullInstallment);
                 const balance = collectedAmount % installmentAmount;
-                // console.log('balance-', balance);
-                // full installment split 
                 const fullprincipal = fullInstallment * principalAmount;
-                // console.log('full principal received-', fullprincipal);
                 const fullinterest = fullInstallment * interestAmount;
-                // console.log('full interest received-', fullinterest);
-
-                // balance installment split
                 const balancePrincipal = balance * (principalAmount / installmentAmount);
-                // console.log('balance principal received-', balancePrincipal);
                 const balanceInterest = balance * (interestAmount / installmentAmount);
-                // console.log('balance interest received-', balanceInterest);
-
-                // total 
                 const totalPrincipal = +(fullprincipal + balancePrincipal).toFixed(2);
-                // console.log('total principal received-', totalPrincipal);
                 const totalInterest = +(fullinterest + balanceInterest).toFixed(2);
-                // console.log('total interest received-', totalInterest);
-                
 
                 try {
                     const res = await fetch('/agent/api/emi-collected/', {
@@ -400,6 +559,7 @@
                 }
 
                 data.forEach(collectEMI => {
+                    console.log('collect emi-', collectEMI.loan_ref_no);
                     // Determine if EMI is collectible today (installment date is today or in the past)
                     // const rawDate = collectEMI.installment_date;
                     // const parsed = new Date(rawDate);
@@ -429,7 +589,8 @@
                                    data-emi-id="${collectEMI.emi}"
                                    data-installment-amount="${collectEMI.installment_amount}"
                                    data-principal-amount="${collectEMI.principal_amount}"
-                                   data-interest-amount="${collectEMI.interest_amount}">Collect</a> 
+                                   data-interest-amount="${collectEMI.interest_amount}"
+                                   data-loan-ref-no="${collectEMI.loan_ref_no}">Collect</a> 
                         </td>
                     </tr>
                     `
@@ -444,7 +605,7 @@
                     .then(res => res.json())
                     .then(statusList => {
                         console.log('statusList-', statusList);
-                        
+
                         const collectedSet = new Set(
                             (statusList || [])
                                 .filter(item => item.status === 'collected' || item.status === 'verified')
@@ -457,7 +618,7 @@
                                 .map(item => String(item.assignment_id))
                         );
                         console.log('collected status-', collectedReject);
-                        
+
                         document.querySelectorAll('.btn-collect').forEach(btn => {
                             const aid = btn.dataset.assignmentId;
                             if (collectedSet.has(String(aid))) {
@@ -503,7 +664,7 @@
                                         // Intentionally not using a static aria-describedby id to avoid duplicates
                                     }
                                 }
-                                
+
                             }
                         });
 
@@ -536,6 +697,64 @@
             async function recollectEmi(btn, emiId) {
                 // Ask for collected amount first, then proceed like normal collect
                 openConfirm('Confirm to re-collect this EMI?', async (collectedAmount) => {
+                    // Normalize input display to two decimals
+                    if (confirmAmount) {
+                        confirmAmount.value = toFixed2(confirmAmount.value);
+                    }
+
+                    // ---- Validation rules on collected amount (same as Collect) ----
+                    const amount = toTwoDecimals(collectedAmount);
+                    const amountNum = Number(amount);
+                    console.log('recollect amount-', toFixed2(amountNum));
+                    const totalEmi = toTwoDecimals(window.TOTAL_EMI_AMOUNT || 0);
+                    const singleInstallmentAmount = toTwoDecimals(window.PAID_EMI_SUM_BY_LOAN?.single_installment_amount || 0);
+                    const totalPaid = toTwoDecimals(window.PAID_EMI_SUM_BY_LOAN?.total_installment_amount || 0);
+                    const remainingBalance = toTwoDecimals(window.REMAINING_EMI_DATA?.remaining_balance || 0);
+                    const dueAmount = toTwoDecimals(Math.max(0, totalEmi - totalPaid));
+                    const lastInstallmentAmount = toTwoDecimals(singleInstallmentAmount - remainingBalance || 0);
+                    const maxPayable = toTwoDecimals((dueAmount - remainingBalance)); // exactly finish the loan
+
+                    // Must be a valid positive number
+                    if (!Number.isFinite(amountNum) || amountNum <= 0) {
+                        window.showToast && showToast('Please enter a valid collected amount greater than 0.', 'error');
+                        return;
+                    }
+                    // 1) Collected amount must be less than the total EMI amount
+                    if (!(amountNum <= Number(totalEmi))) {
+                        window.showToast && showToast(`Collected amount must be less than total EMI amount (₹${toFixed2(totalEmi)}).`, 'error');
+                        return;
+                    }
+                    // 2) Collected amount must be less than the due amount
+                    if (!(amountNum <= Number(dueAmount))) {
+                        window.showToast && showToast(`Collected amount must be less than Due amount.  (₹${toFixed2(dueAmount)})`, 'error');
+                        return;
+                    }
+                    // Additional guard when trying to close a loan with extra payment
+                    if (amountNum > Number(maxPayable)) {
+                        window.showToast && showToast(
+                            `Max you can collect now (final EMI) is ₹${toFixed2(maxPayable)}. Your existing extra collected amount ₹${toFixed2(remainingBalance)}.`,
+                            'error'
+                        );
+                        return;
+                    }
+
+                    // For last EMI, enforce exact amount match within tolerance
+                    const rows = Array.from(document.querySelectorAll('#emi-schedules-tbody tr[data-id]'));
+                    const lastEmiId = rows.at(-1)?.getAttribute('data-id') ?? null;
+                    const isLastEmi = String(emiId) === String(lastEmiId);
+                    if (isLastEmi) {
+                        const epsilon = 0.01;
+                        const diff = Math.abs(amountNum - Number(maxPayable));
+                        if (diff > epsilon) {
+                            const relation = amountNum < Number(maxPayable) ? 'less than' : 'greater than';
+                            window.showToast && showToast(
+                                `Final EMI must be exactly ₹${toFixed2(maxPayable)}. You entered ₹${toFixed2(amountNum)} (${relation} required amount).`,
+                                'error'
+                            );
+                            return;
+                        }
+                    }
+
                     // Compute split based on the same logic used for collect
                     const installmentAmount = parseFloat(btn.dataset.installmentAmount || '0');
                     const principalAmount = parseFloat(btn.dataset.principalAmount || '0');

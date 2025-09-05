@@ -2106,17 +2106,18 @@ class receiveEmiDetailAPI(APIView):
                 collection.status = 'verified'
                 collection.save()
 
-                # Record branch CREDIT transaction for this EMI receipt
-                BranchTransaction.objects.create(
-                    branch=branch_manager.branch,
-                    disbursement_log=None,
-                    payment_mode=getattr(collection, 'payment_mode', None),
-                    transaction_type='CREDIT',
-                    purpose='EMI_PAYMENT',
-                    amount=collection.amount_received,
-                    description=f"EMI received for {emi.loan_application.loan_ref_no} (EMI ID: {emi.id}, Collection: {collection.collected_id})",
-                    created_by=branch_manager.branch
-                )
+                if getattr(collection, 'collected', False):
+                    # Record branch CREDIT transaction for this EMI receipt
+                    BranchTransaction.objects.create(
+                        branch=branch_manager.branch,
+                        disbursement_log=None,
+                        payment_mode=getattr(collection, 'payment_mode', None),
+                        transaction_type='CREDIT',
+                        purpose='EMI_PAYMENT',
+                        amount=collection.amount_received,
+                        description=f"EMI received for {emi.loan_application.loan_ref_no} (EMI ID: {emi.id}, Collection: {collection.collected_id})",
+                        created_by=branch_manager.branch
+                    )
 
                 # Update branch wallet balance with the received amount
                 with transaction.atomic():

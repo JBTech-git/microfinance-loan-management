@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models import Q
 from agent.models import Agent
 from headquater.models import Branch, HeadquarterEmployee
 import uuid
@@ -534,9 +535,17 @@ class EmiCollectionDetail(models.Model):
     verified_by = models.ForeignKey('branch.BranchManager', on_delete=models.SET_NULL, null=True, blank=True, related_name='emi_collections_verified')
     verified_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    collected = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['-collected_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['emi'],
+                condition=Q(collected=True),
+                name='unique_true_collected_per_emi'
+            )
+        ]
 
     def clean(self):
         # Ensure exactly one of collected_by_agent or collected_by_branch is set

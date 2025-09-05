@@ -1084,6 +1084,13 @@ class EmiCollectedAPIView(APIView):
         payment_mode = data.get('payment_mode') or 'Cash'
         payment_reference = data.get('payment_reference')
         remarks = data.get('remarks')
+        # Optional override: allow client to specify collected flag (default True)
+        def to_bool(val, default=True):
+            if val in (None, '', 'null'):
+                return default
+            s = str(val).strip().lower()
+            return s in ('1', 'true', 'yes', 'y', 't')
+        requested_collected = to_bool(data.get('collected'), default=True)
 
         try:
             with transaction.atomic():
@@ -1097,13 +1104,17 @@ class EmiCollectedAPIView(APIView):
                     payment_mode=payment_mode,
                     payment_reference=payment_reference,
                     remarks=remarks,
-                    status='collected'
+                    status='collected',
+                    collected=requested_collected,
                 )
                 if collected_by_agent:
                     collected.collected_by_agent = collected_by_agent
                 if collected_by_branch:
                     collected.collected_by_branch = collected_by_branch
                 collected.save()
+                # Ensure only this record is marked collected=True for this EMI, but only when requested_collected is True
+                if requested_collected:
+                    EmiCollectionDetail.objects.filter(emi=schedule).exclude(collected_id=collected.collected_id).update(collected=False)
         except Exception as e:
             return Response({'success': False, 'message': f'Failed to save collection: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1146,7 +1157,8 @@ class EmiCollectionRejectAPI(APIView):
         # Update status and remarks
         collection.status = 'rejected'
         collection.remarks = reason
-        collection.save(update_fields=['status', 'remarks'])
+        collection.collected = False
+        collection.save(update_fields=['status', 'remarks', 'collected'])
 
         return Response({
             'success': True,
@@ -1159,13 +1171,25 @@ class EmiCollectionRejectAPI(APIView):
         
 class EmiReCollectAPI(APIView):
     def post(self, request, emi_id, *args, **kwargs):
+        # Accept either agent session (field) or branch manager session (branch portal)
+        branch_manager_id = request.session.get('branch_manager_id')
         agent_id = request.session.get('agent_id')
-        if not agent_id:
+        agent = None
+
+        if not branch_manager_id and not agent_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
-        try:
-            agent = Agent.objects.get(agent_id=agent_id)
-        except Agent.DoesNotExist:
-            return Response({'detail': 'Agent not found.'}, status=status.HTTP_403_FORBIDDEN)
+
+        if agent_id:
+            try:
+                agent = Agent.objects.get(agent_id=agent_id)
+            except Agent.DoesNotExist:
+                return Response({'detail': 'Agent not found.'}, status=status.HTTP_403_FORBIDDEN)
+        else:
+            # Branch manager flow: ensure manager exists
+            try:
+                BranchManager.objects.get(id=branch_manager_id)
+            except BranchManager.DoesNotExist:
+                return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_403_FORBIDDEN)
 
         # Validate EMI exists
         try:
@@ -1225,8 +1249,28 @@ class EmiReCollectAPI(APIView):
             collection.payment_mode = pay_mode
             update_fields.append('payment_mode')
 
+        # Mark who re-collected this
+        if branch_manager_id:
+            # Assign FK to BranchManager instance and clear agent to satisfy XOR
+            try:
+                manager = BranchManager.objects.get(id=branch_manager_id)
+            except BranchManager.DoesNotExist:
+                return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_403_FORBIDDEN)
+            collection.collected_by_branch = manager
+            collection.collected_by_agent = None
+            update_fields.extend(['collected_by_branch', 'collected_by_agent'])
+        elif agent_id and agent:
+            # Assign FK to Agent instance and clear branch to satisfy XOR
+            collection.collected_by_agent = agent
+            collection.collected_by_branch = None
+            update_fields.extend(['collected_by_agent', 'collected_by_branch'])
+
         collection.status = 'collected'
+        collection.collected = True
+        update_fields.append('collected')
         collection.save(update_fields=list(set(update_fields)))
+        # Ensure only this record is marked collected=True for this EMI
+        EmiCollectionDetail.objects.filter(emi=emi).exclude(collected_id=collection.collected_id).update(collected=False)
 
         return Response({
             'success': True,
