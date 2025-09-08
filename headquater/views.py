@@ -31,9 +31,9 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_http_methods
 import logging
-from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, DisbursementLog, Deductions
+from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, DisbursementLog, Deductions, LoanEMISchedule
 from django.views.decorators.csrf import csrf_exempt
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.utils import timezone
 from django.template.loader import render_to_string
 import asyncio
@@ -1725,6 +1725,7 @@ class HQWallet(LoginRequiredMixin, View):
                     fund_transfer = FundTransfers.objects.create(
                         hq_transaction=hq_transaction,
                         branch_transaction=None,
+                        transfer_to=str(branch.branch_id),
                         amount=amount,
                         purpose=purpose,
                         transfer_date=timezone.now(),
@@ -1843,3 +1844,126 @@ class HQWallet(LoginRequiredMixin, View):
             'monthly_expenses': float(monthly_expenses) if monthly_expenses else 0.00,
         }
         return render(request, self.template_name, context)
+
+
+class EmiLoanListView(TemplateView):
+    template_name = 'loan_servicing/emi_loan_list.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Base queryset: only disbursed loans eligible for EMI servicing
+        qs = LoanApplication.objects.filter(status='disbursed_fund_released') \
+            .select_related('customer', 'branch', 'agent') \
+            .prefetch_related('loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate') \
+            .order_by('-disbursed_at')
+
+        # Read filters from query params
+        request = self.request
+        selected_branch_id = request.GET.get('branch_id') or ''
+        selected_loan_ref_no = request.GET.get('loan_ref_no') or ''
+
+        # Apply branch filter first (by business branch_id)
+        if selected_branch_id:
+            qs = qs.filter(branch__branch_id=selected_branch_id)
+
+        # Prepare EMI options limited to selected branch (if any)
+        emi_options = []
+        if selected_branch_id:
+            emi_options = list(
+                qs.values_list('loan_ref_no', flat=True)
+            )
+
+        # Apply EMI-specific filter
+        if selected_loan_ref_no:
+            qs = qs.filter(loan_ref_no=selected_loan_ref_no)
+
+        # KPI aggregates scoped to current filters
+        from loan.models import LoanEMISchedule
+        today = timezone.localdate()
+        emi_qs = LoanEMISchedule.objects.filter(loan_application__in=qs)
+
+        total_loans = qs.count()
+        upcoming_count = emi_qs.filter(paid=False, installment_date__gt=today).count()
+        due_count = emi_qs.filter(paid=False, installment_date=today).count()
+        overdue_count = emi_qs.filter(paid=False, installment_date__lt=today).count()
+        total_outstanding = emi_qs.filter(paid=False).aggregate(total=Sum('installment_amount'))['total'] or 0
+
+        # Total loan amount logic:
+        # - If a particular loan is selected, show TOTAL scheduled amount for that loan (sum of all EMIs)
+        # - Else, show sum of unpaid EMIs across the current filtered set
+        if selected_loan_ref_no:
+            total_loan_amount = (
+                emi_qs.filter(loan_application__loan_ref_no=selected_loan_ref_no)
+                .aggregate(total=Sum('installment_amount'))['total'] or 0
+            )
+        else:
+            total_loan_amount = emi_qs.aggregate(total=Sum('installment_amount'))['total'] or 0
+
+        # Provide branches for the filter UI
+        context['branches'] = Branch.objects.all().order_by('branch_name')
+        context['selected_branch_id'] = selected_branch_id
+        context['selected_loan_ref_no'] = selected_loan_ref_no
+        context['emi_options'] = emi_options
+        context['loan_emi_list'] = qs
+        context['kpis'] = {
+            'total_loans': total_loans,
+            'upcoming_count': upcoming_count,
+            'due_count': due_count,
+            'overdue_count': overdue_count,
+            'total_outstanding': float(total_outstanding),
+            'total_loan_amount': float(total_loan_amount),
+        }
+        return context
+
+class EmiScheduleView(LoginRequiredMixin, TemplateView):
+    template_name = 'loan_servicing/emi_scedule.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        loan_ref_no = self.kwargs.get('loan_ref_no')
+        # Fetch loan and its EMI schedule
+        loan_app = get_object_or_404(LoanApplication.objects.select_related('customer', 'branch'), loan_ref_no=loan_ref_no)
+        base_qs = LoanEMISchedule.objects.filter(loan_application=loan_app).order_by('installment_date')
+
+        # Filter by schedule status if provided
+        status = (self.request.GET.get('status') or 'all').lower()
+        today = timezone.localdate()
+        if status == 'upcoming':
+            schedules = base_qs.filter(paid=False, installment_date__gt=today)
+        elif status == 'due':
+            schedules = base_qs.filter(paid=False, installment_date=today)
+        elif status == 'overdue':
+            schedules = base_qs.filter(paid=False, installment_date__lt=today)
+        else:
+            status = 'all'
+            schedules = base_qs
+
+        # Simple aggregates
+        total_installments = base_qs.count()
+        unpaid_installments = base_qs.filter(paid=False).count()
+        total_amount = base_qs.aggregate(total=Sum('installment_amount'))['total'] or 0
+        # As requested: by default 0, otherwise sum of PAID EMIs
+        paid_sum = base_qs.filter(paid=True).aggregate(total=Sum('installment_amount'))['total'] or 0
+        collected_amount = float(paid_sum)
+
+        # Counts for tabs
+        upcoming_count = base_qs.filter(paid=False, installment_date__gt=today).count()
+        due_count = base_qs.filter(paid=False, installment_date=today).count()
+        overdue_count = base_qs.filter(paid=False, installment_date__lt=today).count()
+
+        context.update({
+            'loan': loan_app,
+            'schedules': schedules,
+            'total_installments': total_installments,
+            'unpaid_installments': unpaid_installments,
+            'total_amount': float(total_amount),
+            'collected_amount': collected_amount,
+            'status': status,
+            'schedule_counts': {
+                'all': total_installments,
+                'upcoming': upcoming_count,
+                'due': due_count,
+                'overdue': overdue_count,
+            }
+        })
+        return context

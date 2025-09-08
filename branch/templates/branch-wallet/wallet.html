@@ -109,8 +109,8 @@
                     <div>
                         <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Transactions</p>
                         <p class="mt-1 text-2xl font-semibold text-purple-600 dark:text-purple-400">
-                            {% with transactions|length as total_transactions %}
-                            {{ total_transactions|default:0 }}
+                            {% with t1=transactions|length t2=fund_transfers_in|length %}
+                                {{ t1|add:t2 }}
                             {% endwith %}
                         </p>
                     </div>
@@ -128,13 +128,13 @@
                 </p> -->
             </div>
         </div>
-        <div id="no-applications-message" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] {% if transactions %}hidden{% endif %}">
+        <div id="no-applications-message" class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] {% if transactions or fund_transfers_in %}hidden{% endif %}">
             <div class="text-center text-gray-500 py-8">No wallet transactions found</div>
         </div>
         <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] mt-8">
             <!-- <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6"> -->
             <!-- Transactions Table -->
-            {% if transactions %}
+            {% if transactions or fund_transfers_in %}
             <div class="">
                 <div class="px-6 py-4 flex flex-wrap md:flex-nowrap justify-between border-b border-gray-200 dark:border-gray-700">
                 <div>
@@ -211,7 +211,7 @@
                         </tr>
                     </thead>
                     <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                        {% for tx in transactions %}
+                        {% for tx in transactions|dictsort:"transaction_date" %}
                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-700" 
                             data-type="{{ tx.transaction_type }}"
                             data-mode="{% if tx.payment_mode %}{{ tx.payment_mode }}{% elif tx.disbursement_log %}{{ tx.disbursement_log.get_disb_mode_display }}{% else %}-{% endif %}"
@@ -247,7 +247,7 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">{{ tx.description|default:'-' }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                <button onclick="showTransactionDetails('{{ tx.transaction_id }}')" class="p-2 rounded text-blue-600 hover:text-white bg-blue-50 hover:bg-blue-600 border border-blue-500 dark:text-white dark:bg-blue-600 dark:hover:text-blue-300">View</button>
+                                <button data-transaction-id="{{ tx.transaction_id }}" class="view-transaction p-2 rounded text-blue-600 hover:text-white bg-blue-50 hover:bg-blue-600 border border-blue-500 dark:text-white dark:bg-blue-600 dark:hover:text-blue-300">View</button>
                             </td>
                             <!-- Hidden div with transaction details -->
                             <div id="transaction-{{ tx.transaction_id }}" class="hidden">
@@ -335,6 +335,99 @@
                             </div>
                         </tr>
                         {% endfor %}
+                        {% for ft in fund_transfers_in|dictsort:"transfer_date" %}
+                        <tr class="hover:bg-gray-50 dark:hover:bg-gray-700"
+                            data-type="CREDIT"
+                            data-mode="{% if ft.hq_transaction %}{{ ft.hq_transaction.get_source_display }}{% else %}Transfer{% endif %}"
+                            data-purpose="{{ ft.purpose|default:'Fund Transfer from HQ' }}"
+                            data-date="{{ ft.transfer_date|date:'Y-m-d' }}">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">{{ ft.transfer_date|date:"M d, Y H:i" }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">Credit</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                                {% if ft.hq_transaction %}{{ ft.hq_transaction.get_source_display }}{% else %}Transfer{% endif %}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">{{ ft.purpose|default:'Fund Transfer from HQ' }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-700 dark:text-green-200">
+                                + ₹ {{ ft.amount|floatformat:2 }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">
+                                {{ ft.hq_transaction.description|default:'-' }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <button data-transfer-id="{{ ft.transfer_id }}" class="view-fund-transfer p-2 rounded text-blue-600 hover:text-white bg-blue-50 hover:bg-blue-600 border border-blue-500 dark:text-white dark:bg-blue-600 dark:hover:text-blue-300">View</button>
+                            </td>
+
+                            <!-- Hidden fund transfer details -->
+                            <div id="fundtransfer-{{ ft.transfer_id }}" class="hidden">
+                                <div class="space-y-4">
+                                    <!-- Header Section -->
+                                    <div class="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg mb-4">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <h4 class="text-lg font-semibold text-blue-800 dark:text-blue-200">Fund Transfer #{{ ft.transfer_id }}</h4>
+                                                <p class="text-sm text-blue-600 dark:text-blue-300">{{ ft.transfer_date|date:"M d, Y H:i" }}</p>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <h4 class="text-sm font-semibold text-blue-800 dark:text-blue-200">Type:</h4>
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 border border-green-800 dark:bg-green-900 dark:text-green-200">
+                                                    Credit
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                            
+                                    <!-- Amount Section -->
+                                    <div class="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg">
+                                        <div class="flex items-center justify-between gap-6">
+                                            <div>
+                                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Amount:</p>
+                                                <p class="text-lg font-bold text-gray-900 dark:text-white">₹ {{ ft.amount|floatformat:2 }}</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Purpose:</p>
+                                                <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ ft.purpose|default:'Fund Transfer' }}</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Mode:</p>
+                                                <p class="text-sm text-gray-900 dark:text-gray-100">
+                                                    <span class="px-3 text-sm font-semibold rounded-full bg-gray-200 text-gray-900 dark:bg-blue-900/50">
+                                                        {% if ft.hq_transaction %}
+                                                            {{ ft.hq_transaction.get_source_display|default:'Bank Transfer' }}
+                                                        {% else %}
+                                                            Bank Transfer
+                                                        {% endif %}
+                                                    </span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                            
+                                    <!-- Transaction Info -->
+                                    <div class="space-y-2">
+                                        <!-- <div class="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700">
+                                            <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Reference</span>
+                                            <span class="text-sm font-medium text-gray-900 dark:text-white">FT-{{ ft.transfer_id }}</span>
+                                        </div>
+                                        <div class="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700">
+                                            <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Status</span>
+                                            <span class="inline-flex items-center gap-1.5 text-sm font-medium text-green-600 dark:text-green-400">
+                                                <span class="h-2 w-2 rounded-full bg-green-500"></span>
+                                                Completed
+                                            </span>
+                                        </div> -->
+                                        {% if ft.hq_transaction and ft.hq_transaction.description %}
+                                        <div class="pt-2">
+                                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Description</p>
+                                            <p class="text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-800/50 p-3 rounded">{{ ft.hq_transaction.description }}</p>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </tr>
+                        {% endfor %}
                     </tbody>
                 </table>
             </div>
@@ -379,6 +472,45 @@
                     class="bg-gray-50 dark:bg-gray-800/50 px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end">
                     <button type="button" onclick="closeModal()"
                         class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Add this modal right after your existing transaction modal -->
+    <div id="fundTransferModal" class="fixed inset-0 bg-gray-400/50 backdrop-blur-[32px] transition-opacity z-99999 hidden overflow-y-auto">
+        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+            <div class="relative transform overflow-hidden rounded-lg bg-white dark:bg-gray-800 text-left shadow-xl transition-all sm:my-8 w-full max-w-2xl">
+                <!-- Header -->
+                <div class="bg-white dark:bg-gray-800 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xl font-semibold leading-6 text-gray-900 dark:text-white" id="fundTransferModalTitle">
+                            Fund Transfer Details
+                        </h3>
+                        <button type="button" onclick="closeFundTransferModal()" 
+                                class="rounded-md bg-white dark:bg-gray-800 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                            <span class="sr-only">Close</span>
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Content -->
+                <div class="px-6 py-4 max-h-[70vh] overflow-y-auto">
+                    <div id="fundTransferDetails" class="space-y-6">
+                        <!-- Content will be loaded here by JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div class="bg-gray-50 dark:bg-gray-800/50 px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end">
+                    <button type="button" onclick="closeFundTransferModal()"
+                            class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800">
                         Close
                     </button>
                 </div>
@@ -833,6 +965,76 @@
         })();
         // Initialize ref visibility on load in case modal is already open
         updateRefVisibility();
+
+        // Add event listener for all view buttons
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.view-transaction').forEach(button => {
+                button.addEventListener('click', function() {
+                    const transactionId = this.getAttribute('data-transaction-id');
+                    showTransactionDetails(transactionId);
+                });
+            });
+            document.querySelectorAll('.view-fund-transfer').forEach(button => {
+                button.addEventListener('click', function() {
+                    const transferId = this.getAttribute('data-transfer-id');
+                    showFundTransferDetails(transferId);
+                });
+            });
+        });
+
+        // Show fund transfer details in modal
+        function showFundTransferDetails(transferId) {
+            try {
+                const fundTransferDetails = document.getElementById(`fundtransfer-${transferId}`).innerHTML;
+                const detailsDiv = document.getElementById('fundTransferDetails');
+                if (!detailsDiv || !fundTransferDetails) {
+                    console.error('Fund transfer details or container not found for transferId:', transferId);
+                    return;
+                }
+                detailsDiv.innerHTML = fundTransferDetails;
+                const modal = document.getElementById('fundTransferModal');
+                if (!modal) {
+                    console.error('Fund Transfer Modal not found');
+                    return;
+                }
+                modal.classList.remove('hidden');
+                document.body.classList.add('overflow-hidden');
+            } catch (err) {
+                console.error('Error in showFundTransferDetails:', err);
+            }
+        }
+
+        // Close fund transfer modal
+        function closeFundTransferModal() {
+            try {
+                const modal = document.getElementById('fundTransferModal');
+                if (!modal) {
+                    console.error('Fund Transfer Modal not found');
+                    return;
+                }
+                modal.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+            } catch (err) {
+                console.error('Error in closeFundTransferModal:', err);
+            }
+        }
+
+        // Close fund transfer details when clicking outside
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('.view-fund-transfer') && !event.target.closest('[id^="fundtransfer-"]')) {
+                document.getElementById('fundTransferModal').classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+            }
+        });
+
+        // Also close when pressing Escape
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                document.querySelectorAll('[id^="fundtransfer-"]').forEach(el => {
+                    el.classList.add('hidden');
+                });
+            }
+        });
     </script>
 
     <!-- Flatpickr script -->

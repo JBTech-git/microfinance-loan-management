@@ -1418,6 +1418,12 @@ class WalletView(TemplateView):
         context['transactions_credit'] = tx_qs.filter(transaction_type='CREDIT')
         context['transactions_without_disbursement'] = tx_qs.filter(disbursement_log__isnull=True)
         
+        # Fund transfers received by this branch (matched by transfer_to = branch_id)
+        # transfer_to is a CharField, so compare using string version of branch_id
+        context['fund_transfers_in'] = FundTransfers.objects.filter(
+            transfer_to=str(branch_id)
+        ).order_by('-transfer_date')
+        
         # Get all disbursement logs for the branch with related loan and transaction info
         from loan.models import DisbursementLog
         context['disbursement_logs'] = DisbursementLog.objects.filter(
@@ -1537,6 +1543,7 @@ class MoneyTransferToHQAPI(APIView):
                 ft = FundTransfers.objects.create(
                     hq_transaction=hq_tx,
                     branch_transaction=bt,
+                    # transfer_to= 
                     amount=amount,
                     purpose='Transfer to HQ from ' + branch.branch_name,
                 )

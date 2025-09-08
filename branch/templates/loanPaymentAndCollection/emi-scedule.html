@@ -106,7 +106,7 @@
                         </div>
                         <div>
                             <div>
-                                <h3 class="text-sm text-gray-600 font-semibold mb-5 flex items-center gap-1">Total Collected: <p class="text-md text-blue-700 font-bold"> ₹ </p> <span
+                                <h3 class="text-sm text-gray-600 font-semibold mb-5 flex items-center gap-1">Total Collected: <span
                                         class="text-lg text-blue-700 font-bold" id="total-collected-amount"> 0.00</span></h3>
                             </div>
                         </div>
@@ -540,7 +540,7 @@
             });
 
             setTimeout(()=>{
-                document.getElementById('total-collected-amount').textContent = toTwoDecimals(window.TOTAL_COLLECTED || 0) - toTwoDecimals(window.TOTAL_EMI_AMOUNT || 0);
+                document.getElementById('total-collected-amount').textContent = `₹${toTwoDecimals(window.TOTAL_COLLECTED || 0)}`;
             }, 3000)
 
         
@@ -1125,6 +1125,7 @@
             const paidPlusRemaining = toTwoDecimals(remainingBalance + lastInstallmentAmount);
             console.log('paidPlusRemaining-', paidPlusRemaining);
             const totalCollectedPlusRemaining = toTwoDecimals(totalEmi - totalCollected);
+            console.log('totalCollectedPlusRemaining-', totalCollectedPlusRemaining);
 
             const maxPayable = toTwoDecimals((dueAmount - remainingBalance)); // exactly finish the loan
             console.log('maxPayable-', maxPayable);

@@ -681,6 +681,17 @@ document.getElementById('loan-application-form').addEventListener('submit', asyn
 } catch (error) {
     console.error('Error submitting form:', error);
     showToast('Network error occurred. Please try again.', 'error');
+    hideLoader();
+    // Auto-close modal (if open) and reload after 3 seconds
+    setTimeout(() => {
+        try {
+            const closeBtn = document.getElementById('close-preview') || document.getElementById('close-preview-x');
+            if (closeBtn) closeBtn.click();
+            const modal = document.getElementById('preview-modal');
+            if (modal) modal.classList.add('hidden');
+        } catch (_) {}
+        location.reload();
+    }, 3000);
 } finally {
     // ✅ Only hide loader if NOT successful
     if (!result?.success) {

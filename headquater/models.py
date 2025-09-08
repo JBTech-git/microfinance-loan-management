@@ -259,6 +259,14 @@ class FundTransfers(models.Model):
         null=True,
         help_text="Stores the transaction_id (HQ or Branch) that initiated the transfer."
     )
+    transfer_to = models.CharField(
+        max_length=64,
+        blank=True,
+        null=True,
+        help_text=(
+            "Destination identifier: store Branch.branch_id when HQ→Branch, or the Headquarters ID when Branch→HQ."
+        ),
+    )
     amount = models.DecimalField(max_digits=15, decimal_places=2)
     transfer_date = models.DateTimeField(auto_now_add=True)
     purpose = models.TextField(blank=True, null=True)
