@@ -54,6 +54,30 @@ function getCookie(name) {
         agentSelect.classList.remove('hidden');
       }
       saveBtn.classList.add('hidden');
+
+      // Ensure trash (unassign) icon is present immediately after assign
+      const container = agentSelect.parentElement; // flex container beside select
+      if (container && !container.querySelector(`button[data-unassign-for="${elementId}"]`)) {
+        const numericEmiId = String(elementId).split('-').pop();
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = 'Unassign agent';
+        btn.setAttribute('data-unassign-for', elementId);
+        btn.className = 'inline-flex items-center p-1 ml-0 rounded-md text-red-600 hover:text-red-700';
+        btn.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24"
+               onclick="openUnassignPopover(${numericEmiId}, this)"
+               fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6" />
+            <path d="M14 11v6" />
+            <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
+          </svg>
+          <span class="sr-only">Unassign</span>
+        `;
+        container.appendChild(btn);
+      }
     } else {
       agentDisplay.classList.add('hidden');
       agentSelect.classList.remove('hidden');
@@ -170,6 +194,29 @@ function getCookie(name) {
           if (span) span.textContent = agentName;
         }
         saveBtn.classList.add('hidden');
+        // Also ensure the Unassign (trash) icon is present immediately
+        const container = selectElement.parentElement;
+        if (container && !container.querySelector(`button[data-unassign-for="${elementId}"]`)) {
+          const numericEmiId = String(elementId).split('-').pop();
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = 'Unassign agent';
+          btn.setAttribute('data-unassign-for', elementId);
+          btn.className = 'inline-flex items-center p-1 ml-0 rounded-md text-red-600 hover:text-red-700';
+          btn.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24"
+                 onclick="openUnassignPopover(${numericEmiId}, this)"
+                 fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+              <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
+            </svg>
+            <span class="sr-only">Unassign</span>
+          `;
+          container.appendChild(btn);
+        }
       } else {
         updateAgentAssignmentUI(elementId, agentName);
       }

@@ -39,14 +39,18 @@
                 <h3 class="text-lg font-semibold" id="selected-loan-header">EMI Schedules for Loan: #<span
                     id="selected-loan-ref">Select a loan</span></h3>
             </div>
-            <div class="flex justify-end">
-            <button type="button" onclick="goBackOrFallback()" title="Back"
-                class="inline-flex items-center px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700 transition-colors duration-200">
-                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-                 </svg>
-                 Back
-                 </button>
+            <div class="flex justify-end gap-6">
+                <button id="close-emi-btn" type="button" onclick="closeEmiSchedule()" title="Close"
+                    class="hidden inline-flex items-center px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 transition-colors duration-200">
+                    Close
+                </button>
+                <button type="button" onclick="goBackOrFallback()" title="Back"
+                    class="inline-flex items-center px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700 transition-colors duration-200 ml-2">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                    </svg>
+                     Back
+                </button>
             </div>
         </div>
         <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
@@ -339,6 +343,20 @@
   </div>
 </div>
 
+<!-- Small anchored Unassign popover -->
+<div id="unassign-popover" class="hidden absolute z-50 w-64 rounded-md border border-gray-200 bg-white shadow-lg">
+  <div class="p-4">
+    <h4 class="text-sm font-semibold text-gray-900">Unassign agent?</h4>
+    <p class="mt-1 text-xs text-gray-600">This will remove the agent assignment for this EMI.</p>
+    <div class="mt-3 flex items-center justify-end gap-2">
+      <button type="button" class="px-3 py-1.5 rounded-md border border-gray-300 text-xs text-gray-700 hover:bg-gray-50" onclick="closeUnassignPopover()">Cancel</button>
+      <button type="button" class="px-3 py-1.5 rounded-md bg-red-600 text-white text-xs hover:bg-red-700" onclick="confirmUnassignPopover()">Unassign</button>
+    </div>
+    <input type="hidden" id="unassign-popover-emi-id" value="" />
+  </div>
+  <div id="unassign-popover-arrow" class="absolute -top-2 left-6 h-0 w-0 border-l-8 border-r-8 border-b-8 border-transparent border-b-white drop-shadow"></div>
+</div>
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         setTimeout(()=>{
@@ -472,6 +490,8 @@
         .then(data => {
             console.log('remaining emi scedule----',  window.REMAINING_EMI_DATA = data);
             window.REMAINING_EMI_DATA = data;
+            // After remaining data is ready, re-apply table state to decide Close button visibility
+            applyCollectedStateToTable();
             // Make count globally accessible
             // window.REMAINING_EMI_COUNT = (data && typeof data.count === 'number') ? data.count : 0;
             // window.REMAINING_EMI_DATA = data.results;
@@ -517,7 +537,9 @@
                         single_installment_amount: singleInstallmentAmount,
                     };
 
-                    console.log('paid emi scedule based on loan_ref_no-', data);
+                    const isAllPaid = data.results.every(item => item.paid === true);
+                    // console.log('paid emi scedule based on loan_ref_no-', data.results, isAllPaid);
+                    window.IS_ALL_EMI_PAID = isAllPaid;
                 })
                 .catch(err => {
                     console.error('Failed to fetch paid EMI schedule by loan_ref_no:', err);
@@ -664,6 +686,21 @@
                             class="px-2 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 hidden">
                         Save
                     </button>
+                    
+                    ${schedule.assigned_agent_id ? 
+                    `<button type="button" class="inline-flex items-center p-1 ml-0 rounded-md text-red-600 hover:text-red-700"
+                            title="Unassign agent">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" 
+                            onclick="openUnassignPopover(${schedule.id}, this)"
+                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6" />
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                            <path d="M10 11v6" />
+                            <path d="M14 11v6" />
+                            <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
+                        </svg>
+                        <span class="sr-only">Unassign</span>
+                    </button>` : ''}
                 </div>
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium flex">
@@ -993,28 +1030,120 @@
                 if (Number.isFinite(curExcessInt) && tgtExcessInt > curExcessInt) animateDecrease(excessInterestEl, curExcessInt, tgtExcessInt);
                 else excessInterestEl.textContent = fmt(tgtExcessInt);
             }
+
+            // Toggle Close button visibility based on conditions
+            try {
+                const closeBtn = document.getElementById('close-emi-btn');
+                const remainingBalance = toTwoDecimals(window.REMAINING_EMI_DATA?.remaining_balance ?? 0);
+                // console.log('remainingBalance----', remainingBalance, unpaidExists, !unpaidExists);
+                const allPaid = window.IS_ALL_EMI_PAID; 
+                // console.log('allPaid----', allPaid);
+                if (closeBtn) {
+                    if (remainingBalance === 0 && allPaid) {
+                        closeBtn.classList.remove('hidden');
+                    } else {
+                        closeBtn.classList.add('hidden');
+                    }
+                }
+            } catch (e) {
+                // no-op if button not present or values not ready
+            }
         } catch (e) {
             console.warn('Failed to update header totals:', e);
         } 
         // ---- Recalculate and set header totals (no extra helper) after received EMI ---- //
     }
 
-    // Update agent assignment UI
-    function updateAgentAssignmentUI(emiId, agentName) {
-        const display = document.getElementById(`agent-display-${emiId}`);
-        const select = document.getElementById(`agent-select-${emiId}`);
+    // // Update agent assignment UI
+    // function updateAgentAssignmentUI(emiId, agentName) {
+    //     const display = document.getElementById(`agent-display-${emiId}`);
+    //     const select = document.getElementById(`agent-select-${emiId}`);
         
-        if (display && select) {
-            display.classList.remove('hidden');
-            display.classList.add('flex', 'items-center');
-            select.classList.add('hidden');
+    //     if (display && select) {
+    //         display.classList.remove('hidden');
+    //         display.classList.add('flex', 'items-center');
+    //         select.classList.add('hidden');
             
-            // Update display text
-            const span = display.querySelector('span');
-            if (span) {
-                span.textContent = agentName;
-            }
+    //         // Update display text
+    //         const span = display.querySelector('span');
+    //         if (span) {
+    //             span.textContent = agentName;
+    //         }
+    //     }
+    // }
+
+
+// Update agent assignment UI
+
+function updateAgentAssignmentUI(emiId, agentName) {
+    // emiId here is in the form `${loanRefNo}-${scheduleId}` when called from save
+    const select = document.getElementById(`agent-select-${emiId}`);
+    if (!select) return;
+    const container = select.parentElement; // the flex container holding select, save button, and (optionally) trash
+    if (!container) return;
+
+    // If a trash button already exists for this emiId, do nothing
+    let existingTrash = container.querySelector(`button[data-unassign-for="${emiId}"]`);
+    if (!existingTrash) {
+        const numericEmiId = String(emiId).split('-').pop();
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = 'Unassign agent';
+        btn.setAttribute('data-unassign-for', emiId);
+        btn.className = 'inline-flex items-center p-1 ml-0 rounded-md text-red-600 hover:text-red-700';
+        btn.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24"
+                 onclick="openUnassignPopover(${numericEmiId}, this)"
+                 fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                <path d="M10 11v6" />
+                <path d="M14 11v6" />
+                <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
+            </svg>
+            <span class="sr-only">Unassign</span>
+        `;
+        container.appendChild(btn);
+    }
+
+    // Keep select visible for quick reassignment as per current UX
+}
+
+
+    // Unassign agent
+    async function unassignAgent(emiId) {
+      if (!emiId) return;
+    //   if (!confirm('Unassign the agent from this EMI?')) return;
+    
+      try {
+        const csrf = (typeof csrftoken !== 'undefined' && csrftoken)
+          ? csrftoken
+          : (typeof getCookie === 'function' ? getCookie('csrftoken') : '');
+    
+        const res = await fetch(`/branch/api/unassign-agent-from-emi/${emiId}/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrf,
+          },
+          body: JSON.stringify({}),
+        });
+    
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg = data.detail || data.message || `Failed to unassign agent for EMI ${emiId}`;
+          window.showToast && showToast(msg, 'error');
+        //   alert(msg);
+          return;
         }
+    
+        window.showToast && showToast('Agent unassigned successfully', 'success');
+        window.location.reload();
+      } catch (e) {
+        console.error(e);
+        window.showToast && showToast('Something went wrong while unassigning agent', 'error');
+        // alert('Something went wrong while unassigning agent.');
+      }
     }
 
     // Edit agent assignment
@@ -1107,7 +1236,7 @@
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Collecting...';
             }
-
+           
             // ---- Validation rules on collected amount ----
             const amount = toTwoDecimals(confirmAmount);
             const totalEmi = toTwoDecimals(window.TOTAL_EMI_AMOUNT || 0);
@@ -1371,7 +1500,7 @@
                     return;
                 }
             }
-
+            
             // ----------------------------------//
             // full installment amount
             const fullInstallment = Math.floor(confirmAmount / emiAmount);
@@ -1893,9 +2022,9 @@
                     // Update amounts caches only; do not mark as collected in client state
                     window.EMI_STATUS_BY_ID = window.EMI_STATUS_BY_ID || new Map();
                     window.COLLECTED_EMI_IDS = window.COLLECTED_EMI_IDS || new Set();
-                    window.COLLECTED_EMI_AMOUNTS = window.COLLECTED_EMI_AMOUNTS || new Map();
-                    window.COLLECTED_EMI_PRINCIPAL_AMOUNTS = window.COLLECTED_EMI_PRINCIPAL_AMOUNTS || new Map();
-                    window.COLLECTED_EMI_INTEREST_AMOUNTS = window.COLLECTED_EMI_INTEREST_AMOUNTS || new Map();
+            window.COLLECTED_EMI_AMOUNTS = window.COLLECTED_EMI_AMOUNTS || new Map();
+            window.COLLECTED_EMI_PRINCIPAL_AMOUNTS = window.COLLECTED_EMI_PRINCIPAL_AMOUNTS || new Map();
+            window.COLLECTED_EMI_INTEREST_AMOUNTS = window.COLLECTED_EMI_INTEREST_AMOUNTS || new Map();
 
                     // Do not set 'collected' status or add to COLLECTED_EMI_IDS here because collected=false
                     // window.EMI_STATUS_BY_ID.set(String(rowEmiId), 'collected');
@@ -2230,10 +2359,111 @@
       }
     }
 
+    // --- Unassign anchored popover helpers ---
+    function openUnassignPopover(emiId, anchorEl) {
+    const pop = document.getElementById('unassign-popover');
+    const arrow = document.getElementById('unassign-popover-arrow');
+    const idHolder = document.getElementById('unassign-popover-emi-id');
+    if (!pop || !anchorEl || !idHolder) return;
+    idHolder.value = String(emiId);
+  
+    // Make visible offscreen to measure
+    pop.classList.remove('hidden');
+    pop.style.visibility = 'hidden';
+    pop.style.top = '-9999px';
+    pop.style.left = '-9999px';
+  
+    const rect = anchorEl.getBoundingClientRect();
+    const scrollX = window.pageXOffset || document.documentElement.scrollLeft;
+    const scrollY = window.pageYOffset || document.documentElement.scrollTop;
+    const pad = 8;
+  
+    const popWidth = pop.offsetWidth || 256; // fallback to w-64
+    const popHeight = pop.offsetHeight || 0;
+    const vw = document.documentElement.clientWidth;
+  
+    const targetCenterX = rect.left + rect.width / 2 + scrollX;
+    let left = targetCenterX - popWidth / 2;
+    const top = rect.bottom + scrollY + pad; // show below
+  
+    // Clamp within viewport margins (8px)
+    const minLeft = scrollX + 8;
+    const maxLeft = scrollX + vw - popWidth - 8;
+    if (left < minLeft) left = minLeft;
+    if (left > maxLeft) left = maxLeft;
+  
+    // Position arrow to point at button center within the popover
+    if (arrow) {
+      const arrowHalf = 8; // since border-l/r-8
+      let arrowLeft = targetCenterX - left - arrowHalf;
+      // Keep arrow within popover bounds (padding ~ 12px)
+      const minArrow = 12;
+      const maxArrow = popWidth - 12 - arrowHalf * 2;
+      if (arrowLeft < minArrow) arrowLeft = minArrow;
+      if (arrowLeft > maxArrow) arrowLeft = maxArrow;
+      arrow.style.left = `${arrowLeft}px`;
+    }
+  
+    // Ensure fixed positioning so it's relative to the viewport
+    pop.style.position = 'fixed';
+  
+    // Apply final position
+    pop.style.top = `${top}px`;
+    pop.style.left = `${left}px`;
+    pop.style.visibility = 'visible';
+  
+    // Outside click to close
+    setTimeout(() => {
+      function onDocClick(e) {
+        if (!pop.contains(e.target) && e.target !== anchorEl) {
+          closeUnassignPopover();
+          document.removeEventListener('click', onDocClick);
+        }
+      }
+      document.addEventListener('click', onDocClick);
+    }, 0);
+    }
+
+    // Confirm unassign action
+    async function confirmUnassignPopover() {
+      const idHolder = document.getElementById('unassign-popover-emi-id');
+      const emiId = idHolder ? idHolder.value : '';
+      // Close the popover first
+      closeUnassignPopover();
+    
+      if (!emiId) {
+        window.showToast && showToast('No EMI selected to unassign', 'error');
+        return;
+      }
+      try {
+        await unassignAgent(emiId);
+      } catch (e) {
+        console.error('Unassign failed:', e);
+        window.showToast && showToast('Something went wrong while unassigning agent', 'error');
+      }
+    }
+
+    // Close the unassign popover
+    function closeUnassignPopover() {
+      const pop = document.getElementById('unassign-popover');
+      if (!pop) return;
+      pop.classList.add('hidden');
+    
+      // Reset inline styles so positioning is recalculated cleanly next time
+      pop.style.visibility = '';
+      pop.style.top = '';
+      pop.style.left = '';
+      pop.style.position = '';
+    
+      // Optional: clear the stored EMI id
+      const idHolder = document.getElementById('unassign-popover-emi-id');
+      if (idHolder) idHolder.value = '';
+    }
 </script>
 
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'branch/js/emi-payment.js' %}"></script>
+<!-- <script src="{% static 'branch/js/emi-payment.js' %}"></script> -->
+<script src="{% static 'branch/js/emi-payment.js' %}?v=2"></script>
 {% endblock %}

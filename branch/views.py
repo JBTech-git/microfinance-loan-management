@@ -2008,6 +2008,42 @@ class AssignAgentToEMI(APIView):
             )
 
 
+class UnassignAgentFromEMI(APIView):
+    def post(self, request, emi_id, *args, **kwargs):
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        if not emi_id:
+            return Response({'detail': 'emi_id is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            emi_schedule = LoanEMISchedule.objects.get(id=emi_id)
+        except LoanEMISchedule.DoesNotExist:
+            return Response({'detail': 'EMI schedule not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Ensure EMI belongs to manager's branch
+        if getattr(emi_schedule.loan_application, 'branch', None) != branch_manager.branch:
+            return Response({'detail': 'EMI schedule does not belong to your branch.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Optional guard: do not allow unassignment on a paid EMI
+        if getattr(emi_schedule, 'paid', False):
+            return Response({'detail': 'Cannot unassign agent from a paid EMI schedule.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Delete all assignment records for this EMI
+        from django.db import transaction
+        with transaction.atomic():
+            deleted_count, _ = EmiAgentAssign.objects.filter(emi=emi_schedule).delete()
+            if deleted_count == 0:
+                return Response({'detail': 'No assignment found for this EMI.'}, status=status.HTTP_404_NOT_FOUND)
+
+        return Response({'status': 'success', 'message': 'Agent unassigned and assignments deleted successfully.'}, status=status.HTTP_200_OK)
+
 
 ## for emi data detail update after received ##
 
