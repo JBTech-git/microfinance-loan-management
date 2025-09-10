@@ -32,6 +32,44 @@
     </nav>
   </div>
 
+  <!-- Alerts (conditional) -->
+  {% if overdue_count > 0 or kpis.overdue_count > 0 or par_ratio_rounded > 0 %}
+  <div class="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 dark:border-amber-700 dark:bg-amber-500/10 dark:text-amber-200">
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="font-medium">Attention:</span>
+      {% if overdue_count > 0 %}
+        <span>{{ overdue_count }} overdue installments in the selected window.</span>
+      {% endif %}
+      {% if par_ratio_rounded > 0 %}
+        <span>PAR: {{ par_ratio_rounded }}%</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Report Filter Bar -->
+  <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <a href="{% url 'hq:branch_management' %}" class="inline-flex items-center px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700 transition-colors duration-200 ml-2" aria-label="Back to Branches">
+      <!-- icon: arrow-left -->
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M12 19l-7-7 7-7"/><path d="M19 12H5"/></svg>
+      Back
+    </a>
+    <form method="get" class="flex flex-wrap items-center gap-2" id="reportFilterForm">
+      <label for="reportMode" class="text-sm text-gray-600 dark:text-gray-300">Mode</label>
+      <select id="reportMode" name="report_mode" class="w-auto min-w-[160px] rounded-lg border border-stroke bg-transparent px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200">
+        <option value="monthly" {% if report_mode != 'custom' %}selected{% endif %}>Monthly (default)</option>
+        <option value="custom" {% if report_mode == 'custom' %}selected{% endif %}>Custom</option>
+      </select>
+      <div class="items-center gap-2 {% if report_mode == 'custom' %}flex{% else %}hidden{% endif %}" id="customDateInputs">
+        <label for="from" class="text-sm text-gray-600 dark:text-gray-300">From</label>
+        <input type="text" id="from" name="from" value="{{ date_from|date:'Y-m-d' }}" class="rounded-lg border border-stroke bg-transparent px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200" placeholder="YYYY-MM-DD" />
+        <label for="to" class="text-sm text-gray-600 dark:text-gray-300">To</label>
+        <input type="text" id="to" name="to" value="{{ date_to|date:'Y-m-d' }}" class="rounded-lg border border-stroke bg-transparent px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200" placeholder="YYYY-MM-DD" />
+      </div>
+      <button type="submit" class="rounded-lg border border-stroke px-3 py-2 text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Report</button>
+    </form>
+  </div>
+
   <!-- Branch Header -->
   <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
     <div class="rounded-2xl border border-stroke bg-white px-6 py-6 shadow-default dark:border-gray-700 dark:bg-boxdark">
@@ -42,13 +80,9 @@
             <span class="sr-only">Branch ID</span> ID: {{ branch.branch_id }} • {{ branch.city }}, {{ branch.state }} {{ branch.postal_code }}
           </p>
           <p class="text-sm text-gray-500 dark:text-gray-400">Email: {{ branch.email }} • Contact: {{ branch.contact_number }}</p>
+          <p></p>
         </div>
         <div class="flex items-center flex-col gap-10">
-          <a href="{% url 'hq:branch_management' %}" class="top-0 inline-flex items-center gap-2 rounded-lg border border-stroke px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800" aria-label="Back to Branches">
-            <!-- icon: arrow-left -->
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M12 19l-7-7 7-7"/><path d="M19 12H5"/></svg>
-            Back
-          </a>
           {% if branch.status %}
             <span class="rounded-full bg-success-50 px-3 py-1 text-theme-xs font-medium text-success-600 dark:bg-success-500/15 dark:text-success-500">Active</span>
           {% else %}
@@ -61,87 +95,31 @@
       <div class="flex items-start justify-between">
         <div>
           <p class="text-gray-500 text-sm">Funds Provided to Branch</p>
-          <p class="mt-2 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">₹ {{ kpis.provided_to_branch|floatformat:2 }}</p>
+          <p class="mt-2 text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">₹ {{ kpis.provided_to_branch|floatformat:2 }}</p>
         </div>
         <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
           <!-- banknote icon -->
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
         </span>
       </div>
-      <div class="mt-3 h-1.5 w-full rounded-full bg-gray-100 dark:bg-gray-700">
+      <!-- <div class="mt-3 h-1.5 w-full rounded-full bg-gray-100 dark:bg-gray-700">
         <div class="h-1.5 rounded-full bg-blue-500" style="width: 65%"></div>
-      </div>
+      </div> -->
     </div>
     <div class="rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark transition-transform duration-200 hover:-translate-y-0.5">
       <div class="flex items-start justify-between">
         <div>
           <p class="text-gray-500 text-sm">Funds Collected from Branch</p>
-          <p class="mt-2 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">₹ {{ kpis.collected_from_branch|floatformat:2 }}</p>
+          <p class="mt-2 text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">₹ {{ kpis.collected_from_branch|floatformat:2 }}</p>
         </div>
         <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
           <!-- arrow-down-circle icon -->
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12l4 4 4-4"/><path d="M12 8v8"/></svg>
         </span>
       </div>
-      <div class="mt-3 h-1.5 w-full rounded-full bg-gray-100 dark:bg-gray-700">
+      <!-- <div class="mt-3 h-1.5 w-full rounded-full bg-gray-100 dark:bg-gray-700">
         <div class="h-1.5 rounded-full bg-emerald-500" style="width: 72%"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- KPI Cards: Applications & Active Loans -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-    <div class="group rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark transition-transform duration-200 hover:-translate-y-0.5">
-      <div class="flex items-start justify-between">
-        <div>
-          <p class="text-gray-500 text-sm">Total Applications</p>
-          <p class="mt-1 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ kpis.total_applications }}</p>
-        </div>
-        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
-          <!-- squares icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
-        </span>
-      </div>
-      <div class="mt-3 text-xs text-gray-500 dark:text-gray-400">Across all loan applications</div>
-    </div>
-    <div class="group rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark transition-transform duration-200 hover:-translate-y-0.5">
-      <div class="flex items-start justify-between">
-        <div>
-          <p class="text-gray-500 text-sm">Approved</p>
-          <p class="mt-1 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ kpis.approved_count }}</p>
-        </div>
-        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
-          <!-- check-circle icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg>
-        </span>
-      </div>
-      <div class="mt-3 text-xs text-emerald-700 dark:text-emerald-400">Healthy approval rate</div>
-    </div>
-    <div class="group rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark transition-transform duration-200 hover:-translate-y-0.5">
-      <div class="flex items-start justify-between">
-        <div>
-          <p class="text-gray-500 text-sm">Rejected</p>
-          <p class="mt-1 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ kpis.rejected_count }}</p>
-        </div>
-        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400">
-          <!-- x-circle icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6"/><path d="M9 9l6 6"/></svg>
-        </span>
-      </div>
-      <div class="mt-3 text-xs text-rose-700 dark:text-rose-400">Requires attention</div>
-    </div>
-    <div class="group rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark transition-transform duration-200 hover:-translate-y-0.5">
-      <div class="flex items-start justify-between">
-        <div>
-          <p class="text-gray-500 text-sm">Active Loans</p>
-          <p class="mt-1 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ kpis.active_loans_count }}</p>
-        </div>
-        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400">
-          <!-- layers icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l10 6-10 6L2 8l10-6z"/><path d="M2 17l10 6 10-6"/></svg>
-        </span>
-      </div>
-      <div class="mt-3 text-xs text-gray-500 dark:text-gray-400">Currently running loans</div>
+      </div> -->
     </div>
   </div>
 
@@ -151,7 +129,7 @@
       <div class="flex items-start justify-between">
         <div>
           <p class="text-gray-500 text-sm">Total Loan Amount (All Apps)</p>
-          <p class="mt-2 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">₹ {{ kpis.total_loan_amount|floatformat:2 }}</p>
+          <p class="mt-2 text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">₹ {{ kpis.total_loan_amount|floatformat:2 }}</p>
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Sum of loan amounts across all applications</p>
         </div>
         <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
@@ -164,7 +142,7 @@
       <div class="flex items-start justify-between">
         <div>
           <p class="text-gray-500 text-sm">Total Collections</p>
-          <p class="mt-2 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">₹ {{ kpis.collected_amount|floatformat:2 }}</p>
+          <p class="mt-2 text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">₹ {{ kpis.collected_amount|floatformat:2 }}</p>
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Sum of paid installments</p>
         </div>
         <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
@@ -177,7 +155,7 @@
       <div class="flex items-start justify-between">
         <div>
           <p class="text-gray-500 text-sm">EMI Outstanding</p>
-          <p class="mt-2 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">₹ {{ kpis.outstanding_amount|floatformat:2 }}</p>
+          <p class="mt-2 text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">₹ {{ kpis.outstanding_amount|floatformat:2 }}</p>
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Sum of unpaid installments</p>
         </div>
         <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
@@ -188,13 +166,51 @@
     </div>
   </div>
 
-  <!-- Branch Trends (Small Chart) -->
-  <div class="rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark mb-6">
-    <div class="mb-4 flex items-center justify-between">
-      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Branch Trends</h3>
-      <div class="text-xs text-gray-500 dark:text-gray-400">Last 6 months</div>
+  <!-- KPI Pie Chart -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+    <div class="rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark mb-6">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Application Funnel</h3>
+        <div class="text-xs text-gray-500 dark:text-gray-400">Window: {{ date_from|date:'Y-m-d' }} to {{ date_to|date:'Y-m-d' }}</div>
+      </div>
+      <div id="funnelChart" class="w-full" style="height: 260px;"></div>
     </div>
-    <div id="branchTrendChart" class="w-full" style="height: 260px;"></div>
+    <div class="rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark mb-6">
+      <div class="mb-4 flex items-center justify-between">  
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Loan Distribution</h3>
+        <div class="text-xs text-gray-500 dark:text-gray-400">Total vs Approved vs Rejected vs Active</div>
+      </div>
+      <div id="kpiPieChart" class="w-full" style="height: 280px;"></div>
+    </div>
+  </div>
+
+  <!-- Branch Charts -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+    <div class="rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Disbursements vs Collections</h3>
+        <div class="text-xs text-gray-500 dark:text-gray-400">By day</div>
+      </div>
+      <div id="disbCollChart" class="w-full" style="height: 260px;"></div>
+    </div>
+    <div class="rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2 relative">
+          PAR Trend
+          <button type="button" id="parInfoBtn" class="inline-flex items-center" aria-label="What is PAR?" aria-expanded="false" aria-controls="parInfoTip">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8h.01"/><path d="M11 12h1v4h1"/></svg>
+          </button>
+          <div id="parInfoTip" role="tooltip" class="hidden absolute left-0 top-full z-20 mt-2 w-64 rounded-md border border-stroke bg-white p-3 text-xs text-gray-700 shadow-lg dark:border-gray-700 dark:bg-boxdark dark:text-gray-200">
+            <div class="font-semibold mb-1">What is PAR?</div>
+            PAR (Portfolio at Risk) is the percentage of outstanding that is overdue.
+            PAR% = Overdue Outstanding / Total Outstanding.
+            Common variants: PAR30, PAR60.
+          </div>
+        </h3>
+        <div class="text-xs text-gray-500 dark:text-gray-400">Last 6 months</div>
+      </div>
+      <div id="parTrendChart" class="w-full" style="height: 260px;"></div>
+    </div>
   </div>
 
   <!-- Recent Loans -->
@@ -213,9 +229,9 @@
           <option value="rejected">Rejected</option>
         </select>
         <label class="ml-2 text-sm text-gray-600 dark:text-gray-300" for="dateFrom">From</label>
-        <input type="date" id="dateFrom" class="rounded-lg border border-stroke bg-transparent px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200" />
+        <input type="text" id="dateFrom" class="rounded-lg border border-stroke bg-transparent px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200" placeholder="YYYY-MM-DD" />
         <label class="text-sm text-gray-600 dark:text-gray-300" for="dateTo">To</label>
-        <input type="date" id="dateTo" class="rounded-lg border border-stroke bg-transparent px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200" />
+        <input type="text" id="dateTo" class="rounded-lg border border-stroke bg-transparent px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200" placeholder="YYYY-MM-DD" />
         <button type="button" id="resetFilters" class="rounded-lg border border-stroke px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Reset</button>
       </form>
     </div>
@@ -227,6 +243,7 @@
             <th scope="col" class="py-3 pr-5 font-medium whitespace-nowrap text-gray-600 sm:pr-6 dark:text-gray-300">Customer</th>
             <th scope="col" class="py-3 pr-5 font-medium whitespace-nowrap text-gray-600 sm:pr-6 dark:text-gray-300">Status</th>
             <th scope="col" class="py-3 pr-5 font-medium whitespace-nowrap text-gray-600 sm:pr-6 dark:text-gray-300">Submitted</th>
+            <th scope="col" class="py-3 pr-5 font-medium whitespace-nowrap text-gray-600 sm:pr-6 dark:text-gray-300">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -253,6 +270,44 @@
             </td>
             <td class="py-3 pr-5 sm:pr-6">
               <p class="text-gray-600 text-sm dark:text-gray-300">{{ app.submitted_at|date:"Y-m-d H:i" }}</p>
+            </td>
+            <td class="py-3 pr-5 sm:pr-6">
+              {% if app.status == 'disbursed_fund_released' %}
+              <a href="{% url 'hq:emi_schedule' app.loan_ref_no %}" class="text-gray-500 hover:text-brand-500 dark:text-gray-400" title="View" aria-label="View">
+                <svg class="fill-current" width="18" height="18" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M10 3C5.5 3 1.73 5.61.46 9.5c1.27 3.89 5.04 6.5 9.54 6.5s8.27-2.61 9.54-6.5C18.27 5.61 14.5 3 10 3zm0 11a4.5 4.5 0 110-9 4.5 4.5 0 010 9z"/>
+                    <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
+                </svg>
+              </a>
+              {% elif app.status == 'hq_approved' %}
+              <a href="{% url 'hq:hq_loan_detail' app.loan_ref_no %}" class="text-gray-500 hover:text-brand-500 dark:text-gray-400" title="View" aria-label="View">
+                <svg class="fill-current" width="18" height="18" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M10 3C5.5 3 1.73 5.61.46 9.5c1.27 3.89 5.04 6.5 9.54 6.5s8.27-2.61 9.54-6.5C18.27 5.61 14.5 3 10 3zm0 11a4.5 4.5 0 110-9 4.5 4.5 0 010 9z"/>
+                    <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
+                </svg>
+              </a>
+              {% elif app.status == 'hq_rejected' %}
+              <a href="{% url 'hq:hq_loan_detail' app.loan_ref_no %}" class="text-gray-500 hover:text-error-500 dark:text-gray-400" title="View" aria-label="View">
+                <svg class="fill-current" width="18" height="18" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M10 3C5.5 3 1.73 5.61.46 9.5c1.27 3.89 5.04 6.5 9.54 6.5s8.27-2.61 9.54-6.5C18.27 5.61 14.5 3 10 3zm0 11a4.5 4.5 0 110-9 4.5 4.5 0 010 9z"/>
+                    <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
+                </svg>
+              </a>
+              {% elif app.status == 'branch_approved' %}
+              <a href="{% url 'hq:hq_loan_detail' app.loan_ref_no %}" class="text-gray-500 hover:text-brand-500 dark:text-gray-400" title="View" aria-label="View">
+                <svg class="fill-current" width="18" height="18" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M10 3C5.5 3 1.73 5.61.46 9.5c1.27 3.89 5.04 6.5 9.54 6.5s8.27-2.61 9.54-6.5C18.27 5.61 14.5 3 10 3zm0 11a4.5 4.5 0 110-9 4.5 4.5 0 010 9z"/>
+                    <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
+                </svg>
+              </a>
+              {% else %}
+              <a href="#" class="text-gray-500 hover:text-brand-500 dark:text-gray-400 cursor-not-allowed" title="View" aria-label="View">
+                <svg class="fill-current" width="18" height="18" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M10 3C5.5 3 1.73 5.61.46 9.5c1.27 3.89 5.04 6.5 9.54 6.5s8.27-2.61 9.54-6.5C18.27 5.61 14.5 3 10 3zm0 11a4.5 4.5 0 110-9 4.5 4.5 0 010 9z"/>
+                    <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
+                </svg>
+              </a>
+              {% endif %}
             </td>
           </tr>
           {% empty %}
@@ -282,35 +337,159 @@
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 <script>
-  // Small Branch Trends Chart (Demo data; replace with server data if available)
+  // Report mode toggle for custom date inputs
+  document.addEventListener('DOMContentLoaded', function() {
+    const mode = document.getElementById('reportMode');
+    const custom = document.getElementById('customDateInputs');
+    const quickThisMonth = document.getElementById('quickThisMonth');
+    const form = document.getElementById('reportFilterForm');
+    if (mode && custom) {
+      mode.addEventListener('change', function() {
+        if (mode.value === 'custom') {
+          custom.style.display = 'flex';
+        } else {
+          custom.style.display = 'none';
+        }
+      });
+    }
+    if (quickThisMonth && form && mode) {
+      quickThisMonth.addEventListener('click', function(){
+        mode.value = 'monthly';
+        form.submit();
+      });
+    }
+  });
+</script>
+<script>
+  // Branch Charts using backend-provided series
   document.addEventListener('DOMContentLoaded', function() {
     const isDark = document.documentElement.classList.contains('dark');
-    const options = {
-      series: [{
-        name: 'Applications',
-        data: [12, 18, 16, 22, 19, 25]
-      }],
-      chart: {
-        type: 'area',
-        height: 260,
-        toolbar: { show: false }
-      },
-      colors: ['#3b82f6'],
+    const fore = isDark ? '#ffffff' : '#000000';
+    const charts = JSON.parse('{{ charts_json|escapejs }}');
+
+    // Disbursments vs Collections
+    const disbOpts = {
+      series: [
+        { name: 'Disbursements', data: charts.disbursements },
+        { name: 'Collections', data: charts.collections }
+      ],
+      chart: { type: 'area', height: 260, toolbar: { show: false }, foreColor: fore },
+      colors: ['#3b82f6', '#10b981'],
       dataLabels: { enabled: false },
       stroke: { curve: 'smooth', width: 2 },
-      fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.1, stops: [0, 90, 100] } },
-      xaxis: {
-        categories: ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'],
-        labels: { style: { colors: isDark ? '#e5e7eb' : '#6b7280' } }
-      },
-      yaxis: { labels: { style: { colors: isDark ? '#e5e7eb' : '#6b7280' } } },
+      fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05, stops: [0, 90, 100] } },
+      xaxis: { categories: charts.dates, labels: { style: { colors: fore } } },
+      yaxis: { labels: { style: { colors: fore } } },
+      grid: { borderColor: isDark ? '#374151' : '#e5e7eb', strokeDashArray: 4 },
+      tooltip: { theme: isDark ? 'dark' : 'light' },
+      legend: {
+        position: 'bottom',
+        labels: { colors: fore },
+        formatter: function(seriesName, opts) {
+          const totals = opts.w.globals.seriesTotals || [];
+          const val = totals[opts.seriesIndex] || 0;
+          const fmt = (n) => {
+            try {
+              return Number(n).toLocaleString(); // full amount with separators
+            } catch (e) {
+              return String(n);
+            }
+          };
+          return `${seriesName} (${fmt(val)})`;
+        }
+      }
+    };
+    const disbEl = document.querySelector('#disbCollChart');
+    if (disbEl) new ApexCharts(disbEl, disbOpts).render();
+
+    // PAR Trend
+    const parOpts = {
+      series: [{ name: 'PAR %', data: charts.par.values }],
+      chart: { type: 'line', height: 260, toolbar: { show: false }, foreColor: fore },
+      colors: ['#f59e0b'],
+      dataLabels: { enabled: false },
+      stroke: { curve: 'smooth', width: 2 },
+      xaxis: { categories: charts.par.labels, labels: { style: { colors: fore } } },
+      yaxis: { labels: { style: { colors: fore } }, min: 0 },
       grid: { borderColor: isDark ? '#374151' : '#e5e7eb', strokeDashArray: 4 },
       tooltip: { theme: isDark ? 'dark' : 'light' }
     };
-    const el = document.querySelector('#branchTrendChart');
-    if (el) {
-      const chart = new ApexCharts(el, options);
-      chart.render();
+    const parEl = document.querySelector('#parTrendChart');
+    if (parEl) new ApexCharts(parEl, parOpts).render();
+
+    // Application Funnel (bar)
+    const funnelOpts = {
+      series: [{ name: 'Applications', data: charts.funnel.values }],
+      chart: { type: 'bar', height: 260, toolbar: { show: false }, foreColor: fore },
+      colors: ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#8b5cf6'],
+      plotOptions: { bar: { borderRadius: 6, columnWidth: '40%', distributed: true } },
+      dataLabels: { enabled: false },
+      xaxis: { categories: charts.funnel.labels, labels: { style: { colors: fore } } },
+      yaxis: { labels: { style: { colors: fore } }, min: 0 },
+      grid: { borderColor: isDark ? '#374151' : '#e5e7eb', strokeDashArray: 4 },
+      tooltip: { theme: isDark ? 'dark' : 'light' },
+      legend: {
+        position: 'bottom',
+        customLegendItems: (charts.funnel.labels || []).map((lbl, i) => `${lbl} (${(charts.funnel.values || [])[i] ?? 0})`),
+        markers: { fillColors: ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#8b5cf6'] },
+        onItemClick: { toggleDataSeries: false }
+      }
+    };
+    const funnelEl = document.querySelector('#funnelChart');
+    if (funnelEl) new ApexCharts(funnelEl, funnelOpts).render();
+
+    // KPI Pie (Donut) Chart
+    const kpiPieEl = document.querySelector('#kpiPieChart');
+    if (kpiPieEl) {
+      const kpiLabels = ['Total Applications', 'Approved', 'Rejected', 'Active Loans'];
+      const kpiSeries = JSON.parse('{{ kpi_series_json|escapejs }}');
+      const kpiPieOpts = {
+        series: kpiSeries,
+        labels: kpiLabels,
+        chart: { type: 'donut', height: 280 },
+        legend: {
+          position: 'bottom',
+          labels: { colors: fore },
+          formatter: function(seriesName, opts) {
+            const val = opts.w.globals.series[opts.seriesIndex] || 0;
+            return `${seriesName} (${val})`;
+          }
+        },
+        dataLabels: {
+          enabled: true,
+          style: { colors: ['#ffffff'] },
+          formatter: function(val, opts){
+            try {
+              const series = opts.w.globals.series || [];
+              const total = series.reduce((a,b)=>a + (Number(b)||0), 0) || 1;
+              const value = Number(series[opts.seriesIndex] || 0);
+              const pct = Math.round((value / total) * 100);
+              return pct + '%';
+            } catch(e){ return ''; }
+          }
+        },
+        colors: ['#3b82f6', '#10b981', '#ef4444', '#8b5cf6'],
+        tooltip: { theme: isDark ? 'dark' : 'light' },
+        stroke: { width: 1 },
+        plotOptions: {
+          pie: {
+            donut: { size: '60%' },
+            expandOnClick: true
+          }
+        }
+      };
+      new ApexCharts(kpiPieEl, kpiPieOpts).render();
+    }
+
+    // Minimal toggle for PAR info tooltip
+    const parBtn = document.getElementById('parInfoBtn');
+    const parTip = document.getElementById('parInfoTip');
+    if (parBtn && parTip) {
+      const hideTip = () => { parTip.classList.add('hidden'); parBtn.setAttribute('aria-expanded','false'); };
+      const toggleTip = (e) => { e.stopPropagation(); const hidden = parTip.classList.contains('hidden'); if (hidden) { parTip.classList.remove('hidden'); parBtn.setAttribute('aria-expanded','true'); } else { hideTip(); } };
+      parBtn.addEventListener('click', toggleTip);
+      document.addEventListener('click', (e) => { if (!parTip.contains(e.target) && e.target !== parBtn) hideTip(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
     }
 
     // Simple client-side filter demo (optional wiring)
@@ -357,6 +536,30 @@
       dateTo.value = '';
       applyFilters();
     });
+  });
+</script>
+<script>
+  // Attach flatpickr to custom date inputs (uses script included by base.html)
+  document.addEventListener('DOMContentLoaded', function() {
+    if (window.flatpickr) {
+      const fromEl = document.getElementById('from');
+      const toEl = document.getElementById('to');
+      const quickFrom = document.getElementById('dateFrom');
+      const quickTo = document.getElementById('dateTo');
+      const common = { dateFormat: 'Y-m-d', allowInput: true };
+      if (fromEl) {
+        flatpickr(fromEl, { ...common, defaultDate: fromEl.value || null });
+      }
+      if (toEl) {
+        flatpickr(toEl, { ...common, defaultDate: toEl.value || null });
+      }
+      if (quickFrom) {
+        flatpickr(quickFrom, { ...common });
+      }
+      if (quickTo) {
+        flatpickr(quickTo, { ...common });
+      }
+    }
   });
 </script>
 {% endblock %}

@@ -8720,10 +8720,10 @@ span.flatpickr-weekday {
 }
 
 .apexcharts-text {
-  fill: white ;
+  fill: var(--color-gray-700) !important;
 
   &:is(.dark *) {
-    fill: white ;
+    fill: var(--color-gray-400) !important;
   }
 }
 

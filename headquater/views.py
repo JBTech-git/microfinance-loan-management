@@ -41,8 +41,9 @@ try:
     from playwright.async_api import async_playwright
 except ImportError:
     async_playwright = None  # Playwright must be installed
-
-
+import json
+import csv
+from io import StringIO
 
 class HQDashboardView(LoginRequiredMixin, TemplateView):
     template_name = 'hq/dashboard.html'
@@ -395,22 +396,57 @@ def branch_overview(request, branch_id):
     branch = get_object_or_404(Branch, branch_id=branch_id)
     # All applications for this branch
     loans_qs = LoanApplication.objects.filter(branch__branch_id=branch_id).select_related('customer', 'branch', 'agent')
-    
+
+    # ---- Reporting window (monthly by default; custom via GET) ----
+    from datetime import timedelta
+    now = timezone.now()
+    today = timezone.localdate()
+    first_day_this_month = now.replace(day=1).date()
+
+    report_mode = request.GET.get('report_mode', 'monthly')
+    date_from_param = request.GET.get('from')
+    date_to_param = request.GET.get('to')
+
+    def parse_date_safe(val):
+        try:
+            return timezone.datetime.fromisoformat(val).date() if val else None
+        except Exception:
+            try:
+                # Fallback for YYYY-MM-DD
+                return timezone.datetime.strptime(val, '%Y-%m-%d').date()
+            except Exception:
+                return None
+
+    if report_mode == 'custom':
+        date_from = parse_date_safe(date_from_param) or first_day_this_month
+        date_to = parse_date_safe(date_to_param) or today
+    else:
+        report_mode = 'monthly'
+        date_from = first_day_this_month
+        date_to = today
+
+    # Constrain core querysets by reporting window where appropriate
+    loans_in_window = loans_qs.filter(submitted_at__date__gte=date_from, submitted_at__date__lte=date_to)
+
     # Basic counts
-    total_applications = loans_qs.count()
-    approved_count = loans_qs.filter(status='hq_approved').count()
-    rejected_count = loans_qs.filter(status='hq_rejected').count()
-    active_loans = loans_qs.filter(status='disbursed_fund_released')
+    total_applications = loans_in_window.count()
+    approved_count = loans_in_window.filter(status='hq_approved').count()
+    rejected_count = loans_in_window.filter(status='hq_rejected').count()
+    active_loans = loans_in_window.filter(status='disbursed_fund_released')
     active_loans_count = active_loans.count()
-    
+
     # Amount aggregates
     from django.db.models import Sum
-    loan_amount_agg = loans_qs.aggregate(total=Sum('loan_details__loan_amount'))
+    loan_amount_agg = loans_in_window.aggregate(total=Sum('loan_details__loan_amount'))
     total_loan_amount = float(loan_amount_agg['total'] or 0)
-    
+
     # EMI metrics for this branch
     from loan.models import LoanEMISchedule, DisbursementLog
-    emi_qs = LoanEMISchedule.objects.filter(loan_application__in=loans_qs)
+    emi_qs = LoanEMISchedule.objects.filter(
+        loan_application__in=loans_qs,
+        installment_date__gte=date_from,
+        installment_date__lte=date_to,
+    )
     totals = emi_qs.aggregate(
         scheduled=Sum('installment_amount'),
         collected=Sum('installment_amount', filter=Q(paid=True)),
@@ -419,58 +455,174 @@ def branch_overview(request, branch_id):
     total_scheduled = float(totals['scheduled'] or 0)
     collected_amount = float(totals['collected'] or 0)
     outstanding_amount = float(totals['outstanding'] or 0)
-    
-    # EMI status counts and PAR
-    today = timezone.localdate()
+
+    # EMI status counts and PAR (based on window)
     upcoming_count = emi_qs.filter(paid=False, installment_date__gt=today).count()
     due_count = emi_qs.filter(paid=False, installment_date=today).count()
     overdue_qs = emi_qs.filter(paid=False, installment_date__lt=today)
     overdue_count = overdue_qs.count()
     par_amount = float(overdue_qs.aggregate(total=Sum('installment_amount'))['total'] or 0)
     par_ratio = (par_amount / outstanding_amount) * 100 if outstanding_amount > 0 else 0.0
-    
-    # Total disbursements (sum of DisbursementLog amounts for loans in this branch)
-    disb_qs = DisbursementLog.objects.filter(loan_id__in=loans_qs)
+
+    # Total disbursements (sum of DisbursementLog amounts for loans in this branch, filtered by created_at)
+    disb_qs = DisbursementLog.objects.filter(loan_id__in=loans_qs, created_at__date__gte=date_from, created_at__date__lte=date_to)
     total_disbursements = float(disb_qs.aggregate(total=Sum('amount'))['total'] or 0)
-    
-    # Active borrowers (distinct customers with active loans)
+
+    # Active borrowers (distinct customers with active loans in window)
     active_borrowers = active_loans.values('customer_id').distinct().count()
-    
-    # Repayment rate (overall)
+
+    # Repayment rate (for window)
     repayment_rate = (collected_amount / total_scheduled) * 100 if total_scheduled > 0 else 0.0
-    
-    # Branch growth vs target (Month-over-Month total disbursements vs previous month)
-    now = timezone.now()
-    first_day_this_month = now.replace(day=1).date()
-    from datetime import timedelta
+
+    # Branch growth vs target (Month-over-Month total disbursements vs previous month) - keep based on calendar months
     first_day_prev_month = (first_day_this_month - timedelta(days=1)).replace(day=1)
     last_day_prev_month = first_day_this_month - timedelta(days=1)
-    
+
     current_month_disb = float(
-        disb_qs.filter(created_at__date__gte=first_day_this_month, created_at__date__lte=today)
+        DisbursementLog.objects.filter(loan_id__in=loans_qs, created_at__date__gte=first_day_this_month, created_at__date__lte=today)
         .aggregate(total=Sum('amount'))['total'] or 0
     )
     prev_month_disb = float(
-        disb_qs.filter(created_at__date__gte=first_day_prev_month, created_at__date__lte=last_day_prev_month)
+        DisbursementLog.objects.filter(loan_id__in=loans_qs, created_at__date__gte=first_day_prev_month, created_at__date__lte=last_day_prev_month)
         .aggregate(total=Sum('amount'))['total'] or 0
     )
     growth_vs_target_pct = ((current_month_disb - prev_month_disb) / prev_month_disb) * 100 if prev_month_disb > 0 else (100.0 if current_month_disb > 0 else 0.0)
 
-    # Funds movement between HQ and Branch (provided vs collected)
-    # Provided to branch: HQ -> Branch transfers recorded in FundTransfers with transfer_to = branch_id and hq_transaction present
+    # Funds movement between HQ and Branch (provided vs collected) within window
     provided_to_branch = float(
-        FundTransfers.objects.filter(transfer_to=str(branch.branch_id), hq_transaction__isnull=False)
+        FundTransfers.objects.filter(transfer_to=str(branch.branch_id), hq_transaction__isnull=False, created_at__date__gte=date_from, created_at__date__lte=date_to)
         .aggregate(total=Sum('amount'))['total'] or 0
     )
-    # Collected from branch: Branch -> HQ transfers recorded in FundTransfers with a branch_transaction tied to this branch
     collected_from_branch = float(
-        FundTransfers.objects.filter(branch_transaction__branch=branch)
+        FundTransfers.objects.filter(branch_transaction__branch=branch, created_at__date__gte=date_from, created_at__date__lte=date_to)
         .aggregate(total=Sum('amount'))['total'] or 0
     )
-    
-    # Recent loans list
-    recent_loans = loans_qs.order_by('-submitted_at')[:10]
-    
+
+    # Build Overdue Loans detail list for display/export (respect window)
+    # We join via LoanEMISchedule back to LoanApplication and related customer/agent
+    overdue_emi = LoanEMISchedule.objects.select_related('loan_application__customer', 'loan_application__agent') \
+        .filter(loan_application__in=loans_qs, paid=False, installment_date__lt=today, installment_date__gte=date_from)
+
+    overdue_loans = []
+    for emi in overdue_emi:
+        app = emi.loan_application
+        customer_name = getattr(app.customer, 'full_name', '') if app and app.customer else ''
+        agent_name = getattr(app.agent, 'full_name', '') if app and app.agent else ''
+        contact = getattr(app.customer, 'phone_number', '') if app and app.customer else ''
+        days_past_due = (today - emi.installment_date).days
+        overdue_loans.append({
+            'loan_ref_no': getattr(app, 'loan_ref_no', ''),
+            'customer': customer_name,
+            'agent': agent_name,
+            'contact': contact,
+            'installment_date': emi.installment_date,
+            'amount_due': float(emi.installment_amount or 0),
+            'days_past_due': days_past_due,
+        })
+
+    # CSV export for overdue loans
+    if request.GET.get('export') == 'overdue_csv':
+        csv_buffer = StringIO()
+        writer = csv.writer(csv_buffer)
+        writer.writerow(['Loan Ref', 'Customer', 'Agent', 'Contact', 'Installment Date', 'Amount Due', 'Days Past Due'])
+        for row in overdue_loans:
+            writer.writerow([
+                row['loan_ref_no'],
+                row['customer'],
+                row['agent'],
+                row['contact'],
+                row['installment_date'].strftime('%Y-%m-%d') if row['installment_date'] else '',
+                f"{row['amount_due']:.2f}",
+                row['days_past_due'],
+            ])
+        response = HttpResponse(csv_buffer.getvalue(), content_type='text/csv')
+        filename = f"overdue_loans_{branch.branch_id}_{date_from}_{date_to}.csv"
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        return response
+
+    # Recent loans list (respect window)
+    recent_loans = loans_in_window.order_by('-submitted_at')[:10]
+
+    # Build chart series for Disbursements vs Collections per day in window
+    def date_iter(start, end):
+        cur = start
+        while cur <= end:
+            yield cur
+            cur += timedelta(days=1)
+
+    # Map disbursements per day
+    disb_by_date = {
+        d['created_at__date']: float(d['total'] or 0)
+        for d in disb_qs.values('created_at__date').annotate(total=Sum('amount')).order_by('created_at__date')
+    }
+    # Collections per day by installment_date within window (proxy for paid date)
+    coll_by_date = {
+        d['installment_date']: float(d['total'] or 0)
+        for d in emi_qs.filter(paid=True).values('installment_date').annotate(total=Sum('installment_amount')).order_by('installment_date')
+    }
+    chart_dates = [d.strftime('%Y-%m-%d') for d in date_iter(date_from, date_to)]
+    disb_series = [disb_by_date.get(d, 0.0) for d in [timezone.datetime.fromisoformat(x).date() for x in chart_dates]]
+    coll_series = [coll_by_date.get(d, 0.0) for d in [timezone.datetime.fromisoformat(x).date() for x in chart_dates]]
+
+    # PAR trend for last 6 months (end with current month)
+    par_month_labels = []
+    par_month_values = []
+    anchor = first_day_this_month
+    for i in range(5, -1, -1):
+        # month start and end
+        month_start = (anchor - timedelta(days=1)).replace(day=1) if i == 5 else None
+    # Calculate each month start/end
+    from calendar import monthrange
+    def month_bounds(dt):
+        start = dt.replace(day=1)
+        last_day = monthrange(dt.year, dt.month)[1]
+        end = dt.replace(day=last_day)
+        return start, end
+    # Build labels/values
+    cur = first_day_this_month
+    months = []
+    for k in range(5, -1, -1):
+        # Move back k months
+        y = cur.year
+        m = cur.month - k
+        while m <= 0:
+            m += 12
+            y -= 1
+        dt = cur.replace(year=y, month=m, day=1)
+        start_m, end_m = month_bounds(dt)
+        months.append((start_m, end_m))
+        par_month_labels.append(dt.strftime('%b %Y'))
+    for start_m, end_m in months:
+        emi_month = LoanEMISchedule.objects.filter(
+            loan_application__in=loans_qs,
+            installment_date__gte=start_m,
+            installment_date__lte=end_m,
+        )
+        outstanding_m = float(emi_month.aggregate(total=Sum('installment_amount', filter=Q(paid=False)))['total'] or 0)
+        overdue_m = float(emi_month.aggregate(total=Sum('installment_amount', filter=Q(paid=False, installment_date__lt=end_m)))['total'] or 0)
+        par_val = (overdue_m / outstanding_m) * 100 if outstanding_m > 0 else 0.0
+        par_month_values.append(round(par_val, 2))
+
+    # Application funnel (counts by stages)
+    applied_count = loans_in_window.count()
+    reviewed_count = loans_in_window.filter(Q(status__icontains='review') | Q(status__icontains='branch_approved') | Q(status__icontains='hq_approved')).count()
+    approved_total = loans_in_window.filter(Q(status__icontains='approved')).count()
+    disbursed_total = loans_in_window.filter(Q(status='disbursed_fund_released')).count()
+
+    charts_payload = {
+        'dates': chart_dates,
+        'disbursements': disb_series,
+        'collections': coll_series,
+        'par': {
+            'labels': par_month_labels,
+            'values': par_month_values,
+        },
+        'funnel': {
+            'labels': ['Applied', 'Reviewed', 'Approved', 'Disbursed'],
+            'values': [applied_count, reviewed_count, approved_total, disbursed_total],
+        }
+    }
+
     context = {
         'branch': branch,
         'title': f"Branch Overview • {branch.branch_name}",
@@ -498,6 +650,19 @@ def branch_overview(request, branch_id):
             'collected_from_branch': collected_from_branch,
         },
         'recent_loans': recent_loans,
+        'report_mode': report_mode,
+        'date_from': date_from,
+        'date_to': date_to,
+        'overdue_loans': overdue_loans,
+        'overdue_count': overdue_count,
+        'par_ratio_rounded': round(par_ratio, 2),
+        'charts_json': json.dumps(charts_payload, default=str),
+        'kpi_series_json': json.dumps([
+            total_applications,
+            approved_count,
+            rejected_count,
+            active_loans_count,
+        ]),
     }
     return render(request, 'branch/branch_overview.html', context)
 
@@ -1663,13 +1828,13 @@ class HQWallet(LoginRequiredMixin, View):
         # Calculate monthly income (credits)
         monthly_income = HeadquartersTransactions.objects.filter(
             transaction_type='credit',
-            transaction_date__gte=first_day_of_month
+            transaction_date__date__gte=first_day_of_month
         ).aggregate(total=Sum('amount'))['total'] or 0.00
         
         # Calculate monthly expenses (debits)
         monthly_expenses = HeadquartersTransactions.objects.filter(
             transaction_type='debit',
-            transaction_date__gte=first_day_of_month
+            transaction_date__date__gte=first_day_of_month
         ).aggregate(total=Sum('amount'))['total'] or 0.00
         
         # Prepare context
