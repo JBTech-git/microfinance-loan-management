@@ -388,7 +388,120 @@ def branch_list(request):
         'form': form,
         'title': 'Branch List'
     })
+
+
+@require_branch_management_access  
+def branch_overview(request, branch_id):
+    branch = get_object_or_404(Branch, branch_id=branch_id)
+    # All applications for this branch
+    loans_qs = LoanApplication.objects.filter(branch__branch_id=branch_id).select_related('customer', 'branch', 'agent')
     
+    # Basic counts
+    total_applications = loans_qs.count()
+    approved_count = loans_qs.filter(status='hq_approved').count()
+    rejected_count = loans_qs.filter(status='hq_rejected').count()
+    active_loans = loans_qs.filter(status='disbursed_fund_released')
+    active_loans_count = active_loans.count()
+    
+    # Amount aggregates
+    from django.db.models import Sum
+    loan_amount_agg = loans_qs.aggregate(total=Sum('loan_details__loan_amount'))
+    total_loan_amount = float(loan_amount_agg['total'] or 0)
+    
+    # EMI metrics for this branch
+    from loan.models import LoanEMISchedule, DisbursementLog
+    emi_qs = LoanEMISchedule.objects.filter(loan_application__in=loans_qs)
+    totals = emi_qs.aggregate(
+        scheduled=Sum('installment_amount'),
+        collected=Sum('installment_amount', filter=Q(paid=True)),
+        outstanding=Sum('installment_amount', filter=Q(paid=False)),
+    )
+    total_scheduled = float(totals['scheduled'] or 0)
+    collected_amount = float(totals['collected'] or 0)
+    outstanding_amount = float(totals['outstanding'] or 0)
+    
+    # EMI status counts and PAR
+    today = timezone.localdate()
+    upcoming_count = emi_qs.filter(paid=False, installment_date__gt=today).count()
+    due_count = emi_qs.filter(paid=False, installment_date=today).count()
+    overdue_qs = emi_qs.filter(paid=False, installment_date__lt=today)
+    overdue_count = overdue_qs.count()
+    par_amount = float(overdue_qs.aggregate(total=Sum('installment_amount'))['total'] or 0)
+    par_ratio = (par_amount / outstanding_amount) * 100 if outstanding_amount > 0 else 0.0
+    
+    # Total disbursements (sum of DisbursementLog amounts for loans in this branch)
+    disb_qs = DisbursementLog.objects.filter(loan_id__in=loans_qs)
+    total_disbursements = float(disb_qs.aggregate(total=Sum('amount'))['total'] or 0)
+    
+    # Active borrowers (distinct customers with active loans)
+    active_borrowers = active_loans.values('customer_id').distinct().count()
+    
+    # Repayment rate (overall)
+    repayment_rate = (collected_amount / total_scheduled) * 100 if total_scheduled > 0 else 0.0
+    
+    # Branch growth vs target (Month-over-Month total disbursements vs previous month)
+    now = timezone.now()
+    first_day_this_month = now.replace(day=1).date()
+    from datetime import timedelta
+    first_day_prev_month = (first_day_this_month - timedelta(days=1)).replace(day=1)
+    last_day_prev_month = first_day_this_month - timedelta(days=1)
+    
+    current_month_disb = float(
+        disb_qs.filter(created_at__date__gte=first_day_this_month, created_at__date__lte=today)
+        .aggregate(total=Sum('amount'))['total'] or 0
+    )
+    prev_month_disb = float(
+        disb_qs.filter(created_at__date__gte=first_day_prev_month, created_at__date__lte=last_day_prev_month)
+        .aggregate(total=Sum('amount'))['total'] or 0
+    )
+    growth_vs_target_pct = ((current_month_disb - prev_month_disb) / prev_month_disb) * 100 if prev_month_disb > 0 else (100.0 if current_month_disb > 0 else 0.0)
+
+    # Funds movement between HQ and Branch (provided vs collected)
+    # Provided to branch: HQ -> Branch transfers recorded in FundTransfers with transfer_to = branch_id and hq_transaction present
+    provided_to_branch = float(
+        FundTransfers.objects.filter(transfer_to=str(branch.branch_id), hq_transaction__isnull=False)
+        .aggregate(total=Sum('amount'))['total'] or 0
+    )
+    # Collected from branch: Branch -> HQ transfers recorded in FundTransfers with a branch_transaction tied to this branch
+    collected_from_branch = float(
+        FundTransfers.objects.filter(branch_transaction__branch=branch)
+        .aggregate(total=Sum('amount'))['total'] or 0
+    )
+    
+    # Recent loans list
+    recent_loans = loans_qs.order_by('-submitted_at')[:10]
+    
+    context = {
+        'branch': branch,
+        'title': f"Branch Overview • {branch.branch_name}",
+        'kpis': {
+            'total_applications': total_applications,
+            'approved_count': approved_count,
+            'rejected_count': rejected_count,
+            'active_loans_count': active_loans_count,
+            'total_loan_amount': total_loan_amount,
+            'total_scheduled': total_scheduled,
+            'collected_amount': collected_amount,
+            'outstanding_amount': outstanding_amount,
+            'upcoming_count': upcoming_count,
+            'due_count': due_count,
+            'overdue_count': overdue_count,
+            'par_amount': par_amount,
+            'par_ratio': round(par_ratio, 2),
+            'total_disbursements': total_disbursements,
+            'active_borrowers': active_borrowers,
+            'repayment_rate': round(repayment_rate, 2),
+            'current_month_disb': current_month_disb,
+            'prev_month_disb': prev_month_disb,
+            'growth_vs_target_pct': round(growth_vs_target_pct, 2),
+            'provided_to_branch': provided_to_branch,
+            'collected_from_branch': collected_from_branch,
+        },
+        'recent_loans': recent_loans,
+    }
+    return render(request, 'branch/branch_overview.html', context)
+
+
 @require_branch_management_access
 def register_branch(request):
     try:

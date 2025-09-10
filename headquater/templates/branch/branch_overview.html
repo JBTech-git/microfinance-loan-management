@@ -1,0 +1,362 @@
+{% extends "hq/base.html" %}
+{% load static %}
+
+{% block title %}{{ title|default:"Branch Overview" }}{% endblock %}
+{% block page_id %}BranchManagement{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
+  <!-- Breadcrumb -->
+  <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <h2 class="text-title-md2 font-bold text-black dark:text-white">Branch Overview</h2>
+    <nav aria-label="Breadcrumb">
+      <ol class="flex items-center gap-2">
+        <li>
+          <a class="inline-flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200" href="{% url 'hq:dashboard' %}">
+            Dashboard
+            <svg class="stroke-current" width="17" height="16" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+              <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </a>
+        </li>
+        <li>
+          <a class="inline-flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200" href="{% url 'hq:branch_management' %}">
+            Branches
+            <svg class="stroke-current" width="17" height="16" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+              <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </a>
+        </li>
+        <li class="text-sm font-medium text-gray-800 dark:text-white/90" aria-current="page">{{ branch.branch_name }}</li>
+      </ol>
+    </nav>
+  </div>
+
+  <!-- Branch Header -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="rounded-2xl border border-stroke bg-white px-6 py-6 shadow-default dark:border-gray-700 dark:bg-boxdark">
+      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <h3 class="text-xl font-semibold text-gray-900 dark:text-white">{{ branch.branch_name }}</h3>
+          <p class="text-sm text-gray-500 dark:text-gray-400">
+            <span class="sr-only">Branch ID</span> ID: {{ branch.branch_id }} • {{ branch.city }}, {{ branch.state }} {{ branch.postal_code }}
+          </p>
+          <p class="text-sm text-gray-500 dark:text-gray-400">Email: {{ branch.email }} • Contact: {{ branch.contact_number }}</p>
+        </div>
+        <div class="flex items-center flex-col gap-10">
+          <a href="{% url 'hq:branch_management' %}" class="top-0 inline-flex items-center gap-2 rounded-lg border border-stroke px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800" aria-label="Back to Branches">
+            <!-- icon: arrow-left -->
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M12 19l-7-7 7-7"/><path d="M19 12H5"/></svg>
+            Back
+          </a>
+          {% if branch.status %}
+            <span class="rounded-full bg-success-50 px-3 py-1 text-theme-xs font-medium text-success-600 dark:bg-success-500/15 dark:text-success-500">Active</span>
+          {% else %}
+            <span class="rounded-full bg-error-50 px-3 py-1 text-theme-xs font-medium text-error-600 dark:bg-error-500/15 dark:text-error-500">Inactive</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark transition-transform duration-200 hover:-translate-y-0.5">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-gray-500 text-sm">Funds Provided to Branch</p>
+          <p class="mt-2 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">₹ {{ kpis.provided_to_branch|floatformat:2 }}</p>
+        </div>
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+          <!-- banknote icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+        </span>
+      </div>
+      <div class="mt-3 h-1.5 w-full rounded-full bg-gray-100 dark:bg-gray-700">
+        <div class="h-1.5 rounded-full bg-blue-500" style="width: 65%"></div>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark transition-transform duration-200 hover:-translate-y-0.5">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-gray-500 text-sm">Funds Collected from Branch</p>
+          <p class="mt-2 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">₹ {{ kpis.collected_from_branch|floatformat:2 }}</p>
+        </div>
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+          <!-- arrow-down-circle icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12l4 4 4-4"/><path d="M12 8v8"/></svg>
+        </span>
+      </div>
+      <div class="mt-3 h-1.5 w-full rounded-full bg-gray-100 dark:bg-gray-700">
+        <div class="h-1.5 rounded-full bg-emerald-500" style="width: 72%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI Cards: Applications & Active Loans -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="group rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark transition-transform duration-200 hover:-translate-y-0.5">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-gray-500 text-sm">Total Applications</p>
+          <p class="mt-1 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ kpis.total_applications }}</p>
+        </div>
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+          <!-- squares icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+        </span>
+      </div>
+      <div class="mt-3 text-xs text-gray-500 dark:text-gray-400">Across all loan applications</div>
+    </div>
+    <div class="group rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark transition-transform duration-200 hover:-translate-y-0.5">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-gray-500 text-sm">Approved</p>
+          <p class="mt-1 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ kpis.approved_count }}</p>
+        </div>
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+          <!-- check-circle icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg>
+        </span>
+      </div>
+      <div class="mt-3 text-xs text-emerald-700 dark:text-emerald-400">Healthy approval rate</div>
+    </div>
+    <div class="group rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark transition-transform duration-200 hover:-translate-y-0.5">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-gray-500 text-sm">Rejected</p>
+          <p class="mt-1 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ kpis.rejected_count }}</p>
+        </div>
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400">
+          <!-- x-circle icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6"/><path d="M9 9l6 6"/></svg>
+        </span>
+      </div>
+      <div class="mt-3 text-xs text-rose-700 dark:text-rose-400">Requires attention</div>
+    </div>
+    <div class="group rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark transition-transform duration-200 hover:-translate-y-0.5">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-gray-500 text-sm">Active Loans</p>
+          <p class="mt-1 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">{{ kpis.active_loans_count }}</p>
+        </div>
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400">
+          <!-- layers icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l10 6-10 6L2 8l10-6z"/><path d="M2 17l10 6 10-6"/></svg>
+        </span>
+      </div>
+      <div class="mt-3 text-xs text-gray-500 dark:text-gray-400">Currently running loans</div>
+    </div>
+  </div>
+
+  <!-- KPI Cards: Amounts -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+    <div class="rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark transition-transform duration-200 hover:-translate-y-0.5">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-gray-500 text-sm">Total Loan Amount (All Apps)</p>
+          <p class="mt-2 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">₹ {{ kpis.total_loan_amount|floatformat:2 }}</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Sum of loan amounts across all applications</p>
+        </div>
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
+          <!-- rupee icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4h12"/><path d="M6 8h12"/><path d="M9 12h3a4 4 0 0 1 0 8H6l9-8"/></svg>
+        </span>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark transition-transform duration-200 hover:-translate-y-0.5">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-gray-500 text-sm">Total Collections</p>
+          <p class="mt-2 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">₹ {{ kpis.collected_amount|floatformat:2 }}</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Sum of paid installments</p>
+        </div>
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+          <!-- trending-up icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 7-7"/><path d="M14 7h7v7"/></svg>
+        </span>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark transition-transform duration-200 hover:-translate-y-0.5">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-gray-500 text-sm">EMI Outstanding</p>
+          <p class="mt-2 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">₹ {{ kpis.outstanding_amount|floatformat:2 }}</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Sum of unpaid installments</p>
+        </div>
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+          <!-- clock icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Branch Trends (Small Chart) -->
+  <div class="rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark mb-6">
+    <div class="mb-4 flex items-center justify-between">
+      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Branch Trends</h3>
+      <div class="text-xs text-gray-500 dark:text-gray-400">Last 6 months</div>
+    </div>
+    <div id="branchTrendChart" class="w-full" style="height: 260px;"></div>
+  </div>
+
+  <!-- Recent Loans -->
+  <div class="rounded-2xl border border-stroke bg-white px-6 pt-6 pb-4 shadow-default dark:border-gray-700 dark:bg-boxdark">
+    <div class="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Recent Applications</h3>
+      <!-- Inline Filters -->
+      <form class="flex flex-wrap items-center gap-3">
+        <label class="text-sm text-gray-600 dark:text-gray-300" for="statusFilter">Status</label>
+        <select id="statusFilter" class="rounded-lg border border-stroke bg-transparent px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200">
+          <option value="">All</option>
+          <option value="applied">Applied</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="disbursed">Disbursed</option>
+          <option value="rejected">Rejected</option>
+        </select>
+        <label class="ml-2 text-sm text-gray-600 dark:text-gray-300" for="dateFrom">From</label>
+        <input type="date" id="dateFrom" class="rounded-lg border border-stroke bg-transparent px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200" />
+        <label class="text-sm text-gray-600 dark:text-gray-300" for="dateTo">To</label>
+        <input type="date" id="dateTo" class="rounded-lg border border-stroke bg-transparent px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200" />
+        <button type="button" id="resetFilters" class="rounded-lg border border-stroke px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Reset</button>
+      </form>
+    </div>
+    <div class="custom-scrollbar max-w-full overflow-x-auto">
+      <table class="min-w-full text-left align-middle">
+        <thead class="border-y border-gray-100 bg-gray-50/60 dark:border-gray-800 dark:bg-gray-800/40">
+          <tr>
+            <th scope="col" class="py-3 pr-5 font-medium whitespace-nowrap text-gray-600 sm:pr-6 dark:text-gray-300">Loan Ref</th>
+            <th scope="col" class="py-3 pr-5 font-medium whitespace-nowrap text-gray-600 sm:pr-6 dark:text-gray-300">Customer</th>
+            <th scope="col" class="py-3 pr-5 font-medium whitespace-nowrap text-gray-600 sm:pr-6 dark:text-gray-300">Status</th>
+            <th scope="col" class="py-3 pr-5 font-medium whitespace-nowrap text-gray-600 sm:pr-6 dark:text-gray-300">Submitted</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for app in recent_loans %}
+          <tr class="border-b border-stroke transition-colors hover:bg-gray-50 dark:border-strokedark dark:hover:bg-meta-4">
+            <td class="py-3 pr-5 sm:pr-6">
+              <p class="text-gray-800 text-sm font-medium dark:text-gray-200">{{ app.loan_ref_no }}</p>
+            </td>
+            <td class="py-3 pr-5 sm:pr-6">
+              <p class="text-gray-600 text-sm dark:text-gray-300">{{ app.customer.full_name }}</p>
+            </td>
+            <td class="py-3 pr-5 sm:pr-6">
+              {% with s=app.status|lower %}
+                {% if 'approve' in s %}
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-400">{{ app.status }}</span>
+                {% elif 'reject' in s %}
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-400">{{ app.status }}</span>
+                {% elif 'pending' in s or 'hold' in s %}
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-300">{{ app.status }}</span>
+                {% else %}
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">{{ app.status }}</span>
+                {% endif %}
+              {% endwith %}
+            </td>
+            <td class="py-3 pr-5 sm:pr-6">
+              <p class="text-gray-600 text-sm dark:text-gray-300">{{ app.submitted_at|date:"Y-m-d H:i" }}</p>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="4" class="py-10">
+              <div class="flex flex-col items-center justify-center text-center">
+                <!-- illustration -->
+                <svg width="120" height="80" viewBox="0 0 120 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="mb-3 opacity-80">
+                  <rect x="10" y="20" width="100" height="50" rx="8" fill="currentColor" class="text-gray-100 dark:text-gray-700"/>
+                  <rect x="20" y="30" width="60" height="6" rx="3" fill="#cbd5e1"/>
+                  <rect x="20" y="42" width="80" height="6" rx="3" fill="#e5e7eb"/>
+                  <rect x="20" y="54" width="50" height="6" rx="3" fill="#e5e7eb"/>
+                </svg>
+                <p class="text-gray-700 dark:text-gray-200 font-medium">No recent applications</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">New applications will appear here as they are created.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script>
+  // Small Branch Trends Chart (Demo data; replace with server data if available)
+  document.addEventListener('DOMContentLoaded', function() {
+    const isDark = document.documentElement.classList.contains('dark');
+    const options = {
+      series: [{
+        name: 'Applications',
+        data: [12, 18, 16, 22, 19, 25]
+      }],
+      chart: {
+        type: 'area',
+        height: 260,
+        toolbar: { show: false }
+      },
+      colors: ['#3b82f6'],
+      dataLabels: { enabled: false },
+      stroke: { curve: 'smooth', width: 2 },
+      fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.1, stops: [0, 90, 100] } },
+      xaxis: {
+        categories: ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'],
+        labels: { style: { colors: isDark ? '#e5e7eb' : '#6b7280' } }
+      },
+      yaxis: { labels: { style: { colors: isDark ? '#e5e7eb' : '#6b7280' } } },
+      grid: { borderColor: isDark ? '#374151' : '#e5e7eb', strokeDashArray: 4 },
+      tooltip: { theme: isDark ? 'dark' : 'light' }
+    };
+    const el = document.querySelector('#branchTrendChart');
+    if (el) {
+      const chart = new ApexCharts(el, options);
+      chart.render();
+    }
+
+    // Simple client-side filter demo (optional wiring)
+    const statusSelect = document.getElementById('statusFilter');
+    const dateFrom = document.getElementById('dateFrom');
+    const dateTo = document.getElementById('dateTo');
+    const resetBtn = document.getElementById('resetFilters');
+
+    function normalize(txt) { return (txt || '').toLowerCase(); }
+    function parseDate(str) { return str ? new Date(str) : null; }
+
+    function applyFilters() {
+      const statusVal = normalize(statusSelect.value);
+      const fromVal = parseDate(dateFrom.value);
+      const toVal = parseDate(dateTo.value);
+
+      document.querySelectorAll('table tbody tr').forEach(row => {
+        // skip empty-state row
+        if (row.querySelector('td[colspan]')) return;
+        const statusCell = row.children[2]?.innerText || '';
+        const dateCell = row.children[3]?.innerText || '';
+
+        let ok = true;
+        if (statusVal) {
+          ok = ok && normalize(statusCell).includes(statusVal);
+        }
+        if (fromVal || toVal) {
+          // dateCell format: YYYY-MM-DD HH:mm
+          const dateOnly = dateCell.split(' ')[0];
+          const rowDate = new Date(dateOnly);
+          if (fromVal && rowDate < fromVal) ok = false;
+          if (toVal && rowDate > toVal) ok = false;
+        }
+        row.style.display = ok ? '' : 'none';
+      });
+    }
+
+    if (statusSelect) statusSelect.addEventListener('change', applyFilters);
+    if (dateFrom) dateFrom.addEventListener('change', applyFilters);
+    if (dateTo) dateTo.addEventListener('change', applyFilters);
+    if (resetBtn) resetBtn.addEventListener('click', () => {
+      statusSelect.value = '';
+      dateFrom.value = '';
+      dateTo.value = '';
+      applyFilters();
+    });
+  });
+</script>
+{% endblock %}
