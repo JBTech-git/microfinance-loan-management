@@ -188,7 +188,7 @@ def create_role(request):
     else:
         form = RoleForm()
     
-    return render(request, 'headquater/role_form.html', {
+    return render(request, 'rollmanage/role_form.html', {
         'form': form,
         'title': 'Create New Role'
     })
@@ -205,7 +205,7 @@ def edit_role(request, role_id):
     else:
         form = RoleForm(instance=role)
     
-    return render(request, 'headquater/role_form.html', {
+    return render(request, 'rollmanage/role_form.html', {
         'form': form,
         'title': f'Edit Role: {role.name}'
     })
@@ -213,7 +213,7 @@ def edit_role(request, role_id):
 @require_role_management_access
 def role_list(request):
     roles = Role.objects.all()
-    return render(request, 'hq/role_list.html', {
+    return render(request, 'rollmanage/role_management.html', {
         'roles': roles,
         'title': 'Role List'
     })
