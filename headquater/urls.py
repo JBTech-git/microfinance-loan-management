@@ -75,6 +75,11 @@ urlpatterns += [
     path('loan/rejected/', views.hq_rejected_applications_list, name='hq_rejected_applications'),
 ]
 
+# API endpoints for dashboard data
+urlpatterns += [
+    path('api/dashboard-data/', views.hq_dashboard_data, name='hq_dashboard_data'),
+]
+
 # for loan disbursed 
 urlpatterns += [
     path('loan-disbursement/', LoanDisbursementList.as_view(), name='loan_disbursement'),
