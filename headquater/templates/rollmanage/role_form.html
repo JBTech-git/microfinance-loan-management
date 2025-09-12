@@ -1,4 +1,5 @@
 {% extends 'hq/base.html' %}
+{% load custom_filters %}
 
 {% block content %}
 <div class="container mx-auto px-4 py-8">
@@ -23,6 +24,14 @@
                 </div>
 
                 <div>
+                    <label for="{{ form.role_type.id_for_label }}" class="block text-sm font-medium text-gray-700">Role Type</label>
+                    {{ form.role_type }}
+                    {% if form.role_type.errors %}
+                        <p class="mt-1 text-sm text-red-600">{{ form.role_type.errors|join:", " }}</p>
+                    {% endif %}
+                </div>
+
+                <div>
                     <label for="{{ form.description.id_for_label }}" class="block text-sm font-medium text-gray-700">
                         Description
                     </label>
@@ -36,7 +45,7 @@
                     </div>
                 </div>
 
-                <div>
+                <!-- <div>
                     <label class="block text-sm font-medium text-gray-700">
                         Permissions
                     </label>
@@ -64,7 +73,80 @@
                         {{ form.permissions.errors|join:", " }}
                     </p>
                     {% endif %}
+                </div> -->
+
+                <!-- Permissions Section -->
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <h3 class="text-lg font-medium text-gray-800 mb-4">Permissions</h3>
+                    <p class="text-sm text-gray-500 mb-4">Select the permissions to assign to this role.</p>
+                    
+                    {% if form.permissions.errors %}
+                        <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded">
+                            {{ form.permissions.errors }}
+                        </div>
+                    {% endif %}
+                    
+                    <div class="space-y-6">
+                        <!-- {% for app_label, app_permissions in form.fields.permissions.choices %}
+                            <div class="border border-gray-200 rounded-lg overflow-hidden">
+                                <div class="bg-gray-100 px-4 py-2 border-b border-gray-200">
+                                    <h4 class="font-medium text-gray-800">{{ app_label|title }}</h4>
+                                </div>
+                                <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {% for perm_id, perm_name in app_permissions %}
+                                        <div class="flex items-center">
+                                            <input type="checkbox" 
+                                                name="permissions" 
+                                                value="{{ perm_id }}" 
+                                                id="perm_{{ perm_id }}"
+                                                {% if perm_id|stringformat:"s" in form.permissions.value|default:'' or perm_id in form.permissions.initial %}checked{% endif %}
+                                                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                            <label for="perm_{{ perm_id }}" class="ml-2 block text-sm text-gray-700">
+                                                {{ perm_name }}
+                                            </label>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endfor %} -->
+
+                        <!-- Debug Info - Remove this later -->
+                        <!-- <div class="p-4 mb-4 bg-yellow-50 border-l-4 border-yellow-400">
+                            <h4 class="font-bold mb-2">Debug Info:</h4>
+                            <p class="text-sm"><strong>form.permissions.value:</strong> {{ form.permissions.value|default:"None" }}</p>
+                            <p class="text-sm"><strong>form.permissions.initial:</strong> {{ form.permissions.initial|default:"None" }}</p>
+                            {% if form.instance.pk %}
+                            <p class="text-sm"><strong>form.instance.permissions.all:</strong> 
+                                {% for perm in form.instance.permissions.all %}{{ perm.id }},{% endfor %}
+                            </p>
+                            {% endif %}
+                        </div> -->
+
+                        {% for app_label, app_permissions in form.fields.permissions.choices %}
+                            <div class="border border-gray-200 rounded-lg overflow-hidden mt-4">
+                                <div class="bg-gray-100 px-4 py-2 border-b border-gray-200">
+                                    <h4 class="font-medium text-gray-800">{{ app_label|title }}</h4>
+                                </div>
+                                <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {% for perm_id, perm_name in app_permissions %}
+                                        <div class="flex items-center">
+                                            <input type="checkbox" 
+                                                name="permissions" 
+                                                value="{{ perm_id }}" 
+                                                id="perm_{{ perm_id }}"
+                                                {% if perm_id in form.permissions.value %}checked{% endif %}
+                                                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                            <label for="perm_{{ perm_id }}" class="ml-2 block text-sm text-gray-700">
+                                                {{ perm_name }}
+                                            </label>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
                 </div>
+
                 <div class="flex justify-end space-x-3 gap-3">
                     <button type="button" @click="toggleAddRoleModal()" class="inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
                         Cancel

@@ -161,11 +161,12 @@ class UserEditForm(RoleUserRegistrationForm):
 class RoleForm(forms.ModelForm):
     class Meta:
         model = Role
-        fields = ('name', 'description', 'role_type')
+        fields = ('name', 'description', 'role_type', 'permissions')
         widgets = {
             'name': forms.TextInput(attrs={'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'}),
             'description': forms.Textarea(attrs={'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent', 'rows': 3}),
             'role_type': forms.Select(attrs={'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'}),
+            'permissions': forms.CheckboxSelectMultiple(attrs={'class': 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -178,18 +179,46 @@ class RoleForm(forms.ModelForm):
         
         # permissions = Permission.objects.all()
         # grouped_permissions = {}
-        
         # for perm in permissions:
-        #     content_type = ContentType.objects.get(id=perm.content_type_id)
-        #     group_name = content_type.model_class().__name__ if content_type.model_class() else content_type.name
-        #     if group_name not in grouped_permissions:
-        #         grouped_permissions[group_name] = []
-        #     grouped_permissions[group_name].append(perm)
+        #     print(f"{perm.codename}: {perm.name}")
+        # # for perm in permissions:
+        # #     content_type = ContentType.objects.get(id=perm.content_type_id)
+        # #     group_name = content_type.model_class().__name__ if content_type.model_class() else content_type.name
+        # #     if group_name not in grouped_permissions:
+        # #         grouped_permissions[group_name] = []
+        # #     grouped_permissions[group_name].append(perm)
         
-        # self.fields['permissions'].choices = [
-        #     (group, [(p.id, p.name) for p in perms])
-        #     for group, perms in grouped_permissions.items()
-        # ]
+        # # self.fields['permissions'].choices = [
+        # #     (group, [(p.id, p.name) for p in perms])
+        # #     for group, perms in grouped_permissions.items()
+        # # ]
+
+        # Group permissions by their content type for better organization
+        from django.contrib.contenttypes.models import ContentType
+        from django.db.models import Q
+        
+        # Get all permissions except those from contenttypes, sessions, and admin
+        permissions = self.fields['permissions'].queryset.exclude(
+            Q(content_type__app_label='contenttypes') |
+            Q(content_type__app_label='sessions') |
+            Q(content_type__app_label='admin')
+        ).select_related('content_type').order_by('content_type__app_label', 'name')
+        
+        # Group permissions by app label
+        grouped_permissions = {}
+        for perm in permissions:
+            app_label = perm.content_type.app_label
+            if app_label not in grouped_permissions:
+                grouped_permissions[app_label] = []
+            grouped_permissions[app_label].append(perm)
+        
+        # Create choices in the format: [(app_label, [(perm.id, perm.name), ...]), ...]
+        choices = []
+        for app_label, perms in sorted(grouped_permissions.items()):
+            app_perms = [(p.id, f"{p.name} ({p.codename})") for p in sorted(perms, key=lambda x: x.name)]
+            choices.append((app_label, app_perms))
+        
+        self.fields['permissions'].choices = choices
 
 class BranchForm(forms.ModelForm):
     class Meta:

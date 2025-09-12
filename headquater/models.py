@@ -23,6 +23,14 @@ class Role(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+     # Add this line to create the many-to-many relationship
+    permissions = models.ManyToManyField(
+        Permission,
+        verbose_name='permissions',
+        blank=True,
+        related_name='role_permissions'  # This allows permission.role_permissions.all() to get all roles with this permission
+    )
+    
     def __str__(self):
         return self.name
 
