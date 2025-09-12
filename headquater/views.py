@@ -21,11 +21,11 @@ from .forms import (HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRe
 
 # BranchTransferForm
 
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from .decorators import (
     require_super_admin, require_user_management_access, require_role_management_access,
     require_create_user_permission, require_edit_user_permission, require_delete_user_permission,
-    require_branch_management_access
+    require_branch_management_access, require_permissions_for_class
 )
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseForbidden
@@ -1470,17 +1470,31 @@ def loan_monitoring(request):
         'periodList': periodList,
     })
 
-
-
+@require_permissions_for_class('loan.view_disbursementlog')
 class LoanDisbursementList(LoginRequiredMixin, TemplateView):
     template_name = 'loan-disbursement/disbursement.html'
+    # permission_required = 'loan.view_disbursementlog'
+    # permission_denied_message = "You don't have permission to view this page."
+    
+    # def has_permission(self):
+    #     # Allow super admins or users with the specific permission
+    #     return (self.request.user.is_superuser or super().has_permission())
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['loan_disbursement'] = LoanApplication.objects.filter(status='hq_approved').select_related('customer', 'branch', 'agent',).prefetch_related('loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate')
+        # if self.request.user.is_headquater_admin or self.request.user.has_perm('loan.view_disbursementlog'):
+        context['loan_disbursement'] = LoanApplication.objects.filter(
+            status='hq_approved'
+        ).select_related(
+            'customer', 'branch', 'agent'
+        ).prefetch_related(
+            'loan_details__loan_category', 
+            'loan_details__tenure', 
+            'loan_details__interest_rate'
+        )
         return context
 
-
+@require_permissions_for_class('loan.view_disbursementlog')
 class LoanDisbursementDetail(LoginRequiredMixin, TemplateView):
     template_name = 'loan-disbursement/disbursementDetail.html'
 
@@ -1567,7 +1581,7 @@ class LoanDisbursementDetail(LoginRequiredMixin, TemplateView):
             messages.error(request, context['error'])
             return self.render_to_response(context)
 
-
+@require_permissions_for_class('loan.view_disbursementlog')
 class DisbursementHold(LoginRequiredMixin, TemplateView):
     template_name = 'loan-disbursement/disbursementHold.html'
 
@@ -1576,6 +1590,7 @@ class DisbursementHold(LoginRequiredMixin, TemplateView):
        context['loan_disbursement'] = LoanApplication.objects.filter(status='disbursed').select_related('customer', 'branch', 'agent',).prefetch_related('loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate')
        return context
 
+@require_permissions_for_class('loan.view_disbursementlog')
 class DisbursementHoldDetail(LoginRequiredMixin, TemplateView):
     template_name = 'loan-disbursement/disbursementHoldDetail.html'
 
@@ -1595,6 +1610,7 @@ class DisbursementHoldDetail(LoginRequiredMixin, TemplateView):
             context['app'] = None
         return context
 
+@require_permissions_for_class('loan.view_disbursementlog')
 class DisbursedAndFundRelease(LoginRequiredMixin, TemplateView):
     template_name = 'loan-disbursement/disbursedFundRelease.html'
 

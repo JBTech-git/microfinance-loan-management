@@ -6,6 +6,9 @@ from .models import HeadquarterEmployee
 from django.contrib.auth.decorators import user_passes_test
 from django.http import JsonResponse
 
+from django.utils.decorators import method_decorator
+from django.views.decorators.http import require_http_methods
+
 def require_permission(permission):
     def decorator(view_func):
         @wraps(view_func)
@@ -23,6 +26,49 @@ def require_permission(permission):
             return view_func(request, *args, **kwargs)
         return _wrapped_view
     return decorator
+
+
+def require_permissions_for_class(*perms):
+    """
+    Class-based view decorator that checks for one or more permissions.
+    Usage:
+        @require_permissions('app_label.permission1', 'app_label.permission2')
+        class MyView(View):
+            ...
+    """
+    def decorator(cls):
+        original_dispatch = cls.dispatch
+
+        @wraps(original_dispatch)
+        def wrapped_dispatch(self, request, *args, **kwargs):
+            # Skip permission check if we're already on the dashboard
+            if request.resolver_match and request.resolver_match.url_name == 'hq_dashboard':
+                return original_dispatch(self, request, *args, **kwargs)
+            
+            if not request.user.is_authenticated:
+                return redirect('login')
+                
+            has_permission = (request.user.is_superuser or 
+                            any(request.user.has_perm(perm) for perm in perms))
+            
+            if not has_permission:
+                # messages.error(request, "You don't have permission to access this page.")
+                page_name = request.resolver_match.url_name if request.resolver_match else 'unknown page'
+                messages.add_message(
+                    request, 
+                    messages.ERROR, 
+                    f"You don't have permission to access {page_name}.", 
+                    extra_tags='permerror'
+                )
+                return redirect(request.META.get('HTTP_REFERER', 'hq_dashboard'))
+                
+            return original_dispatch(self, request, *args, **kwargs)
+
+        cls.dispatch = method_decorator(require_http_methods(["GET", "POST"]))(wrapped_dispatch)
+        return cls
+
+    return decorator
+
 
 def require_role(role_name):
     def decorator(view_func):

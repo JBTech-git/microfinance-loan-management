@@ -30,7 +30,7 @@ class Role(models.Model):
         blank=True,
         related_name='role_permissions'  # This allows permission.role_permissions.all() to get all roles with this permission
     )
-    
+
     def __str__(self):
         return self.name
 
@@ -109,10 +109,35 @@ class HeadquarterEmployee(AbstractUser):
         return self.first_name
 
     def has_perm(self, perm, obj=None):
-        return self.is_active and self.is_headquater_admin
+        if self.is_active and self.is_headquater_admin:
+            return True
+        # First check if user is active and has the permission through their role
+        if self.is_active and self.role:
+            try:
+                # Check if the permission exists in the role's permissions
+                app_label, codename = perm.split('.', 1)
+                return self.role.permissions.filter(
+                    content_type__app_label=app_label,
+                    codename=codename
+                ).exists()
+            except ValueError:
+                # Handle case where perm doesn't contain a dot
+                return False
+        return False
 
     def has_module_perms(self, app_label):
-        return self.is_active and self.is_headquater_admin
+        # return self.is_active and self.is_headquater_admin
+        
+        # Super admin has all module permissions
+        if self.is_active and self.is_headquater_admin:
+            return True
+            
+        # Check role-based module permissions
+        if self.is_active and self.role:
+            return self.role.permissions.filter(
+                content_type__app_label=app_label
+            ).exists()
+        return False
 
     def get_role_name(self):
         return self.role.name if self.role else 'No Role'
