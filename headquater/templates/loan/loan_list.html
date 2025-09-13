@@ -29,27 +29,39 @@
         <!-- Filter Bar -->
         <div class="flex flex-wrap items-center gap-2 mb-2 p-5">
             {% with sf=status_filter|default:'all' %}
-            <a href="{% url 'hq:hq_loan_list' %}?status=all"
+            <a href="{% url 'hq:hq_loan_list' %}?status=all{% if selected_branch_id %}&branch_id={{ selected_branch_id }}{% endif %}"
                class="px-3 py-1.5 text-sm rounded-2xl border transition
                       {% if sf == 'all' %} bg-brand-500 text-white border-brand-500 {% else %} bg-white text-gray-700 border-gray-200 hover:bg-gray-50 dark:bg-transparent dark:text-gray-300 dark:border-gray-700 {% endif %}">
                 All
             </a>
-            <a href="{% url 'hq:hq_loan_list' %}?status=request"
+            <a href="{% url 'hq:hq_loan_list' %}?status=request{% if selected_branch_id %}&branch_id={{ selected_branch_id }}{% endif %}"
                class="px-3 py-1.5 text-sm rounded-2xl border transition
                       {% if sf == 'request' %} bg-error-500 text-white border-error-500 {% else %} bg-white text-gray-700 border-gray-200 hover:bg-gray-50 dark:bg-transparent dark:text-gray-300 dark:border-gray-700 {% endif %}">
                 Request
             </a>
-            <a href="{% url 'hq:hq_loan_list' %}?status=approve"
+            <a href="{% url 'hq:hq_loan_list' %}?status=approve{% if selected_branch_id %}&branch_id={{ selected_branch_id }}{% endif %}"
                class="px-3 py-1.5 text-sm rounded-2xl border transition
                       {% if sf == 'approve' %} bg-success-500 text-white border-success-500 {% else %} bg-white text-gray-700 border-gray-200 hover:bg-gray-50 dark:bg-transparent dark:text-gray-300 dark:border-gray-700 {% endif %}">
                 Approve
             </a>
-            <a href="{% url 'hq:hq_loan_list' %}?status=reject"
+            <a href="{% url 'hq:hq_loan_list' %}?status=reject{% if selected_branch_id %}&branch_id={{ selected_branch_id }}{% endif %}"
                class="px-3 py-1.5 text-sm rounded-2xl border transition
                       {% if sf == 'reject' %} bg-error-500 text-white border-error-500 {% else %} bg-white text-gray-700 border-gray-200 hover:bg-gray-50 dark:bg-transparent dark:text-gray-300 dark:border-gray-700 {% endif %}">
                 Reject
             </a>
             {% endwith %}
+            <!-- Branch Filter -->
+            <form method="get" class="flex items-center gap-2 ml-5">
+                <!-- Preserve status filter on branch change -->
+                <input type="hidden" name="status" value="{{ status_filter|default:'all' }}" />
+                <!-- <label for="branch_id" class="text-sm text-gray-600 dark:text-gray-300">Branch</label> -->
+                <select id="branch_id" name="branch_id" class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm dark:border-gray-700 dark:bg-transparent dark:text-gray-200" onchange="this.form.submit()">
+                    <option value="">All Branches</option>
+                    {% for b in branches %}
+                        <option value="{{ b.branch_id }}" {% if selected_branch_id|stringformat:'s' == b.branch_id|stringformat:'s' %}selected{% endif %}>{{ b.branch_name }}</option>
+                    {% endfor %}
+                </select>
+            </form>
         </div>
         <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
             <div class="overflow-x-auto">

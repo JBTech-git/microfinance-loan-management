@@ -560,9 +560,15 @@ def branch_overview(request, branch_id):
         d['installment_date']: float(d['total'] or 0)
         for d in emi_qs.filter(paid=True).values('installment_date').annotate(total=Sum('installment_amount')).order_by('installment_date')
     }
+    # Scheduled per day (total installment_amount scheduled for that date)
+    sched_by_date = {
+        d['installment_date']: float(d['total'] or 0)
+        for d in emi_qs.values('installment_date').annotate(total=Sum('installment_amount')).order_by('installment_date')
+    }
     chart_dates = [d.strftime('%Y-%m-%d') for d in date_iter(date_from, date_to)]
     disb_series = [disb_by_date.get(d, 0.0) for d in [timezone.datetime.fromisoformat(x).date() for x in chart_dates]]
     coll_series = [coll_by_date.get(d, 0.0) for d in [timezone.datetime.fromisoformat(x).date() for x in chart_dates]]
+    sched_series = [sched_by_date.get(d, 0.0) for d in [timezone.datetime.fromisoformat(x).date() for x in chart_dates]]
 
     # PAR trend for last 6 months (end with current month)
     par_month_labels = []
@@ -612,6 +618,7 @@ def branch_overview(request, branch_id):
     charts_payload = {
         'dates': chart_dates,
         'disbursements': disb_series,
+        'scheduled': sched_series,
         'collections': coll_series,
         'par': {
             'labels': par_month_labels,
@@ -663,6 +670,26 @@ def branch_overview(request, branch_id):
             rejected_count,
             active_loans_count,
         ]),
+        'recent_active_applications': [
+            {
+                'loan_ref_no': la.loan_ref_no,
+                'customer': (la.customer.full_name if la.customer else ''),
+                'status': la.status,
+                'submitted_at': la.submitted_at.strftime('%Y-%m-%d') if la.submitted_at else ''
+            }
+            for la in loans_qs.exclude(status__in=['disbursed', 'disbursed_fund_released']).order_by('-submitted_at')
+        ],
+        'top_active_agents': [
+            {
+                'agent_id': row['agent_id'],
+                'agent_name': row['agent__full_name'] or '',
+                'applications': row['app_count'] or 0,
+            }
+            for row in loans_qs.exclude(agent_id__isnull=True)
+                                .values('agent_id', 'agent__full_name')
+                                .annotate(app_count=Count('loan_ref_no'))
+                                .order_by('-app_count')[:5]
+        ],
     }
     return render(request, 'branch/branch_overview.html', context)
 
@@ -918,7 +945,20 @@ class HQLoanListView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         # Read status filter from query params: all | request | approve | reject
         status_filter = (self.request.GET.get('status') or 'all').lower()
-
+        # Optional branch filter (by branch.branch_id) with session persistence
+        request = self.request
+        selected_branch_id = (request.GET.get('branch_id') or '').strip()
+        if 'branch_id' in request.GET:
+            # If explicitly provided, update session (or clear when empty)
+            if selected_branch_id:
+                request.session['loan_list_branch_id'] = selected_branch_id
+            else:
+                request.session.pop('loan_list_branch_id', None)
+        else:
+            # Default to last selected branch from session (if any)
+            selected_branch_id = request.session.get('loan_list_branch_id', '')
+        
+        # Base queryset: only disbursed loans eligible for EMI servicing
         base_qs = LoanApplication.objects.filter(
             Q(status='branch_approved') |
             Q(
@@ -930,6 +970,10 @@ class HQLoanListView(LoginRequiredMixin, TemplateView):
                 ever_branch_approved=True,
             )
         ).select_related('customer', 'branch', 'agent')
+        
+        # Apply branch filter if provided
+        if selected_branch_id:
+            base_qs = base_qs.filter(branch__branch_id=selected_branch_id)
 
         # Apply specific filters when requested
         if status_filter == 'request':
@@ -945,6 +989,8 @@ class HQLoanListView(LoginRequiredMixin, TemplateView):
 
         context['loan_applications'] = qs
         context['status_filter'] = status_filter
+        context['selected_branch_id'] = selected_branch_id
+        context['branches'] = Branch.objects.all().order_by('branch_name')  # Provide branches for filter UI
         return context
 
 class HQLoanDetailView(LoginRequiredMixin, TemplateView):
@@ -2332,7 +2378,8 @@ def hq_dashboard_data(request):
     elif time_range == 'day':
         prev_start = start - timedelta(days=1)
         prev_next = start
-    else:  # month
+    else:
+        # month
         pm = 12 if month == 1 else month - 1
         py = year - 1 if month == 1 else year
         prev_start = timezone.datetime(py, pm, 1, 0, 0, 0, tzinfo=tz)

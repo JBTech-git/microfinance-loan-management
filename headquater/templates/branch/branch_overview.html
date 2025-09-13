@@ -99,7 +99,7 @@
         </div>
         <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
           <!-- banknote icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M6 4h12"/><path d="M6 8h12"/><path d="M9 12h3a4 4 0 0 1 0 8H6l9-8"/></svg>
         </span>
       </div>
       <!-- <div class="mt-3 h-1.5 w-full rounded-full bg-gray-100 dark:bg-gray-700">
@@ -134,7 +134,7 @@
         </div>
         <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
           <!-- rupee icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4h12"/><path d="M6 8h12"/><path d="M9 12h3a4 4 0 0 1 0 8H6l9-8"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M6 4h12"/><path d="M6 8h12"/><path d="M9 12h3a4 4 0 0 1 0 8H6l9-8"/></svg>
         </span>
       </div>
     </div>
@@ -147,7 +147,7 @@
         </div>
         <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
           <!-- trending-up icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 7-7"/><path d="M14 7h7v7"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 7-7"/><path d="M14 7h7v7"/></svg>
         </span>
       </div>
     </div>
@@ -160,7 +160,7 @@
         </div>
         <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
           <!-- clock icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
         </span>
       </div>
     </div>
@@ -188,7 +188,7 @@
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
     <div class="rounded-2xl border border-stroke bg-white p-5 shadow-default dark:border-gray-700 dark:bg-boxdark">
       <div class="mb-4 flex items-center justify-between">
-        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Disbursements vs Collections</h3>
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Scheduled vs Collections</h3>
         <div class="text-xs text-gray-500 dark:text-gray-400">By day</div>
       </div>
       <div id="disbCollChart" class="w-full" style="height: 260px;"></div>
@@ -214,121 +214,80 @@
   </div>
 
   <!-- Recent Loans -->
-  <div class="rounded-2xl border border-stroke bg-white px-6 pt-6 pb-4 shadow-default dark:border-gray-700 dark:bg-boxdark">
-    <div class="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Recent Applications</h3>
-      <!-- Inline Filters -->
-      <form class="flex flex-wrap items-center gap-3">
-        <label class="text-sm text-gray-600 dark:text-gray-300" for="statusFilter">Status</label>
-        <select id="statusFilter" class="rounded-lg border border-stroke bg-transparent px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200">
-          <option value="">All</option>
-          <option value="applied">Applied</option>
-          <option value="pending">Pending</option>
-          <option value="approved">Approved</option>
-          <option value="disbursed">Disbursed</option>
-          <option value="rejected">Rejected</option>
-        </select>
-        <label class="ml-2 text-sm text-gray-600 dark:text-gray-300" for="dateFrom">From</label>
-        <input type="text" id="dateFrom" class="rounded-lg border border-stroke bg-transparent px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200" placeholder="YYYY-MM-DD" />
-        <label class="text-sm text-gray-600 dark:text-gray-300" for="dateTo">To</label>
-        <input type="text" id="dateTo" class="rounded-lg border border-stroke bg-transparent px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200" placeholder="YYYY-MM-DD" />
-        <button type="button" id="resetFilters" class="rounded-lg border border-stroke px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Reset</button>
-      </form>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- Left: Recent Active Applications -->
+    <div class="rounded-2xl border border-stroke bg-white px-6 pt-6 pb-4 shadow-default dark:border-gray-700 dark:bg-boxdark">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-blue-600 dark:text-white">Active Applications</h3>
+        <a href="{% url 'hq:hq_loan_list' %}?branch_id={{ branch.branch_id }}" class="text-sm text-brand-600 hover:text-brand-700">View all</a>
+      </div>
+      <div class="w-full overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+          <thead>
+            <tr>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Ref No</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Customer</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Status</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Date</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+            {% if recent_active_applications %}
+              {% for app in recent_active_applications %}
+              <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                <td class="px-4 py-2 text-sm text-gray-900 dark:text-gray-100">{{ app.loan_ref_no }}</td>
+                <td class="px-4 py-2 text-sm text-gray-700 dark:text-gray-300">{{ app.customer }}</td>
+                <td class="px-4 py-2 text-sm">
+                  <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full"
+                        {% comment %} simple badge coloring {% endcomment %}
+                        style="background-color: rgba(59,130,246,0.15); color:#3b82f6;">
+                    {{ app.status|title }}
+                  </span>
+                </td>
+                <td class="px-4 py-2 text-sm text-gray-700 dark:text-gray-300">{{ app.submitted_at }}</td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="4" class="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">No active applications</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
     </div>
-    <div class="custom-scrollbar max-w-full overflow-x-auto">
-      <table class="min-w-full text-left align-middle">
-        <thead class="border-y border-gray-100 bg-gray-50/60 dark:border-gray-800 dark:bg-gray-800/40">
-          <tr>
-            <th scope="col" class="py-3 pr-5 font-medium whitespace-nowrap text-gray-600 sm:pr-6 dark:text-gray-300">Loan Ref</th>
-            <th scope="col" class="py-3 pr-5 font-medium whitespace-nowrap text-gray-600 sm:pr-6 dark:text-gray-300">Customer</th>
-            <th scope="col" class="py-3 pr-5 font-medium whitespace-nowrap text-gray-600 sm:pr-6 dark:text-gray-300">Status</th>
-            <th scope="col" class="py-3 pr-5 font-medium whitespace-nowrap text-gray-600 sm:pr-6 dark:text-gray-300">Submitted</th>
-            <th scope="col" class="py-3 pr-5 font-medium whitespace-nowrap text-gray-600 sm:pr-6 dark:text-gray-300">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for app in recent_loans %}
-          <tr class="border-b border-stroke transition-colors hover:bg-gray-50 dark:border-strokedark dark:hover:bg-meta-4">
-            <td class="py-3 pr-5 sm:pr-6">
-              <p class="text-gray-800 text-sm font-medium dark:text-gray-200">{{ app.loan_ref_no }}</p>
-            </td>
-            <td class="py-3 pr-5 sm:pr-6">
-              <p class="text-gray-600 text-sm dark:text-gray-300">{{ app.customer.full_name }}</p>
-            </td>
-            <td class="py-3 pr-5 sm:pr-6">
-              {% with s=app.status|lower %}
-                {% if 'approve' in s %}
-                  <span class="text-xs px-2 py-0.5 rounded-full bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-400">{{ app.status }}</span>
-                {% elif 'reject' in s %}
-                  <span class="text-xs px-2 py-0.5 rounded-full bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-400">{{ app.status }}</span>
-                {% elif 'pending' in s or 'hold' in s %}
-                  <span class="text-xs px-2 py-0.5 rounded-full bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-300">{{ app.status }}</span>
-                {% else %}
-                  <span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">{{ app.status }}</span>
-                {% endif %}
-              {% endwith %}
-            </td>
-            <td class="py-3 pr-5 sm:pr-6">
-              <p class="text-gray-600 text-sm dark:text-gray-300">{{ app.submitted_at|date:"Y-m-d H:i" }}</p>
-            </td>
-            <td class="py-3 pr-5 sm:pr-6">
-              {% if app.status == 'disbursed_fund_released' %}
-              <a href="{% url 'hq:emi_schedule' app.loan_ref_no %}" class="text-gray-500 hover:text-brand-500 dark:text-gray-400" title="View" aria-label="View">
-                <svg class="fill-current" width="18" height="18" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M10 3C5.5 3 1.73 5.61.46 9.5c1.27 3.89 5.04 6.5 9.54 6.5s8.27-2.61 9.54-6.5C18.27 5.61 14.5 3 10 3zm0 11a4.5 4.5 0 110-9 4.5 4.5 0 010 9z"/>
-                    <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
-                </svg>
-              </a>
-              {% elif app.status == 'hq_approved' %}
-              <a href="{% url 'hq:hq_loan_detail' app.loan_ref_no %}" class="text-gray-500 hover:text-brand-500 dark:text-gray-400" title="View" aria-label="View">
-                <svg class="fill-current" width="18" height="18" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M10 3C5.5 3 1.73 5.61.46 9.5c1.27 3.89 5.04 6.5 9.54 6.5s8.27-2.61 9.54-6.5C18.27 5.61 14.5 3 10 3zm0 11a4.5 4.5 0 110-9 4.5 4.5 0 010 9z"/>
-                    <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
-                </svg>
-              </a>
-              {% elif app.status == 'hq_rejected' %}
-              <a href="{% url 'hq:hq_loan_detail' app.loan_ref_no %}" class="text-gray-500 hover:text-error-500 dark:text-gray-400" title="View" aria-label="View">
-                <svg class="fill-current" width="18" height="18" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M10 3C5.5 3 1.73 5.61.46 9.5c1.27 3.89 5.04 6.5 9.54 6.5s8.27-2.61 9.54-6.5C18.27 5.61 14.5 3 10 3zm0 11a4.5 4.5 0 110-9 4.5 4.5 0 010 9z"/>
-                    <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
-                </svg>
-              </a>
-              {% elif app.status == 'branch_approved' %}
-              <a href="{% url 'hq:hq_loan_detail' app.loan_ref_no %}" class="text-gray-500 hover:text-brand-500 dark:text-gray-400" title="View" aria-label="View">
-                <svg class="fill-current" width="18" height="18" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M10 3C5.5 3 1.73 5.61.46 9.5c1.27 3.89 5.04 6.5 9.54 6.5s8.27-2.61 9.54-6.5C18.27 5.61 14.5 3 10 3zm0 11a4.5 4.5 0 110-9 4.5 4.5 0 010 9z"/>
-                    <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
-                </svg>
-              </a>
-              {% else %}
-              <a href="#" class="text-gray-500 hover:text-brand-500 dark:text-gray-400 cursor-not-allowed" title="View" aria-label="View">
-                <svg class="fill-current" width="18" height="18" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M10 3C5.5 3 1.73 5.61.46 9.5c1.27 3.89 5.04 6.5 9.54 6.5s8.27-2.61 9.54-6.5C18.27 5.61 14.5 3 10 3zm0 11a4.5 4.5 0 110-9 4.5 4.5 0 010 9z"/>
-                    <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
-                </svg>
-              </a>
-              {% endif %}
-            </td>
-          </tr>
-          {% empty %}
-          <tr>
-            <td colspan="4" class="py-10">
-              <div class="flex flex-col items-center justify-center text-center">
-                <!-- illustration -->
-                <svg width="120" height="80" viewBox="0 0 120 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="mb-3 opacity-80">
-                  <rect x="10" y="20" width="100" height="50" rx="8" fill="currentColor" class="text-gray-100 dark:text-gray-700"/>
-                  <rect x="20" y="30" width="60" height="6" rx="3" fill="#cbd5e1"/>
-                  <rect x="20" y="42" width="80" height="6" rx="3" fill="#e5e7eb"/>
-                  <rect x="20" y="54" width="50" height="6" rx="3" fill="#e5e7eb"/>
-                </svg>
-                <p class="text-gray-700 dark:text-gray-200 font-medium">No recent applications</p>
-                <p class="text-sm text-gray-500 dark:text-gray-400">New applications will appear here as they are created.</p>
-              </div>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+
+    <!-- Right: Top Active Agents (by applications) -->
+    <div class="rounded-2xl border border-stroke bg-white px-6 pt-6 pb-4 shadow-default dark:border-gray-700 dark:bg-boxdark">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Top Active Agents</h3>
+      </div>
+      <div class="w-full overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+          <thead>
+            <tr>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">ID</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Agent</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Application</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+            {% if top_active_agents %}
+              {% for ag in top_active_agents %}
+              <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                <td class="px-4 py-2 text-sm text-gray-900 dark:text-gray-100">{{ ag.agent_id }}</td>
+                <td class="px-4 py-2 text-sm text-gray-900 dark:text-gray-100">{{ ag.agent_name }}</td>
+                <td class="px-4 py-2 text-sm text-gray-700 dark:text-gray-300">{{ ag.applications }}</td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="3" class="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">No agent activity</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </div>
@@ -367,17 +326,17 @@
     const fore = isDark ? '#ffffff' : '#000000';
     const charts = JSON.parse('{{ charts_json|escapejs }}');
 
-    // Disbursments vs Collections
+    // Scheduled vs Collections
     const disbOpts = {
       series: [
-        { name: 'Disbursements', data: charts.disbursements },
+        { name: 'Scheduled', data: charts.scheduled },
         { name: 'Collections', data: charts.collections }
       ],
       chart: { type: 'area', height: 260, toolbar: { show: false }, foreColor: fore },
-      colors: ['#3b82f6', '#10b981'],
+      colors: ['#f59e0b', '#10b981'],
       dataLabels: { enabled: false },
       stroke: { curve: 'smooth', width: 2 },
-      fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05, stops: [0, 90, 100] } },
+      fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.5, opacityTo: 0.1, stops: [0, 90, 100] } },
       xaxis: { categories: charts.dates, labels: { style: { colors: fore } } },
       yaxis: { labels: { style: { colors: fore } } },
       grid: { borderColor: isDark ? '#374151' : '#e5e7eb', strokeDashArray: 4 },
