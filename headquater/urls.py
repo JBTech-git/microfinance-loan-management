@@ -2,7 +2,8 @@ from django.urls import path
 from . import views
 from .views import (
     HQDashboardView, HQHomeView, HQLogin, HQLogoutView, ProfileView, RoleManagementView,
-    register_role_user, user_list, create_role, edit_role, role_list, edit_user,
+    register_role_user, user_list, create_role, edit_role, role_list, 
+    add_user, edit_user,
     permission_denied_view, get_user_data, delete_user, branch_list, register_branch, branch_overview,
     get_branch_data, edit_branch, delete_branch, HQLoanListView, HQLoanDetailView, HQLoanApproveRejectView,
     HQDocumentRequestAPI, HQDocumentReviewAPI,
@@ -34,6 +35,7 @@ urlpatterns = [
     path('roles/<int:role_id>/edit/', edit_role, name='edit_role'),
     
     path('users/', user_list, name='user_management'),
+    path('users/add/', add_user, name='add_user'),
     path('users/register/', register_role_user, name='register_role_user'),
     path('users/<int:user_id>/edit/', edit_user, name='edit_user'),
     path('users/<int:user_id>/data/', get_user_data, name='get_user_data'),

@@ -10,18 +10,33 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.http import require_http_methods
 
 def require_permission(permission):
+    """
+    Function-based view decorator that checks for a specific permission.
+    Usage:
+        @require_permission('auth.add_user')
+        def my_view(request):
+            ...
+    """
     def decorator(view_func):
         @wraps(view_func)
         def _wrapped_view(request, *args, **kwargs):
             if not request.user.is_authenticated:
                 return redirect('login')
             
-            if request.user.is_headquarters_admin:
+            # Allow superusers
+            if getattr(request.user, 'is_superuser', False):
                 return view_func(request, *args, **kwargs)
             
-            if permission not in request.user_permissions:
-                messages.error(request, 'You do not have permission to access this page.')
-                return redirect('dashboard')
+            # Check specific permission
+            if not request.user.has_perm(permission):
+                page_name = request.resolver_match.url_name if request.resolver_match else 'unknown page'
+                messages.error(
+                    request,
+                    f'You do not have permission to access {page_name}.',
+                    extra_tags='permerror'
+                )
+                return redirect(request.META.get('HTTP_REFERER', 'hq_dashboard'))
+
             
             return view_func(request, *args, **kwargs)
         return _wrapped_view
@@ -136,9 +151,9 @@ def require_role_management_access(view_func):
         if request.user.is_superuser:
             return view_func(request, *args, **kwargs)
         
-        if not isinstance(request.user, HeadquarterEmployee):
-            messages.error(request, "You must be a HeadquarterEmployee user to access this page.")
-            return redirect('hq:dashboard')
+        # if not isinstance(request.user, HeadquarterEmployee):
+        #     messages.error(request, "You must be a HeadquarterEmployee user to access this page.")
+        #     return redirect('hq:dashboard')
         
         if not request.user.can_access_role_management():
             messages.error(request, "You don't have permission to access role management.")

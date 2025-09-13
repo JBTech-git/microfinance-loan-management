@@ -25,7 +25,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from .decorators import (
     require_super_admin, require_user_management_access, require_role_management_access,
     require_create_user_permission, require_edit_user_permission, require_delete_user_permission,
-    require_branch_management_access, require_permissions_for_class
+    require_branch_management_access, require_permissions_for_class, require_permission
 )
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseForbidden
@@ -135,7 +135,8 @@ class HQLogoutView(LoginRequiredMixin, TemplateView):
         return redirect('hq:login')
 
 ## for role management ##
-@method_decorator(require_role_management_access, name='dispatch')
+# @method_decorator(require_role_management_access, name='dispatch')
+# @require_permissions_for_class('view_role')
 class RoleManagementView(LoginRequiredMixin, View):
     template_name = 'rollmanage/role_management.html'
 
@@ -177,7 +178,7 @@ def check_headquarters_admin(user):
             "Please contact the administrator to grant you admin privileges."
         )
 
-@require_super_admin
+@require_permission('add_role')
 def create_role(request):
     if request.method == 'POST':
         form = RoleForm(request.POST)
@@ -193,7 +194,7 @@ def create_role(request):
         'title': 'Create New Role'
     })
 
-@require_super_admin
+@require_permission('change_role')
 def edit_role(request, role_id):
     role = get_object_or_404(Role, id=role_id)
     if request.method == 'POST':
@@ -210,7 +211,7 @@ def edit_role(request, role_id):
         'title': f'Edit Role: {role.name}'
     })
 
-@require_role_management_access
+@require_permission('view_role')
 def role_list(request):
     roles = Role.objects.all()
     return render(request, 'rollmanage/role_management.html', {
@@ -227,6 +228,14 @@ def user_list(request):
         'users': users,
         'roles': roles,
         'title': 'User List'
+    })
+
+@require_create_user_permission
+def add_user(request):
+    roles = Role.objects.all()
+    return render(request, 'userAuth/user_form.html', {
+        'roles': roles,
+        'title': 'Add New User'
     })
 
 @require_create_user_permission

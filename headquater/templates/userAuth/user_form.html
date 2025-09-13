@@ -1,4 +1,7 @@
-<div class="bg-white dark:bg-boxdark px-4 pt-5 pb-4 sm:p-6 sm:pb-4 flex-1 overflow-y-auto">
+{% extends 'hq/base.html' %}
+{% load static %}
+{% block content %}
+<div class="bg-white dark:bg-boxdark px-4 pt-5 pb-4 mt-5 sm:p-6 sm:pb-4 flex-1 overflow-y-auto w-1/2 mx-auto rounded-2xl">
     <form method="post" action="{% url 'hq:register_role_user' %}" class="space-y-4" id="add-user-form">
       {% csrf_token %}
       
@@ -90,3 +93,4 @@
       </div>
     </form>
   </div>
+{% endblock %}
