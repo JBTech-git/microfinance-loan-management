@@ -1,87 +1,91 @@
-{% extends 'hq/base.html' %}
 {% load static %}
-{% block title %}User Management{% endblock %}
-{% block page_id %}UserManagement{% endblock %}
-{% block extra_head %}
-<!-- Alpine.js Core -->
-<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
-<!-- Alpine.js Persist Plugin -->
-<script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.13.3/dist/cdn.min.js"></script>
-
-<script>
-  // Function to get CSRF token from cookie
-  function getCookie(name) {
-    let cookieValue = null;
-    if (document.cookie && document.cookie !== '') {
-      const cookies = document.cookie.split(';');
-      for (let i = 0; i < cookies.length; i++) {
-        const cookie = cookies[i].trim();
-        if (cookie.substring(0, name.length + 1) === (name + '=')) {
-          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-          break;
-        }
-      }
-    }
-    return cookieValue;
-  }
-
-  // Initialize Alpine.js with Persist plugin
-  document.addEventListener('alpine:init', () => {
-    if (window.Alpine && window.Alpine.persist) {
-      Alpine.plugin(Alpine.persist);
-      console.log('Alpine.js initialized with Persist plugin');
-    } else {
-      console.error('Alpine.js or Persist plugin not loaded properly');
-    }
-  });
-
-  // Start Alpine.js after the page loads
-  document.addEventListener('DOMContentLoaded', () => {
-    console.log('DOM fully loaded, starting Alpine.js...');
-    if (window.Alpine) {
-      Alpine.start();
-      console.log('Alpine.js started');
-    } else {
-      console.error('Alpine.js not found!');
-    }
-  });
-
-  // Initialize sidebar toggle
-  document.addEventListener('DOMContentLoaded', () => {
-    const sidebarToggleBtn = document.querySelector('[data-toggle-sidebar]');
-    if (sidebarToggleBtn) {
-      sidebarToggleBtn.addEventListener('click', () => {
-        document.body.classList.toggle('sidebar-toggle');
-      });
-    }
-  });
-</script>
-
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-
-<!-- Dropzone -->
-<script src="https://unpkg.com/dropzone@5/dist/min/dropzone.min.js"></script>
-<!-- Custom CSS -->
-<link href="{% static 'branch/css/style.css' %}" rel="stylesheet">
-<link href="{% static 'branch/css/input.css' %}" rel="stylesheet">
-
-<style>
-  [x-cloak] {
-    display: none !important;
-  }
-
-  body {
-    min-height: 100vh;
-    background-color: #f1f5f9;
-  }
-</style>
-{% endblock %}
-
-{% block content %}
 <!doctype html>
 <html lang="en">
 
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+  <title>User Management</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/x-icon" href="{% static 'branch/images/logo/logo.svg' %}">
+
+  <!-- Alpine.js Core -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+  <!-- Alpine.js Persist Plugin -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.13.3/dist/cdn.min.js"></script>
+
+  <script>
+    // Function to get CSRF token from cookie
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === (name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+
+    // Initialize Alpine.js with Persist plugin
+    document.addEventListener('alpine:init', () => {
+      if (window.Alpine && window.Alpine.persist) {
+        Alpine.plugin(Alpine.persist);
+        console.log('Alpine.js initialized with Persist plugin');
+      } else {
+        console.error('Alpine.js or Persist plugin not loaded properly');
+      }
+    });
+
+    // Start Alpine.js after the page loads
+    document.addEventListener('DOMContentLoaded', () => {
+      console.log('DOM fully loaded, starting Alpine.js...');
+      if (window.Alpine) {
+        Alpine.start();
+        console.log('Alpine.js started');
+      } else {
+        console.error('Alpine.js not found!');
+      }
+    });
+
+    // Initialize sidebar toggle
+    document.addEventListener('DOMContentLoaded', () => {
+      const sidebarToggleBtn = document.querySelector('[data-toggle-sidebar]');
+      if (sidebarToggleBtn) {
+        sidebarToggleBtn.addEventListener('click', () => {
+          document.body.classList.toggle('sidebar-toggle');
+        });
+      }
+    });
+  </script>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+  <!-- Dropzone -->
+  <script src="https://unpkg.com/dropzone@5/dist/min/dropzone.min.js"></script>
+  <!-- Custom CSS -->
+  <link href="{% static 'branch/css/style.css' %}" rel="stylesheet">
+  <link href="{% static 'branch/css/input.css' %}" rel="stylesheet">
+
+  <style>
+    [x-cloak] {
+      display: none !important;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: #f1f5f9;
+    }
+  </style>
+</head>
 
 <body x-data="{
       page: 'user_management',
@@ -189,8 +193,24 @@
 
   <!-- ===== Page Wrapper Start ===== -->
   <div class="flex h-screen overflow-hidden">
+    <!-- ===== Sidebar Start ===== -->
+    <aside
+      class="absolute left-0 top-0 z-[600] flex h-screen w-72.5 flex-col overflow-y-hidden bg-black duration-300 ease-linear dark:bg-boxdark lg:static lg:translate-x-0"
+      :class="{'translate-x-0': sidebarToggle, '-translate-x-full': !sidebarToggle}">
+      {% include 'hq/sidebar.html' %}
+    </aside>
+    <!-- ===== Sidebar End ===== -->
+
     <!-- ===== Content Area Start ===== -->
     <div class="relative flex flex-col flex-1 overflow-x-hidden overflow-y-auto">
+      <!-- Small Device Overlay Start -->
+      {% include 'partials/hq-overlay.html' %}
+      <!-- Small Device Overlay End -->
+
+      <!-- ===== Header Start ===== -->
+      {% include 'hq/header.html' %}
+      <!-- ===== Header End ===== -->
+
       <!-- ===== Main Content Start ===== -->
       <main>
         <div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
@@ -217,9 +237,9 @@
           <div
             class="rounded-2xl border border-stroke bg-white px-6 pt-8 pb-6 shadow-default dark:border-strokedark dark:bg-boxdark sm:px-8">
             <!-- Add User Button -->
-            {% if user.is_superuser %}
             <div class="mb-4 flex flex-col gap-2 px-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-              <a href="{% url 'hq:add_user' %}" class="inline-flex items-center gap-2 px-4 py-3 text-sm font-medium text-white transition rounded-lg bg-brand-500 shadow-theme-xs hover:bg-brand-600">
+              <a href="{% url 'hq:add_user' %}"
+                class="inline-flex items-center gap-2 px-4 py-3 text-sm font-medium text-white transition rounded-lg bg-brand-500 shadow-theme-xs hover:bg-brand-600">
                 <svg class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none"
                   xmlns="http://www.w3.org/2000/svg">
                   <path fill-rule="evenodd" clip-rule="evenodd"
@@ -229,7 +249,6 @@
                 Add New Employee
               </a>
             </div>
-            {% endif %}
             <div class="custom-scrollbar max-w-full overflow-x-auto overflow-y-visible px-5 sm:px-6">
               <table class="min-w-full">
                 <thead class="border-y border-gray-100 py-3 dark:border-gray-800">
@@ -324,11 +343,18 @@
                     </td>
                     <td class="py-3">
                       <div class="flex items-center gap-3">
+                        <a href="{% url 'hq:edit_user' user.id %}" class="hover:text-primary">
+                          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                          </svg>
+                        </a>
+
                         <button @click="openEditUserModal({{ user.id }})" class="hover:text-primary">
                           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                           </svg>
                         </button>
+                        
                         <button @click="openDeleteUserModal({{ user.id }}, '{{ user.username|escapejs }}')" class="hover:text-danger">
                           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -570,4 +596,3 @@
 </body>
 
 </html>
-{% endblock %}

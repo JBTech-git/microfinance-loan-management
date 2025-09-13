@@ -220,7 +220,8 @@ def role_list(request):
     })
 
 ## for user management ##
-@require_user_management_access
+# @require_user_management_access
+# @require_permission('view_headquarteremployee')
 def user_list(request):
     users = HeadquarterEmployee.objects.all()
     roles = Role.objects.all()
@@ -230,7 +231,8 @@ def user_list(request):
         'title': 'User List'
     })
 
-@require_create_user_permission
+# @require_create_user_permission
+@require_permission('add_headquarteremployee')
 def add_user(request):
     roles = Role.objects.all()
     return render(request, 'userAuth/user_form.html', {
@@ -238,7 +240,8 @@ def add_user(request):
         'title': 'Add New User'
     })
 
-@require_create_user_permission
+# @require_create_user_permission
+# @require_permission('add_headquarteremployee')
 def register_role_user(request):
     if request.method == 'POST':
         form = RoleUserRegistrationForm(request.POST)
@@ -262,7 +265,7 @@ def register_role_user(request):
                     'errors': form.errors
                 })
             # For regular form submission, render the form with errors
-            return render(request, 'hq/register_role_user.html', {
+            return render(request, 'userAuth/user_form.html', {
                 'form': form,
                 'title': 'Register New User'
             })
@@ -274,7 +277,8 @@ def register_role_user(request):
         'title': 'Register New User'
     })
 
-@require_edit_user_permission
+# @require_edit_user_permission
+# @require_permission('change_headquarteremployee')
 def edit_user(request, user_id):
     user = get_object_or_404(HeadquarterEmployee, id=user_id)
     if request.method == 'POST':
@@ -305,13 +309,16 @@ def edit_user(request, user_id):
             })
     else:
         form = UserEditForm(instance=user)
+        roles = Role.objects.all()
     
-    return render(request, 'hq/register_role_user.html', {
+    return render(request, 'userAuth/user_form.html', {
         'form': form,
+        'roles': roles,
         'title': f'Edit User: {user.username}'
     })
 
-@require_edit_user_permission
+# @require_edit_user_permission
+@require_permission('change_headquarteremployee')
 def get_user_data(request, user_id):
     """Get user data for edit modal via AJAX"""
     user = get_object_or_404(HeadquarterEmployee, id=user_id)
@@ -335,7 +342,8 @@ def get_user_data(request, user_id):
         'roles': roles_data
     })
 
-@require_delete_user_permission
+# @require_delete_user_permission
+@require_permission('delete_headquarteremployee')
 def delete_user(request, user_id):
     """Delete user via AJAX"""
     user = get_object_or_404(HeadquarterEmployee, id=user_id)

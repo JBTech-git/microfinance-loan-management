@@ -2,7 +2,7 @@
 {% load static %}
 {% block content %}
 <div class="bg-white dark:bg-boxdark px-4 pt-5 pb-4 mt-5 sm:p-6 sm:pb-4 flex-1 overflow-y-auto w-1/2 mx-auto rounded-2xl">
-    <form method="post" action="{% url 'hq:register_role_user' %}" class="space-y-4" id="add-user-form">
+          <form method="post" action="{% if form.instance.id %}{% url 'hq:edit_user' form.instance.id %}{% else %}{% url 'hq:register_role_user' %}{% endif %}" class="space-y-4" id="add-user-form">
       {% csrf_token %}
       
       <!-- Username -->
@@ -10,9 +10,15 @@
         <label for="id_username" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           Username *
         </label>
+        {% if form.username %}
+        {{ form.username }}
+        {% else %}
         <input type="text" name="username" id="id_username" required
           class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent dark:bg-boxdark dark:border-strokedark dark:text-white">
-        <div class="error-message text-red-500 text-xs mt-1"></div>
+        {% endif %}
+        <div class="error-message text-red-500 text-xs mt-1">
+          {{ form.username.errors }}
+        </div>
       </div>
 
       <!-- Email -->
@@ -20,9 +26,15 @@
         <label for="id_email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           Email *
         </label>
+        {% if form.email %}
+        {{ form.email }}
+        {% else %}
         <input type="email" name="email" id="id_email" required
           class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent dark:bg-boxdark dark:border-strokedark dark:text-white">
-        <div class="error-message text-red-500 text-xs mt-1"></div>
+        {% endif %}
+        <div class="error-message text-red-500 text-xs mt-1">
+          {{ form.email.errors }}
+        </div>
       </div>
 
       <!-- Phone Number -->
@@ -30,9 +42,15 @@
         <label for="id_phone_number" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           Phone Number
         </label>
+        {% if form.phone_number %}
+        {{ form.phone_number }}
+        {% else %}
         <input type="text" name="phone_number" id="id_phone_number"
           class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent dark:bg-boxdark dark:border-strokedark dark:text-white">
-        <div class="error-message text-red-500 text-xs mt-1"></div>
+        {% endif %}
+        <div class="error-message text-red-500 text-xs mt-1">
+          {{ form.phone_number.errors }}
+        </div>
       </div>
 
       <!-- Address -->
@@ -40,9 +58,15 @@
         <label for="id_address" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           Address
         </label>
+        {% if form.address %}
+        {{ form.address }}
+        {% else %}
         <textarea name="address" id="id_address" rows="3"
           class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent dark:bg-boxdark dark:border-strokedark dark:text-white"></textarea>
-        <div class="error-message text-red-500 text-xs mt-1"></div>
+        {% endif %}
+        <div class="error-message text-red-500 text-xs mt-1">
+          {{ form.address.errors }}
+        </div>
       </div>
 
       <!-- Role -->
@@ -50,33 +74,53 @@
         <label for="id_role" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           Role *
         </label>
+
         <select name="role" id="id_role" required
           class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent dark:bg-boxdark dark:border-strokedark dark:text-white">
           <option value="">Select a role</option>
           {% for role in roles %}
-          <option value="{{ role.id }}">{{ role.name }}</option>
+          <option value="{{ role.id }}" {% if form.instance.role == role %}selected{% endif %}>{{ role.name }}</option>
           {% endfor %}
         </select>
         <div class="error-message text-red-500 text-xs mt-1"></div>
       </div>
 
+      <!-- Status -->
+      {% if form.is_active %}
+      <div>
+        <label for="id_is_active" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          Status
+        </label>
+        {{ form.is_active }}
+        <div class="error-message text-red-500 text-xs mt-1"></div>
+      </div>
+      {% endif %}
+
       <!-- Password 1 -->
       <div>
         <label for="id_password1" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-          Password *
+          {% if form.password1 %} {{form.password1.label}} {% else %}Password *{% endif %}
         </label>
+        {% if form.password1 %}
+        {{ form.password1 }}
+        {% else %}
         <input type="password" name="password1" id="id_password1" required
           class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent dark:bg-boxdark dark:border-strokedark dark:text-white">
+        {% endif %}
         <div class="error-message text-red-500 text-xs mt-1"></div>
       </div>
 
       <!-- Password 2 -->
       <div>
         <label for="id_password2" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-          Confirm Password *
+          {% if form.password2 %} {{form.password2.label}} {% else %}Confirm Password *{% endif %}
         </label>
+        {% if form.password2 %}
+        {{ form.password2 }}
+        {% else %}
         <input type="password" name="password2" id="id_password2" required
           class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent dark:bg-boxdark dark:border-strokedark dark:text-white">
+        {% endif %}
         <div class="error-message text-red-500 text-xs mt-1"></div>
       </div>
 
@@ -88,7 +132,7 @@
         </button>
         <button type="submit"
           class="px-4 py-2 text-sm font-medium text-white bg-brand-500 border border-transparent rounded-md hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500">
-          Create User
+          {% if form.instance.id %}Save{% else %}Create User{% endif %}
         </button>
       </div>
     </form>
