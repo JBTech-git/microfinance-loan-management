@@ -68,7 +68,7 @@ x-init="init()"
     :class="sidebarToggle ? 'justify-center' : 'justify-between'"
     class="flex items-center gap-2 pt-[16px] sidebar-header pb-7"
   >
-   <a href="dashboard.html">
+   <a href="{% url 'hq:dashboard' %}">
       <span class="logo" :class="sidebarToggle ? 'hidden' : ''">
         <!-- <img class="dark:hidden" src="{% static 'branch/images/logo/logo.svg' %}" alt="Logo" />
         <img

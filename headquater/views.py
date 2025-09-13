@@ -33,7 +33,7 @@ from django.views.decorators.http import require_http_methods
 import logging
 from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, DisbursementLog, Deductions, LoanEMISchedule
 from django.views.decorators.csrf import csrf_exempt
-from django.db.models import Q, Sum
+from django.db.models import Q, Sum, Count
 from django.utils import timezone
 from django.template.loader import render_to_string
 import asyncio
@@ -2492,7 +2492,9 @@ def hq_dashboard_data(request):
                 'date': (b.created_at.strftime('%Y-%m-%d') if b.created_at else ''),
                 'status': 'Active' if b.status else 'Inactive',
             }
-            for b in Branch.objects.filter(status=True).order_by('-created_at')[:5]
+            for b in (Branch.objects.filter(status=True)
+                                 .annotate(app_count=Count('loan_applications'))
+                                 .order_by('-app_count', '-created_at')[:5])
         ],
         'loanStatsDeltaPct': {
             'applied': applied_pct,
