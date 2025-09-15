@@ -687,7 +687,7 @@
                         Save
                     </button>
                     
-                    ${schedule.assigned_agent_id ? 
+                    ${schedule.assigned_agent_id && !schedule.paid ? 
                     `<button type="button" class="inline-flex items-center p-1 ml-0 rounded-md text-red-600 hover:text-red-700"
                             title="Unassign agent">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" 
@@ -705,20 +705,30 @@
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium flex">
                 ${(() => {
-                // Check if this EMI is already collected/paid (including agent collections)
-                const isCollected = schedule.paid || window.COLLECTED_EMI_IDS?.has(String(schedule.id));
-                
-                // Find all unpaid EMIs (excluding collected ones)
-                const unpaidSchedules = schedules.filter(s => !s.paid && !window.COLLECTED_EMI_IDS?.has(String(s.id)));
-                
-                // Find the first unpaid EMI in chronological order
-                const firstUnpaidIndex = schedules.findIndex(s => !s.paid && !window.COLLECTED_EMI_IDS?.has(String(s.id)));
-                const isFirstUnpaid = firstUnpaidIndex === index;
-                
-                // Enable collect button if:
-                // 1. EMI is not collected/paid AND
-                // 2. EMI is the first unpaid EMI in sequence
-                const canPay = !isCollected && isFirstUnpaid;
+                // Enable the Collect button only for the FIRST EMI that is not paid/verified.
+                // Do NOT unlock the next EMI when the previous is merely 'collected' (awaiting verification).
+                const statusMap = window.EMI_STATUS_BY_ID;
+                const idStr = String(schedule.id);
+
+                // Consider this EMI settled if it's marked paid, verified, or already collected by any channel
+                const isVerified = statusMap?.get(idStr) === 'verified';
+                const isCollectedAny = window.COLLECTED_EMI_IDS?.has(idStr);
+                const isSettled = schedule.paid || isVerified || isCollectedAny;
+
+                // Find the first EMI in sequence that is not paid/verified
+                let firstPendingIndex = -1;
+                for (let i = 0; i < schedules.length; i++) {
+                    const s = schedules[i];
+                    const sId = String(s.id);
+                    const sVerified = statusMap?.get(sId) === 'verified';
+                    if (!(s.paid || sVerified)) { // pending until verified
+                        firstPendingIndex = i;
+                        break;
+                    }
+                }
+                const isNextAllowed = index === firstPendingIndex;
+
+                const canPay = !isSettled && isNextAllowed;
                 const btnClass = canPay
                     ? 'bg-blue-50 text-blue-700 hover:bg-blue-500 hover:text-white transition-colors duration-300 border border-blue-500 mr-3 p-2 rounded'
                     : 'bg-gray-100 text-gray-400 border border-gray-200 mr-3 p-2 rounded cursor-not-allowed';
@@ -735,14 +745,6 @@
                     </svg>
                 </button>
                 ` : '';
-                // return status === 'rejected' && collectedByBranch ? `
-                // <button onclick="viewRejectDetail('${schedule.id}')" 
-                //         class="text-gray-600 hover:text-gray-900" title="Reject Detail">
-                //     <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" height="40px" width="40px" viewBox="0 0 40 40">
-                //         <path d="M26.5,27h-13c-0.8,0-1.5-0.7-1.5-1.5v-11c0-0.8,0.7-1.5,1.5-1.5h4c0.8,0,1.5,0.7,1.5,1.5v1c0,0.3,0.2,0.5,0.5,0.5h7c0.8,0,1.5,0.7,1.5,1.5v8C28,26.3,27.3,27,26.5,27z M13.5,14c-0.3,0-0.5,0.2-0.5,0.5v11c0,0.3,0.2,0.5,0.5,0.5h13c0.3,0,0.5-0.2,0.5-0.5v-8c0-0.3-0.2-0.5-0.5-0.5h-7c-0.8,0-1.5-0.7-1.5-1.5v-1c0-0.3-0.2-0.5-0.5-0.5H13.5z"/>
-                //     </svg>
-                // </button>
-                // ` : '';
             })()}
             </td>
         </tr>
@@ -1035,11 +1037,14 @@
             try {
                 const closeBtn = document.getElementById('close-emi-btn');
                 const remainingBalance = toTwoDecimals(window.REMAINING_EMI_DATA?.remaining_balance ?? 0);
-                // console.log('remainingBalance----', remainingBalance, unpaidExists, !unpaidExists);
-                const allPaid = window.IS_ALL_EMI_PAID; 
-                // console.log('allPaid----', allPaid);
+                // Strict zero check using cents to avoid 0.01 residue
+                const remainingZero = (typeof toCents === 'function') ? (toCents(remainingBalance) === 0) : (remainingBalance === 0);
+                // Derive allPaid from counts if available; else fallback to window.IS_ALL_EMI_PAID
+                const totalCount = Number(window.TOTAL_EMI_COUNT || 0);
+                const paidCount = Number(window.PAID_EMI_COUNT || 0);
+                const allPaid = totalCount > 0 ? (paidCount === totalCount) : Boolean(window.IS_ALL_EMI_PAID);
                 if (closeBtn) {
-                    if (remainingBalance === 0 && allPaid) {
+                    if (remainingZero && allPaid) {
                         closeBtn.classList.remove('hidden');
                     } else {
                         closeBtn.classList.add('hidden');
@@ -1092,7 +1097,7 @@ function updateAgentAssignmentUI(emiId, agentName) {
         btn.setAttribute('data-unassign-for', emiId);
         btn.className = 'inline-flex items-center p-1 ml-0 rounded-md text-red-600 hover:text-red-700';
         btn.innerHTML = `
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24"
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" 
                  onclick="openUnassignPopover(${numericEmiId}, this)"
                  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="3 6 5 6 21 6" />
@@ -1284,6 +1289,7 @@ function updateAgentAssignmentUI(emiId, agentName) {
                 window.showToast && showToast(`Collected amount must be less than Due amount.  (₹${toTwoDecimals(dueAmount).toFixed(2)})`, 'error');
                 return;
             }
+    
             // 3) Collected amount must be less than the total collected amount
             if (amount > totalCollectedPlusRemaining) {
                 if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
@@ -1314,7 +1320,6 @@ function updateAgentAssignmentUI(emiId, agentName) {
                     return;
                 }
             }
-           
             
             // ----------------------------------//
             // full installment amount
@@ -1562,7 +1567,7 @@ function updateAgentAssignmentUI(emiId, agentName) {
             refreshCollectButtonStates();
             applyCollectedStateToTable(emiAmount);
             window.showToast && showToast('EMI Re-collected successfully', 'success');
-            // setTimeout(() => window.location.reload(), 3000);
+            setTimeout(() => window.location.reload(), 3000);
         })
         .catch((err) => {
             window.showToast && showToast(err.message || 'Network error while collecting EMI', 'error');
@@ -1586,22 +1591,20 @@ function updateAgentAssignmentUI(emiId, agentName) {
 
         const rows = Array.from(tbody.querySelectorAll('tr[data-id]'));
         
-        // Find the first unpaid EMI (considering both schedule.paid and collected EMIs)
+        // Find the first pending EMI: only Verified/Paid are settled for unlocking (Collected does NOT unlock)
         let firstUnpaidIndex = -1;
         for (let i = 0; i < rows.length; i++) {
             const row = rows[i];
             const emiId = row.getAttribute('data-id');
-            const isCollected = window.COLLECTED_EMI_IDS?.has(String(emiId));
+            const status = window.EMI_STATUS_BY_ID?.get(String(emiId));
             
-            // Check if this row represents a paid EMI by looking at the status span
             const statusSpan = row.querySelector('.emi-status');
-            const isPaid = statusSpan && (
-                statusSpan.textContent.includes('Collected') || 
-                statusSpan.textContent.includes('Verified') ||
-                statusSpan.textContent.includes('Paid')
-            );
+            const txt = (statusSpan?.textContent || '').toLowerCase();
+            const domSettled = txt.includes('verified') || txt.includes('paid');
+            const isVerified = status === 'verified';
+            const isSettledForUnlock = isVerified || domSettled; // do NOT include 'collected'
             
-            if (!isPaid && !isCollected) {
+            if (!isSettledForUnlock) {
                 firstUnpaidIndex = i;
                 break;
             }
@@ -1610,12 +1613,26 @@ function updateAgentAssignmentUI(emiId, agentName) {
         // Update all collect buttons
         rows.forEach((row, index) => {
             const emiId = row.getAttribute('data-id');
-            const isCollected = window.COLLECTED_EMI_IDS?.has(String(emiId));
             const actionsCell = row.querySelector('td:last-child');
             const collectBtn = actionsCell?.querySelector('button[onclick*="recordPayment"]');
             
-            if (collectBtn && !isCollected) {
-                const canPay = index === firstUnpaidIndex;
+            if (collectBtn) {
+                const status = window.EMI_STATUS_BY_ID?.get(String(emiId));
+                const statusSpan = row.querySelector('.emi-status');
+                const txt = (statusSpan?.textContent || '').toLowerCase();
+                const isVerified = status === 'verified' || txt.includes('verified');
+                const isPaid = txt.includes('paid');
+                const isCollected = status === 'collected' || txt.includes('collected');
+                
+                // Disable collect if this row is already settled by any means
+                if (isVerified || isPaid || isCollected) {
+                    collectBtn.disabled = true;
+                    collectBtn.className = 'bg-gray-100 text-gray-400 border border-gray-200 mr-3 p-2 rounded cursor-not-allowed';
+                    collectBtn.textContent = 'Collect';
+                    return;
+                }
+                
+                const canPay = index === firstUnpaidIndex; // only the first non-verified/non-paid row can collect
                 
                 if (canPay) {
                     collectBtn.disabled = false;
@@ -1924,6 +1941,7 @@ function updateAgentAssignmentUI(emiId, agentName) {
         //   return;
         // }
         // }
+        
         // Budget to cascade across subsequent EMIs
         let amountBudget = toTwoDecimals(window.COLLECTED_EMI_AMOUNTS?.get(idStr) || 0);
         const total_emi = Math.floor(amountBudget / (emiAmount || 0));
@@ -1936,6 +1954,22 @@ function updateAgentAssignmentUI(emiId, agentName) {
             amountBudget = toTwoDecimals(amountBudget);
             remain_balance = fromCents(toCents(amountBudget) % toCents(emiAmount || 0));
         }
+        // let amountBudget = toTwoDecimals(window.COLLECTED_EMI_AMOUNTS?.get(idStr) || 0);
+
+        // // If there's a remaining balance to add, update first
+        // if (fetchRemainingBalance && fetchRemainingBalance > 0) {
+        //     amountBudget = toTwoDecimals(fetchRemainingBalance + amountBudget);
+        // }
+        
+        // // Safely calculate EMI breakdown
+        // let total_emi = 0;
+        // let remain_balance = 0;
+        
+        // if (emiAmount > 0) {
+        //     total_emi = Math.floor(amountBudget / emiAmount);
+        //     remain_balance = fromCents(toCents(amountBudget) % toCents(emiAmount));
+        // }
+
         console.log('receive: after amount=', amountBudget, '+',fetchRemainingBalance, 'after full_emis=', total_emi, 'after remain=', remain_balance);
 
         let principalBudget = toTwoDecimals(window.COLLECTED_EMI_PRINCIPAL_AMOUNTS?.get(idStr) || 0);
@@ -1983,110 +2017,119 @@ function updateAgentAssignmentUI(emiId, agentName) {
             let remainingInterest = toTwoDecimals(interestBudget);
             let lastProcessedIndex = startIndex - 1;
  
-            for (let i = startIndex; i < rows.length && remainingForFulls > 0; i++) {
-                const row = rows[i];
-                const rowEmiId = row.getAttribute('data-id');
-                const cells = row.querySelectorAll('td');
-                const rowEmi = toTwoDecimals(cells[1]?.textContent || 0);
-                const rowPrincipal = toTwoDecimals(cells[2]?.textContent || 0);
-                const rowInterest = toTwoDecimals(cells[3]?.textContent || 0);
-
-                // cannot fully cover this row by amount or its principal/interest composition; stop
-                if (remainingForFulls < rowEmi || remainingPrincipal < rowPrincipal || remainingInterest < rowInterest) break;
+            let anyVerified = false;
  
-                const status = window.EMI_STATUS_BY_ID?.get(String(rowEmiId));
-                const isCollected = window.COLLECTED_EMI_IDS?.has(String(rowEmiId));
-                const alreadyVerified = status === 'verified';
+             for (let i = startIndex; i < rows.length && remainingForFulls > 0; i++) {
+                 const row = rows[i];
+                 const rowEmiId = row.getAttribute('data-id');
+                 const cells = row.querySelectorAll('td');
+                 const rowEmi = toTwoDecimals(cells[1]?.textContent || 0);
+                 const rowPrincipal = toTwoDecimals(cells[2]?.textContent || 0);
+                 const rowInterest = toTwoDecimals(cells[3]?.textContent || 0);
+
+                 // cannot fully cover this row by amount or its principal/interest composition; stop
+                 if (remainingForFulls < rowEmi || remainingPrincipal < rowPrincipal || remainingInterest < rowInterest) break;
  
-                // Step 1: ensure collected in DB if not yet
-                if (!isCollected) {
-                    const collectRes = await fetch('/branch/api/emi-collect/', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRFToken': csrftoken,
-                        },
-                        body: JSON.stringify({
-                            emi_id: rowEmiId,
-                            loan_ref_no: loanRef,
-                            amount_received: toTwoDecimals(rowEmi),
-                            principal_received: toTwoDecimals(rowPrincipal),
-                            interest_received: toTwoDecimals(rowInterest),
-                            payment_mode: 'Cash',
-                            collected: false
-                        })
-                    });
-                    const collectData = await collectRes.json().catch(() => ({}));
-                    if (!collectRes.ok) throw new Error(collectData.detail || collectData.message || `Failed to collect EMI ${rowEmiId}`);
+                 const status = window.EMI_STATUS_BY_ID?.get(String(rowEmiId));
+                 const isCollected = window.COLLECTED_EMI_IDS?.has(String(rowEmiId));
+                 const alreadyVerified = status === 'verified';
+ 
+                 // Step 1: ensure collected in DB if not yet
+                 if (!isCollected) {
+                     const collectRes = await fetch('/branch/api/emi-collect/', {
+                         method: 'POST',
+                         headers: {
+                             'Content-Type': 'application/json',
+                             'X-CSRFToken': csrftoken,
+                         },
+                         body: JSON.stringify({
+                             emi_id: rowEmiId,
+                             loan_ref_no: loanRef,
+                             amount_received: toTwoDecimals(rowEmi),
+                             principal_received: toTwoDecimals(rowPrincipal),
+                             interest_received: toTwoDecimals(rowInterest),
+                             payment_mode: 'Cash',
+                             collected: false
+                         })
+                     });
+                     const collectData = await collectRes.json().catch(() => ({}));
+                     if (!collectRes.ok) throw new Error(collectData.detail || collectData.message || `Failed to collect EMI ${rowEmiId}`);
 
-                    // Update amounts caches only; do not mark as collected in client state
-                    window.EMI_STATUS_BY_ID = window.EMI_STATUS_BY_ID || new Map();
-                    window.COLLECTED_EMI_IDS = window.COLLECTED_EMI_IDS || new Set();
-            window.COLLECTED_EMI_AMOUNTS = window.COLLECTED_EMI_AMOUNTS || new Map();
-            window.COLLECTED_EMI_PRINCIPAL_AMOUNTS = window.COLLECTED_EMI_PRINCIPAL_AMOUNTS || new Map();
-            window.COLLECTED_EMI_INTEREST_AMOUNTS = window.COLLECTED_EMI_INTEREST_AMOUNTS || new Map();
+                     // Update amounts caches only; do not mark as collected in client state
+                     window.EMI_STATUS_BY_ID = window.EMI_STATUS_BY_ID || new Map();
+                     window.COLLECTED_EMI_IDS = window.COLLECTED_EMI_IDS || new Set();
+                     window.COLLECTED_EMI_AMOUNTS = window.COLLECTED_EMI_AMOUNTS || new Map();
+                     window.COLLECTED_EMI_PRINCIPAL_AMOUNTS = window.COLLECTED_EMI_PRINCIPAL_AMOUNTS || new Map();
+                     window.COLLECTED_EMI_INTEREST_AMOUNTS = window.COLLECTED_EMI_INTEREST_AMOUNTS || new Map();
 
-                    // Do not set 'collected' status or add to COLLECTED_EMI_IDS here because collected=false
-                    // window.EMI_STATUS_BY_ID.set(String(rowEmiId), 'collected');
-                    // window.COLLECTED_EMI_IDS.add(String(rowEmiId));
-                    window.COLLECTED_EMI_AMOUNTS.set(String(rowEmiId), toTwoDecimals(rowEmi));
-                    window.COLLECTED_EMI_PRINCIPAL_AMOUNTS.set(String(rowEmiId), toTwoDecimals(rowPrincipal));
-                    window.COLLECTED_EMI_INTEREST_AMOUNTS.set(String(rowEmiId), toTwoDecimals(rowInterest));
-                }
+                     // Do not set 'collected' status or add to COLLECTED_EMI_IDS here because collected=false
+                     // window.EMI_STATUS_BY_ID.set(String(rowEmiId), 'collected');
+                     // window.COLLECTED_EMI_IDS.add(String(rowEmiId));
+                     window.COLLECTED_EMI_AMOUNTS.set(String(rowEmiId), toTwoDecimals(rowEmi));
+                     window.COLLECTED_EMI_PRINCIPAL_AMOUNTS.set(String(rowEmiId), toTwoDecimals(rowPrincipal));
+                     window.COLLECTED_EMI_INTEREST_AMOUNTS.set(String(rowEmiId), toTwoDecimals(rowInterest));
+                 }
 
-                // Step 2: verify in DB
-                if (!alreadyVerified) {
-                    // Include remaining values only for the first verification in this cascade
-                    const verifyPayload = (i === startIndex) ? {
-                        loan_ref_no: loanRef,
-                        remaining_balance: toTwoDecimals(remain_balance),
-                        remaining_principal: toTwoDecimals(remain_principal),
-                        remaining_interest: toTwoDecimals(ramain_interest)
-                    } : {};
+                 // Step 2: verify in DB
+                 if (!alreadyVerified) {
+                     // Include remaining values only for the first verification in this cascade
+                     const verifyPayload = (i === startIndex) ? {
+                         loan_ref_no: loanRef,
+                         remaining_balance: toTwoDecimals(remain_balance),
+                         remaining_principal: toTwoDecimals(remain_principal),
+                         remaining_interest: toTwoDecimals(ramain_interest)
+                     } : {};
 
-                    const verifyRes = await fetch(`/branch/api/emi-recieve/${rowEmiId}/`, {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRFToken': csrftoken,
-                        },
-                        body: JSON.stringify(verifyPayload)
-                    });
-                    const verifyData = await verifyRes.json().catch(() => ({}));
-                    if (!verifyRes.ok) throw new Error(verifyData.detail || verifyData.message || `Receive failed for EMI ${rowEmiId}`);
+                     const verifyRes = await fetch(`/branch/api/emi-recieve/${rowEmiId}/`, {
+                         method: 'POST',
+                         credentials: 'same-origin',
+                         headers: {
+                             'Content-Type': 'application/json',
+                             'X-CSRFToken': csrftoken,
+                         },
+                         body: JSON.stringify(verifyPayload)
+                     });
+                     const verifyData = await verifyRes.json().catch(() => ({}));
+                     if (!verifyRes.ok) throw new Error(verifyData.detail || verifyData.message || `Receive failed for EMI ${rowEmiId}`);
 
-                    // Mark verified
-                    window.EMI_STATUS_BY_ID = window.EMI_STATUS_BY_ID || new Map();
-                    window.EMI_STATUS_BY_ID.set(String(rowEmiId), 'verified');
+                     // Mark verified
+                     window.EMI_STATUS_BY_ID = window.EMI_STATUS_BY_ID || new Map();
+                     window.EMI_STATUS_BY_ID.set(String(rowEmiId), 'verified');
+                     anyVerified = true;
 
-                    // Update UI for this row
-                    const statusSpan = row.querySelector('.emi-status') || row.querySelector('td:nth-child(5) span');
-                    if (statusSpan) {
-                        statusSpan.textContent = 'Verified';
-                        statusSpan.className = 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-200 text-gray-500 border border-gray-500';
-                    }
-                    Array.from(row.classList).filter(c => c.startsWith('bg-')).forEach(c => row.classList.remove(c));
-                    row.classList.add('bg-gray-100');
-                    const actionsCell = row.querySelector('td:last-child');
-                    const recvBtn = document.getElementById(`receive-btn-${rowEmiId}`) || actionsCell?.querySelector('button[id^="receive-btn-"]');
-                    if (recvBtn) {
-                        recvBtn.disabled = true;
-                        recvBtn.textContent = 'Verified';
-                        recvBtn.classList.remove('bg-green-100','text-green-800','hover:bg-blue-500','hover:text-white','border','border-blue-500');
-                        recvBtn.classList.add('bg-gray-200','text-gray-500','border','border-gray-300','opacity-60','cursor-not-allowed');
-                    }
-                }
+                     // Update UI for this row
+                     const statusSpan = row.querySelector('.emi-status') || row.querySelector('td:nth-child(5) span');
+                     if (statusSpan) {
+                         statusSpan.textContent = 'Verified';
+                         statusSpan.className = 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-200 text-gray-500 border border-gray-500';
+                     }
+                     Array.from(row.classList).filter(c => c.startsWith('bg-')).forEach(c => row.classList.remove(c));
+                     row.classList.add('bg-gray-100');
+                     const actionsCell = row.querySelector('td:last-child');
+                     const recvBtn = document.getElementById(`receive-btn-${rowEmiId}`) || actionsCell?.querySelector('button[id^="receive-btn-"]');
+                     if (recvBtn) {
+                         recvBtn.disabled = true;
+                         recvBtn.textContent = 'Verified';
+                         recvBtn.classList.remove('bg-green-100','text-green-800','hover:bg-blue-500','hover:text-white','border','border-blue-500');
+                         recvBtn.classList.add('bg-gray-200','text-gray-500','border','border-gray-300','opacity-60','cursor-not-allowed');
+                     }
+                 }
 
-                // Decrease budget by full EMI and continue
-                remainingForFulls = toTwoDecimals(remainingForFulls - rowEmi);
+                 // Decrease budget by full EMI and continue
+                 remainingForFulls = toTwoDecimals(remainingForFulls - rowEmi);
+                 remainingPrincipal = toTwoDecimals(remainingPrincipal - rowPrincipal);
+                 remainingInterest = toTwoDecimals(remainingInterest - rowInterest);
+             }
+            if (anyVerified) {
+                window.showToast && showToast('EMIs collected and verified successfully', 'success');
+                applyCollectedStateToTable(total_emi);
+                refreshCollectButtonStates();
+                setTimeout(() => window.location.reload(), 3000);
+                closeReceiveConfirmModal();
+            } else {
+                // Nothing was verified; likely insufficient combined amount (including any excess)
+                window.showToast && showToast('No EMI verified. Ensure the combined collected amount and any excess fully covers the EMI.', 'error');
             }
-
-            window.showToast && showToast('EMIs collected and verified successfully', 'success');
-            applyCollectedStateToTable(total_emi);
-            refreshCollectButtonStates();
-            setTimeout(() => window.location.reload(), 3000);
-            closeReceiveConfirmModal();
         } catch (err) {
             window.showToast && showToast(err.message || 'Receive failed', 'error');
         } finally {

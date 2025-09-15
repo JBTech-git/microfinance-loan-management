@@ -5,24 +5,24 @@
     Loan Analytics Dashboard
   </h2>
 
-  <div class="flex flex-wrap items-center gap-2 sm:justify-start justify-center">
+  <div class="flex flex-wrap items-center gap-2 sm:justify-start justify-center fixed right-6 z-99999 bg-[#f9fafb] dark:bg-gray-900 p-4 rounded">
     <div class="flex bg-white dark:bg-gray-800 rounded-lg shadow  space-x-1 py-2 px-[0.7rem]">
       <button
-        @click="timeRange = 'day'; fetchData();"
+        @click="timeRange = 'day'; (()=>{const now = new Date(); selectedYear = now.getFullYear(); selectedMonth = now.getMonth() + 1; selectedDay = now.getDate();})(); fetchData();"
         :class="{'bg-blue-500 text-white': timeRange === 'day', 'text-gray-700 dark:text-gray-300': timeRange !== 'day'}"
         class="filter-btn text-sm font-medium transition-colors p-[0.1rem] px-[0.3rem] rounded-[6px]"
       >
         Daily
       </button>
       <button
-        @click="timeRange = 'month'; fetchData();"
+        @click="timeRange = 'month'; (()=>{const now = new Date(); selectedYear = now.getFullYear(); selectedMonth = now.getMonth() + 1;})(); fetchData();"
         :class="{'bg-blue-500 text-white': timeRange === 'month', 'text-gray-700 dark:text-gray-300': timeRange !== 'month'}"
         class="filter-btn text-sm font-medium transition-colors p-[0.1rem] px-[0.3rem] rounded-[6px]"
       >
         Monthly
       </button>
       <button
-        @click="timeRange = 'year'; fetchData();"
+        @click="timeRange = 'year'; (()=>{const now = new Date(); selectedYear = now.getFullYear();})(); fetchData();"
         :class="{'bg-blue-500 text-white': timeRange === 'year', 'text-gray-700 dark:text-gray-300': timeRange !== 'year'}"
         class="filter-btn text-sm font-medium transition-colors p-[0.1rem] px-[0.3rem] rounded-[6px]"
       >
@@ -32,33 +32,33 @@
 
     <select
       x-show="timeRange === 'year'"
-      x-model="selectedYear"
+      x-model.number="selectedYear"
       @change="fetchData()"
       class="text-sm border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
     >
       <template x-for="year in years" :key="year">
-        <option x-text="year" :value="year"></option>
+        <option :selected="selectedYear === year" :value="year" x-text="year"></option>
       </template>
     </select>
 
     <template x-if="timeRange === 'month'">
       <div class="flex space-x-2">
         <select
-          x-model="selectedYear"
+          x-model.number="selectedYear"
           @change="fetchData()"
           class="text-sm border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
         >
           <template x-for="year in years" :key="year">
-            <option x-text="year" :value="year"></option>
+            <option :selected="selectedYear === year" :value="year" x-text="year"></option>
           </template>
         </select>
         <select
-          x-model="selectedMonth"
+          x-model.number="selectedMonth"
           @change="fetchData()"
           class="text-sm border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
         >
           <template x-for="month in months" :key="month.value">
-            <option x-text="month.name" :value="month.value"></option>
+            <option :selected="selectedMonth === month.value" :value="month.value" x-text="month.name"></option>
           </template>
         </select>
       </div>
@@ -67,30 +67,30 @@
     <template x-if="timeRange === 'day'">
       <div class="flex space-x-2">
         <select
-          x-model="selectedYear"
+          x-model.number="selectedYear"
           @change="fetchData()"
           class="text-sm border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
         >
           <template x-for="year in years" :key="year">
-            <option x-text="year" :value="year"></option>
+            <option :selected="selectedYear === year" :value="year" x-text="year"></option>
           </template>
         </select>
         <select
-          x-model="selectedMonth"
+          x-model.number="selectedMonth"
           @change="fetchData()"
           class="text-sm border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
         >
           <template x-for="month in months" :key="month.value">
-            <option x-text="month.name" :value="month.value"></option>
+            <option :selected="selectedMonth === month.value" :value="month.value" x-text="month.name"></option>
           </template>
         </select>
         <select
-          x-model="selectedDay"
+          x-model.number="selectedDay"
           @change="fetchData()"
           class="text-sm border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
         >
           <template x-for="day in days" :key="day">
-            <option x-text="day" :value="day"></option>
+            <option :selected="selectedDay === day" :value="day" x-text="day"></option>
           </template>
         </select>
       </div>
@@ -107,12 +107,16 @@
         <h4 class="text-sm font-medium text-gray-500 dark:text-gray-400">
           Loan Applied
         </h4>
-        <h2
-          x-text="loanStats.applied"
-          class="mt-1 text-2xl font-bold text-gray-900 dark:text-white"
-        ></h2>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-          +12% from last period
+        <h2 class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">
+          <span x-text="loanStats.applied"></span>
+        </h2>
+        <p class="text-xs mt-1"
+           :class="{
+             'text-green-600 dark:text-green-400': loanStatsDeltaPct.applied > 0,
+             'text-red-600 dark:text-red-400': loanStatsDeltaPct.applied < 0,
+             'text-gray-500 dark:text-gray-400': loanStatsDeltaPct.applied === 0
+           }"
+           x-text="loanStatsDeltaStr.applied + ' from last period'">
         </p>
       </div>
       <div
@@ -142,12 +146,16 @@
         <h4 class="text-sm font-medium text-gray-500 dark:text-gray-400">
           Pending Approval
         </h4>
-        <h2
-          x-text="loanStats.pending"
-          class="mt-1 text-2xl font-bold text-gray-900 dark:text-white"
-        ></h2>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-          +5% from last period
+        <h2 class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">
+          <span x-text="loanStats.pending"></span>
+        </h2>
+        <p class="text-xs mt-1"
+           :class="{
+             'text-green-600 dark:text-green-400': loanStatsDeltaPct.pending > 0,
+             'text-red-600 dark:text-red-400': loanStatsDeltaPct.pending < 0,
+             'text-gray-500 dark:text-gray-400': loanStatsDeltaPct.pending === 0
+           }"
+           x-text="loanStatsDeltaStr.pending + ' from last period'">
         </p>
       </div>
       <div
@@ -177,12 +185,16 @@
         <h4 class="text-sm font-medium text-gray-500 dark:text-gray-400">
           Approved Loans
         </h4>
-        <h2
-          x-text="loanStats.approved"
-          class="mt-1 text-2xl font-bold text-gray-900 dark:text-white"
-        ></h2>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-          +18% from last period
+        <h2 class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">
+          <span x-text="loanStats.approved"></span>
+        </h2>
+        <p class="text-xs mt-1"
+           :class="{
+             'text-green-600 dark:text-green-400': loanStatsDeltaPct.approved > 0,
+             'text-red-600 dark:text-red-400': loanStatsDeltaPct.approved < 0,
+             'text-gray-500 dark:text-gray-400': loanStatsDeltaPct.approved === 0
+           }"
+           x-text="loanStatsDeltaStr.approved + ' from last period'">
         </p>
       </div>
       <div
@@ -212,12 +224,16 @@
         <h4 class="text-sm font-medium text-gray-500 dark:text-gray-400">
           Disbursed Loans
         </h4>
-        <h2
-          x-text="loanStats.disbursed"
-          class="mt-1 text-2xl font-bold text-gray-900 dark:text-white"
-        ></h2>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-          +15% from last period
+        <h2 class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">
+          <span x-text="loanStats.disbursed"></span>
+        </h2>
+        <p class="text-xs mt-1"
+           :class="{
+             'text-green-600 dark:text-green-400': loanStatsDeltaPct.disbursed > 0,
+             'text-red-600 dark:text-red-400': loanStatsDeltaPct.disbursed < 0,
+             'text-gray-500 dark:text-gray-400': loanStatsDeltaPct.disbursed === 0
+           }"
+           x-text="loanStatsDeltaStr.disbursed + ' from last period'">
         </p>
       </div>
       <div
@@ -247,12 +263,16 @@
         <h4 class="text-sm font-medium text-gray-500 dark:text-gray-400">
           Rejected Loans
         </h4>
-        <h2
-          x-text="loanStats.rejected"
-          class="mt-1 text-2xl font-bold text-gray-900 dark:text-white"
-        ></h2>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-          -3% from last period
+        <h2 class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">
+          <span x-text="loanStats.rejected"></span>
+        </h2>
+        <p class="text-xs mt-1"
+           :class="{
+             'text-green-600 dark:text-green-400': loanStatsDeltaPct.rejected > 0,
+             'text-red-600 dark:text-red-400': loanStatsDeltaPct.rejected < 0,
+             'text-gray-500 dark:text-gray-400': loanStatsDeltaPct.rejected === 0
+           }"
+           x-text="loanStatsDeltaStr.rejected + ' from last period'">
         </p>
       </div>
       <div

@@ -33,7 +33,7 @@ from django.views.decorators.http import require_http_methods
 import logging
 from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, DisbursementLog, Deductions, LoanEMISchedule
 from django.views.decorators.csrf import csrf_exempt
-from django.db.models import Q, Sum
+from django.db.models import Q, Sum, Count
 from django.utils import timezone
 from django.template.loader import render_to_string
 import asyncio
@@ -560,9 +560,15 @@ def branch_overview(request, branch_id):
         d['installment_date']: float(d['total'] or 0)
         for d in emi_qs.filter(paid=True).values('installment_date').annotate(total=Sum('installment_amount')).order_by('installment_date')
     }
+    # Scheduled per day (total installment_amount scheduled for that date)
+    sched_by_date = {
+        d['installment_date']: float(d['total'] or 0)
+        for d in emi_qs.values('installment_date').annotate(total=Sum('installment_amount')).order_by('installment_date')
+    }
     chart_dates = [d.strftime('%Y-%m-%d') for d in date_iter(date_from, date_to)]
     disb_series = [disb_by_date.get(d, 0.0) for d in [timezone.datetime.fromisoformat(x).date() for x in chart_dates]]
     coll_series = [coll_by_date.get(d, 0.0) for d in [timezone.datetime.fromisoformat(x).date() for x in chart_dates]]
+    sched_series = [sched_by_date.get(d, 0.0) for d in [timezone.datetime.fromisoformat(x).date() for x in chart_dates]]
 
     # PAR trend for last 6 months (end with current month)
     par_month_labels = []
@@ -612,6 +618,7 @@ def branch_overview(request, branch_id):
     charts_payload = {
         'dates': chart_dates,
         'disbursements': disb_series,
+        'scheduled': sched_series,
         'collections': coll_series,
         'par': {
             'labels': par_month_labels,
@@ -663,6 +670,26 @@ def branch_overview(request, branch_id):
             rejected_count,
             active_loans_count,
         ]),
+        'recent_active_applications': [
+            {
+                'loan_ref_no': la.loan_ref_no,
+                'customer': (la.customer.full_name if la.customer else ''),
+                'status': la.status,
+                'submitted_at': la.submitted_at.strftime('%Y-%m-%d') if la.submitted_at else ''
+            }
+            for la in loans_qs.exclude(status__in=['disbursed', 'disbursed_fund_released']).order_by('-submitted_at')
+        ],
+        'top_active_agents': [
+            {
+                'agent_id': row['agent_id'],
+                'agent_name': row['agent__full_name'] or '',
+                'applications': row['app_count'] or 0,
+            }
+            for row in loans_qs.exclude(agent_id__isnull=True)
+                                .values('agent_id', 'agent__full_name')
+                                .annotate(app_count=Count('loan_ref_no'))
+                                .order_by('-app_count')[:5]
+        ],
     }
     return render(request, 'branch/branch_overview.html', context)
 
@@ -916,10 +943,54 @@ class HQLoanListView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['loan_applications'] = LoanApplication.objects.filter(
+        # Read status filter from query params: all | request | approve | reject
+        status_filter = (self.request.GET.get('status') or 'all').lower()
+        # Optional branch filter (by branch.branch_id) with session persistence
+        request = self.request
+        selected_branch_id = (request.GET.get('branch_id') or '').strip()
+        if 'branch_id' in request.GET:
+            # If explicitly provided, update session (or clear when empty)
+            if selected_branch_id:
+                request.session['loan_list_branch_id'] = selected_branch_id
+            else:
+                request.session.pop('loan_list_branch_id', None)
+        else:
+            # Default to last selected branch from session (if any)
+            selected_branch_id = request.session.get('loan_list_branch_id', '')
+        
+        # Base queryset: only disbursed loans eligible for EMI servicing
+        base_qs = LoanApplication.objects.filter(
             Q(status='branch_approved') |
-            Q(status__in=['branch_document_accepted', 'branch_resubmitted', 'hq_document_accepted', 'hq_resubmitted', 'document_requested_by_hq', 'hq_approved', 'hq_rejected', 'resubmitted',], ever_branch_approved=True)
+            Q(
+                status__in=[
+                    'branch_document_accepted', 'branch_resubmitted', 'hq_document_accepted',
+                    'hq_resubmitted', 'document_requested_by_hq', 'hq_approved', 'hq_rejected',
+                    'resubmitted',
+                ],
+                ever_branch_approved=True,
+            )
         ).select_related('customer', 'branch', 'agent')
+        
+        # Apply branch filter if provided
+        if selected_branch_id:
+            base_qs = base_qs.filter(branch__branch_id=selected_branch_id)
+
+        # Apply specific filters when requested
+        if status_filter == 'request':
+            qs = base_qs.filter(status='document_requested_by_hq')
+        elif status_filter == 'approve':
+            qs = base_qs.filter(status='hq_approved')
+        elif status_filter == 'reject':
+            qs = base_qs.filter(status='hq_rejected')
+        else:
+            # Default to all
+            status_filter = 'all'
+            qs = base_qs
+
+        context['loan_applications'] = qs
+        context['status_filter'] = status_filter
+        context['selected_branch_id'] = selected_branch_id
+        context['branches'] = Branch.objects.all().order_by('branch_name')  # Provide branches for filter UI
         return context
 
 class HQLoanDetailView(LoginRequiredMixin, TemplateView):
@@ -2073,6 +2144,7 @@ class HQWallet(LoginRequiredMixin, View):
             for ft in transfer_qs:
                 if ft.hq_transaction_id and ft.branch_transaction and ft.branch_transaction.branch:
                     hq_to_branch[ft.hq_transaction_id] = ft.branch_transaction.branch.branch_name
+            # attach a transient attribute for template usage
             for tx in hq_transactions:
                 setattr(tx, 'branch_name', hq_to_branch.get(tx.transaction_id))
         except Exception:
@@ -2245,3 +2317,245 @@ class EmiScheduleView(LoginRequiredMixin, TemplateView):
             }
         })
         return context
+
+@require_http_methods(["GET"])
+def hq_dashboard_data(request):
+    """JSON endpoint for HQ dashboard cards and charts.
+    Query params:
+      - timeRange: 'day' | 'month' | 'year' (default: 'month')
+      - year: int (defaults to current year)
+      - month: 1..12 (defaults to current month)
+      - day: 1..31 (defaults to today)
+    """
+    from calendar import monthrange, month_abbr
+    from headquater.models import Branch
+    now = timezone.now()
+    tz = timezone.get_current_timezone()
+
+    time_range = request.GET.get('timeRange', 'month')
+    try:
+        year = int(request.GET.get('year') or now.year)
+    except Exception:
+        year = now.year
+    try:
+        month = int(request.GET.get('month') or now.month)
+    except Exception:
+        month = now.month
+    try:
+        day = int(request.GET.get('day') or now.day)
+    except Exception:
+        day = now.day
+
+    # Compute window [start, next_start) for filtering by submitted_at
+    if time_range == 'year':
+        start = timezone.datetime(year, 1, 1, 0, 0, 0, tzinfo=tz)
+        next_start = timezone.datetime(year + 1, 1, 1, 0, 0, 0, tzinfo=tz)
+    elif time_range == 'day':
+        start = timezone.datetime(year, month, day, 0, 0, 0, tzinfo=tz)
+        # next day
+        from datetime import timedelta
+        next_start = start + timedelta(days=1)
+    else:  # 'month' default
+        start = timezone.datetime(year, month, 1, 0, 0, 0, tzinfo=tz)
+        nm = 1 if month == 12 else month + 1
+        ny = year + 1 if month == 12 else year
+        next_start = timezone.datetime(ny, nm, 1, 0, 0, 0, tzinfo=tz)
+
+    base_qs = LoanApplication.objects.filter(submitted_at__gte=start, submitted_at__lt=next_start)
+
+    # Cards
+    applied = base_qs.count()
+    pending = base_qs.filter(status='branch_approved').count()
+    approved = base_qs.filter(status='hq_approved').count()
+    disbursed = base_qs.filter(status='disbursed_fund_released').count()
+    rejected = base_qs.filter(status='hq_rejected').count()
+
+    # Compute previous period window for percentage deltas
+    from datetime import timedelta
+    if time_range == 'year':
+        prev_start = timezone.datetime(year - 1, 1, 1, 0, 0, 0, tzinfo=tz)
+        prev_next = timezone.datetime(year, 1, 1, 0, 0, 0, tzinfo=tz)
+    elif time_range == 'day':
+        prev_start = start - timedelta(days=1)
+        prev_next = start
+    else:
+        # month
+        pm = 12 if month == 1 else month - 1
+        py = year - 1 if month == 1 else year
+        prev_start = timezone.datetime(py, pm, 1, 0, 0, 0, tzinfo=tz)
+        pnm = 1 if pm == 12 else pm + 1
+        pny = py + 1 if pm == 12 else py
+        prev_next = timezone.datetime(pny, pnm, 1, 0, 0, 0, tzinfo=tz)
+
+    prev_qs = LoanApplication.objects.filter(submitted_at__gte=prev_start, submitted_at__lt=prev_next)
+    prev_applied = prev_qs.count()
+    prev_pending = prev_qs.filter(status='branch_approved').count()
+    prev_approved = prev_qs.filter(status='hq_approved').count()
+    prev_disbursed = prev_qs.filter(status='disbursed_fund_released').count()
+    prev_rejected = prev_qs.filter(status='hq_rejected').count()
+
+    def pct_change(cur, prev):
+        try:
+            if prev == 0:
+                return 100.0 if cur > 0 else 0.0
+            return round(((cur - prev) / prev) * 100.0, 2)
+        except Exception:
+            return 0.0
+
+    def fmt_pct(val: float) -> str:
+        sign = '+' if val > 0 else ''
+        # Display integer when no decimals needed
+        if float(val).is_integer():
+            return f"{sign}{int(val)}%"
+        return f"{sign}{val}%"
+
+    applied_pct = pct_change(applied, prev_applied)
+    pending_pct = pct_change(pending, prev_pending)
+    approved_pct = pct_change(approved, prev_approved)
+    disbursed_pct = pct_change(disbursed, prev_disbursed)
+    rejected_pct = pct_change(rejected, prev_rejected)
+
+    # Build mutually exclusive distribution for donut chart
+    others = applied - (pending + approved + disbursed + rejected)
+    if others < 0:
+        others = 0
+
+    loan_stats = {
+        'applied': applied,
+        'pending': pending,
+        'approved': approved,
+        'disbursed': disbursed,
+        'rejected': rejected,
+    }
+    status_distribution = [applied, pending, approved, disbursed, rejected]
+
+    # Trend series according to selected range (status counts)
+    labels = []
+    applied_series = []
+    approved_series = []
+    disbursed_series = []
+
+    # Financial trends: total loan amount, total EMI scheduled, total EMI collected
+    finance_labels = []
+    loan_amount_series = []
+    emi_scheduled_series = []
+    emi_collected_series = []
+
+    from django.db.models import Sum
+    from loan.models import LoanEMISchedule
+
+    if time_range == 'year':
+        # 12 months of the selected year
+        for m in range(1, 13):
+            m_start = timezone.datetime(year, m, 1, 0, 0, 0, tzinfo=tz)
+            nm = 1 if m == 12 else m + 1
+            ny = year + 1 if m == 12 else year
+            m_next = timezone.datetime(ny, nm, 1, 0, 0, 0, tzinfo=tz)
+            labels.append(month_abbr[m])
+            finance_labels.append(month_abbr[m])
+            # status trends
+            applied_series.append(LoanApplication.objects.filter(submitted_at__gte=m_start, submitted_at__lt=m_next).count())
+            approved_series.append(LoanApplication.objects.filter(submitted_at__gte=m_start, submitted_at__lt=m_next, status='hq_approved').count())
+            disbursed_series.append(LoanApplication.objects.filter(submitted_at__gte=m_start, submitted_at__lt=m_next, status='disbursed_fund_released').count())
+            # financial trends
+            loan_sum = LoanApplication.objects.filter(submitted_at__gte=m_start, submitted_at__lt=m_next).aggregate(total=Sum('loan_details__loan_amount'))['total'] or 0
+            loan_amount_series.append(float(loan_sum))
+            emi_sum = LoanEMISchedule.objects.filter(installment_date__gte=m_start, installment_date__lt=m_next).aggregate(total=Sum('installment_amount'))['total'] or 0
+            emi_scheduled_series.append(float(emi_sum))
+            emi_col_sum = LoanEMISchedule.objects.filter(installment_date__gte=m_start, installment_date__lt=m_next, paid=True).aggregate(total=Sum('installment_amount'))['total'] or 0
+            emi_collected_series.append(float(emi_col_sum))
+    elif time_range == 'day':
+        # 24 hours of the selected day
+        from datetime import timedelta
+        for h in range(24):
+            h_start = start + timedelta(hours=h)
+            h_next = h_start + timedelta(hours=1)
+            labels.append(f"{h:02d}")
+            finance_labels.append(f"{h:02d}")
+            applied_series.append(LoanApplication.objects.filter(submitted_at__gte=h_start, submitted_at__lt=h_next).count())
+            approved_series.append(LoanApplication.objects.filter(submitted_at__gte=h_start, submitted_at__lt=h_next, status='hq_approved').count())
+            disbursed_series.append(LoanApplication.objects.filter(submitted_at__gte=h_start, submitted_at__lt=h_next, status='disbursed_fund_released').count())
+            loan_sum = LoanApplication.objects.filter(submitted_at__gte=h_start, submitted_at__lt=h_next).aggregate(total=Sum('loan_details__loan_amount'))['total'] or 0
+            loan_amount_series.append(float(loan_sum))
+            emi_sum = LoanEMISchedule.objects.filter(installment_date__gte=h_start, installment_date__lt=h_next).aggregate(total=Sum('installment_amount'))['total'] or 0
+            emi_scheduled_series.append(float(emi_sum))
+            emi_col_sum = LoanEMISchedule.objects.filter(installment_date__gte=h_start, installment_date__lt=h_next, paid=True).aggregate(total=Sum('installment_amount'))['total'] or 0
+            emi_collected_series.append(float(emi_col_sum))
+    else:
+        # 'month': days in selected month
+        from calendar import monthrange as mr
+        days_in_month = mr(year, month)[1]
+        from datetime import timedelta
+        for d in range(1, days_in_month + 1):
+            d_start = timezone.datetime(year, month, d, 0, 0, 0, tzinfo=tz)
+            d_next = d_start + timedelta(days=1)
+            labels.append(str(d))
+            finance_labels.append(str(d))
+            applied_series.append(LoanApplication.objects.filter(submitted_at__gte=d_start, submitted_at__lt=d_next).count())
+            approved_series.append(LoanApplication.objects.filter(submitted_at__gte=d_start, submitted_at__lt=d_next, status='hq_approved').count())
+            disbursed_series.append(LoanApplication.objects.filter(submitted_at__gte=d_start, submitted_at__lt=d_next, status='disbursed_fund_released').count())
+            loan_sum = LoanApplication.objects.filter(submitted_at__gte=d_start, submitted_at__lt=d_next).aggregate(total=Sum('loan_details__loan_amount'))['total'] or 0
+            loan_amount_series.append(float(loan_sum))
+            emi_sum = LoanEMISchedule.objects.filter(installment_date__gte=d_start, installment_date__lt=d_next).aggregate(total=Sum('installment_amount'))['total'] or 0
+            emi_scheduled_series.append(float(emi_sum))
+            emi_col_sum = LoanEMISchedule.objects.filter(installment_date__gte=d_start, installment_date__lt=d_next, paid=True).aggregate(total=Sum('installment_amount'))['total'] or 0
+            emi_collected_series.append(float(emi_col_sum))
+
+    # Maintain backward compatibility fields (primary trend shows Applied counts)
+    monthly_trends = [{ 'month': labels[i], 'count': applied_series[i] } for i in range(len(labels))]
+
+    payload = {
+        'loanStats': loan_stats,
+        'monthlyTrends': monthly_trends,
+        'statusDistribution': status_distribution,
+        'trendsByStatus': {
+            'labels': labels,
+            'applied': applied_series,
+            'approved': approved_series,
+            'disbursed': disbursed_series,
+        },
+        'trendsFinance': {
+            'labels': finance_labels,
+            'loan_amounts': loan_amount_series,
+            'emi_scheduled': emi_scheduled_series,
+            'emi_collected': emi_collected_series,
+        },
+        'totalApplications': applied,
+        'recentLoans': [
+            {
+                'loan_ref_no': la.loan_ref_no,
+                'customer': (la.customer.full_name if la.customer else ''),
+                'amount': float((la.loan_details.first().loan_amount) if la.loan_details.exists() else 0),
+                'date': (la.submitted_at.strftime('%Y-%m-%d') if la.submitted_at else ''),
+                'status': la.status,
+            }
+            for la in LoanApplication.objects.order_by('-submitted_at')[:5]
+        ],
+        'recentBranches': [
+            {
+                'branch_id': b.branch_id,
+                'branch': b.branch_name,
+                'city': b.city,
+                'date': (b.created_at.strftime('%Y-%m-%d') if b.created_at else ''),
+                'status': 'Active' if b.status else 'Inactive',
+            }
+            for b in (Branch.objects.filter(status=True)
+                                 .annotate(app_count=Count('loan_applications'))
+                                 .order_by('-app_count', '-created_at')[:5])
+        ],
+        'loanStatsDeltaPct': {
+            'applied': applied_pct,
+            'pending': pending_pct,
+            'approved': approved_pct,
+            'disbursed': disbursed_pct,
+            'rejected': rejected_pct,
+        },
+        'loanStatsDeltaStr': {
+            'applied': fmt_pct(applied_pct),
+            'pending': fmt_pct(pending_pct),
+            'approved': fmt_pct(approved_pct),
+            'disbursed': fmt_pct(disbursed_pct),
+            'rejected': fmt_pct(rejected_pct),
+        },
+    }
+    return JsonResponse(payload)

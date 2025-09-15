@@ -1,11 +1,11 @@
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4 mt-6">
+<div class="bg-white rounded-lg p-4 mt-6 border border-stroke dark:border-gray-700 dark:bg-gray-800 dark:bg-white/[0.03]">
   <div class="flex items-center justify-between mb-4 sm:flex-row flex-col">
     <div class="sm:text-left text-center">
       <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-        Statistics
+        Finance Statistics
       </h3>
       <p class="text-sm text-gray-500 dark:text-gray-400">
-        Target you've set for each month
+        Loan Amounts vs EMI (Scheduled & Collected)
       </p>
     </div>
     <div
@@ -18,27 +18,27 @@
         <button
           @click="selected = 'overview'; showOverview();"
           :class="selected === 'overview' ? 'shadow-theme-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800' : 'text-gray-500 dark:text-gray-400'"
-          class="px-3 py-2 font-medium rounded-md text-theme-sm hover:text-gray-900 dark:hover:text-white"
+          class="px-3 py-2 text-sm font-medium rounded-md text-theme-sm hover:text-gray-900 dark:hover:text-white"
         >
           Overview
         </button>
         <button
           @click="selected = 'sales'; showSales();"
           :class="selected === 'sales' ? 'shadow-theme-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800' : 'text-gray-500 dark:text-gray-400'"
-          class="px-3 py-2 font-medium rounded-md text-theme-sm hover:text-gray-900 dark:hover:text-white"
+          class="px-3 py-2 text-sm font-medium rounded-md text-theme-sm hover:text-gray-900 dark:hover:text-white"
         >
-          Sales
+          EMI Scheduled
         </button>
         <button
           @click="selected = 'revenue'; showRevenue();"
           :class="selected === 'revenue' ? 'shadow-theme-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800' : 'text-gray-500 dark:text-gray-400'"
-          class="px-3 py-2 font-medium rounded-md text-theme-sm hover:text-gray-900 dark:hover:text-white"
+          class="px-3 py-2 text-sm font-medium rounded-md text-theme-sm hover:text-gray-900 dark:hover:text-white"
         >
-          Revenue
+          EMI Collected
         </button>
       </div>
 
-      <div class="relative">
+      <!-- <div class="relative">
         <div class="relative w-48">
           <input
             type="text"
@@ -63,7 +63,7 @@
             </svg>
           </div>
         </div>
-      </div>
+      </div> -->
     </div>
   </div>
   <div id="statsChart"></div>
