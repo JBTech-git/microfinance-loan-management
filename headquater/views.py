@@ -134,9 +134,12 @@ class HQLogoutView(LoginRequiredMixin, TemplateView):
         messages.success(request, 'You have been logged out successfully.')
         return redirect('hq:login')
 
-## for role management ##
+#==========================================================================================
+#                                 ROLE OPERATIONS STARTS                                  #
+#==========================================================================================
+
 # @method_decorator(require_role_management_access, name='dispatch')
-# @require_permissions_for_class('view_role')
+@require_permissions_for_class('headquater.view_role')
 class RoleManagementView(LoginRequiredMixin, View):
     template_name = 'rollmanage/role_management.html'
 
@@ -160,32 +163,32 @@ class RoleManagementView(LoginRequiredMixin, View):
             'roles': roles
         })
 
-def permission_denied_view(request, exception=None):
-    return render(request, 'hq/403.html', {
-        'title': 'Access Denied',
-        'message': str(exception) if exception else 'You do not have permission to access this page.'
-    }, status=403)
+# def permission_denied_view(request, exception=None):
+#     return render(request, 'hq/403.html', {
+#         'title': 'Access Denied',
+#         'message': str(exception) if exception else 'You do not have permission to access this page.'
+#     }, status=403)
 
-def check_headquarters_admin(user):
-    if not isinstance(user, HeadquarterEmployee):
-        raise PermissionDenied(
-            "You must be a HeadquarterEmployee user to access this page. "
-            "Please contact the administrator to convert your account."
-        )
-    if not user.is_headquater_admin:
-        raise PermissionDenied(
-            "You must be a HeadquarterEmployee admin to access this page. "
-            "Please contact the administrator to grant you admin privileges."
-        )
+# def check_headquarters_admin(user):
+#     if not isinstance(user, HeadquarterEmployee):
+#         raise PermissionDenied(
+#             "You must be a HeadquarterEmployee user to access this page. "
+#             "Please contact the administrator to convert your account."
+#         )
+#     if not user.is_headquater_admin:
+#         raise PermissionDenied(
+#             "You must be a HeadquarterEmployee admin to access this page. "
+#             "Please contact the administrator to grant you admin privileges."
+#         )
 
-@require_permission('add_role')
+@require_permission('headquater.add_role')
 def create_role(request):
     if request.method == 'POST':
         form = RoleForm(request.POST)
         if form.is_valid():
             role = form.save()
             messages.success(request, f'Role {role.name} has been created successfully.')
-            return redirect('hq:role_list')
+            return redirect('hq:role_management')
     else:
         form = RoleForm()
     
@@ -194,7 +197,7 @@ def create_role(request):
         'title': 'Create New Role'
     })
 
-@require_permission('change_role')
+@require_permission('headquater.change_role')
 def edit_role(request, role_id):
     role = get_object_or_404(Role, id=role_id)
     if request.method == 'POST':
@@ -202,7 +205,7 @@ def edit_role(request, role_id):
         if form.is_valid():
             form.save()
             messages.success(request, f'Role {role.name} has been updated successfully.')
-            return redirect('hq:role_list')
+            return redirect('hq:role_management')
     else:
         form = RoleForm(instance=role)
     
@@ -211,7 +214,7 @@ def edit_role(request, role_id):
         'title': f'Edit Role: {role.name}'
     })
 
-@require_permission('view_role')
+@require_permission('headquater.view_role')
 def role_list(request):
     roles = Role.objects.all()
     return render(request, 'rollmanage/role_management.html', {
@@ -221,7 +224,7 @@ def role_list(request):
 
 ## for user management ##
 # @require_user_management_access
-# @require_permission('view_headquarteremployee')
+@require_permission('view_headquarteremployee')
 def user_list(request):
     users = HeadquarterEmployee.objects.all()
     roles = Role.objects.all()
@@ -232,7 +235,7 @@ def user_list(request):
     })
 
 # @require_create_user_permission
-@require_permission('add_headquarteremployee')
+@require_permission('headquater.add_headquarteremployee')
 def add_user(request):
     roles = Role.objects.all()
     return render(request, 'userAuth/user_form.html', {
@@ -241,7 +244,7 @@ def add_user(request):
     })
 
 # @require_create_user_permission
-# @require_permission('add_headquarteremployee')
+@require_permission('headquater.add_headquarteremployee')
 def register_role_user(request):
     if request.method == 'POST':
         form = RoleUserRegistrationForm(request.POST)
@@ -277,8 +280,16 @@ def register_role_user(request):
         'title': 'Register New User'
     })
 
+#==========================================================================================
+#                                 ROLE OPERATIONS ENDS                                    #
+#==========================================================================================
+
+#==========================================================================================
+#                                 USER OPERATIONS STARTS                                  #
+#==========================================================================================
+
 # @require_edit_user_permission
-# @require_permission('change_headquarteremployee')
+@require_permission('headquater.change_headquarteremployee')
 def edit_user(request, user_id):
     user = get_object_or_404(HeadquarterEmployee, id=user_id)
     if request.method == 'POST':
@@ -343,7 +354,7 @@ def edit_user(request, user_id):
 #     })
 
 # @require_delete_user_permission
-@require_permission('delete_headquarteremployee')
+@require_permission('headquater.delete_headquarteremployee')
 def delete_user(request, user_id):
     """Delete user via AJAX"""
     user = get_object_or_404(HeadquarterEmployee, id=user_id)
@@ -377,7 +388,15 @@ def delete_user(request, user_id):
             'message': f'Error deleting user: {str(e)}'
         })
 
-## for branch management ##
+#==========================================================================================
+#                                  USER OPERATIONS ENDS                                   #
+#==========================================================================================
+
+
+#==========================================================================================
+#                                BRANCH OPERATIONS STARTS                                 #
+#==========================================================================================
+
 @require_branch_management_access
 def branch_list(request):
     branches = Branch.objects.all()
@@ -1021,6 +1040,13 @@ class HQLoanDetailView(LoginRequiredMixin, TemplateView):
         
         return context
 
+#==========================================================================================
+#                                BRANCH OPERATIONS ENDS                                   #
+#==========================================================================================
+
+#==========================================================================================
+#                                LOAN OPERATIONS STARTS                                   #
+#==========================================================================================
 @method_decorator(csrf_exempt, name='dispatch')
 class HQLoanApproveRejectView(LoginRequiredMixin, View):
     def post(self, request, loan_ref_no):
@@ -2157,6 +2183,7 @@ class HQWallet(LoginRequiredMixin, View):
         return render(request, self.template_name, context)
 
 
+@require_permissions_for_class('view_loanapplication')
 class EmiLoanListView(TemplateView):
     template_name = 'loan_servicing/emi_loan_list.html'
 

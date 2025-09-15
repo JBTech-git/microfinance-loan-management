@@ -2,9 +2,10 @@ from django.urls import path
 from . import views
 from .views import (
     HQDashboardView, HQHomeView, HQLogin, HQLogoutView, ProfileView, RoleManagementView,
-    register_role_user, user_list, create_role, edit_role, role_list, 
+    register_role_user, user_list, create_role, edit_role, 
+    # role_list, 
     add_user, edit_user,
-    permission_denied_view, 
+    # permission_denied_view, 
     # get_user_data, 
     delete_user, branch_list, register_branch, branch_overview,
     get_branch_data, edit_branch, delete_branch, HQLoanListView, HQLoanDetailView, HQLoanApproveRejectView,
@@ -22,7 +23,7 @@ from .views import (
 
 app_name = 'hq'
 
-handler403 = permission_denied_view
+# handler403 = permission_denied_view
 
 urlpatterns = [
     path('dashboard/', HQDashboardView.as_view(), name='dashboard'),
@@ -32,7 +33,7 @@ urlpatterns = [
     path('profile/', ProfileView.as_view(), name='profile'),
     
     path('role-management/', RoleManagementView.as_view(), name='role_management'),
-    path('roles/', role_list, name='role_list'),
+    # path('roles/', role_list, name='role_list'),
     path('roles/create/', create_role, name='create_role'),
     path('roles/<int:role_id>/edit/', edit_role, name='edit_role'),
     
