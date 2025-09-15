@@ -224,7 +224,7 @@ def role_list(request):
 
 ## for user management ##
 # @require_user_management_access
-@require_permission('view_headquarteremployee')
+@require_permission('headquater.view_headquarteremployee')
 def user_list(request):
     users = HeadquarterEmployee.objects.all()
     roles = Role.objects.all()
@@ -397,7 +397,7 @@ def delete_user(request, user_id):
 #                                BRANCH OPERATIONS STARTS                                 #
 #==========================================================================================
 
-@require_branch_management_access
+@require_permission('headquater.view_branch')
 def branch_list(request):
     branches = Branch.objects.all()
     branch_list = []
@@ -427,7 +427,7 @@ def branch_list(request):
     })
 
 
-@require_branch_management_access  
+@require_permission('headquater.view_branch')
 def branch_overview(request, branch_id):
     branch = get_object_or_404(Branch, branch_id=branch_id)
     # All applications for this branch
@@ -730,7 +730,7 @@ def branch_overview(request, branch_id):
     return render(request, 'branch/branch_overview.html', context)
 
 
-@require_branch_management_access
+@require_permission('headquater.add_branch')
 def register_branch(request):
     try:
         if request.method == 'POST':
@@ -853,7 +853,7 @@ def register_branch(request):
             'title': 'Create New Branch'
         })
 
-@require_branch_management_access
+@require_permission('headquater.view_branch')
 def get_branch_data(request, branch_id):
     """Get branch data for edit modal via AJAX"""
     branch = get_object_or_404(Branch, pk=branch_id)
@@ -875,7 +875,7 @@ def get_branch_data(request, branch_id):
     return JsonResponse({'success': True, 'branch': branch_data})
 
 @require_http_methods(["GET", "POST"])
-@require_branch_management_access
+@require_permission('headquater.change_branch')
 def edit_branch(request, branch_id):
     branch = get_object_or_404(Branch, pk=branch_id)
     # Fetch the related BranchManager (assuming one manager per branch)
@@ -958,7 +958,7 @@ def edit_branch(request, branch_id):
             'branch': branch
         })
 
-@require_branch_management_access
+@require_permission('headquater.delete_branch')
 def delete_branch(request, branch_id):
     if request.method != 'POST':
         return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
@@ -1029,6 +1029,16 @@ class HQLoanListView(LoginRequiredMixin, TemplateView):
         context['branches'] = Branch.objects.all().order_by('branch_name')  # Provide branches for filter UI
         return context
 
+
+#==========================================================================================
+#                                BRANCH OPERATIONS ENDS                                   #
+#==========================================================================================
+
+#==========================================================================================
+#                                LOAN OPERATIONS STARTS                                   #
+#==========================================================================================
+
+# @require_permission('headquater.view_loan')
 class HQLoanDetailView(LoginRequiredMixin, TemplateView):
     template_name = 'loan/loan_detailview.html'
 
@@ -1111,13 +1121,6 @@ class HQLoanDetailView(LoginRequiredMixin, TemplateView):
         
         return context
 
-#==========================================================================================
-#                                BRANCH OPERATIONS ENDS                                   #
-#==========================================================================================
-
-#==========================================================================================
-#                                LOAN OPERATIONS STARTS                                   #
-#==========================================================================================
 @method_decorator(csrf_exempt, name='dispatch')
 class HQLoanApproveRejectView(LoginRequiredMixin, View):
     def post(self, request, loan_ref_no):
