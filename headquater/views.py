@@ -318,29 +318,29 @@ def edit_user(request, user_id):
     })
 
 # @require_edit_user_permission
-@require_permission('change_headquarteremployee')
-def get_user_data(request, user_id):
-    """Get user data for edit modal via AJAX"""
-    user = get_object_or_404(HeadquarterEmployee, id=user_id)
-    roles = Role.objects.all()
+# @require_permission('change_headquarteremployee')
+# def get_user_data(request, user_id):
+#     """Get user data for edit modal via AJAX"""
+#     user = get_object_or_404(HeadquarterEmployee, id=user_id)
+#     roles = Role.objects.all()
     
-    user_data = {
-        'id': user.id,
-        'username': user.username,
-        'email': user.email,
-        'phone_number': user.phone_number or '',
-        'address': user.address or '',
-        'role_id': user.role.id if user.role else '',
-        'is_active': user.is_active,
-    }
+#     user_data = {
+#         'id': user.id,
+#         'username': user.username,
+#         'email': user.email,
+#         'phone_number': user.phone_number or '',
+#         'address': user.address or '',
+#         'role_id': user.role.id if user.role else '',
+#         'is_active': user.is_active,
+#     }
     
-    roles_data = [{'id': role.id, 'name': role.name} for role in roles]
+#     roles_data = [{'id': role.id, 'name': role.name} for role in roles]
     
-    return JsonResponse({
-        'success': True,
-        'user': user_data,
-        'roles': roles_data
-    })
+#     return JsonResponse({
+#         'success': True,
+#         'user': user_data,
+#         'roles': roles_data
+#     })
 
 # @require_delete_user_permission
 @require_permission('delete_headquarteremployee')

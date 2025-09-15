@@ -66,11 +66,6 @@
     });
   </script>
 
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-
-  <!-- Dropzone -->
-  <script src="https://unpkg.com/dropzone@5/dist/min/dropzone.min.js"></script>
   <!-- Custom CSS -->
   <link href="{% static 'branch/css/style.css' %}" rel="stylesheet">
   <link href="{% static 'branch/css/input.css' %}" rel="stylesheet">
@@ -94,64 +89,17 @@
       stickyMenu: false,
       sidebarToggle: false,
       scrollTop: false,
-      isAddUserModal: false,
-      isEditUserModal: false,
       isDeleteUserModal: false,
-      currentEditUser: null,
       currentDeleteUser: null,
-      toggleEditUserModal() {
-        this.isEditUserModal = !this.isEditUserModal;
-        if (!this.isEditUserModal) {
-          this.currentEditUser = null;
-        }
-      },
       toggleDeleteUserModal() {
         this.isDeleteUserModal = !this.isDeleteUserModal;
         if (!this.isDeleteUserModal) {
           this.currentDeleteUser = null;
         }
       },
-      openEditUserModal(userId) {
-        this.currentEditUser = userId;
-        this.isEditUserModal = true;
-        this.loadUserData(userId);
-      },
       openDeleteUserModal(userId, username) {
         this.currentDeleteUser = { id: userId, username: username };
         this.isDeleteUserModal = true;
-      },
-      loadUserData(userId) {
-        fetch(`/hq/users/${userId}/data/`, {
-          method: 'GET',
-          headers: {
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-CSRFToken': getCookie('csrftoken'),
-          }
-        })
-        .then(response => response.json())
-        .then(data => {
-          if (data.success) {
-            this.populateEditForm(data.user, data.roles);
-          } else {
-            alert('Error loading user data');
-          }
-        })
-        .catch(error => {
-          console.error('Error:', error);
-          alert('Error loading user data');
-        });
-      },
-      populateEditForm(user, roles) {
-        document.getElementById('edit_username').value = user.username;
-        document.getElementById('edit_email').value = user.email;
-        document.getElementById('edit_phone_number').value = user.phone_number;
-        document.getElementById('edit_address').value = user.address;
-        document.getElementById('edit_is_active').checked = user.is_active;
-        
-        const roleSelect = document.getElementById('edit_role');
-        roleSelect.value = user.role_id;
-        
-        document.getElementById('edit-user-form').action = `/hq/users/${user.id}/edit/`;
       },
       deleteUser() {
         if (!this.currentDeleteUser) return;
@@ -348,12 +296,6 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                           </svg>
                         </a>
-
-                        <button @click="openEditUserModal({{ user.id }})" class="hover:text-primary">
-                          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                          </svg>
-                        </button>
                         
                         <button @click="openDeleteUserModal({{ user.id }}, '{{ user.username|escapejs }}')" class="hover:text-danger">
                           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -382,37 +324,6 @@
     <!-- ===== Content Area End ===== -->
   </div>
   <!-- ===== Page Wrapper End ===== -->
-
-  <!-- Edit User Modal -->
-  <div x-show="isEditUserModal" x-cloak class="fixed flex items-center justify-center bg-gray-400/50 backdrop-blur-[32px] inset-0 z-9999 overflow-y-auto" aria-labelledby="modal-title"
-    role="dialog" aria-modal="true">
-    <!-- Background overlay -->
-    <div class="fixed inset-0 bg-gray-500/75 dark:bg-gray-900/75 backdrop-blur-sm transition-opacity" @click="toggleEditUserModal()">
-    </div>
-
-    <!-- Modal panel -->
-    <div
-      class="relative transform overflow-hidden rounded-lg bg-white dark:bg-boxdark text-left shadow-xl transition-all sm:my-8 w-[40%] mx-auto max-h-[90vh]"
-      @click.away="toggleEditUserModal()">
-      <!-- Header -->
-      <div class="bg-white dark:bg-boxdark px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-        <div class="flex items-center justify-between">
-          <h3 class="text-xl font-semibold text-gray-900 dark:text-white">
-            Edit Employee
-          </h3>
-          <button @click="toggleEditUserModal()" class="text-gray-400 hover:text-gray-500 focus:outline-none" aria-label="Close">
-            <span class="sr-only">Close</span>
-            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Content -->
-      {% include 'userAuth/edit_user_form.html' %}
-    </div>
-  </div>
 
   <!-- Delete User Modal -->
   <div x-show="isDeleteUserModal" x-cloak class="fixed flex items-center justify-center bg-gray-400/50 backdrop-blur-[32px] inset-0 z-9999 overflow-y-auto" aria-labelledby="modal-title"
@@ -475,124 +386,6 @@
 
   <!-- Main JavaScript Bundle (includes ApexCharts) -->
   <!-- <script type="module" src="{% static 'dist/js/main.js' %}"></script> -->
-
-  <!-- Modal and Form Handling -->
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const addUserForm = document.querySelector('#add-user-form');
-      if (addUserForm) {
-        addUserForm.addEventListener('submit', function(e) {
-          e.preventDefault();
-          
-          const formData = new FormData(this);
-          const submitBtn = this.querySelector('button[type="submit"]');
-          const originalText = submitBtn.textContent;
-          
-          // Disable submit button and show loading
-          submitBtn.disabled = true;
-          submitBtn.textContent = 'Creating...';
-          
-          // Clear previous error messages
-          this.querySelectorAll('.error-message').forEach(el => el.textContent = '');
-          
-          fetch(this.action, {
-            method: 'POST',
-            body: formData,
-            headers: {
-              'X-Requested-With': 'XMLHttpRequest',
-              'X-CSRFToken': getCookie('csrftoken'),
-            }
-          })
-          .then(response => response.json())
-          .then(data => {
-            if (data.success) {
-              // Success - show success message and redirect
-              alert(data.message); // Optional: Use a better notification system
-              document.querySelector('[x-show="isAddUserModal"] button[aria-label="Close"]').click();
-              window.location.href = data.redirect_url || "{% url 'hq:user_management' %}";
-            } else {
-              // Show validation errors
-              Object.entries(data.errors).forEach(([fieldName, errors]) => {
-                const field = this.querySelector(`[name="${fieldName}"]`);
-                if (field) {
-                  const errorDiv = field.parentNode.querySelector('.error-message');
-                  if (errorDiv) {
-                    errorDiv.textContent = errors.join(', ');
-                  }
-                }
-              });
-            }
-          })
-          .catch(error => {
-            console.error('Error:', error);
-            alert('An error occurred. Please try again.');
-          })
-          .finally(() => {
-            // Re-enable submit button
-            submitBtn.disabled = false;
-            submitBtn.textContent = originalText;
-          });
-        });
-      }
-
-      // Edit User Form Handling
-      const editUserForm = document.querySelector('#edit-user-form');
-      if (editUserForm) {
-        editUserForm.addEventListener('submit', function(e) {
-          e.preventDefault();
-          
-          const formData = new FormData(this);
-          const submitBtn = this.querySelector('button[type="submit"]');
-          const originalText = submitBtn.textContent;
-          
-          // Disable submit button and show loading
-          submitBtn.disabled = true;
-          submitBtn.textContent = 'Updating...';
-          
-          // Clear previous error messages
-          this.querySelectorAll('.error-message').forEach(el => el.textContent = '');
-          
-          fetch(this.action, {
-            method: 'POST',
-            body: formData,
-            headers: {
-              'X-Requested-With': 'XMLHttpRequest',
-              'X-CSRFToken': getCookie('csrftoken'),
-            }
-          })
-          .then(response => response.json())
-          .then(data => {
-            if (data.success) {
-              // Success - show success message and redirect
-              alert(data.message); // Optional: Use a better notification system
-              document.querySelector('[x-show="isEditUserModal"] button[aria-label="Close"]').click();
-              window.location.href = data.redirect_url || "{% url 'hq:user_management' %}";
-            } else {
-              // Show validation errors
-              Object.entries(data.errors).forEach(([fieldName, errors]) => {
-                const field = this.querySelector(`[name="${fieldName}"]`);
-                if (field) {
-                  const errorDiv = field.parentNode.querySelector('.error-message');
-                  if (errorDiv) {
-                    errorDiv.textContent = errors.join(', ');
-                  }
-                }
-              });
-            }
-          })
-          .catch(error => {
-            console.error('Error:', error);
-            alert('An error occurred. Please try again.');
-          })
-          .finally(() => {
-            // Re-enable submit button
-            submitBtn.disabled = false;
-            submitBtn.textContent = originalText;
-          });
-        });
-      }
-    });
-  </script>
 </body>
 
 </html>
