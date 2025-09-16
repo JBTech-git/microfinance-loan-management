@@ -185,17 +185,6 @@
             <div class="flex justify-between md:flex-nowrap flex-wrap md:gap-4 gap-2">
                 <div class="md:w-[49%] w-full  space-y-2">
                     <div class="form-group">
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Manager ID <span
-                                class="text-meta-1 text-error-500">*</span></label>
-                        {{ manager_form.manager_id }}<div class="text-meta-1 text-sm mt-1">
-                            {{manager_form.manager_id.errors }}
-                        </div>
-                        {% if manager_form.manager_id.errors %}
-                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.manager_id.errors|join:", " }}</div>
-                        {% endif %}
-                    </div>
-
-                    <div class="form-group">
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">First Name <span class="text-meta-1 text-error-500">*</span></label>
                         {{ manager_form.first_name }}<div class="text-meta-1 text-sm mt-1">{{manager_form.first_name.errors }}
                         </div>
@@ -231,23 +220,17 @@
                         </div>
                         {% endif %}
                     </div>
+                    <div class="form-group">
+                      <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Date of
+                          Birth</label>
+                      {{ manager_form.date_of_birth }}<div class="text-meta-1 text-sm mt-1">{{manager_form.date_of_birth.errors }}</div>
+                      {% if manager_form.date_of_birth.errors %}
+                      <div class="text-meta-1 text-sm mt-1">{{ manager_form.date_of_birth.errors|join:", " }}</div>
+                      {% endif %}
+                  </div>
                 </div>
                 <div class="md:w-[49%] w-full  space-y-2">
-                    <div class="form-group">
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Address</label>
-                        {{ manager_form.address }}<div class="text-meta-1 text-sm mt-1">{{ manager_form.address.errors}}</div>
-                        {% if manager_form.address.errors %}
-                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.address.errors|join:", " }}</div>
-                        {% endif %}
-                    </div>
-                    <div class="form-group">
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Date of
-                            Birth</label>
-                        {{ manager_form.date_of_birth }}<div class="text-meta-1 text-sm mt-1">{{manager_form.date_of_birth.errors }}</div>
-                        {% if manager_form.date_of_birth.errors %}
-                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.date_of_birth.errors|join:", " }}</div>
-                        {% endif %}
-                    </div>
+
                     <div class="form-group">
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Gender <span class="text-meta-1 text-error-500">*</span></label>
                         {{ manager_form.gender }}<div class="text-meta-1 text-sm mt-1">
@@ -255,6 +238,13 @@
                         </div>
                         {% if manager_form.gender.errors %}
                         <div class="text-meta-1 text-sm mt-1">{{ manager_form.gender.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Address</label>
+                        {{ manager_form.address }}<div class="text-meta-1 text-sm mt-1">{{ manager_form.address.errors}}</div>
+                        {% if manager_form.address.errors %}
+                        <div class="text-meta-1 text-sm mt-1">{{ manager_form.address.errors|join:", " }}</div>
                         {% endif %}
                     </div>
                     <div class="form-group">
@@ -496,7 +486,7 @@
       const postalCode = form.querySelector('[name="branch-postal_code"]');
       const country = form.querySelector('[name="branch-country"]');
       const district = form.querySelector('[name="branch-district"]');
-      const managerId = form.querySelector('[name="manager-manager_id"]');
+      // const managerId = form.querySelector('[name="manager-manager_id"]');
       const managerEmail = form.querySelector('[name="manager-email"]');
       const managerPassword = form.querySelector('[name="manager-password"]');
       const managerConfirmPassword = form.querySelector(
@@ -572,10 +562,10 @@
       }
 
       // Validate manager form fields
-      if (!managerId?.value?.trim()) {
-        showFieldError(managerId, "Manager ID is required");
-        hasErrors = true;
-      }
+      // if (!managerId?.value?.trim()) {
+      //   showFieldError(managerId, "Manager ID is required");
+      //   hasErrors = true;
+      // }
       if (!managerEmail?.value?.trim()) {
         showFieldError(managerEmail, "Manager Email is required");
         hasErrors = true;
