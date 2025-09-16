@@ -9,6 +9,7 @@ from .views import (
     AgentListAPIView,
     AgentUpdateAPIView,
     AgentListView,
+    AgentOverviewView,
     AgentCreateView,
     AgentEditView,
     BranchManagerLoginAPIView,
@@ -62,6 +63,7 @@ from .views import (
     GetEmiScedulePaidDataAPI,
     LoanRemainingAPI,
     loanPaidEmiCollectedAPI,
+    BranchDashboardStatsAPI,
 )
 from loan.views import NewLoanApplicationAPI, EmiCollectedAPIView, EmiCollectionRejectAPI, GetEmiCollectionDetailAPI, EmiReCollectAPI, GetEmiCollectionDetailByEmiAPI, NewLaonApplicationPdf, EmiCollectedOnlyDataAPI
 
@@ -85,6 +87,7 @@ urlpatterns = [
     
     # Dashboard (requires authentication)
     path('dashboard/', BranchDashboardView.as_view(), name='dashboard'),
+    path('api/dashboard-stats/', BranchDashboardStatsAPI.as_view(), name='api_dashboard_stats'),
     # Profile (requires authentication)
     path('profile/', BranchProfileView.as_view(), name='profile'),
     
@@ -92,6 +95,7 @@ urlpatterns = [
     path('agent/', AgentListView.as_view(), name='agent'),
     path('agent/create/', AgentCreateView.as_view(), name='agent_create'),
     path('agent/edit/<str:agent_id>/', AgentEditView.as_view(), name='agent_edit'),
+    path('agent/overview/<str:agent_id>/', AgentOverviewView.as_view(), name='agent_overview'),
     
     ## Agent API URLs for data submit or fetch ##
     path('api/agent/create/', AgentCreateAPIView.as_view(), name='api_agent_create'),

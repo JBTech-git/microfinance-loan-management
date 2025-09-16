@@ -29,31 +29,35 @@ Dashboard{% endblock %} {% block extra_head %}
 <!-- ApexCharts JS -->
  
 <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script>
+  // Expose branch id for API scoping (may be empty if not set server-side)
+  window.BRANCH_ID = "{{ branch_id|default:'' }}";
+</script>
 
 <script>
   function dashboardData() {
     return {
       loaded: false,
       timeRange: "month",
-      selectedYear: new Date().getFullYear(),
-      selectedMonth: new Date().getMonth() + 1,
-      selectedDay: new Date().getDate(),
-      years: Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i),
+      selectedYear: String(new Date().getFullYear()),
+      selectedMonth: String(new Date().getMonth() + 1),
+      selectedDay: String(new Date().getDate()),
+      years: Array.from({ length: 5 }, (_, i) => String(new Date().getFullYear() - i)),
       months: [
-        { value: 1, name: "January" },
-        { value: 2, name: "February" },
-        { value: 3, name: "March" },
-        { value: 4, name: "April" },
-        { value: 5, name: "May" },
-        { value: 6, name: "June" },
-        { value: 7, name: "July" },
-        { value: 8, name: "August" },
-        { value: 9, name: "September" },
-        { value: 10, name: "October" },
-        { value: 11, name: "November" },
-        { value: 12, name: "December" },
+        { value: "1", name: "January" },
+        { value: "2", name: "February" },
+        { value: "3", name: "March" },
+        { value: "4", name: "April" },
+        { value: "5", name: "May" },
+        { value: "6", name: "June" },
+        { value: "7", name: "July" },
+        { value: "8", name: "August" },
+        { value: "9", name: "September" },
+        { value: "10", name: "October" },
+        { value: "11", name: "November" },
+        { value: "12", name: "December" },
       ],
-      days: Array.from({ length: 31 }, (_, i) => i + 1),
+      days: Array.from({ length: 31 }, (_, i) => String(i + 1)),
       loanStats: {
         applied: 0,
         pending: 0,
@@ -61,80 +65,119 @@ Dashboard{% endblock %} {% block extra_head %}
         disbursed: 0,
         rejected: 0,
       },
+      recentLoans: [],
+      recentAgents: [],
+      // Percentage deltas vs previous equal-length window
+      loanStatsDelta: { applied: 0, pending: 0, approved: 0, disbursed: 0, rejected: 0 },
       monthlyTrends: [],
       statusDistribution: [],
+      emiStats: { categories: [], scheduled: [], collected: [] },
       trendChart: null,
       distChart: null,
       statsChart: null,
       statsView: "overview", // 'overview', 'sales', or 'revenue'
 
-      init() {
+      async init() {
+        // Ensure we have a branch id before first fetch
+        await this.ensureBranchId();
         this.fetchData();
       },
 
-      fetchData() {
-        this.loaded = false;
+      async ensureBranchId() {
+        if (window.BRANCH_ID && String(window.BRANCH_ID).trim() !== '') return;
+        try {
+          const res = await fetch('/branch/api/manager-info/', { credentials: 'same-origin' });
+          if (!res.ok) return; // fall back silently
+          const info = await res.json();
+          // Primary: nested under manager.branch
+          const fromManager = info && info.manager && info.manager.branch && (info.manager.branch.branch_id || info.manager.branch.id);
+          // Secondary shapes (older variants)
+          const fromRoot = info.branch_id || (info.branch && (info.branch.branch_id || info.branch.id));
+          window.BRANCH_ID = fromManager || fromRoot || '';
+        } catch (e) {
+          console.warn('Could not resolve branch_id from manager-info:', e);
+        }
+      },
 
-        // Simulate API call
-        setTimeout(() => {
-          if (this.timeRange === "month") {
-            this.loanStats = {
-              applied: 245,
-              pending: 32,
-              approved: 178,
-              disbursed: 165,
-              rejected: 35,
-            };
+      buildQuery() {
+        const params = new URLSearchParams();
+        params.set('range', this.timeRange);
+        params.set('year', this.selectedYear);
+        if (this.timeRange === 'month' || this.timeRange === 'day') {
+          params.set('month', this.selectedMonth);
+        }
+        if (this.timeRange === 'day') {
+          params.set('day', this.selectedDay);
+        }
+        if (window.BRANCH_ID && String(window.BRANCH_ID).trim() !== '') {
+          params.set('branch_id', window.BRANCH_ID);
+        }
+        // cache-bust to ensure fresh data per filter change
+        params.set('_', Date.now().toString());
+        return params.toString();
+      },
 
-            this.monthlyTrends = [
-              { month: "Jan", count: 120 },
-              { month: "Feb", count: 190 },
-              { month: "Mar", count: 170 },
-              { month: "Apr", count: 160 },
-              { month: "May", count: 200 },
-              { month: "Jun", count: 245 },
-            ];
-          } else if (this.timeRange === "year") {
-            this.loanStats = {
-              applied: 1250,
-              pending: 85,
-              approved: 980,
-              disbursed: 920,
-              rejected: 185,
-            };
+      // Ensure the selected day is valid for the selected month/year
+      getDaysInMonth(y, m) {
+        const year = Number(y);
+        const month = Number(m);
+        if (!year || !month) return 31;
+        return new Date(year, month, 0).getDate();
+      },
 
-            this.monthlyTrends = [
-              { month: "2020", count: 980 },
-              { month: "2021", count: 1100 },
-              { month: "2022", count: 1250 },
-            ];
-          } else {
-            // day
-            this.loanStats = {
-              applied: 12,
-              pending: 3,
-              approved: 8,
-              disbursed: 7,
-              rejected: 1,
-            };
+      normalizeDaySelection() {
+        const dim = this.getDaysInMonth(this.selectedYear, this.selectedMonth);
+        // Update available days for the month
+        this.days = Array.from({ length: dim }, (_, i) => String(i + 1));
+        // Clamp the selected day if it's beyond month length
+        if (Number(this.selectedDay) > dim) {
+          this.selectedDay = String(dim);
+        }
+      },
 
-            this.monthlyTrends = Array.from({ length: 30 }, (_, i) => ({
-              month: `${i + 1}`,
-              count: Math.floor(Math.random() * 20) + 5,
-            }));
+      async fetchData() {
+        try {
+          this.loaded = false;
+          // Clear current data to avoid showing stale (e.g., last 6 months) while loading
+          this.monthlyTrends = [];
+          this.statusDistribution = [];
+          this.loanStats = { applied: 0, pending: 0, approved: 0, disbursed: 0, rejected: 0 };
+          this.loanStatsDelta = { applied: 0, pending: 0, approved: 0, disbursed: 0, rejected: 0 };
+          this.emiStats = { categories: [], scheduled: [], collected: [] };
+          // Ensure branch id before fetching
+          await this.ensureBranchId();
+          // Ensure day is valid for the selected month/year when in daily range
+          if (this.timeRange === 'day') {
+            this.normalizeDaySelection();
           }
+          const qs = this.buildQuery();
+          const res = await fetch(`/branch/api/dashboard-stats/?${qs}`, { credentials: 'same-origin' });
+          if (!res.ok) throw new Error('Failed to load dashboard stats');
+          const data = await res.json();
 
-          this.statusDistribution = [
-            this.loanStats.applied,
-            this.loanStats.pending,
-            this.loanStats.approved,
-            this.loanStats.disbursed,
-            this.loanStats.rejected,
-          ];
+          // Map payload
+          this.loanStats = data.stats || this.loanStats;
+          this.loanStatsDelta = data.stats_delta || this.loanStatsDelta;
+          this.monthlyTrends = (data.trends || []).map(t => ({ month: t.label, count: t.count }));
+          this.emiStats = data.emi_stats || this.emiStats;
+          // Recent activity
+          this.recentLoans = data.recent_loans || [];
+          this.recentAgents = data.recent_agents || [];
+          // Build distribution with 'Applied' as a real slice (first position)
+          // Order: Applied, Pending, Approved, Disbursed, Rejected
+          const applied = (data.stats && data.stats.applied) || 0;
+          const pending = (data.stats && data.stats.pending) || 0;
+          const approved = (data.stats && data.stats.approved) || 0;
+          const disbursed = (data.stats && data.stats.disbursed) || 0;
+          const rejected = (data.stats && data.stats.rejected) || 0;
+          this.statusDistribution = [applied, pending, approved, disbursed, rejected];
 
           this.initCharts();
           this.loaded = true;
-        }, 500);
+        } catch (err) {
+          console.error('Dashboard fetch error:', err);
+          this.loaded = true;
+        }
       },
 
       showOverview() {
@@ -155,50 +198,36 @@ Dashboard{% endblock %} {% block extra_head %}
       updateStatsChart() {
         if (!this.statsChart) return;
 
-        let series, colors;
-
-        switch (this.statsView) {
-          case "sales":
-            series = [
-              {
-                name: "Sales",
-                data: [
-                  180, 190, 160, 170, 180, 175, 200, 220, 210, 230, 250, 240,
-                ],
-              },
-            ];
-            colors = ["#3b82f6"];
-            break;
-          case "revenue":
-            series = [
-              {
-                name: "Revenue",
-                data: [40, 30, 50, 35, 60, 45, 80, 100, 110, 120, 150, 140],
-              },
-            ];
-            colors = ["#6366f1"];
-            break;
-          case "overview":
-          default:
-            series = [
-              {
-                name: "Sales",
-                data: [
-                  180, 190, 160, 170, 180, 175, 200, 220, 210, 230, 250, 240,
-                ],
-              },
-              {
-                name: "Revenue",
-                data: [40, 30, 50, 35, 60, 45, 80, 100, 110, 120, 150, 140],
-              },
-            ];
-            colors = ["#3b82f6", "#6366f1"];
-            break;
+        // Build series based on the current view
+        let series = [];
+        let colors = [];
+        if (this.statsView === 'sales') {
+          // EMI Schedule only
+          series = [
+            { name: 'EMI Schedule', data: (this.emiStats.scheduled || []) },
+          ];
+          colors = ['#3b82f6'];
+        } else if (this.statsView === 'revenue') {
+          // EMI Collected only
+          series = [
+            { name: 'EMI Collected', data: (this.emiStats.collected || []) },
+          ];
+          colors = ['#10b981'];
+        } else {
+          // Overview: both series
+          series = [
+            { name: 'EMI Schedule', data: (this.emiStats.scheduled || []) },
+            { name: 'EMI Collected', data: (this.emiStats.collected || []) },
+          ];
+          colors = ['#3b82f6', '#10b981'];
         }
 
         this.statsChart.updateOptions({
           series: series,
           colors: colors,
+          xaxis: {
+            categories: (this.emiStats.categories || []),
+          },
         });
       },
 
@@ -208,7 +237,7 @@ Dashboard{% endblock %} {% block extra_head %}
         if (this.distChart) this.distChart.destroy();
         if (this.statsChart) this.statsChart.destroy();
 
-        // ✅ Loan Trends (Column Chart)
+        // Loan Trends (Column Chart)
         const trendOptions = {
           series: [
             {
@@ -272,13 +301,14 @@ Dashboard{% endblock %} {% block extra_head %}
         );
         this.trendChart.render();
 
-        // ✅ Loan Status Distribution (Donut)
+        // Loan Status Distribution (Donut)
         const distOptions = {
           series: this.statusDistribution,
           chart: {
             type: "donut",
             height: "100%",
           },
+          // Include 'Applied' as first slice
           labels: ["Applied", "Pending", "Approved", "Disbursed", "Rejected"],
           colors: ["#3b82f6", "#f59e0b", "#10b981", "#8b5cf6", "#ef4444"],
           legend: {
@@ -309,16 +339,25 @@ Dashboard{% endblock %} {% block extra_head %}
                     color: document.documentElement.classList.contains("dark")
                       ? "#e5e7eb"
                       : "#6b7280",
+                    formatter: () => {
+                      // Show applied count as the total to avoid double-counting perception
+                      return String(this.loanStats?.applied || 0);
+                    }
                   },
                 },
               },
             },
           },
-          dataLabels: { enabled: true },
+          // Hide percent labels to avoid confusion when 'Applied' plus sub-statuses are both shown
+          dataLabels: { enabled: false },
           tooltip: {
-            theme: document.documentElement.classList.contains("dark")
-              ? "dark"
-              : "light",
+            theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
+            y: {
+              formatter: (val, opts) => {
+                // Show raw counts
+                return String(val);
+              }
+            }
           },
         };
         this.distChart = new ApexCharts(
@@ -327,26 +366,18 @@ Dashboard{% endblock %} {% block extra_head %}
         );
         this.distChart.render();
 
-        // ✅ Statistics Chart (Sales + Revenue)
+        // Statistics Chart (EMIs over time)
         const statsOptions = {
           series: [
-            {
-              name: "Sales",
-              data: [
-                180, 190, 160, 170, 180, 175, 200, 220, 210, 230, 250, 240,
-              ],
-            },
-            {
-              name: "Revenue",
-              data: [40, 30, 50, 35, 60, 45, 80, 100, 110, 120, 150, 140],
-            },
+            { name: "EMI Schedule", data: (this.emiStats.scheduled || []) },
+            { name: "EMI Collected", data: (this.emiStats.collected || []) },
           ],
           chart: {
             type: "area",
             height: 350,
             toolbar: { show: false },
           },
-          colors: ["#3b82f6", "#6366f1"],
+          colors: ["#3b82f6", "#10b981"],
           dataLabels: { enabled: false },
           stroke: {
             curve: "smooth",
@@ -362,20 +393,7 @@ Dashboard{% endblock %} {% block extra_head %}
             },
           },
           xaxis: {
-            categories: [
-              "Jan",
-              "Feb",
-              "Mar",
-              "Apr",
-              "May",
-              "Jun",
-              "Jul",
-              "Aug",
-              "Sep",
-              "Oct",
-              "Nov",
-              "Dec",
-            ],
+            categories: (this.emiStats.categories || []),
             labels: {
               style: {
                 colors: document.documentElement.classList.contains("dark")
@@ -386,6 +404,13 @@ Dashboard{% endblock %} {% block extra_head %}
           },
           yaxis: {
             labels: {
+              formatter: (val) => {
+                try {
+                  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(val || 0);
+                } catch (e) {
+                  return `₹${Math.round(val || 0).toLocaleString('en-IN')}`;
+                }
+              },
               style: {
                 colors: document.documentElement.classList.contains("dark")
                   ? "#e5e7eb"
@@ -399,6 +424,15 @@ Dashboard{% endblock %} {% block extra_head %}
             theme: document.documentElement.classList.contains("dark")
               ? "dark"
               : "light",
+            y: {
+              formatter: (val) => {
+                try {
+                  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(val || 0);
+                } catch (e) {
+                  return `₹${(val || 0).toLocaleString('en-IN')}`;
+                }
+              }
+            }
           },
           legend: {
             position: "top",

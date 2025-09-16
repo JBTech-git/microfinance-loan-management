@@ -33,6 +33,9 @@ from playwright.async_api import async_playwright
 import subprocess
 import sys
 
+from django.db.models.functions import TruncMonth, TruncYear, TruncDay
+from django.db.models import Count, Sum
+
 # Create your views here.
 
 def branch_home(request):
@@ -109,6 +112,7 @@ class BranchDashboardView(TemplateView):
                 context['branch_pending_count'] = 0
         return context
 
+
 @method_decorator(branch_manager_required, name='dispatch')
 class BranchProfileView(TemplateView):
     template_name = 'branch/profile.html'
@@ -138,6 +142,48 @@ class AgentCreateView(TemplateView):
 @method_decorator(branch_manager_required, name='dispatch')
 class AgentEditView(TemplateView):
     template_name = 'agent/agent_edit.html'
+
+@method_decorator(branch_manager_required, name='dispatch')
+class AgentOverviewView(TemplateView):
+    template_name = 'agent/agent_overview.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        agent_id = kwargs.get('agent_id')
+
+        branch_manager_id = self.request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            context['agent'] = None
+            context['performance'] = None
+            return context
+
+        try:
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+        except BranchManager.DoesNotExist:
+            context['agent'] = None
+            context['performance'] = None
+            return context
+
+        # Fetch agent scoped to manager's branch
+        try:
+            agent = Agent.objects.get(agent_id=agent_id, branch=branch_manager.branch)
+        except Agent.DoesNotExist:
+            agent = None
+        context['agent'] = agent
+
+        # Simple performance stats (customize later as needed)
+        if agent:
+            total_loans = LoanApplication.objects.filter(agent=agent).count()
+            total_collections = EmiCollectionDetail.objects.filter(collected_by_agent=agent).count()
+            context['performance'] = {
+                'total_loans': total_loans,
+                'total_collections': total_collections,
+            }
+        else:
+            context['performance'] = None
+
+        return context
+
 class AgentCreateAPIView(APIView):
     parser_classes = [MultiPartParser, FormParser]
     def post(self, request, *args, **kwargs):
@@ -1326,6 +1372,7 @@ class DisbursementSubmitAPIView(APIView):
     
     async def _generate_pdf_async(self, html_content):
         """Generate PDF from HTML content using Playwright"""
+        # print("Initializing Playwright...")
         async with async_playwright() as p:
             try:
                 browser = None
@@ -1342,10 +1389,15 @@ class DisbursementSubmitAPIView(APIView):
                         raise
                 page = await browser.new_page()
                 
+                # print("Setting HTML content...")
                 # Set content and generate PDF
                 await page.set_content(html_content)
+                
+                # print("Waiting for content to load...")
+                # Wait for content to load
                 await page.wait_for_load_state('networkidle')
                 
+                # print("Generating PDF...")
                 # Generate PDF with proper settings
                 pdf_bytes = await page.pdf(
                     format='A4',
@@ -1358,10 +1410,14 @@ class DisbursementSubmitAPIView(APIView):
                     }
                 )
                 
+                # print("Closing browser...")
                 await browser.close()
+                # print(f"PDF generated successfully. Size: {len(pdf_bytes)} bytes")
                 return pdf_bytes
             except Exception as e:
+                # print(f'PDF generation error: {str(e)}')
                 if 'browser' in locals() and browser:
+                    # print("Closing browser due to error...")
                     await browser.close()
                 raise e 
 
@@ -1459,7 +1515,7 @@ class MoneyTransferToHQAPI(APIView):
             # Fetch branch and inputs
             branch_manager = BranchManager.objects.get(id=branch_manager_id)
             branch = branch_manager.branch
-
+            
             data = request.data if hasattr(request, 'data') else request.POST
             # Expect amount, mode, reference, note
             amount_raw = data.get('amount')
@@ -2616,3 +2672,324 @@ class OverDueEmiAPIView(APIView):
 
 class DisburLoadPDF(TemplateView):
     template_name='loan-disbursed/loan_disbursed_fund_pdf.html'
+
+@method_decorator(branch_manager_required, name='dispatch')
+class BranchDashboardStatsAPI(APIView):
+    def get(self, request, *args, **kwargs):
+        # Auth via session
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+        branch = branch_manager.branch
+
+        # Enforce branch scoping (default to session branch if branch_id is not provided)
+        req_branch_id = request.GET.get('branch_id')
+        if req_branch_id and str(req_branch_id) != str(branch.branch_id):
+            return Response({'detail': 'Forbidden: branch mismatch.'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Query params
+        time_range = request.GET.get('range', 'month')  # day | month | year
+        try:
+            year = int(request.GET.get('year', datetime.now().year))
+            month = int(request.GET.get('month', datetime.now().month))
+            day = int(request.GET.get('day', datetime.now().day))
+        except (TypeError, ValueError):
+            return Response({'detail': 'Invalid date parameters.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Validate day for the selected month when range=day
+        if time_range == 'day':
+            import calendar as _calendar
+            if month < 1 or month > 12:
+                return Response({'detail': 'Invalid month.'}, status=status.HTTP_400_BAD_REQUEST)
+            dim = _calendar.monthrange(year, month)[1]
+            if day < 1 or day > dim:
+                return Response({'detail': 'Invalid day for the selected month.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Timezone-aware time window for counts
+        tz = timezone.get_current_timezone()
+        now = timezone.now().astimezone(tz)
+        if time_range == 'day':
+            # Define start/end for the selected day for stats
+            start = timezone.make_aware(datetime(year, month, day, 0, 0, 0), tz)
+            end = start + timedelta(days=1)
+            trunc = TruncDay('submitted_at')
+        elif time_range == 'year':
+            start = timezone.make_aware(datetime(year, 1, 1, 0, 0, 0), tz)
+            end = timezone.make_aware(datetime(year + 1, 1, 1, 0, 0, 0), tz)
+            trunc = TruncYear('submitted_at')
+        else:  # month
+            start = timezone.make_aware(datetime(year, month, 1, 0, 0, 0), tz)
+            if month == 12:
+                end = timezone.make_aware(datetime(year + 1, 1, 1, 0, 0, 0), tz)
+            else:
+                end = timezone.make_aware(datetime(year, month + 1, 1, 0, 0, 0), tz)
+            trunc = TruncMonth('submitted_at')
+
+        # Base queryset for this branch and range
+        base_qs = LoanApplication.objects.filter(branch=branch, submitted_at__gte=start, submitted_at__lt=end)
+        
+        # Status buckets (branch perspective)
+        pending_statuses = [
+            'pending',
+            'document_requested',
+            'resubmitted',
+            'branch_document_accepted',
+            'branch_resubmitted',
+        ]
+        approved_statuses = ['branch_approved']
+        disbursed_statuses = ['disbursed', 'disbursed_fund_released']
+        rejected_statuses = ['reject', 'rejected_by_branch', 'hq_rejected']
+
+        stats = {
+            'applied': base_qs.count(),
+            'pending': base_qs.filter(status__in=pending_statuses).count(),
+            'approved': base_qs.filter(status__in=approved_statuses).count(),
+            'disbursed': base_qs.filter(status__in=disbursed_statuses).count(),
+            'rejected': base_qs.filter(status__in=rejected_statuses).count(),
+        }
+
+        # Trends data depending on range
+        trends = []
+        emi_categories = []
+        emi_scheduled = []
+        emi_collected = []
+        if time_range == 'year':
+            # last 3 years including selected year
+            years = [year - 2, year - 1, year]
+            for y in years:
+                count = LoanApplication.objects.filter(branch=branch, submitted_at__year=y).count()
+                trends.append({'label': str(y), 'count': count})
+                emi_categories.append(str(y))
+                emi_scheduled.append(
+                    LoanEMISchedule.objects.filter(
+                        loan_application__branch=branch,
+                        installment_date__year=y
+                    ).aggregate(total=Sum('installment_amount'))['total'] or 0
+                )
+                emi_collected.append(
+                    EmiCollectionDetail.objects.filter(
+                        loan_application__branch=branch,
+                        collected_at__year=y,
+                        collected=True,
+                        status__in=['collected', 'verified']
+                    ).aggregate(total=Sum('amount_received'))['total'] or 0
+                )
+        elif time_range == 'day':
+            # Trends: full selected month, grouped by day; Stats: selected day only
+            month_start = timezone.make_aware(datetime(year, month, 1, 0, 0, 0), tz)
+            if month == 12:
+                month_end = timezone.make_aware(datetime(year + 1, 1, 1, 0, 0, 0), tz)
+            else:
+                month_end = timezone.make_aware(datetime(year, month + 1, 1, 0, 0, 0), tz)
+
+            # Build per-day counts for the month
+            month_qs = LoanApplication.objects.filter(
+                branch=branch,
+                submitted_at__gte=month_start,
+                submitted_at__lt=month_end
+            ).annotate(d=TruncDay('submitted_at')).values('d').annotate(c=Count('pk')).order_by('d')
+            by_day = {row['d'].date(): row['c'] for row in month_qs}
+
+            # Fill all days of the month
+            import calendar as _calendar
+            days_in_month = _calendar.monthrange(year, month)[1]
+            trends = []
+            for d in range(1, days_in_month + 1):
+                dt = datetime(year, month, d).date()
+                trends.append({'label': f"{d:02d}", 'count': by_day.get(dt, 0)})
+                emi_categories.append(f"{d:02d}")
+                emi_scheduled.append(
+                    LoanEMISchedule.objects.filter(
+                        loan_application__branch=branch,
+                        installment_date=dt
+                    ).aggregate(total=Sum('installment_amount'))['total'] or 0
+                )
+                day_start = timezone.make_aware(datetime(year, month, d, 0, 0, 0), tz)
+                day_end = day_start + timedelta(days=1)
+                emi_collected.append(
+                    EmiCollectionDetail.objects.filter(
+                        loan_application__branch=branch,
+                        collected_at__gte=day_start,
+                        collected_at__lt=day_end,
+                        collected=True,
+                        status__in=['collected', 'verified']
+                    ).aggregate(total=Sum('amount_received'))['total'] or 0
+                )
+        else:
+            # month: last 6 months ending at selected month using exact month boundaries
+            months = []
+            y, m = year, month
+            for _ in range(6):
+                months.append((y, m))
+                # Decrement month
+                if m == 1:
+                    y -= 1
+                    m = 12
+                else:
+                    m -= 1
+            # We built in reverse; sort ascending by date
+            months = sorted(months)
+
+            # Count applications per month
+            trends = []
+            for (yy, mm) in months:
+                start_m = timezone.make_aware(datetime(yy, mm, 1, 0, 0, 0), tz)
+                if mm == 12:
+                    next_m = timezone.make_aware(datetime(yy + 1, 1, 1, 0, 0, 0), tz)
+                else:
+                    next_m = timezone.make_aware(datetime(yy, mm + 1, 1, 0, 0, 0), tz)
+                c = LoanApplication.objects.filter(
+                    branch=branch,
+                    submitted_at__gte=start_m,
+                    submitted_at__lt=next_m
+                ).count()
+                trends.append({'label': start_m.strftime('%b'), 'count': c})
+                emi_categories.append(start_m.strftime('%b'))
+                emi_scheduled.append(
+                    LoanEMISchedule.objects.filter(
+                        loan_application__branch=branch,
+                        installment_date__gte=start_m.date(),
+                        installment_date__lt=next_m.date()
+                    ).aggregate(total=Sum('installment_amount'))['total'] or 0
+                )
+                emi_collected.append(
+                    EmiCollectionDetail.objects.filter(
+                        loan_application__branch=branch,
+                        collected_at__gte=start_m,
+                        collected_at__lt=next_m,
+                        collected=True,
+                        status__in=['collected', 'verified']
+                    ).aggregate(total=Sum('amount_received'))['total'] or 0
+                )
+        payload = {
+            'range': time_range,
+            'stats': stats,
+            'trends': trends,
+            'emi_stats': {
+                'categories': emi_categories,
+                'scheduled': emi_scheduled,
+                'collected': emi_collected,
+            },
+            'distribution': [
+                stats['applied'],
+                stats['pending'],
+                stats['approved'],
+                stats['disbursed'],
+                stats['rejected'],
+            ],
+        }
+        # --- Percentage deltas (current window vs previous equal-length window) ---
+        # We already have the selected window as [start, end)
+        prev_end = start
+        prev_start = prev_end - (end - start)
+
+        def _pct(cur, prev):
+            # ((Current - Previous) / Previous) * 100 with guard for prev=0
+            if prev == 0:
+                return 0 if cur == 0 else 100
+            return int(round(((cur - prev) / prev) * 100))
+
+        # Buckets consistent with 'stats'
+        cur_applied = LoanApplication.objects.filter(
+            branch=branch, submitted_at__gte=start, submitted_at__lt=end
+        ).count()
+        prev_applied = LoanApplication.objects.filter(
+            branch=branch, submitted_at__gte=prev_start, submitted_at__lt=prev_end
+        ).count()
+
+        cur_pending = LoanApplication.objects.filter(
+            branch=branch, submitted_at__gte=start, submitted_at__lt=end, status__in=pending_statuses
+        ).count()
+        prev_pending = LoanApplication.objects.filter(
+            branch=branch, submitted_at__gte=prev_start, submitted_at__lt=prev_end, status__in=pending_statuses
+        ).count()
+
+        cur_approved = LoanApplication.objects.filter(
+            branch=branch, approved_at__isnull=False, approved_at__gte=start, approved_at__lt=end
+        ).count()
+        prev_approved = LoanApplication.objects.filter(
+            branch=branch, approved_at__isnull=False, approved_at__gte=prev_start, approved_at__lt=prev_end
+        ).count()
+
+        cur_disbursed = LoanApplication.objects.filter(
+            branch=branch, disbursed_at__isnull=False, disbursed_at__gte=start, disbursed_at__lt=end
+        ).count()
+        prev_disbursed = LoanApplication.objects.filter(
+            branch=branch, disbursed_at__isnull=False, disbursed_at__gte=prev_start, disbursed_at__lt=prev_end
+        ).count()
+
+        cur_rejected = LoanApplication.objects.filter(
+            branch=branch, submitted_at__gte=start, submitted_at__lt=end, status__in=rejected_statuses
+        ).count()
+        prev_rejected = LoanApplication.objects.filter(
+            branch=branch, submitted_at__gte=prev_start, submitted_at__lt=prev_end, status__in=rejected_statuses
+        ).count()
+
+        stats_delta = {
+            'applied': _pct(cur_applied, prev_applied),
+            'pending': _pct(cur_pending, prev_pending),
+            'approved': _pct(cur_approved, prev_approved),
+            'disbursed': _pct(cur_disbursed, prev_disbursed),
+            'rejected': _pct(cur_rejected, prev_rejected),
+        }
+
+        payload['stats_delta'] = stats_delta
+        # --- Recent activity (independent of selected range) ---
+        # Recent 5 loan applications for this branch
+        recent_loans_qs = (
+            LoanApplication.objects
+            .filter(branch=branch)
+            .select_related('customer')
+            .order_by('-submitted_at')[:5]
+        )
+        recent_loans = []
+        for la in recent_loans_qs:
+            # Try to get a representative amount from first related loan detail
+            first_detail = la.loan_details.first() if hasattr(la, 'loan_details') else None
+            amount_val = float(first_detail.loan_amount) if first_detail and first_detail.loan_amount is not None else 0.0
+            recent_loans.append({
+                'id': la.loan_ref_no,
+                'ref_no': la.loan_ref_no,
+                'customer': getattr(la.customer, 'full_name', ''),
+                'amount': amount_val,
+                'date': la.submitted_at.strftime('%Y-%m-%d') if la.submitted_at else '',
+                'status': la.status,
+            })
+        
+        # Top 5 agents by number of applications for this branch
+        agent_rows = (
+            LoanApplication.objects
+            .filter(branch=branch, agent__isnull=False)
+            .values('agent_id', 'agent__full_name')
+            .annotate(applications=Count('loan_ref_no'))
+            .order_by('-applications')[:5]
+        )
+        recent_agents = [
+            {
+                'agent_id': row['agent_id'],
+                'name': row['agent__full_name'] or '',
+                'applications': row['applications'] or 0,
+            }
+            for row in agent_rows
+        ]
+        
+        if not recent_agents:
+            # Fallback: show up to 5 agents from this branch with 0 applications
+            fallback_agents = Agent.objects.filter(branch=branch).values('agent_id', 'full_name').order_by('-created_at')[:5]
+            recent_agents = [
+                {
+                    'agent_id': a['agent_id'],
+                    'name': a['full_name'] or '',
+                    'applications': 0,
+                }
+                for a in fallback_agents
+            ]
+        
+        payload['recent_loans'] = recent_loans
+        payload['recent_agents'] = recent_agents
+        
+        return Response(payload, status=status.HTTP_200_OK)
