@@ -1,0 +1,77 @@
+{% extends "branch/base.html" %}
+{% load static %}
+
+{% block title %}Agent Overview{% endblock %}
+{% block page_id %}agent_overview{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
+  <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <h2 class="text-title-md2 font-bold text-black dark:text-white">Agent Overview</h2>
+    <nav>
+      <ol class="flex items-center gap-2">
+        <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400" href="{% url 'branch:dashboard' %}">Dashboard
+          <svg class="stroke-current" width="17" height="16" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </a></li>
+        <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400" href="{% url 'branch:agent' %}">Agent
+          <svg class="stroke-current" width="17" height="16" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </a></li>
+        <li class="text-sm text-gray-800 dark:text-white/90">Agent Overview</li>
+      </ol>
+    </nav>
+  </div>
+
+  {% if agent %}
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="rounded-2xl border border-stroke bg-white p-6 shadow-default dark:border-gray-700 dark:bg-boxdark lg:col-span-2">
+      <div class="flex items-center gap-4">
+        {% if agent.photo %}
+          <img class="h-16 w-16 rounded-full object-cover" src="{{ agent.photo.url }}" alt="{{ agent.full_name }}">
+        {% else %}
+          <div class="h-16 w-16 rounded-full bg-gray-200 flex items-center justify-center">
+            <span class="text-gray-500 text-xl">{{ agent.full_name|first|upper }}</span>
+          </div>
+        {% endif %}
+        <div>
+          <h3 class="text-lg font-semibold text-gray-800 dark:text-white">{{ agent.full_name }}</h3>
+          <p class="text-sm text-gray-500 dark:text-gray-400">{{ agent.email }} • {{ agent.phone }}</p>
+          <p class="text-sm text-gray-500 dark:text-gray-400">Area: {{ agent.area }}</p>
+          <p class="text-sm mt-1">
+            <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-{% if agent.status == 'active' %}success-50{% else %}error-50{% endif %} text-{% if agent.status == 'active' %}success-500{% else %}error-500{% endif %}">
+              {{ agent.status|capfirst }}
+            </span>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-stroke bg-white p-6 shadow-default dark:border-gray-700 dark:bg-boxdark">
+      <h4 class="text-base font-semibold text-gray-800 dark:text-white mb-4">Performance</h4>
+      {% if performance %}
+      <div class="grid grid-cols-2 gap-4">
+        <div class="rounded-xl bg-gray-50 dark:bg-meta-4 p-4">
+          <p class="text-sm text-gray-500 dark:text-gray-400">Total Loans</p>
+          <p class="text-2xl font-bold text-gray-800 dark:text-white">{{ performance.total_loans }}</p>
+        </div>
+        <div class="rounded-xl bg-gray-50 dark:bg-meta-4 p-4">
+          <p class="text-sm text-gray-500 dark:text-gray-400">EMI Collections</p>
+          <p class="text-2xl font-bold text-gray-800 dark:text-white">{{ performance.total_collections }}</p>
+        </div>
+      </div>
+      {% else %}
+      <p class="text-sm text-gray-500 dark:text-gray-400">No performance data available.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% else %}
+  <div class="rounded-2xl border border-stroke bg-white p-10 text-center shadow-default dark:border-gray-700 dark:bg-boxdark">
+    <p class="text-red-600">Agent not found or you do not have access.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
