@@ -5,7 +5,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from headquater.models import Branch
-from branch.models import BranchManager
+from branch.models import BranchEmployee
 from agent.models import Agent
 from loan.models import ( CustomerDetail, CustomerAddress, CustomerLoanDetail, CustomerDocument, DocumentRequest, 
  LoanCategory, LoanInterest, DocumentReupload, LoanApplication, LoanPeriod, LoanTenure, EmiAgentAssign, EmiCollectionDetail, LoanEMISchedule
@@ -200,7 +200,7 @@ class NewLoanApplicationAPI(APIView):
                     branch = agent.branch
                     created_by_agent = agent
                 elif branch_manager_id:
-                    branch_manager = BranchManager.objects.get(id=branch_manager_id)
+                    branch_manager = BranchEmployee.objects.get(id=branch_manager_id)
                     branch = branch_manager.branch
                     created_by_branch_manager = branch_manager
                 else:
@@ -1020,8 +1020,8 @@ class EmiCollectedAPIView(APIView):
             if not branch_manager_id:
                 return Response({'success': False, 'message': 'Branch manager authentication required for branch collection.'}, status=status.HTTP_403_FORBIDDEN)
             try:
-                collected_by_branch = BranchManager.objects.select_related('branch').get(id=branch_manager_id)
-            except BranchManager.DoesNotExist:
+                collected_by_branch = BranchEmployee.objects.select_related('branch').get(id=branch_manager_id)
+            except BranchEmployee.DoesNotExist:
                 return Response({'success': False, 'message': 'Branch manager not found in session'}, status=status.HTTP_403_FORBIDDEN)
 
         # Resolve assignment/schedule depending on mode
@@ -1187,8 +1187,8 @@ class EmiReCollectAPI(APIView):
         else:
             # Branch manager flow: ensure manager exists
             try:
-                BranchManager.objects.get(id=branch_manager_id)
-            except BranchManager.DoesNotExist:
+                BranchEmployee.objects.get(id=branch_manager_id)
+            except BranchEmployee.DoesNotExist:
                 return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_403_FORBIDDEN)
 
         # Validate EMI exists
@@ -1253,8 +1253,8 @@ class EmiReCollectAPI(APIView):
         if branch_manager_id:
             # Assign FK to BranchManager instance and clear agent to satisfy XOR
             try:
-                manager = BranchManager.objects.get(id=branch_manager_id)
-            except BranchManager.DoesNotExist:
+                manager = BranchEmployee.objects.get(id=branch_manager_id)
+            except BranchEmployee.DoesNotExist:
                 return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_403_FORBIDDEN)
             collection.collected_by_branch = manager
             collection.collected_by_agent = None
@@ -1293,8 +1293,8 @@ class GetEmiCollectionDetailAPI(APIView):
         # Branch manager: return collections for all EMIs under this branch (both agent and branch collections)
         if branch_manager_id:
             try:
-                manager = BranchManager.objects.select_related('branch').get(id=branch_manager_id)
-            except BranchManager.DoesNotExist:
+                manager = BranchEmployee.objects.select_related('branch').get(id=branch_manager_id)
+            except BranchEmployee.DoesNotExist:
                 return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_403_FORBIDDEN)
 
             collected_rows = list(

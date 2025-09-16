@@ -5,38 +5,202 @@ from django.conf import settings
 
 # Create your models here.
 
-class BranchManager(models.Model):
-    # manager_id is set when headquarter superadmin creates a branch
-    manager_id = models.CharField(max_length=100, unique=True)
-    branch = models.ForeignKey('headquater.Branch', on_delete=models.CASCADE, related_name='managers')
-    email = models.EmailField(unique=True)
-    first_name = models.CharField(max_length=100, default='')
-    last_name = models.CharField(max_length=100, default='')
-    phone_number = models.CharField(max_length=10, blank=True, null=True, unique=True)
-    address = models.TextField(blank=True, null=True)
-    date_of_birth = models.DateField(blank=True, null=True)
-    gender = models.CharField(max_length=10, choices=[
-        ('male', 'Male'),
-        ('female', 'Female'),
-        ('other', 'Other')
-    ], default='Male')
-    password = models.CharField(max_length=128)  # Store hashed password
-    is_active = models.BooleanField(default=True, verbose_name='Status')
-    gov_id_type = models.CharField(max_length=50, choices=[
-        ('aadhar', 'Aadhar Card'),
-        ('pan', 'PAN Card'),
-        ('passport', 'Passport'),
-        ('driving_license', 'Driving License'),
-        ('voter_id', 'Voter ID'),
-        ('other', 'Other')
-    ], default='aadhar')
-    gov_id_number = models.CharField(max_length=100, default='', unique=True)
+
+class BranchPermission(models.Model):
+    """
+    Model representing custom permissions for branch operations.
+    These are separate from Django's built-in permissions.
+    """
+    name = models.CharField(max_length=100)
+    codename = models.CharField(max_length=100, unique=True)
+    description = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='branch_managers_created')
+    
+    class Meta:
+        db_table = 'branch_permissions'
+        verbose_name = 'Branch Permission'
+        verbose_name_plural = 'Branch Permissions'
+        ordering = ['name']
+    
+    def __str__(self):
+        return f"{self.name} ({self.codename})"
+
+
+class BranchRole(models.Model):
+    """
+    Model representing different roles for branch employees with branch-specific permissions.
+    """
+    name = models.CharField(max_length=100)
+    description = models.TextField(blank=True, null=True)
+    permissions = models.ManyToManyField(
+        'BranchPermission',
+        related_name='branch_roles',
+        blank=True,
+        verbose_name='branch permissions'
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    branch = models.ForeignKey(
+        'headquater.Branch', 
+        on_delete=models.CASCADE, 
+        related_name='branch_roles',
+        null=True,
+        blank=True
+    )
+
+    class Meta:
+        db_table = 'branch_roles'
+        ordering = ['name']
+        verbose_name = 'Branch Role'
+        verbose_name_plural = 'Branch Roles'
+        unique_together = ('name', 'branch')
 
     def __str__(self):
-        return f"{self.manager_id} - {self.email}"
+        branch_name = self.branch.name if self.branch else 'Global'
+        return f"{self.name} ({branch_name})"
+
+    def has_permission(self, codename):
+        """Check if this role has the specified permission."""
+        return self.permissions.filter(codename=codename).exists()
+
+    def get_all_permissions(self):
+        """Get all permissions for this role."""
+        return self.permissions.all()
+
+class BranchEmployee(models.Model):
+    """Model representing all branch staff including managers and regular employees."""
+    employee_id = models.CharField(max_length=100, unique=True, editable=True)
+    branch = models.ForeignKey('headquater.Branch', on_delete=models.CASCADE, related_name='employees')
+    role = models.ForeignKey(
+        BranchRole, 
+        on_delete=models.SET_NULL, 
+        null=True, 
+        related_name='employees'
+    )
+    is_manager = models.BooleanField(default=False, verbose_name='Is Manager')
+    email = models.EmailField(unique=True)
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    phone_number = models.CharField(max_length=15, unique=True)
+    address = models.TextField(blank=True, null=True)
+    date_of_birth = models.DateField(blank=True, null=True)
+    date_of_joining = models.DateField(auto_now_add=True)
+    gender = models.CharField(
+        max_length=10,
+        choices=[
+            ('male', 'Male'),
+            ('female', 'Female'),
+            ('other', 'Other')
+        ],
+        default='male'
+    )
+    password = models.CharField(max_length=128)  # Store hashed password
+    is_active = models.BooleanField(default=True, verbose_name='Is Active')
+    is_verified = models.BooleanField(default=False, verbose_name='Is Verified')
+    gov_id_type = models.CharField(
+        max_length=50,
+        choices=[
+            ('aadhar', 'Aadhar Card'),
+            ('pan', 'PAN Card'),
+            ('passport', 'Passport'),
+            ('driving_license', 'Driving License'),
+            ('voter_id', 'Voter ID'),
+            ('other', 'Other')
+        ],
+        default='aadhar'
+    )
+    gov_id_number = models.CharField(max_length=100, unique=True)
+    emergency_contact_name = models.CharField(max_length=200, blank=True, null=True)
+    emergency_contact_number = models.CharField(max_length=15, blank=True, null=True)
+    emergency_contact_relation = models.CharField(max_length=100, blank=True, null=True)
+    
+    # Manager-specific fields (nullable for regular employees)
+    manager_id = models.CharField(max_length=100, unique=True, null=True, blank=True)
+    
+    # Audit fields
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_employees'
+    )
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='updated_employees'
+    )
+
+    def __str__(self):
+        return f"{self.employee_id} - {self.get_full_name()}"
+
+    def get_full_name(self):
+        return f"{self.first_name} {self.last_name}".strip()
+
+    def save(self, *args, **kwargs):
+        if not self.pk:  # Only for new instances
+            # Get the highest employee_id for this branch
+            last_employee = BranchEmployee.objects.all().order_by('-employee_id').first()
+            
+            if last_employee:
+                try:
+                    new_number = int(last_employee.employee_id) + 1
+                except (ValueError, TypeError):
+                    new_number = 1
+            else:
+                new_number = 1
+
+            self.employee_id = str(new_number).zfill(4)
+        
+        # Handle manager ID if needed
+        if (not self.pk or not self.manager_id) and self.is_manager:
+            last_manager = BranchEmployee.objects.filter(
+                manager_id__isnull=False
+            ).order_by('-id').first()
+            
+            if last_manager:
+                try:
+                    last_num = int(last_manager.manager_id[2:]) if last_manager.manager_id.startswith('M-') else 0
+                    new_num = last_num + 1
+                except (ValueError, IndexError):
+                    new_num = 1
+            else:
+                new_num = 1
+            self.manager_id = f"M-{str(new_num).zfill(4)}"
+        
+        super().save(*args, **kwargs)
+
+    def has_branch_permission(self, codename):
+        """Check if the employee has the specified branch permission.
+        Managers automatically have all permissions. For others, check their role.
+        """
+        if self.is_manager:
+            return True
+        if not self.role:
+            return False
+        return self.role.has_permission(codename)
+    
+    def get_branch_permissions(self):
+        """Get all branch permissions for this employee."""
+        if not self.role:
+            return BranchPermission.objects.none()
+        return self.role.get_all_permissions()
+
+    class Meta:
+        db_table = 'branch_employees'
+        ordering = ['-created_at']
+        verbose_name = 'Branch Employee'
+        verbose_name_plural = 'Branch Employees'
+        indexes = [
+            models.Index(fields=['is_manager']),
+            models.Index(fields=['email']),
+            models.Index(fields=['phone_number']),
+        ]
 
 
 class BranchTransaction(models.Model):

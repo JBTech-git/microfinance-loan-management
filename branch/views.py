@@ -4,7 +4,7 @@ from django.utils.decorators import method_decorator
 from django.urls import reverse
 from django.contrib.auth.hashers import check_password
 from django.utils import timezone
-from .models import BranchManager, BranchTransaction
+from .models import BranchEmployee, BranchTransaction
 from headquater.models import Branch, HeadquartersWallet, HeadquartersTransactions, FundTransfers
 from .decorators import branch_manager_required
 from agent.models import Agent
@@ -37,15 +37,15 @@ import sys
 
 def branch_home(request):
     """Home view that redirects based on authentication status"""
-    branch_manager_id = request.session.get('branch_manager_id')
-    if branch_manager_id:
+    logged_user_id = request.session.get('logged_user_id')
+    if logged_user_id:
         try:
-            branch_manager = BranchManager.objects.get(
-                id=branch_manager_id, 
+            logged_user = BranchEmployee.objects.get(
+                id=logged_user_id, 
                 is_active=True
             )
             return redirect('branch:dashboard')
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             request.session.flush()
     # Redirect to a static login page or frontend login route
     return redirect('/branch/login/')
@@ -62,21 +62,22 @@ class BranchManagerLoginAPIView(APIView):
         if not email or not password:
             return Response({'detail': 'Email and password are required.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            branch_manager = BranchManager.objects.get(email=email, is_active=True)
-            if check_password(password, branch_manager.password):
-                request.session['branch_manager_id'] = branch_manager.id
-                request.session['branch_manager_email'] = branch_manager.email
-                request.session['branch_id'] = branch_manager.branch.branch_id
+            logged_user = BranchEmployee.objects.get(email=email, is_active=True)
+            if check_password(password, logged_user.password):
+                request.session['logged_user_id'] = logged_user.id
+                request.session['logged_user_email'] = logged_user.email
+                request.session['logged_user_branch_id'] = logged_user.branch.branch_id
                 dashboard_url = reverse('branch:dashboard')
                 return Response({
                     'detail': 'Login successful',
-                    'branch_manager_id': branch_manager.id,
-                    'branch_id': branch_manager.branch.branch_id,
+                    'logged_user_id': logged_user.id,
+                    'logged_user_email': logged_user.email,
+                    'logged_user_branch_id': logged_user.branch.branch_id,
                     'redirect_url': dashboard_url
                 }, status=status.HTTP_200_OK)
             else:
                 return Response({'detail': 'Invalid email or password.'}, status=status.HTTP_401_UNAUTHORIZED)
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Invalid email or password.'}, status=status.HTTP_401_UNAUTHORIZED)
 
 def branch_logout(request):
@@ -84,21 +85,21 @@ def branch_logout(request):
     request.session.flush()
     return redirect('/branch/login/')
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class BranchDashboardView(TemplateView):
     template_name = 'branch/dashboard.html'
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         # Add branch manager info to context
-        branch_manager_id = self.request.session.get('branch_manager_id')
-        if branch_manager_id:
+        logged_user_id = self.request.session.get('logged_user_id')
+        if logged_user_id:
             try:
-                branch_manager = BranchManager.objects.get(id=branch_manager_id)
-                context['branch_manager'] = branch_manager
-                context['branch'] = branch_manager.branch
-                branch = branch_manager.branch
-            except BranchManager.DoesNotExist:
+                logged_user = BranchEmployee.objects.get(id=logged_user_id)
+                context['branch_manager'] = logged_user
+                context['branch'] = logged_user.branch
+                branch = logged_user.branch
+            except BranchEmployee.DoesNotExist:
                 branch = None
 
             if branch:
@@ -116,13 +117,13 @@ class BranchProfileView(TemplateView):
     # def get_context_data(self, **kwargs):
     #     context = super().get_context_data(**kwargs)
     #     # Add branch manager info to context
-    #     branch_manager_id = self.request.session.get('branch_manager_id')
-    #     if branch_manager_id:
+    #     logged_user_id = self.request.session.get('logged_user_id')
+    #     if logged_user_id:
     #         try:
-    #             branch_manager = BranchManager.objects.get(id=branch_manager_id)
-    #             context['branch_manager'] = branch_manager
-    #             context['branch'] = branch_manager.branch
-    #         except BranchManager.DoesNotExist:
+    #             logged_user = BranchEmployee.objects.get(id=logged_user_id)
+    #             context['branch_manager'] = logged_user
+    #             context['branch'] = logged_user.branch
+    #         except BranchEmployee.DoesNotExist:
     #             pass
     #     return context
 
@@ -144,11 +145,11 @@ class AgentCreateAPIView(APIView):
         try:
             print('FILES:', request.FILES)
             print('DATA:', request.data)
-            branch_manager_id = request.session.get('branch_manager_id')
-            if not branch_manager_id:
+            logged_user_id = request.session.get('logged_user_id')
+            if not logged_user_id:
                 return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
-            from branch.models import BranchManager
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            from branch.models import BranchEmployee
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             data = request.data.copy()
             # Set branch to current branch manager's branch
             data['branch'] = branch_manager.branch.pk
@@ -167,11 +168,11 @@ class AgentCreateAPIView(APIView):
 
 class AgentListAPIView(APIView):
     def get(self, request, *args, **kwargs):
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
-        from branch.models import BranchManager
-        branch_manager = BranchManager.objects.get(id=branch_manager_id)
+        from branch.models import BranchEmployee
+        branch_manager = BranchEmployee.objects.get(id=logged_user_id)
         agents = Agent.objects.filter(branch=branch_manager.branch)
         serializer = AgentSerializer(agents, many=True)
         return Response(serializer.data)
@@ -187,8 +188,8 @@ class AgentUpdateAPIView(APIView):
     def _update(self, request, agent_id, partial):
         print('FILES:', request.FILES)
         print('DATA:', request.data)
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         try:
             agent = Agent.objects.get(agent_id=agent_id)
@@ -213,11 +214,11 @@ class NewLaonApplication(TemplateView):
             'error_message': None
         }
         # Get branch manager from session
-        branch_manager_id = request.session.get('branch_manager_id')
+        logged_user_id = request.session.get('logged_user_id')
 
-        if branch_manager_id:
+        if logged_user_id:
             try:
-                branch_manager = BranchManager.objects.get(id=branch_manager_id)
+                branch_manager = BranchEmployee.objects.get(id=logged_user_id)
                 # Check branch activity
                 if not branch_manager.branch.status:
                     context['is_active'] = False
@@ -226,7 +227,7 @@ class NewLaonApplication(TemplateView):
                 elif not branch_manager.is_active:
                     context['is_active'] = False
                     context['error_message'] = 'Cannot create loan application. Branch manager is currently inactive.'
-            except BranchManager.DoesNotExist:
+            except BranchEmployee.DoesNotExist:
                 context['is_active'] = False
                 context['error_message'] = 'Branch manager not found.'
         else:
@@ -239,8 +240,8 @@ class NewLaonApplication(TemplateView):
 @method_decorator(branch_manager_required, name='dispatch')
 class LoanApplicationEdit(APIView):
     def post(self, request, customer_id, *args, **kwargs):
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         try:
             customer = CustomerDetail.objects.get(customer_id=customer_id)
@@ -285,10 +286,10 @@ class DocumentRequestHq(TemplateView):
 
 class DocumentRequestHqAPI(APIView):
     def get(self, request, *args, **kwargs):
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
-        branch_manager = BranchManager.objects.get(id=branch_manager_id)
+        branch_manager = BranchEmployee.objects.get(id=logged_user_id)
         branch = branch_manager.branch
         # Get all document requests for this branch (by HQ or branch)
         from loan.models import DocumentRequest
@@ -303,10 +304,10 @@ class DocumentReuploadBranchAPI(APIView):
     @method_decorator(csrf_exempt)
     def post(self, request, *args, **kwargs):
         try:
-            branch_manager_id = request.session.get('branch_manager_id')
-            if not branch_manager_id:
+            logged_user_id = request.session.get('logged_user_id')
+            if not logged_user_id:
                 return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             branch = branch_manager.branch
             data = request.data
             files = request.FILES
@@ -365,7 +366,7 @@ class DocumentReuploadBranchAPI(APIView):
                 'message': 'Document uploaded successfully',
                 'reupload_id': reupload.id
             }, status=status.HTTP_201_CREATED)
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -375,11 +376,11 @@ class DocumentReuploadBranchAPI(APIView):
 
 class PendingApplicationsAPI(APIView):
     def get(self, request, *args, **kwargs):
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
-        from branch.models import BranchManager
-        branch_manager = BranchManager.objects.get(id=branch_manager_id)
+        from branch.models import BranchEmployee
+        branch_manager = BranchEmployee.objects.get(id=logged_user_id)
         branch = branch_manager.branch
         # Fetch pending loan applications for this branch
         pending_statuses = ['pending', 'document_requested', 'resubmitted', 'rejected_by_branch', 'branch_document_accepted', 'branch_approved', 'branch_resubmitted', 'hq_resubmitted', 'hq_document_accepted', 'document_requested_by_hq', 'hq_approved', 'hq_rejected']
@@ -390,11 +391,11 @@ class PendingApplicationsAPI(APIView):
 class DocumentRequestAPIView(APIView):
     def post(self, request, *args, **kwargs):
         try:
-            branch_manager_id = request.session.get('branch_manager_id')
-            if not branch_manager_id:
+            logged_user_id = request.session.get('logged_user_id')
+            if not logged_user_id:
                 return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
             
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             data = request.data
             
             # Validate required fields
@@ -442,11 +443,11 @@ class DocumentRequestAPIView(APIView):
 class DocumentReviewAPIView(APIView):
     def post(self, request, *args, **kwargs):
         try:
-            branch_manager_id = request.session.get('branch_manager_id')
-            if not branch_manager_id:
+            logged_user_id = request.session.get('logged_user_id')
+            if not logged_user_id:
                 return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
             
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             data = request.data
             
             # Validate required fields
@@ -515,7 +516,7 @@ class DocumentReviewAPIView(APIView):
                 'new_status': reupload.loan_application.status
             }, status=status.HTTP_201_CREATED)
             
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -523,11 +524,11 @@ class DocumentReviewAPIView(APIView):
 class ApproveApplicationAPIView(APIView):
     def post(self, request, *args, **kwargs):
         try:
-            branch_manager_id = request.session.get('branch_manager_id')
-            if not branch_manager_id:
+            logged_user_id = request.session.get('logged_user_id')
+            if not logged_user_id:
                 return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
             
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             data = request.data
             customer_id = data.get('customer_id')
             if not customer_id:
@@ -544,7 +545,7 @@ class ApproveApplicationAPIView(APIView):
             loan_app.ever_branch_approved = True
             loan_app.save()
             return Response({'success': True, 'new_status': loan_app.status}, status=status.HTTP_200_OK)
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             import traceback
@@ -554,10 +555,10 @@ class ApproveApplicationAPIView(APIView):
 class RejectApplicationAPIView(APIView):
     def post(self, request, *args, **kwargs):
         try:
-            branch_manager_id = request.session.get('branch_manager_id')
-            if not branch_manager_id:
+            logged_user_id = request.session.get('logged_user_id')
+            if not logged_user_id:
                 return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             data = request.data
             customer_id = data.get('customer_id')
             reason = data.get('reason', '')
@@ -578,15 +579,15 @@ class RejectApplicationAPIView(APIView):
             customer.branch_rejection_reason = reason
             customer.save()
             return Response({'success': True, 'new_status': loan_app.status}, status=status.HTTP_200_OK)
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class BranchApplicationDetailAPI(APIView):
     def get(self, request, customer_id):
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         try:
             customer = CustomerDetail.objects.get(customer_id=customer_id)
@@ -737,18 +738,18 @@ class BranchApplicationDetailAPI(APIView):
 
 class BranchApplicationRejectedViewByHQAPI(APIView):
     def get(self, request):
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'detail':'Authentication required.'},
             status=status.HTTP_403_FORBIDDEN)
         try:
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             branch = branch_manager.branch
             # Get all loan applications for this branch rejected by branch or HQ
             applications = LoanApplication.objects.filter(branch=branch, status__in=['rejected_by_branch', 'hq_rejected']).select_related('customer', 'agent')
             serializer = LoanApplicationListSerializer(applications, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -756,26 +757,26 @@ class BranchApplicationRejectedViewByHQAPI(APIView):
 
 class BranchApplicationApprovedViewByHQAPI(APIView):
     def get(self, request):
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'details':'Authentication required.'},
             status=status.HTTP_403_FORBIDDEN)
         try:
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             branch = branch_manager.branch
             applications = LoanApplication.objects.filter(branch=branch, status='hq_approved').select_related('customer', 'agent')
             serializer = LoanApplicationListSerializer(applications, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             return Response({'details':'Branch manager not found'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'detail': f'Internal server error: {str(e)}'}, status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 def branch_manager_info_api(request):
-    branch_manager_id = request.session.get('branch_manager_id')
-    if branch_manager_id:
+    logged_user_id = request.session.get('logged_user_id')
+    if logged_user_id:
         try:
-            manager = BranchManager.objects.select_related('branch').get(id=branch_manager_id)
+            manager = BranchEmployee.objects.select_related('branch').get(id=logged_user_id)
             full_name = f"{(manager.first_name or '').strip()} {(manager.last_name or '').strip()}".strip()
             photo_url = manager.photo.url if hasattr(manager, 'photo') and manager.photo else None
 
@@ -823,7 +824,7 @@ def branch_manager_info_api(request):
                     'branch': branch_data,
                 }
             })
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             pass
     return JsonResponse({'success': False, 'error': 'Not logged in'}, status=401)
 
@@ -840,11 +841,11 @@ class DisbursedDetailByHQView(TemplateView):
 
 class DisbursedByHQAPI(APIView):
     def get(self, request, *args, **kwargs):
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
-        # from branch.models import BranchManager
-        branch_manager = BranchManager.objects.get(id=branch_manager_id)
+        # from branch.models import BranchEmployee
+        branch_manager = BranchEmployee.objects.get(id=logged_user_id)
         branch = branch_manager.branch
         # Fetch pending loan applications for this branch
         pending_statuses = ['disbursed']
@@ -855,10 +856,10 @@ class DisbursedByHQAPI(APIView):
 
 class DisbursedDetailByHQAPI(APIView):
     def get(self, request, loan_ref_no, *args, **kwargs):
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'details': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
-        branch_manager = BranchManager.objects.get(id=branch_manager_id)
+        branch_manager = BranchEmployee.objects.get(id=logged_user_id)
         branch = branch_manager.branch
         pending_statuses = ['disbursed']
         applications = LoanApplication.objects.filter(branch=branch, status__in=pending_statuses).select_related('customer', 'agent')
@@ -869,11 +870,11 @@ class DisbursedDetailByHQAPI(APIView):
 class DisbursementSubmitAPIView(APIView):
     def post(self, request, *args, **kwargs):
         try:
-            branch_manager_id = request.session.get('branch_manager_id')
-            if not branch_manager_id:
+            logged_user_id = request.session.get('logged_user_id')
+            if not logged_user_id:
                 return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
             
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             branch = branch_manager.branch
             
             # Check wallet balance before proceeding
@@ -1302,7 +1303,7 @@ class DisbursementSubmitAPIView(APIView):
                 'new_status': loan_application.status
             }, status=status.HTTP_201_CREATED)
             
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             import traceback
@@ -1379,11 +1380,11 @@ class DisbursedFundRelease(TemplateView):
 
 class DisbursedFundReleaseAPI(APIView):
     def get(self, request, *args, **kwargs):
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         try:
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             branch = branch_manager.branch
             # Fetch loans with status 'disbursed_fund_released' for this branch
             applications = LoanApplication.objects.filter(
@@ -1392,7 +1393,7 @@ class DisbursedFundReleaseAPI(APIView):
             ).select_related('customer', 'agent')
             serializer = LoanDisbursedListSerializer(applications, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
@@ -1451,13 +1452,13 @@ class WalletView(TemplateView):
 
 class MoneyTransferToHQAPI(APIView):
     def post(self, request, *args, **kwargs):
-        branch_manager_id = request.session.get('branch_manager_id')
+        logged_user_id = request.session.get('logged_user_id')
 
-        if not branch_manager_id:
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         try:
             # Fetch branch and inputs
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             branch = branch_manager.branch
 
             data = request.data if hasattr(request, 'data') else request.POST
@@ -1556,7 +1557,7 @@ class MoneyTransferToHQAPI(APIView):
                 'transfer_id': ft.transfer_id,
                 'new_balance': str(branch.wallet_balance),
             }, status=status.HTTP_200_OK)
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -1712,14 +1713,14 @@ class EmiScheduleView(TemplateView):
 
 class EmiStatementAPIView(APIView):
     def get(self, request, *args, **kwargs):
-        branch_manager_id = request.session.get('branch_manager_id')
+        logged_user_id = request.session.get('logged_user_id')
         loan_ref_no = request.query_params.get('loan_ref_no')
         
-        if not branch_manager_id:
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
             
         try:
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             branch = branch_manager.branch
             
             # If loan_ref_no is provided, return EMI schedules for that loan
@@ -1769,7 +1770,7 @@ class EmiStatementAPIView(APIView):
             
             return Response(loan_list, status=status.HTTP_200_OK)
             
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             return Response(
                 {'detail': 'Branch manager not found.'}, 
                 status=status.HTTP_404_NOT_FOUND
@@ -1787,9 +1788,9 @@ class upcomingEMIView(TemplateView):
 
 class upcomingEMIAPIView(APIView):
     def get(self, request, *args, **kwargs):
-        branch_manager_id = request.session.get('branch_manager_id')
+        logged_user_id = request.session.get('logged_user_id')
         
-        if not branch_manager_id:
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
             
         try:
@@ -1798,7 +1799,7 @@ class upcomingEMIAPIView(APIView):
             from django.db.models import Q
             from zoneinfo import ZoneInfo
             
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             branch = branch_manager.branch
             now = timezone.now().astimezone(ZoneInfo('Asia/Kolkata'))
             
@@ -1910,12 +1911,12 @@ class upcomingEMIAPIView(APIView):
 
 class AssignAgentToEMI(APIView):
     def post(self, request, *args, **kwargs):
-        branch_manager_id = request.session.get('branch_manager_id')
+        logged_user_id = request.session.get('logged_user_id')
         loan_ref_no = request.data.get('loan_ref_no')
         schedule_id = request.data.get('schedule_id')
         agent_id = request.data.get('agent_id')
         
-        if not all([branch_manager_id, loan_ref_no, schedule_id, agent_id]):
+        if not all([logged_user_id, loan_ref_no, schedule_id, agent_id]):
             return Response(
                 {'detail': 'Missing required parameters'}, 
                 status=status.HTTP_400_BAD_REQUEST
@@ -1923,7 +1924,7 @@ class AssignAgentToEMI(APIView):
             
         try:
             # Get branch manager
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             branch = branch_manager.branch
             
             # Validate schedule_id is numeric
@@ -1986,7 +1987,7 @@ class AssignAgentToEMI(APIView):
                 'assigned_agent_name': agent.full_name
             }, status=status.HTTP_200_OK)
             
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             return Response(
                 {'detail': 'Branch manager not found'}, 
                 status=status.HTTP_404_NOT_FOUND
@@ -2010,13 +2011,13 @@ class AssignAgentToEMI(APIView):
 
 class UnassignAgentFromEMI(APIView):
     def post(self, request, emi_id, *args, **kwargs):
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
 
         try:
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
-        except BranchManager.DoesNotExist:
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
 
         if not emi_id:
@@ -2049,13 +2050,13 @@ class UnassignAgentFromEMI(APIView):
 
 class receiveEmiDetailAPI(APIView):
     def post(self, request, *args, **kwargs):
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
 
         try:
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
-        except BranchManager.DoesNotExist:
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
 
         emi_id = kwargs.get('emi_id') or request.data.get('emi_id')
@@ -2308,11 +2309,11 @@ class receiveEmiDetailAPI(APIView):
 class GetEmiScedulePaidDataAPI(APIView):
     def get(self, request):
 
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         try:
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             branch = branch_manager.branch   
             # Fetch all paid EMI schedules for this branch
             paid_emis = (
@@ -2337,7 +2338,7 @@ class GetEmiScedulePaidDataAPI(APIView):
             ]
         
             return Response({'count': len(data), 'results': data}, status=status.HTTP_200_OK)
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'detail': f'Failed to fetch paid EMI schedules: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -2346,11 +2347,11 @@ class GetEmiScedulePaidDataAPI(APIView):
 ##### loan paid emi collected API #####
 class loanPaidEmiCollectedAPI(APIView):
     def get(self, request, loan_ref_no, *args, **kwargs):
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         try:
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             branch = branch_manager.branch
 
             # Ensure the loan exists in this branch
@@ -2383,7 +2384,7 @@ class loanPaidEmiCollectedAPI(APIView):
             ]
 
             return Response({'count': len(results), 'results': results}, status=status.HTTP_200_OK)
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -2391,12 +2392,12 @@ class loanPaidEmiCollectedAPI(APIView):
 ########### Loan remaining API ################
 class LoanRemainingAPI(APIView):
     def get(self, request, loan_ref_no, *args, **kwargs):
-        branch_manager_id = request.session.get('branch_manager_id')
-        if not branch_manager_id:
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         try:
-            manager = BranchManager.objects.get(id=branch_manager_id)
-        except BranchManager.DoesNotExist:
+            manager = BranchEmployee.objects.get(id=logged_user_id)
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
 
         try:
@@ -2424,9 +2425,9 @@ class DueEmiView(TemplateView):
 
 class DueEmiAPIView(APIView):
     def get(self, request):
-        branch_manager_id = request.session.get('branch_manager_id')
+        logged_user_id = request.session.get('logged_user_id')
 
-        if not branch_manager_id:
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         
         try:
@@ -2435,8 +2436,8 @@ class DueEmiAPIView(APIView):
             from django.db.models import Q
             from zoneinfo import ZoneInfo
             
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
-            branch = branch_manager.branch
+            logged_user = BranchEmployee.objects.get(id=logged_user_id)
+            branch = logged_user.branch
             now = timezone.now().astimezone(ZoneInfo('Asia/Kolkata'))
             
             # Get today's date for filtering due EMIs
@@ -2523,9 +2524,9 @@ class OverDueEmiView(TemplateView):
 
 class OverDueEmiAPIView(APIView):
     def get(self, request):
-        branch_manager_id = request.session.get('branch_manager_id')
+        logged_user_id = request.session.get('logged_user_id')
 
-        if not branch_manager_id:
+        if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         
         try:
@@ -2534,8 +2535,8 @@ class OverDueEmiAPIView(APIView):
             from django.db.models import Q
             from zoneinfo import ZoneInfo
             
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
-            branch = branch_manager.branch
+            logged_user = BranchEmployee.objects.get(id=logged_user_id)
+            branch = logged_user.branch
             now = timezone.now().astimezone(ZoneInfo('Asia/Kolkata'))
             
             # Get today's date for filtering due EMIs

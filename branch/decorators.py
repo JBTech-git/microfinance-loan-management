@@ -11,24 +11,24 @@ def branch_manager_required(view_func):
     @wraps(view_func)
     def _wrapped_view(request, *args, **kwargs):
         # Check if branch manager is logged in via session
-        branch_manager_id = request.session.get('branch_manager_id')
+        logged_user_id = request.session.get('logged_user_id')
         
-        if not branch_manager_id:
+        if not logged_user_id:
             # Not logged in, redirect to login with next parameter
             messages.warning(request, 'Please log in to access this page.')
             return redirect(f"{reverse('branch:login')}?next={request.path}")
         
         # Check if branch manager still exists and is active
         try:
-            from .models import BranchManager
-            branch_manager = BranchManager.objects.get(
-                id=branch_manager_id, 
+            from .models import BranchEmployee
+            branch_manager = BranchEmployee.objects.get(
+                id=logged_user_id, 
                 is_active=True
             )
             # Add branch manager to request for easy access
             request.branch_manager = branch_manager
             return view_func(request, *args, **kwargs)
-        except BranchManager.DoesNotExist:
+        except BranchEmployee.DoesNotExist:
             # Branch manager no longer exists or is inactive
             request.session.flush()
             messages.error(request, 'Your account is no longer active. Please contact headquarters.')

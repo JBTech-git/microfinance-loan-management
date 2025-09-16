@@ -6,7 +6,7 @@ import uuid
 from django.utils import timezone
 from django.core.exceptions import ValidationError
 from decimal import Decimal, ROUND_HALF_UP
-
+from branch.models import BranchEmployee
 
 class LoanApplication(models.Model):
     STATUS_CHOICES = [
@@ -37,8 +37,7 @@ class LoanApplication(models.Model):
     created_by_agent = models.ForeignKey(
         Agent, on_delete=models.SET_NULL, null=True, blank=True, related_name='created_loan_applications'
     )
-    created_by_branch_manager = models.ForeignKey(
-        'branch.BranchManager', on_delete=models.SET_NULL, null=True, blank=True, related_name='created_loan_applications'
+    created_by_branch_manager = models.ForeignKey(BranchEmployee, on_delete=models.SET_NULL, null=True, blank=True, related_name='created_loan_applications'
     )
     rejection_reason = models.TextField(blank=True, null=True)
     document_request_reason = models.TextField(blank=True, null=True)
@@ -178,7 +177,7 @@ class DocumentRequest(models.Model):
     document_type = models.CharField(max_length=20, choices=DOCUMENT_TYPES)
     reason = models.CharField(max_length=20, choices=REQUEST_REASONS)
     comment = models.TextField(blank=True, null=True)
-    requested_by = models.ForeignKey('branch.BranchManager', on_delete=models.SET_NULL, null=True, related_name='document_requests')
+    requested_by = models.ForeignKey(BranchEmployee, on_delete=models.SET_NULL, null=True, related_name='document_requests')
     requested_by_hq = models.ForeignKey(HeadquarterEmployee, on_delete=models.SET_NULL, null=True, blank=True, related_name='hq_document_requests')
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='document_requests')
     requested_at = models.DateTimeField(auto_now_add=True)
@@ -225,7 +224,7 @@ class DocumentReview(models.Model):
     loan_application = models.ForeignKey('LoanApplication', on_delete=models.CASCADE, null=True, blank=True, related_name='document_reviews')
     decision = models.CharField(max_length=20, choices=REVIEW_DECISIONS)
     review_comment = models.TextField(blank=True, null=True)
-    reviewed_by = models.ForeignKey('branch.BranchManager', on_delete=models.SET_NULL, null=True, related_name='document_reviews')
+    reviewed_by = models.ForeignKey(BranchEmployee, on_delete=models.SET_NULL, null=True, related_name='document_reviews')
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='document_reviews')
     reviewed_at = models.DateTimeField(auto_now_add=True)
     
@@ -467,7 +466,7 @@ class EmiAgentAssign(models.Model):
     principal_amount = models.DecimalField(max_digits=12, decimal_places=2)
     interest_amount = models.DecimalField(max_digits=12, decimal_places=2)
     installment_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
-    assigned_by = models.ForeignKey('branch.BranchManager', on_delete=models.SET_NULL, null=True, related_name='assigned_emis')
+    assigned_by = models.ForeignKey(BranchEmployee, on_delete=models.SET_NULL, null=True, related_name='assigned_emis')
     assigned_at = models.DateTimeField(auto_now_add=True)
     is_active = models.BooleanField(default=True)
 
@@ -521,7 +520,7 @@ class EmiCollectionDetail(models.Model):
 
     # Either an Agent collected it, or a Branch collected it
     collected_by_agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, blank=True, related_name='emi_collections_made')
-    collected_by_branch = models.ForeignKey('branch.BranchManager', on_delete=models.SET_NULL, null=True, blank=True, related_name='emi_collections_received')
+    collected_by_branch = models.ForeignKey(BranchEmployee, on_delete=models.SET_NULL, null=True, blank=True, related_name='emi_collections_received')
 
     amount_received = models.DecimalField(max_digits=12, decimal_places=2)
     principal_received = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
@@ -532,7 +531,7 @@ class EmiCollectionDetail(models.Model):
     collected_at = models.DateTimeField(auto_now_add=True)
     remarks = models.TextField(blank=True, null=True)
 
-    verified_by = models.ForeignKey('branch.BranchManager', on_delete=models.SET_NULL, null=True, blank=True, related_name='emi_collections_verified')
+    verified_by = models.ForeignKey(BranchEmployee, on_delete=models.SET_NULL, null=True, blank=True, related_name='emi_collections_verified')
     verified_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     collected = models.BooleanField(default=False)
