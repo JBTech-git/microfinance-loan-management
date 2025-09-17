@@ -128,12 +128,38 @@ def role_create(request):
             try:
                 with transaction.atomic():
                     role = form.save(commit=False)
+                    # Set branch_id from session if available
+                    branch_id = request.session.get('logged_user_branch_id')
+                    if branch_id:
+                        role.branch_id = branch_id
+                    
+                    # Save the role first
                     role.save()
+                    
+                    # Save the many-to-many relationships
                     form.save_m2m()
+                    
+                    # Verify the branch assignment
+                    if branch_id and str(role.branch_id) != str(branch_id):
+                        raise ValueError("Branch ID mismatch in role creation")
+                    
+                    # Verify permissions were saved
+                    permission_ids = request.POST.getlist('permissions', [])
+                    saved_permission_ids = list(role.permissions.values_list('id', flat=True))
+                    
+                    if set(map(str, permission_ids)) != set(map(str, saved_permission_ids)):
+                        raise ValueError("Mismatch between requested and saved permissions")
+                    
                     messages.success(request, f'Role "{role.name}" has been created successfully.')
                     return redirect('branch:role_list')
+                    
             except Exception as e:
+                print("ERROR:", str(e))
                 messages.error(request, f'An error occurred while saving the role: {str(e)}')
+        else:
+            # Log form errors for debugging
+            print("Form errors:", form.errors)
+            messages.error(request, 'Please correct the errors below.')
     else:
         form = BranchRoleForm()
     
