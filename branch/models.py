@@ -16,6 +16,22 @@ class BranchPermission(models.Model):
     description = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     
+    # Add this field
+    group = models.CharField(
+        max_length=50,
+        choices=[
+            ('branch', 'Branch Operations'),
+            ('role', 'Role Management'),
+            ('staff', 'Staff Management'),
+            ('agent', 'Agent Management'),
+            ('loan', 'Loan Management'),
+            ('customer', 'Customer Management'),
+            ('payment', 'Payment Processing'),
+            ('report', 'Reports'),
+        ],
+        default='branch'
+    )
+    
     class Meta:
         db_table = 'branch_permissions'
         verbose_name = 'Branch Permission'
@@ -57,7 +73,7 @@ class BranchRole(models.Model):
         unique_together = ('name', 'branch')
 
     def __str__(self):
-        branch_name = self.branch.name if self.branch else 'Global'
+        branch_name = self.branch.branch_name if self.branch else 'Global'
         return f"{self.name} ({branch_name})"
 
     def has_permission(self, codename):

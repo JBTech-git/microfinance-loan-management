@@ -1217,6 +1217,10 @@ select {
   margin-bottom: 1.5rem;
 }
 
+.mb-0 {
+  margin-bottom: 0px;
+}
+
 .mb-1 {
   margin-bottom: 0.25rem;
 }
@@ -1357,6 +1361,10 @@ select {
   margin-top: 17px;
 }
 
+.mb-2\.5 {
+  margin-bottom: 0.625rem;
+}
+
 .\!block {
   display: block !important;
 }
@@ -1395,6 +1403,11 @@ select {
 
 .aspect-square {
   aspect-ratio: 1 / 1;
+}
+
+.size-6 {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .h-0 {
@@ -2761,6 +2774,11 @@ select {
   background-color: rgb(234 179 8 / var(--tw-bg-opacity, 1));
 }
 
+.bg-primary {
+  --tw-bg-opacity: 1;
+  background-color: rgb(60 80 224 / var(--tw-bg-opacity, 1));
+}
+
 .bg-opacity-40 {
   --tw-bg-opacity: 0.4;
 }
@@ -3125,6 +3143,10 @@ select {
   padding-top: 8rem;
 }
 
+.pl-4 {
+  padding-left: 1rem;
+}
+
 .text-left {
   text-align: left;
 }
@@ -3461,6 +3483,11 @@ select {
 .text-orange-800 {
   --tw-text-opacity: 1;
   color: rgb(154 52 18 / var(--tw-text-opacity, 1));
+}
+
+.text-primary {
+  --tw-text-opacity: 1;
+  color: rgb(60 80 224 / var(--tw-text-opacity, 1));
 }
 
 .text-purple-600 {
@@ -4196,6 +4223,10 @@ body {
 .hover\:bg-white:hover {
   --tw-bg-opacity: 1;
   background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
+}
+
+.hover\:bg-primary\/90:hover {
+  background-color: rgb(60 80 224 / 0.9);
 }
 
 .hover\:bg-\[linear-gradient\(151deg\2c rgb\(0\2c 64\2c 255\)_0\%\2c rgba\(0\2c 183\2c 255\2c 0\.66\)_100\%\)\]:hover {
@@ -5296,6 +5327,10 @@ body {
 
   .md\:top-auto {
     top: auto;
+  }
+
+  .md\:col-span-2 {
+    grid-column: span 2 / span 2;
   }
 
   .md\:mx-0 {

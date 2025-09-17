@@ -79,6 +79,15 @@
     <!-- Toast Notification -->
     <div id="toast-container" class="fixed top-5 right-5 z-999999 space-y-2"></div>
 
+    {% if messages %}
+    {% for message in messages %}
+    <script>
+        window.showToast('{{ message }}', 'success');
+    </script>
+    {% endfor %}
+    {% endif %}
+
+
     <script>
 
     window.showToast = function(message, type = 'success') {

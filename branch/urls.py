@@ -70,6 +70,7 @@ from loan.views import (
     GetEmiCollectionDetailAPI, EmiReCollectAPI, GetEmiCollectionDetailByEmiAPI, 
     NewLaonApplicationPdf, EmiCollectedOnlyDataAPI, EmiLateFeeAPIView,
 )
+from .rbacview import role_list, role_create
 
 app_name = 'branch'
 
@@ -88,6 +89,17 @@ urlpatterns = [
     # Branch manager login API
     path('api/branch_manager/login/', BranchManagerLoginAPIView.as_view(), name='api_branch_manager_login'),
      path('api/manager-info/', branch_manager_info_api, name='branch_manager_info_api'),
+    
+
+    #Role & Permission Management
+    path('roles/', role_list, name='role_list'),
+    path('roles/create/', role_create, name='role_create'),
+    path('role/<str:role_id>/edit', role_create, name='role_edit'),
+    path('role/<str:role_id>/detail', role_create, name='role_detail'),
+
+    # path('api/role-management/', RoleManagementAPIView.as_view(), name='api_role_management'),
+
+
     
     # Dashboard (requires authentication)
     path('dashboard/', BranchDashboardView.as_view(), name='dashboard'),
@@ -128,7 +140,7 @@ urlpatterns = [
     name='api_hq_approved_applications'),
     path('api/hq-rejected-applications/', BranchApplicationRejectedViewByHQAPI.as_view(), name='api_hq_rejected_applications'),
     path('loan/new-loan-application-pdf/', NewLaonApplicationPdf.as_view(), name='new_loan_application_pdf'),
-    path('loan/loan-disbursed-pdf/', DisburLoadPDF.as_view(), name='loan_disbursed_pdf')
+    path('loan/loan-disbursed-pdf/', DisburLoadPDF.as_view(), name='loan_disbursed_pdf'),
 
 ]
 

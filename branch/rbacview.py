@@ -1,0 +1,166 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.views.generic import TemplateView
+from django.utils.decorators import method_decorator
+from django.urls import reverse
+from django.contrib.auth.hashers import check_password
+from django.utils import timezone
+from .models import BranchEmployee, BranchTransaction, BranchRole, BranchPermission
+from headquater.models import Branch, HeadquartersWallet, HeadquartersTransactions, FundTransfers
+from .decorators import branch_manager_required
+from agent.models import Agent
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from .serializers import AgentSerializer
+from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview, LoanPeriod, LoanEMISchedule, EmiAgentAssign, EmiCollectionDetail
+from loan.serializers import LoanApplicationListSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, DocumentRequestSerializer, LoanDisbursedListSerializer, LoanEMIScheduleSerializer
+from rest_framework.parsers import MultiPartParser, FormParser
+from django.views.decorators.csrf import csrf_exempt
+from django.http import JsonResponse, HttpResponse
+from django.template.loader import render_to_string
+from django.db import transaction
+from datetime import datetime, timedelta
+from decimal import Decimal, ROUND_HALF_UP
+from zoneinfo import ZoneInfo
+
+from django.core.mail import EmailMultiAlternatives, get_connection
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from django.db.models import Q
+
+# for generated pdf report of fund release#
+import asyncio
+from playwright.async_api import async_playwright
+import subprocess
+import sys
+
+from django.db.models.functions import TruncMonth, TruncYear, TruncDay
+from django.db.models import Count, Sum
+
+from django.contrib import messages
+from .forms import BranchRoleForm
+
+# Create your views here.
+
+@login_required
+def role_list(request):
+    """
+    View to list all roles in the RBAC system.
+    If branch_id is in session, shows only roles for that branch without pagination.
+    Otherwise, shows all roles with pagination and filters.
+    """
+    # Get branch_id from session
+    branch_id = request.session.get('logged_user_branch_id')
+
+    # Get all available permissions for the filter (needed in both views)
+    all_permissions = BranchPermission.objects.all().order_by('name')
+    
+    # Base query
+    if branch_id:
+        # If branch_id is in session, filter roles by that branch only
+        roles = BranchRole.objects.filter(
+            branch_id=branch_id
+        ).select_related('branch').prefetch_related('permissions').order_by('name')
+        
+        context = {
+            'roles': roles,
+            'all_permissions': all_permissions,
+        }
+        
+        print(roles)
+
+        return render(request, 'rbac/role_list.html', context)
+        
+    else:
+        # For global admin view, get all roles
+        roles = BranchRole.objects.select_related('branch').prefetch_related('permissions').order_by('name')
+        
+        # Apply search query
+        search_query = request.GET.get('search', '')
+        if search_query:
+            roles = roles.filter(
+                Q(name__icontains=search_query) |
+                Q(description__icontains=search_query) |
+                Q(branch__name__icontains=search_query)
+            )
+        
+        # Apply permission filter
+        permission_filter = request.GET.get('permission')
+        if permission_filter:
+            roles = roles.filter(permissions__id=permission_filter).distinct()
+        
+        # Apply branch filter
+        branch_filter = request.GET.get('branch')
+        if branch_filter:
+            roles = roles.filter(branch__id=branch_filter)
+        
+        # Enable pagination for global view
+        pagination_enabled = True
+        page = request.GET.get('page', 1)
+        paginator = Paginator(roles, 20)  # Show 20 roles per page
+        
+        try:
+            roles = paginator.page(page)
+        except PageNotAnInteger:
+            roles = paginator.page(1)
+        except EmptyPage:
+            roles = paginator.page(paginator.num_pages)
+    
+    context = {
+        'roles': roles,
+        'all_permissions': all_permissions,
+        'search_query': request.GET.get('search', ''),
+        'selected_permission': request.GET.get('permission'),
+        'selected_branch': request.GET.get('branch'),
+        'pagination_enabled': pagination_enabled,
+    }
+    
+    print(roles)
+    
+    return render(request, 'rbac/role_list.html', context)
+
+@login_required
+def role_create(request):
+    if request.method == 'POST':
+        form = BranchRoleForm(request.POST)
+        if form.is_valid():
+            try:
+                with transaction.atomic():
+                    role = form.save(commit=False)
+                    role.save()
+                    form.save_m2m()
+                    messages.success(request, f'Role "{role.name}" has been created successfully.')
+                    return redirect('branch:role_list')
+            except Exception as e:
+                messages.error(request, f'An error occurred while saving the role: {str(e)}')
+    else:
+        form = BranchRoleForm()
+    
+    # Get the choices from the group field
+    group_choices = dict(BranchPermission._meta.get_field('group').choices)
+    
+    # Group permissions by their group
+    permissions = BranchPermission.objects.all().order_by('group')
+    permission_groups = {}
+    for perm in permissions:
+        if perm.group not in permission_groups:
+            permission_groups[perm.group] = []
+        permission_groups[perm.group].append(perm)
+    
+    # Convert to list of tuples (group_name, permissions) for template
+    permission_groups = [
+        (group_choices.get(group, group), perms)
+        for group, perms in permission_groups.items()
+    ]
+    
+    # Sort by group name
+    permission_groups.sort(key=lambda x: x[0])
+    
+    context = {
+        'title': 'Create New Role',
+        'form': form,
+        'permission_groups': permission_groups,
+    }
+    
+    return render(request, 'rbac/role_form.html', context)
