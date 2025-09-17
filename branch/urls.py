@@ -65,7 +65,11 @@ from .views import (
     loanPaidEmiCollectedAPI,
     BranchDashboardStatsAPI,
 )
-from loan.views import NewLoanApplicationAPI, EmiCollectedAPIView, EmiCollectionRejectAPI, GetEmiCollectionDetailAPI, EmiReCollectAPI, GetEmiCollectionDetailByEmiAPI, NewLaonApplicationPdf, EmiCollectedOnlyDataAPI
+from loan.views import (
+    NewLoanApplicationAPI, EmiCollectedAPIView, EmiCollectionRejectAPI, 
+    GetEmiCollectionDetailAPI, EmiReCollectAPI, GetEmiCollectionDetailByEmiAPI, 
+    NewLaonApplicationPdf, EmiCollectedOnlyDataAPI, EmiLateFeeAPIView,
+)
 
 app_name = 'branch'
 
@@ -170,6 +174,7 @@ urlpatterns +=[
     path('api/due-emi/', DueEmiAPIView.as_view(), name='api_due_emi_view'),
     path('over-due-emi/', OverDueEmiView.as_view(), name='over_due_emi_view'),
     path('api/over-due-emi/', OverDueEmiAPIView.as_view(), name='api_over_due_emi'),
+    path('api/emi-late-fee/<int:emi_id>/', EmiLateFeeAPIView.as_view(), name='api_emi_late_fee')
 ]
 
 # emi collect detail #

@@ -210,7 +210,7 @@
 
 
   <!-- Deduction Master Section -->
-  <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+  <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] mb-10">
     <div class="px-5 py-4 sm:px-6 sm:py-5 flex justify-between">
       <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Deduction Master</h3>
       <a href="?add_deduction=1" class="bg-brand-500 text-white px-4 py-2 rounded">Add Deduction</a>
@@ -298,6 +298,72 @@
       </div>
     </div>
   </div>
+
+  <!-- Late Fee Settings Section -->
+<div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] mb-10">
+  <div class="px-5 py-4 sm:px-6 sm:py-5 flex justify-between">
+    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Late Fee Settings</h3>
+    <a href="?add_late_fee=1" class="bg-brand-500 text-white px-4 py-2 rounded">Add Late Fee</a>
+  </div>
+  <div class="border-t border-gray-100 p-5 sm:p-6 dark:border-gray-800">
+    <div class="overflow-hidden bg-white dark:border-gray-800 dark:bg-white[0.03]">
+      <div class="max-w-full overflow-x-auto custom-scrollbar">
+        <table class="w-full min-w-[800px]">
+          <thead>
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <th class="px-5 py-3 text-left sm:px-6">
+                <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Percentage (%)</p>
+              </th>
+              <th class="px-5 py-3 text-left sm:px-6">
+                <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Grace Days</p>
+              </th>
+              <th class="px-5 py-3 text-left sm:px-6">
+                <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p>
+              </th>
+              <th class="px-5 py-3 text-left sm:px-6">
+                <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Created At</p>
+              </th>
+              <th class="px-5 py-3 text-left sm:px-6">
+                <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Actions</p>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for lf in late_fees %}
+            <tr class="border-b border-gray-100 dark:border-gray-800">
+              <td class="px-5 py-4 sm:px-6">
+                <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ lf.percentage }}</p>
+              </td>
+              <td class="px-5 py-4 sm:px-6">
+                <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ lf.grace_days }}</p>
+              </td>
+              <td class="px-5 py-4 sm:px-6">
+                <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                  {% if lf.is_active %}
+                  <span class="text-success-700 bg-success-50 dark:bg-success-500/15 dark:text-success-500 inline-block rounded-full px-2 py-0.5 font-medium">Active</span>
+                  {% else %}
+                  <span class="text-error-700 bg-error-50 dark:bg-error-500/15 dark:text-error-500 inline-block rounded-full px-2 py-0.5 font-medium">Inactive</span>
+                  {% endif %}
+                </p>
+              </td>
+              <td class="px-5 py-4 sm:px-6">
+                <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ lf.created_at|date:'Y-m-d H:i' }}</p>
+              </td>
+              <td class="px-5 py-4 sm:px-6">
+                <a href="?edit_late_fee={{ lf.id }}" class="text-brand-500">Edit</a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td class="px-5 py-4 sm:px-6 text-center text-red-600" colspan="5">No late fee settings found.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
 </div>
 
 {% if show_modal %}
@@ -583,6 +649,75 @@
   document.addEventListener('DOMContentLoaded', function () {
     const checkbox = document.querySelector('#id_is_active');
     const label = document.querySelector('#is_active_label');
+    if (checkbox && label) {
+      checkbox.addEventListener('change', function () {
+        if (this.checked) {
+          label.textContent = 'Active';
+          label.classList.remove('text-error-700', 'bg-error-50', 'dark:bg-error-500/15', 'dark:text-error-500');
+          label.classList.add('text-success-700', 'bg-success-50', 'dark:bg-success-500/15', 'dark:text-success-500');
+        } else {
+          label.textContent = 'Inactive';
+          label.classList.remove('text-success-700', 'bg-success-50', 'dark:bg-success-500/15', 'dark:text-success-500');
+          label.classList.add('text-error-700', 'bg-error-50', 'dark:bg-error-500/15', 'dark:text-error-500');
+        }
+      });
+    }
+  });
+</script>
+{% endif %}
+
+
+{% if show_late_fee_modal %}
+<div id="lateFeeModal"
+  class="fixed inset-0 z-99999 flex items-center justify-center bg-black bg-opacity-40 bg-gray-400/50 backdrop-blur-[32px]">
+  <div class="bg-white dark:bg-gray-900 rounded-lg shadow-lg w-full max-w-md p-6 relative">
+    <a href="{% url 'hq:loan_management' %}"
+      class="absolute top-2 right-4 text-gray-400 hover:text-gray-700 text-2xl">&times;</a>
+    <h3 class="text-lg font-semibold mb-4 dark:text-gray-400">{{ late_fee_modal_title }}</h3>
+    <form method="post" action="{% url 'hq:loan_management' %}">
+      {% csrf_token %}
+      {% if edit_late_fee_id %}
+      <input type="hidden" name="late_fee_id" value="{{ edit_late_fee_id }}" />
+      {% endif %}
+      <div class="mb-4">
+        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Late Fee Percentage (%)</label>
+        <input type="number" name="late_fee_percentage" step="0.01" min="0"
+               class="w-full rounded border border-gray-300 p-2 text-sm dark:bg-gray-800 dark:text-gray-100"
+               value="{{ late_fee_to_edit.percentage|default_if_none:'' }}" required />
+      </div>
+      <div class="mb-4">
+        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Grace Days</label>
+        <input type="number" name="late_fee_grace_days" min="0"
+               class="w-full rounded border border-gray-300 p-2 text-sm dark:bg-gray-800 dark:text-gray-100"
+               value="{{ late_fee_to_edit.grace_days|default_if_none:'' }}" required />
+      </div>
+      <div class="mb-4 flex items-center">
+        <input id="id_late_fee_is_active" type="checkbox" name="late_fee_is_active" class="mr-2"
+               {% if late_fee_to_edit %}{% if late_fee_to_edit.is_active %}checked{% endif %}{% else %}checked{% endif %} />
+        <label for="id_late_fee_is_active" class="text-sm font-medium px-2 py-0.5 rounded-full
+          {% if late_fee_to_edit %}
+            {% if late_fee_to_edit.is_active %}
+              text-success-700 bg-success-50 dark:bg-success-500/15 dark:text-success-500
+            {% else %}
+              text-error-700 bg-error-50 dark:bg-error-500/15 dark:text-error-500
+            {% endif %}
+          {% else %}
+            text-success-700 bg-success-50 dark:bg-success-500/15 dark:text-success-500
+          {% endif %}">
+          {% if late_fee_to_edit %}{% if late_fee_to_edit.is_active %}Active{% else %}Inactive{% endif %}{% else %}Active{% endif %}
+        </label>
+      </div>
+      <div class="flex gap-2 justify-between">
+        <a href="{% url 'hq:loan_management' %}" class="bg-gray-300 text-gray-800 px-4 py-2 rounded">Cancel</a>
+        <button type="submit" class="bg-brand-500 text-white px-4 py-2 rounded">{{ late_fee_modal_action }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const checkbox = document.querySelector('#id_late_fee_is_active');
+    const label = document.querySelector('label[for="id_late_fee_is_active"]');
     if (checkbox && label) {
       checkbox.addEventListener('change', function () {
         if (this.checked) {
