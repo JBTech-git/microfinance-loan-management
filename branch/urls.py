@@ -70,7 +70,7 @@ from loan.views import (
     GetEmiCollectionDetailAPI, EmiReCollectAPI, GetEmiCollectionDetailByEmiAPI, 
     NewLaonApplicationPdf, EmiCollectedOnlyDataAPI, EmiLateFeeAPIView,
 )
-from .rbacview import role_list, role_create
+from .rbacview import role_list, role_create, role_edit
 
 app_name = 'branch'
 
@@ -94,7 +94,7 @@ urlpatterns = [
     #Role & Permission Management
     path('roles/', role_list, name='role_list'),
     path('roles/create/', role_create, name='role_create'),
-    path('role/<str:role_id>/edit', role_create, name='role_edit'),
+    path('role/<str:role_id>/edit', role_edit, name='role_edit'),
     path('role/<str:role_id>/detail', role_create, name='role_detail'),
 
     # path('api/role-management/', RoleManagementAPIView.as_view(), name='api_role_management'),

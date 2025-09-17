@@ -190,3 +190,85 @@ def role_create(request):
     }
     
     return render(request, 'rbac/role_form.html', context)
+
+
+@login_required
+def role_edit(request, role_id):
+    try:
+        # Get the role or return 404 if not found
+        role = get_object_or_404(BranchRole, id=role_id)
+        
+        # Check branch permission if user is from a specific branch
+        branch_id = request.session.get('logged_user_branch_id')
+        if branch_id and str(role.branch_id) != str(branch_id):
+            messages.error(request, "You don't have permission to edit this role.")
+            return redirect('branch:role_list')
+
+        if request.method == 'POST':
+            form = BranchRoleForm(request.POST, instance=role)
+            if form.is_valid():
+                try:
+                    with transaction.atomic():
+                        updated_role = form.save(commit=False)
+                        
+                        # Ensure branch remains the same for branch-specific roles
+                        if branch_id:
+                            updated_role.branch_id = branch_id
+                            
+                        updated_role.save()
+                        form.save_m2m()  # Save many-to-many relationships
+                        
+                        # Verify permissions were saved
+                        permission_ids = request.POST.getlist('permissions', [])
+                        saved_permission_ids = list(updated_role.permissions.values_list('id', flat=True))
+                        
+                        if set(map(str, permission_ids)) != set(map(str, saved_permission_ids)):
+                            raise ValueError("Mismatch between requested and saved permissions")
+                        
+                        messages.success(request, f'Role "{updated_role.name}" has been updated successfully.')
+                        return redirect('branch:role_list')
+                        
+                except Exception as e:
+                    print("ERROR:", str(e))
+                    messages.error(request, f'An error occurred while updating the role: {str(e)}')
+            else:
+                print("Form errors:", form.errors)
+                messages.error(request, 'Please correct the errors below.')
+        else:
+            # For GET request, initialize form with role instance
+            form = BranchRoleForm(instance=role)
+            
+        # Get the choices from the group field
+        group_choices = dict(BranchPermission._meta.get_field('group').choices)
+        
+        # Group permissions by their group
+        permissions = BranchPermission.objects.all().order_by('group')
+        permission_groups = {}
+        for perm in permissions:
+            if perm.group not in permission_groups:
+                permission_groups[perm.group] = []
+            permission_groups[perm.group].append(perm)
+        
+        # Convert to list of tuples (group_name, permissions) for template
+        permission_groups = [
+            (group_choices.get(group, group), perms)
+            for group, perms in permission_groups.items()
+        ]
+        
+        # Sort by group name
+        permission_groups.sort(key=lambda x: x[0])
+        
+        context = {
+            'title': f'Edit Role: {role.name}',
+            'form': form,
+            'role': role,
+            'permission_groups': permission_groups,
+            'is_edit': True,
+        }
+        
+        return render(request, 'rbac/role_form.html', context)
+        
+    except Exception as e:
+        print("Unexpected error in role_edit:", str(e))
+        messages.error(request, 'An unexpected error occurred.')
+        return redirect('branch:role_list')
