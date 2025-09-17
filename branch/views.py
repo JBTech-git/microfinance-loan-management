@@ -1460,7 +1460,7 @@ class WalletView(TemplateView):
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        branch_id = self.request.session.get('branch_id')
+        branch_id = self.request.session.get('logged_user_branch_id')
         
         # Get branch wallet details
         context['wallet'] = Branch.objects.get(branch_id=branch_id)
