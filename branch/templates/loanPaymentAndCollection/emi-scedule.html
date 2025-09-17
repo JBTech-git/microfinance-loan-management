@@ -1056,26 +1056,7 @@
         } catch (e) {
             console.warn('Failed to update header totals:', e);
         } 
-        // ---- Recalculate and set header totals (no extra helper) after received EMI ---- //
     }
-
-    // // Update agent assignment UI
-    // function updateAgentAssignmentUI(emiId, agentName) {
-    //     const display = document.getElementById(`agent-display-${emiId}`);
-    //     const select = document.getElementById(`agent-select-${emiId}`);
-        
-    //     if (display && select) {
-    //         display.classList.remove('hidden');
-    //         display.classList.add('flex', 'items-center');
-    //         select.classList.add('hidden');
-            
-    //         // Update display text
-    //         const span = display.querySelector('span');
-    //         if (span) {
-    //             span.textContent = agentName;
-    //         }
-    //     }
-    // }
 
 
 // Update agent assignment UI
@@ -1222,7 +1203,7 @@ function updateAgentAssignmentUI(emiId, agentName) {
     }
 
     // Placeholder for record payment function
-    function recordPayment(loanRefNo, scheduleId) {
+    async function recordPayment(loanRefNo, scheduleId) {
         // Find the row and derive amounts from the displayed cells
         const tr = document.querySelector(`#emi-schedules-tbody tr[data-id="${scheduleId}"]`);
         const tds = tr ? tr.querySelectorAll('td') : [];
@@ -1235,8 +1216,25 @@ function updateAgentAssignmentUI(emiId, agentName) {
         const btn = actionsCell ? actionsCell.querySelector('button') : null; // first button is Collect
         const originalBtnHtml = btn ? btn.innerHTML : '';
 
+        // Build confirm message; if overdue, include late fee details
+        let confirmMsg = 'Confirm to mark this EMI as collected   ?';
+        try {
+            const res = await fetch(`/branch/api/emi-late-fee/${encodeURIComponent(scheduleId)}/`);
+            if (res.ok) {
+                const info = await res.json();
+                const isOverdue = !!info?.is_overdue;
+            const fee = Number(info?.late_fee || 0);
+            const days = Number(info?.overdue_days || 0);
+            if (isOverdue && fee > 0) {
+              confirmMsg = `This EMI is overdue${days ? ` by ${days} day(s)` : ''}. Late Fee: ₹${fee.toFixed(2)}.\n\nEnter collected amount:`;
+            }
+          }
+        } catch {
+          // ignore network errors; keep default confirm text
+        }
         // Ask for confirmation, then proceed with existing logic
-        openConfirm('Confirm to mark this EMI as collected?', (confirmAmount) => {
+        // openConfirm('Confirm to mark this EMI as collected?', (confirmAmount) => {
+        openConfirm(confirmMsg, (confirmAmount) => {
             if (btn) {
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Collecting...';

@@ -1283,7 +1283,28 @@ class EmiReCollectAPI(APIView):
             'interest_received': str(collection.interest_received),
             'payment_mode': collection.payment_mode,
         }, status=status.HTTP_200_OK)
-    
+
+
+class EmiLateFeeAPIView(APIView):
+    def get(self, request, emi_id):
+        try:
+            emi = LoanEMISchedule.objects.get(id=emi_id)
+            late_fee = emi.late_fee
+            return Response(
+                {
+                    'emi_id': emi_id,
+                    'loan_ref_no': emi.loan_application.loan_ref_no,
+                    'late_fee': late_fee,
+                    'is_overdue': emi.is_overdue,
+                    'overdue_days': emi.overdue_days,
+                    'is_paid': emi.is_paid,
+                    'status': emi.status,
+                    'installment_amount': emi.installment_amount,
+                },
+                status=status.HTTP_200_OK
+            )
+        except LoanEMISchedule.DoesNotExist:
+            return Response({'detail': 'EMI not found.'}, status=status.HTTP_404_NOT_FOUND)
 
 class GetEmiCollectionDetailAPI(APIView):
     def get(self, request):

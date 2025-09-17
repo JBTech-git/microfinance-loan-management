@@ -375,6 +375,35 @@ class Deductions(models.Model):
     def __str__(self):
         return f"{self.deduction_name} ({self.get_deduction_type_display()}: {self.deduction_value})"
 
+class LateFeeSetting(models.Model):
+    """Late fee settings applied to overdue EMIs.
+    - percentage: percentage of the EMI installment amount charged as late fee
+    - grace_days: number of days after installment_date before late fee applies
+    - is_active: allow toggling and keeping history of changes
+    """
+    percentage = models.DecimalField(max_digits=5, decimal_places=2, help_text="Late fee percentage (e.g., 2.50 for 2.5%)")
+    grace_days = models.PositiveIntegerField(default=5, help_text="Number of days after due date before late fee applies")
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(
+        HeadquarterEmployee, on_delete=models.SET_NULL, null=True, blank=True, related_name='late_fee_settings_created_in_loan'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Late Fee Setting'
+        verbose_name_plural = 'Late Fee Settings'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"LateFee {self.percentage}% after {self.grace_days} days ({'Active' if self.is_active else 'Inactive'})"
+
+    @classmethod
+    def get_active(cls):
+        """Return the most recent active setting, or None if not configured."""
+        return cls.objects.filter(is_active=True).order_by('-created_at').first()
+
+        
 ##### for loan disbursed #####
 
 class DisbursementLog(models.Model):

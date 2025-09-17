@@ -1747,6 +1747,10 @@ select {
   min-width: 80%;
 }
 
+.min-w-\[800px\] {
+  min-width: 800px;
+}
+
 .min-w-full {
   min-width: 100%;
 }
