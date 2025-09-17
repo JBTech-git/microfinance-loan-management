@@ -207,6 +207,21 @@ class BranchEmployee(models.Model):
             return BranchPermission.objects.none()
         return self.role.get_all_permissions()
 
+    def has_perm(self, perm_codename):
+        """
+        Check if the employee has the specified permission.
+        Either directly or through their role.
+        """
+        # Check direct permissions
+        if self.permissions.filter(codename=perm_codename).exists():
+            return True
+            
+        # Check role permissions
+        if hasattr(self, 'role') and self.role:
+            return self.role.permissions.filter(codename=perm_codename).exists()
+            
+        return False
+
     class Meta:
         db_table = 'branch_employees'
         ordering = ['-created_at']

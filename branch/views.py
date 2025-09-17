@@ -6,7 +6,7 @@ from django.contrib.auth.hashers import check_password
 from django.utils import timezone
 from .models import BranchEmployee, BranchTransaction
 from headquater.models import Branch, HeadquartersWallet, HeadquartersTransactions, FundTransfers
-from .decorators import branch_manager_required
+# from .decorators import branch_manager_required
 from agent.models import Agent
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -114,7 +114,7 @@ class BranchDashboardView(TemplateView):
         return context
 
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class BranchProfileView(TemplateView):
     template_name = 'branch/profile.html'
     
@@ -132,19 +132,19 @@ class BranchProfileView(TemplateView):
     #     return context
 
 ##### for agent ####
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class AgentListView(TemplateView):
     template_name = 'agent/agent.html'
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class AgentCreateView(TemplateView):
     template_name = 'agent/agent_create.html'
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class AgentEditView(TemplateView):
     template_name = 'agent/agent_edit.html'
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class AgentOverviewView(TemplateView):
     template_name = 'agent/agent_overview.html'
 
@@ -249,7 +249,7 @@ class AgentUpdateAPIView(APIView):
         print('Serializer errors:', serializer.errors)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class NewLaonApplication(TemplateView):
     template_name = 'loan/new_application.html'
 
@@ -283,7 +283,7 @@ class NewLaonApplication(TemplateView):
         return render(request, self.template_name, context)
 
 ### --------- after applied form details edit --------- ###    
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class LoanApplicationEdit(APIView):
     def post(self, request, customer_id, *args, **kwargs):
         logged_user_id = request.session.get('logged_user_id')
@@ -309,24 +309,24 @@ class LoanApplicationEdit(APIView):
             return Response({'detail': 'No valid fields to update.'}, status=status.HTTP_400_BAD_REQUEST)
 ### ------ end after applied form details edit ---------- ###
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class PendingApplicationView(TemplateView):
     template_name = 'loan/pending_applications.html'
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class ApplicationDetailView(TemplateView):
     template_name = 'loan/application_detail.html'
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class branchApplicationRejectView(TemplateView):
     template_name = 'loan/reject_loanApplication.html'
 
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class branchApplicationApproveView(TemplateView):
     template_name = 'loan/approve_loanApplication.html'
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class DocumentRequestHq(TemplateView):
     template_name = 'loan/branch_document_request.html'
 
@@ -876,11 +876,11 @@ def branch_manager_info_api(request):
 
 
 ########### disbursement by HQ ############
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class DisbursedByHQView(TemplateView):
     template_name = 'loan-disbursed/loan-disbursedList.html'
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class DisbursedDetailByHQView(TemplateView):
     template_name = 'loan-disbursed/loan-disbursedDetails.html'
 
@@ -1430,7 +1430,7 @@ class DisbursementSubmitAPIView(APIView):
         # Execute in a worker thread to avoid blocking the event loop
         await asyncio.to_thread(_run)
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class DisbursedFundRelease(TemplateView):
     template_name = 'loan-disbursed/disbursed-fundRelease.html'
 
@@ -1758,11 +1758,11 @@ class GenerateLoanPDFAPI(APIView):
 
 
 # for repayment #
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class RepaymentView(TemplateView):
     template_name = 'loanPaymentAndCollection/emi-payment.html'
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class EmiScheduleView(TemplateView):
     template_name = 'loanPaymentAndCollection/emi-scedule.html'
 
@@ -1838,7 +1838,7 @@ class EmiStatementAPIView(APIView):
             )
             
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class upcomingEMIView(TemplateView):
     template_name = 'loanPaymentAndCollection/upcomingEMI.html'
 
@@ -2475,7 +2475,7 @@ class LoanRemainingAPI(APIView):
         return Response(data, status=status.HTTP_200_OK)
 ##########
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class DueEmiView(TemplateView):
     template_name='loanPaymentAndCollection/due-emi.html'
 
@@ -2573,7 +2573,7 @@ class DueEmiAPIView(APIView):
             return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class OverDueEmiView(TemplateView):
     template_name = 'loanPaymentAndCollection/overdue-emi.html'
 
@@ -2674,7 +2674,7 @@ class OverDueEmiAPIView(APIView):
 class DisburLoadPDF(TemplateView):
     template_name='loan-disbursed/loan_disbursed_fund_pdf.html'
 
-@method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_manager_required, name='dispatch')
 class BranchDashboardStatsAPI(APIView):
     def get(self, request, *args, **kwargs):
         # Auth via session

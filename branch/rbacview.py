@@ -1,49 +1,15 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.views.generic import TemplateView
-from django.utils.decorators import method_decorator
-from django.urls import reverse
-from django.contrib.auth.hashers import check_password
-from django.utils import timezone
-from .models import BranchEmployee, BranchTransaction, BranchRole, BranchPermission
-from headquater.models import Branch, HeadquartersWallet, HeadquartersTransactions, FundTransfers
-from .decorators import branch_manager_required
-from agent.models import Agent
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status
-from .serializers import AgentSerializer
-from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview, LoanPeriod, LoanEMISchedule, EmiAgentAssign, EmiCollectionDetail
-from loan.serializers import LoanApplicationListSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, DocumentRequestSerializer, LoanDisbursedListSerializer, LoanEMIScheduleSerializer
-from rest_framework.parsers import MultiPartParser, FormParser
-from django.views.decorators.csrf import csrf_exempt
-from django.http import JsonResponse, HttpResponse
-from django.template.loader import render_to_string
-from django.db import transaction
-from datetime import datetime, timedelta
-from decimal import Decimal, ROUND_HALF_UP
-from zoneinfo import ZoneInfo
-
-from django.core.mail import EmailMultiAlternatives, get_connection
-from django.conf import settings
+from .models import BranchRole, BranchPermission
 from django.contrib.auth.decorators import login_required
+from branch.decorators import branch_permission_required
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.db.models import Q
-
-# for generated pdf report of fund release#
-import asyncio
-from playwright.async_api import async_playwright
-import subprocess
-import sys
-
-from django.db.models.functions import TruncMonth, TruncYear, TruncDay
-from django.db.models import Count, Sum
-
 from django.contrib import messages
 from .forms import BranchRoleForm
 
 # Create your views here.
 
-@login_required
+# @login_required
 def role_list(request):
     """
     View to list all roles in the RBAC system.
@@ -120,7 +86,7 @@ def role_list(request):
     
     return render(request, 'rbac/role_list.html', context)
 
-@login_required
+@branch_permission_required('branch.add_role')
 def role_create(request):
     if request.method == 'POST':
         form = BranchRoleForm(request.POST)
