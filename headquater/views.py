@@ -31,7 +31,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_http_methods
 import logging
-from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, DisbursementLog, Deductions, LoanEMISchedule
+from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, DisbursementLog, Deductions, LoanEMISchedule, LateFeeSetting
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q, Sum, Count
 from django.utils import timezone
@@ -1355,6 +1355,7 @@ def loan_management(request):
     interests = LoanInterest.objects.all().order_by('rate_of_interest')
     tenures = LoanTenure.objects.all().order_by('value', 'unit')
     deductions = Deductions.objects.all().order_by('deduction_name')
+    late_fees = LateFeeSetting.objects.all().order_by('-created_at')
 
     # Category modal logic
     show_modal = False
@@ -1506,11 +1507,64 @@ def loan_management(request):
         deduction_modal_title = 'Add Deduction'
         show_deduction_modal = True
 
+    # Late Fee Settings modal logic
+    show_late_fee_modal = False
+    late_fee_modal_action = ''
+    late_fee_modal_title = ''
+    edit_late_fee_id = request.GET.get('edit_late_fee')
+    if request.method == 'POST' and ('late_fee_percentage' in request.POST and 'late_fee_grace_days' in request.POST):
+        # Create or update LateFeeSetting
+        percentage_raw = request.POST.get('late_fee_percentage', '').strip()
+        grace_days_raw = request.POST.get('late_fee_grace_days', '').strip()
+        is_active = True if request.POST.get('late_fee_is_active') in ['on', 'true', 'True', '1'] else False
+        late_fee_id = request.POST.get('late_fee_id')
+        show_late_fee_modal = True
+        try:
+            from decimal import Decimal
+            percentage = Decimal(percentage_raw)
+            grace_days = int(grace_days_raw)
+        except Exception:
+            messages.error(request, 'Invalid late fee input. Enter numeric percentage and integer grace days.')
+            late_fee_modal_action = 'Edit' if late_fee_id else 'Add'
+            late_fee_modal_title = f"{late_fee_modal_action} Late Fee Setting"
+        else:
+            if late_fee_id:
+                inst = get_object_or_404(LateFeeSetting, id=late_fee_id)
+                inst.percentage = percentage
+                inst.grace_days = grace_days
+                inst.is_active = is_active
+                inst.created_by = request.user if hasattr(request.user, 'id') else None
+                inst.save()
+                messages.success(request, 'Late fee setting updated successfully!')
+            else:
+                inst = LateFeeSetting.objects.create(
+                    percentage=percentage,
+                    grace_days=grace_days,
+                    is_active=is_active,
+                    created_by=request.user if hasattr(request.user, 'id') else None,
+                )
+                messages.success(request, 'Late fee setting added successfully!')
+            return redirect('hq:loan_management')
+    elif edit_late_fee_id:
+        # Open edit modal
+        try:
+            inst = LateFeeSetting.objects.get(id=edit_late_fee_id)
+            late_fee_modal_action = 'Edit'
+            late_fee_modal_title = 'Edit Late Fee Setting'
+            show_late_fee_modal = True
+        except LateFeeSetting.DoesNotExist:
+            messages.error(request, 'Late fee setting not found.')
+    elif request.GET.get('add_late_fee') == '1':
+        late_fee_modal_action = 'Add'
+        late_fee_modal_title = 'Add Late Fee Setting'
+        show_late_fee_modal = True
+
     context = {
         'categories': categories,
         'interests': interests,
         'tenures': tenures,
         'deductions': deductions,
+        'late_fees': late_fees,
         'form': form,
         'show_modal': show_modal,
         'modal_action': modal_action,
@@ -1531,6 +1585,10 @@ def loan_management(request):
         'deduction_modal_action': deduction_modal_action,
         'deduction_modal_title': deduction_modal_title,
         'edit_deduction_id': deduction_id,
+        'show_late_fee_modal': show_late_fee_modal,
+        'late_fee_modal_action': late_fee_modal_action,
+        'late_fee_modal_title': late_fee_modal_title,
+        'edit_late_fee_id': edit_late_fee_id,
     }
     return render(request, 'loan-manage/loan_management.html', context)
 
