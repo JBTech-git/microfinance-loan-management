@@ -109,7 +109,7 @@
     <div class="absolute inset-0 bg-black/50"></div>
     <div id="confirm-panel" class="absolute w-[320px] rounded-lg bg-white p-5 shadow-xl border border-gray-200">
         <h3 class="text-lg font-semibold text-gray-800">Confirm</h3>
-        <p id="confirm-modal-text" class="mt-2 text-sm text-gray-600 hidden">Confirm to mark this EMI as collected?</p>
+        <p id="confirm-modal-text" class="mt-2 text-sm text-gray-600">Confirm to mark this EMI as collected?</p>
         <div class="mt-2">
             <label for="confirm-amount" class="block text-sm text-gray-700">Enter Collected amount</label>
             <input id="confirm-amount" type="number" step="0.01" inputmode="decimal"
@@ -269,7 +269,8 @@
             confirmCallback = null;
         }
 
-        confirmOk.addEventListener('click', () => {
+        // Make OK handler async so we can await callback result
+        confirmOk.addEventListener('click', async () => {
             // validate amount
             const val = (confirmAmount?.value || '').trim();
             const num = Number(val);
@@ -282,9 +283,22 @@
                 return;
             }
             if (confirmAmountError) confirmAmountError.classList.add('hidden');
-            if (typeof confirmCallback === 'function') confirmCallback(val);
-            closeConfirm();
+
+            let shouldClose = true;
+            if (typeof confirmCallback === 'function') {
+                try {
+                    // Await the callback because it may be async
+                    const res = await confirmCallback(val);
+                    // If callback returns false, do NOT close modal
+                    if (res === false) shouldClose = false;
+                } catch {
+                    // If callback threw, keep modal open to show any error the callback set
+                    shouldClose = false;
+                }
+            }
+            if (shouldClose) closeConfirm();
         });
+
         confirmCancel.addEventListener('click', closeConfirm);
         confirmModal.addEventListener('click', (e) => {
             if (e.target === confirmModal) closeConfirm();
@@ -298,7 +312,7 @@
         const noMsg = document.getElementById('no-emi-collect');
 
         // Delegate click handling for collect buttons
-        tbody.addEventListener('click', function (e) {
+        tbody.addEventListener('click', async function (e) {
             const btn = e.target.closest('.btn-collect');
             if (!btn) return;
             e.preventDefault();
@@ -412,8 +426,38 @@
                 confirmAmount.value = '';
                 if (confirmAmountError) confirmAmountError.classList.add('hidden');
             }
+
+            // Late-fee fetch and confirm message
+            let confirmMsg = 'Confirm to mark this EMI as collected?';
+            try {
+                const res = await fetch(`/agent/api/emi-late-fee/${encodeURIComponent(emiId)}/`);
+                if (res.ok) {
+                    const info = await res.json();
+                    const isOverdue = !!info?.is_overdue;
+                    const lateFee = Number(info?.late_fee || 0);
+                    const days = Number(info?.overdue_days || 0);
+                    if (isOverdue && lateFee > 0) {
+                        const emiAmountNum = Number(btn.dataset.installmentAmount || '0');
+                        const required = Number((Math.round((emiAmountNum + lateFee) * 100) / 100).toFixed(2));
+                        confirmMsg = `This EMI is overdue${days ? ` by ${days} day(s)` : ''}. Late Fee: ₹${lateFee.toFixed(2)}.\n\nCollected amount: ₹${required.toFixed(2)}`;
+                        // require exact amount (EMI + Late Fee)
+                        btn.dataset.prefillAmount = required.toFixed(2);
+                        btn.dataset.requiredExact = '1';
+                        btn.dataset.requiredAmount = required.toFixed(2);
+                        if (confirmAmount) confirmAmount.value = required.toFixed(2);
+                    } else {
+                        delete btn.dataset.prefillAmount;
+                        delete btn.dataset.requiredExact;
+                        delete btn.dataset.requiredAmount;
+                    }
+                }
+            } catch (_) {
+                // ignore network errors
+            }
+
             // Ask for confirmation via modal, then proceed (position near this button)
-            openConfirm('Confirm to mark this EMI as collected?', async (collectedAmount) => {
+            // openConfirm('Confirm to mark this EMI as collected?', async (collectedAmount) => {
+            openConfirm(confirmMsg, async (collectedAmount) => {
                 const originalBtnHtml = btn.innerHTML;
                 btn.disabled = true;
                 btn.textContent = 'Collecting...';
@@ -446,6 +490,25 @@
                 const maxPayable = toTwoDecimals((dueAmount - remainingBalance)); // exactly finish the loan
                 console.log('maxPayable-', toFixed2(maxPayable));
 
+                // NEW: enforce exact amount when overdue late-fee present (show in modal)
+                const requiredExact = (btn.dataset && btn.dataset.requiredExact === '1');
+                const requiredAmount = Number(btn.dataset?.requiredAmount || '0');
+                if (requiredExact) {
+                    const epsilon = 0.01;
+                    if (Math.abs(amountNum - requiredAmount) > epsilon) {
+                        // restore button state
+                        btn.disabled = false;
+                        btn.innerHTML = originalBtnHtml || 'Collect';
+                        // show error in confirm modal
+                        if (confirmAmountError) {
+                            confirmAmountError.textContent = `This EMI is overdue. You must collect exactly ₹${toFixed2(requiredAmount)} (EMI + Late Fee).`;
+                            confirmAmountError.classList.remove('hidden');
+                        }
+                        if (confirmAmount) confirmAmount.focus();
+                        return false;
+                    }
+                }
+    
                 // Detect second-to-last EMI (keep lastEmiId available)
                 const rows = Array.from(document.querySelectorAll('#emi-schedules-tbody tr[data-id]'));
                 console.log('rows------', rows);
@@ -722,8 +785,37 @@
 
             // Dedicated handler for Re-collect action
             async function recollectEmi(btn, emiId) {
+
+                // Late-fee fetch and confirm message
+                let confirmMsg = 'Confirm to re-collect this EMI?';
+                try {
+                    const res = await fetch(`/agent/api/emi-late-fee/${encodeURIComponent(emiId)}/`);
+                    if (res.ok) {
+                        const info = await res.json();
+                        const isOverdue = !!info?.is_overdue;
+                        const lateFee = Number(info?.late_fee || 0);
+                        const days = Number(info?.overdue_days || 0);
+                        if (isOverdue && lateFee > 0) {
+                            const emiAmountNum = Number(btn.dataset.installmentAmount || '0');
+                            const required = Number((Math.round((emiAmountNum + lateFee) * 100) / 100).toFixed(2));
+                            confirmMsg = `This EMI is overdue${days ? ` by ${days} day(s)` : ''}. Late Fee: ₹${lateFee.toFixed(2)}.\n\nCollected amount: ₹${required.toFixed(2)}`;
+                            btn.dataset.prefillAmount = required.toFixed(2);
+                            btn.dataset.requiredExact = '1';
+                            btn.dataset.requiredAmount = required.toFixed(2);
+                            if (confirmAmount) confirmAmount.value = required.toFixed(2);
+                        } else {
+                            delete btn.dataset.prefillAmount;
+                            delete btn.dataset.requiredExact;
+                            delete btn.dataset.requiredAmount;
+                        }
+                    }
+                } catch (_) {
+                    // ignore
+                }
+
                 // Ask for collected amount first, then proceed like normal collect
-                openConfirm('Confirm to re-collect this EMI?', async (collectedAmount) => {
+                // openConfirm('Confirm to re-collect this EMI?', async (collectedAmount) => {
+                openConfirm(confirmMsg, async (collectedAmount) => {
                     // Normalize input display to two decimals
                     if (confirmAmount) {
                         confirmAmount.value = toFixed2(confirmAmount.value);
@@ -742,6 +834,21 @@
                     const maxPayable = toTwoDecimals((dueAmount - remainingBalance)); // exactly finish the loan
                     const totalCollected = toTwoDecimals(window.TOTAL_COLLECTED || 0);
                     const totalCollectedPlusRemaining = toTwoDecimals(totalEmi - totalCollected);
+
+                    // NEW: enforce exact amount when overdue late-fee present (show in modal)
+                    const requiredExact = (btn.dataset && btn.dataset.requiredExact === '1');
+                    const requiredAmount = Number(btn.dataset?.requiredAmount || '0');
+                    if (requiredExact) {
+                        const epsilon = 0.01;
+                        if (Math.abs(amountNum - requiredAmount) > epsilon) {
+                            if (confirmAmountError) {
+                                confirmAmountError.textContent = `This EMI is overdue. You must collect exactly ₹${toFixed2(requiredAmount)} (EMI + Late Fee).`;
+                                confirmAmountError.classList.remove('hidden');
+                            }
+                            if (confirmAmount) confirmAmount.focus();
+                            return false;
+                        }
+                    }
 
                     // Must be a valid positive number
                     if (!Number.isFinite(amountNum) || amountNum <= 0) {

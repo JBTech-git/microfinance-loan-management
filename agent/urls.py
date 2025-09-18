@@ -13,7 +13,7 @@ from loan.views import ( LoanApplicationView, NewLoanApplication,
  LoanRejectApplication, LoanApproveApplication, LoanDocumentRequest, LoanApplicationAPI,
 LoanDocumentRequestAPI, LoanRejectApplicationAPI, LoanApproveApplicationAPI, AgentApplicationDetailAPI, 
 ApplicationTrackingAPI, LoanCategoryListAPI, LoanTenureListAPI, EmiCollectView, EmiCollectionListAPIView,
-EmiCollectedAPIView, GetEmiCollectionDetailAPI
+EmiCollectedAPIView, GetEmiCollectionDetailAPI, EmiLateFeeAPIView
 )
 
 app_name = 'agent'
@@ -65,5 +65,6 @@ urlpatterns += [
     path('emi-collect/', EmiCollectView.as_view(), name='emi_collect_view'),
     path('api/emi-collection-list/', EmiCollectionListAPIView.as_view(), name='api_emi_collection_List'),
     path('api/emi-collected/', EmiCollectedAPIView.as_view(), name='api_emi_collected'),
-    path('api/emi-collected-detail/', GetEmiCollectionDetailAPI.as_view(), name='api_emi_collected_details')
+    path('api/emi-collected-detail/', GetEmiCollectionDetailAPI.as_view(), name='api_emi_collected_details'),
+    path('api/emi-late-fee/<int:emi_id>/', EmiLateFeeAPIView.as_view(), name='api_emi_late_fee'),
 ]

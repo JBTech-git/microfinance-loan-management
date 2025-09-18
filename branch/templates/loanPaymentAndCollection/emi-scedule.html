@@ -110,8 +110,18 @@
                         </div>
                         <div>
                             <div>
-                                <h3 class="text-sm text-gray-600 font-semibold mb-5 flex items-center gap-1">Total Collected: <span
+                                <h3 class="text-sm text-gray-600 font-semibold flex items-center gap-1">Total Collected: <span
                                         class="text-lg text-blue-700 font-bold" id="total-collected-amount"> 0.00</span></h3>
+                            </div>
+                            <div>
+                                <div class="flex gap-2">
+                                    <h3 class="text-xs text-gray-600 font-semibold">Total Late Fee: <span
+                                        class="text-sm text-green-600 font-semibold" id="total-late-fee-amount">₹0.00</span></h3>
+                                    <h3 class="text-xs text-gray-600 font-semibold">Due: <span
+                                            class="text-sm text-red-600 font-semibold" id="due-late-fee-amount">₹0.00</span></h3>
+                                    <h3 class="text-xs text-gray-600 font-semibold">Received: <span
+                                            class="text-sm text-blue-600 font-semibold" id="received-late-fee-amount">₹0.00</span></h3>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -326,9 +336,9 @@
   <div class="absolute inset-0 bg-black/50"></div>
   <div id="confirm-panel" class="absolute w-[320px] rounded-lg bg-white p-5 shadow-xl border border-gray-200">
     <h3 class="text-lg font-semibold text-gray-800">Confirm</h3>
-    <p id="confirm-modal-text" class="mt-2 text-sm text-gray-600 hidden">Confirm to mark this EMI as collected?</p>
+    <p id="confirm-modal-text" class="mt-2 text-sm text-gray-600">Confirm to mark this EMI as collected?</p>
     <div class="mt-2">
-      <label for="confirm-amount" class="block text-sm text-gray-700">Enter Collected amount</label>
+      <label for="confirm-amount" class="block text-xs text-gray-700">Enter Collected amount</label>
       <input id="confirm-amount" type="number" step="0.01" inputmode="decimal"
              class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
              placeholder="0.00" value="0" />
@@ -573,9 +583,49 @@
         try {
             const response = await fetch(`{% url 'branch:api_emi_statement' %}?loan_ref_no=${loanRefNo}`);
             const data = await response.json();
-            // console.log('fetch emi data', data.schedules);
+            console.log('fetch emi data jjjj', data.schedules);
             window.TOTAL_EMI_COUNT = data.schedules.length;
             // console.log('TOTAL_EMI_COUNT', window.TOTAL_EMI_COUNT);
+
+            // ---- header total late fee, due late fee, received late fee ----//
+            const totalEmiLatefee = new Map(
+                (data.schedules || [])
+                .filter(s =>s.is_overdue === true)
+                .map(s => {
+                    const key = s.emi_id ?? s.id ?? s.schedule_id;
+                    if (key == null) {
+                        console.warn('Missing EMI id on schedule row', s);
+                    }
+                    return [String(key), toTwoDecimals(s.late_fee || 0)];
+                })
+            );
+            // Sum values from the map
+            const totalLateFee = Array.from(totalEmiLatefee.values())
+                .reduce((sum, fee) => sum + (Number(fee) || 0), 0);
+
+            // Update header
+            const fmt = (n) => `₹${toTwoDecimals(n).toFixed(2)}`;
+            const totalLateFeeEl = document.getElementById('total-late-fee-amount');
+            if (totalLateFeeEl) totalLateFeeEl.textContent = fmt(totalLateFee);
+
+            // NEW: Collected Late Fee = sum of late_fee where paid === true AND is_overdue === true
+            const collectedLateFee = (data.schedules || []).reduce((sum, s) => {
+                const fee = (s.paid === true && s.is_overdue === true) ? toTwoDecimals(s.late_fee || 0) : 0;
+                return sum + fee;
+            }, 0);
+
+            const collectedLateFeeEl = document.getElementById('received-late-fee-amount');
+            if (collectedLateFeeEl) collectedLateFeeEl.textContent = fmt(collectedLateFee);
+
+            // Due Late Fee = sum of late_fee where paid === false AND is_overdue === true
+            const dueLateFee = (data.schedules || []).reduce((sum, s) => {
+                const fee = (s.paid === false && s.is_overdue === true) ? toTwoDecimals(s.late_fee || 0) : 0;
+                return sum + fee;
+            }, 0);
+
+            const dueLateFeeEl = document.getElementById('due-late-fee-amount');
+            if (dueLateFeeEl) dueLateFeeEl.textContent = fmt(dueLateFee);
+            // ---- end header total late fee, due late fee, received late fee ---- //
 
             if (!data || !Array.isArray(data.schedules)) {
                 throw new Error('Invalid EMI schedule format');
@@ -1216,25 +1266,44 @@ function updateAgentAssignmentUI(emiId, agentName) {
         const btn = actionsCell ? actionsCell.querySelector('button') : null; // first button is Collect
         const originalBtnHtml = btn ? btn.innerHTML : '';
 
-        // Build confirm message; if overdue, include late fee details
-        let confirmMsg = 'Confirm to mark this EMI as collected   ?';
+        // Fetch late fee
+        let confirmMsg = 'Confirm to mark this EMI as collected?';
+        let isOverdue = false;
+        let lateFee = 0;
+
         try {
             const res = await fetch(`/branch/api/emi-late-fee/${encodeURIComponent(scheduleId)}/`);
             if (res.ok) {
                 const info = await res.json();
-                const isOverdue = !!info?.is_overdue;
-            const fee = Number(info?.late_fee || 0);
-            const days = Number(info?.overdue_days || 0);
-            if (isOverdue && fee > 0) {
-              confirmMsg = `This EMI is overdue${days ? ` by ${days} day(s)` : ''}. Late Fee: ₹${fee.toFixed(2)}.\n\nEnter collected amount:`;
+                isOverdue = !!info?.is_overdue;
+                lateFee = toTwoDecimals(info?.late_fee || 0);
+                const days = Number(info?.overdue_days || 0);
+                if (isOverdue && lateFee > 0) {
+                    confirmMsg = `This EMI is overdue${days ? ` by ${days} day(s)` : ''}. Late Fee: ₹${lateFee.toFixed(2)}.\n\nCollected amount: ₹${emiAmount + lateFee}`;
+                    // Prefill: installment + late fee
+                    if (btn && btn.dataset) {
+                        const required = toTwoDecimals(emiAmount + lateFee).toFixed(2);
+                        btn.dataset.prefillAmount = required;
+                        // NEW: require exact amount (EMI + Late Fee)
+                        btn.dataset.requiredExact = '1';
+                        btn.dataset.requiredAmount = required;
+                    }
+                } else if (btn && btn.dataset) {
+                    // No prefill if not overdue
+                    delete btn.dataset.prefillAmount;
+                    delete btn.dataset.requiredExact;
+                    delete btn.dataset.requiredAmount;
+                }
             }
-          }
         } catch {
-          // ignore network errors; keep default confirm text
+            // ignore network errors; keep default message
         }
+
         // Ask for confirmation, then proceed with existing logic
         // openConfirm('Confirm to mark this EMI as collected?', (confirmAmount) => {
+        console.log('confirmMsg', confirmMsg);
         openConfirm(confirmMsg, (confirmAmount) => {
+            console.log('confirmAmount', confirmAmount);
             if (btn) {
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Collecting...';
@@ -1404,7 +1473,7 @@ function updateAgentAssignmentUI(emiId, agentName) {
     }
 
 
-    function reCollectEMI(emiId) {
+    async function reCollectEMI(emiId) {
         // Find the row and derive amounts from the displayed cells
         const tr = document.querySelector(`#emi-schedules-tbody tr[data-id="${emiId}"]`);
         // console.log('tr-------------', tr);
@@ -1418,8 +1487,40 @@ function updateAgentAssignmentUI(emiId, agentName) {
         const btn = actionsCell ? actionsCell.querySelector('button') : null; // first button is Collect
         const originalBtnHtml = btn ? btn.innerHTML : '';
 
+        // Fetch late fee for this EMI
+        let confirmMsg = 'Confirm to mark this EMI as re-collected?';
+        let isOverdue = false;
+        let lateFee = 0;
+        try {
+            const res = await fetch(`/branch/api/emi-late-fee/${encodeURIComponent(emiId)}/`);
+            if (res.ok) {
+                const info = await res.json();
+                isOverdue = !!info?.is_overdue;
+                lateFee = toTwoDecimals(info?.late_fee || 0);
+                const days = Number(info?.overdue_days || 0);
+
+                if (isOverdue && lateFee > 0) {
+                    confirmMsg = `This EMI is overdue${days ? ` by ${days} day(s)` : ''}. Late Fee: ₹${lateFee.toFixed(2)}.\n\nCollected amount: ₹${toTwoDecimals(emiAmount + lateFee).toFixed(2)}`;
+                    if (btn && btn.dataset) {
+                        const required = toTwoDecimals(emiAmount + lateFee).toFixed(2);
+                        btn.dataset.prefillAmount = required;
+                        // Require exact amount (EMI + Late Fee)
+                        btn.dataset.requiredExact = '1';
+                        btn.dataset.requiredAmount = required;
+                    }
+                } else if (btn && btn.dataset) {
+                    // Not overdue: clear dataset flags
+                    delete btn.dataset.prefillAmount;
+                    delete btn.dataset.requiredExact;
+                    delete btn.dataset.requiredAmount;
+                }
+            }
+        } catch {
+            // ignore network errors; keep default message and no prefill
+        }
+
         // Ask for confirmation, then proceed with existing logic
-        openConfirm('Confirm to mark this EMI as re-collected?', (confirmAmount) => {
+        openConfirm(confirmMsg, (confirmAmount) => {
             if (btn) {
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Collecting...';
@@ -1925,14 +2026,39 @@ function updateAgentAssignmentUI(emiId, agentName) {
         // - remainingEmiCount === 1 (regardless of last or not), OR
         // - last EMI and remainingEmiCount === 0
         const skipToast = (remainingEmiCount === 1) || (isLastEmi && remainingEmiCount === 0);
-
+        console.log('skipToast=+++++++++++++', skipToast);
         // Guard: require collected amount for this EMI to be at least the EMI amount
         const collectedForThisEmi = toTwoDecimals(window.COLLECTED_EMI_AMOUNTS?.get(idStr) || 0);
+        console.log('collectedForThisEmi=+++++++++++++', collectedForThisEmi);
+        console.log('emiAmount=+++++++++++++', emiAmount);
+        
+        // Validation: for last EMI allow combined (collected + remaining/excess); otherwise require per-EMI collected
+        const combinedForThisEmi = toTwoDecimals(collectedForThisEmi + (fetchRemainingBalance || 0));
 
-        if (!skipToast && (collectedForThisEmi < emiAmount)) {
-            window.showToast && showToast('Collected amount is less than EMI amount. Please collect the full EMI before Receive.', 'error');
-            return;
+        if (isLastEmi) {
+            // Last EMI: allow combined budget to satisfy this EMI
+            if (toCents(combinedForThisEmi) < toCents(emiAmount)) {
+                window.showToast && showToast(
+                    'Collected amount is less than EMI amount. Please collect the full EMI before Receive.',
+                    'error'
+                );
+                return;
+            }
+        } else {
+            // Not last EMI: require collected-for-this-EMI alone to cover the EMI
+            if (toCents(collectedForThisEmi) < toCents(emiAmount)) {
+                window.showToast && showToast(
+                    'Collected amount is less than EMI amount. Please collect the full EMI before Receive.',
+                    'error'
+                );
+                return;
+            }
         }
+        // if (skipToast && (collectedForThisEmi < emiAmount)) {
+        //     window.showToast && showToast('Collected amount is less than EMI amount. Please collect the full EMI before Receive.', 'error');
+        //     return;
+        // }
+        
         // if(!isLastEmi || !isExactlyOneRemaining){
         // if (collectedForThisEmi < emiAmount) {
         //   window.showToast && showToast('Collected amount is less than EMI amount. Please collect the full EMI before Receive.', 'error');
@@ -2290,7 +2416,7 @@ function updateAgentAssignmentUI(emiId, agentName) {
         const confirmOk = document.getElementById('confirm-ok');
         const confirmCancel = document.getElementById('confirm-cancel');
         const confirmAmount = document.getElementById('confirm-amount');
-        console.log('confirmAmount--', confirmAmount);
+        // console.log('confirmAmount--', confirmAmount);
         
         const confirmAmountError = document.getElementById('confirm-amount-error');
     
@@ -2351,8 +2477,10 @@ function updateAgentAssignmentUI(emiId, agentName) {
 
         // Prefill amount to 0.00 and clear errors
         if (confirmAmount) {
-          confirmAmount.value = '';
-          if (confirmAmountError) confirmAmountError.classList.add('hidden');
+            // NEW: use prefill from anchorEl data attribute if present
+            const prefill = anchorEl && anchorEl.dataset ? anchorEl.dataset.prefillAmount : '';
+            confirmAmount.value = prefill || '';
+            if (confirmAmountError) confirmAmountError.classList.add('hidden');
         }
 
         // Wire up one-time handlers
@@ -2368,6 +2496,25 @@ function updateAgentAssignmentUI(emiId, agentName) {
               confirmAmount?.focus();
               return;
             }
+
+            try {
+              const mustExact = !!(anchorEl && anchorEl.dataset && anchorEl.dataset.requiredExact === '1');
+              if (mustExact) {
+                const reqStr = anchorEl.dataset.requiredAmount || '';
+                const required = Number(reqStr);
+                // strict equality within 1 paisa tolerance
+                if (!Number.isFinite(required) || Math.abs(num - required) > 0.01) {
+                  if (confirmAmountError) {
+                    const pretty = Number.isFinite(required) ? `₹${required.toFixed(2)}` : 'the required amount';
+                    confirmAmountError.textContent = `Amount must be exactly ${pretty} (EMI + Late Fee).`;
+                    confirmAmountError.classList.remove('hidden');
+                  }
+                  confirmAmount?.focus();
+                  return;
+                }
+              }
+            } catch (_) { /* ignore */ }
+
             if (confirmAmountError) confirmAmountError.classList.add('hidden');
             if (typeof onConfirm === 'function') onConfirm(val);
             closeConfirm();

@@ -68,7 +68,7 @@ class LoanConfig(AppConfig):
         def _loop():
             daily_at = getattr(settings, 'EMI_OVERDUE_DEV_DAILY_AT', '00:05')  # format HH:MM
             use_daily = bool(daily_at)
-            interval = int(getattr(settings, 'EMI_OVERDUE_DEV_INTERVAL_SECONDS', 60))
+            interval = int(getattr(settings, 'EMI_OVERDUE_DEV_INTERVAL_SECONDS', '00.05'))
 
             # Track last run date to avoid multiple runs per day in daily mode
             last_run_date = {'date': None}
