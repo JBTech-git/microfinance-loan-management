@@ -40,9 +40,9 @@
                     id="selected-loan-ref">Select a loan</span></h3>
             </div>
             <div class="flex justify-end gap-6">
-                <button id="close-emi-btn" type="button" onclick="closeEmiSchedule()" title="Close"
+                <button id="close-emi-btn" type="button" onclick="openLoanCloseConfirm(window.loanRefNo)" title="Close"
                     class="hidden inline-flex items-center px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 transition-colors duration-200">
-                    Close
+                    Loan Close
                 </button>
                 <button type="button" onclick="goBackOrFallback()" title="Back"
                     class="inline-flex items-center px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700 transition-colors duration-200 ml-2">
@@ -367,6 +367,25 @@
   <div id="unassign-popover-arrow" class="absolute -top-2 left-6 h-0 w-0 border-l-8 border-r-8 border-b-8 border-transparent border-b-white drop-shadow"></div>
 </div>
 
+<!-- Loan Close Confirm Modal -->
+<div id="loan-close-confirm-modal" class="fixed inset-0 z-9999 hidden">
+    <div class="absolute inset-0 bg-black/50" onclick="closeLoanCloseConfirm()"></div>
+    <div id="loan-close-confirm-panel" class="absolute w-[320px] rounded-lg bg-white p-5 shadow-xl border border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-800">Confirm</h3>
+      <p id="loan-close-confirm-text" class="mt-2 text-sm text-gray-600">
+        Submit NOC/Close request for this loan to HQ?
+      </p>
+      <div class="mt-5 flex justify-between">
+        <button type="button"
+                class="px-4 py-2 rounded border border-gray-300 text-sm text-gray-700 hover:bg-gray-50"
+                onclick="closeLoanCloseConfirm()">Cancel</button>
+        <button id="loan-close-confirm-btn" type="button"
+                class="px-4 py-2 rounded bg-red-600 text-sm text-white hover:bg-red-700"
+                onclick="handleLoanCloseConfirm()">Confirm</button>
+      </div>
+    </div>
+</div>
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         setTimeout(()=>{
@@ -380,7 +399,57 @@
         // Check if loan_ref_no is passed via URL parameters
         const urlParams = new URLSearchParams(window.location.search);
         const loanRefNo = urlParams.get('loan_ref_no');
-        
+        window.loanRefNo = loanRefNo; // Make it globally available for the close button
+        // console.log('loanRefNo', loanRefNo);
+
+        // Unhide the close button when loan ref is present and set state based on pending request
+        if (window.loanRefNo) {
+          const closeBtn = document.getElementById('close-emi-btn');
+          if (closeBtn) closeBtn.classList.remove('hidden');
+      
+          fetch(`/branch/api/loan-close-request/${encodeURIComponent(window.loanRefNo)}/`, {
+            method: 'GET',
+            credentials: 'same-origin',
+          })
+          .then(res => res.json().catch(() => ({})).then(data => ({ ok: res.ok, data })))
+          .then(({ ok, data }) => {
+            if (!ok) return; // ignore errors silently
+      
+            // NEW: if the latest request is approved, switch to Download button
+            const lastReq = data && data.last_request;
+            if (lastReq && lastReq.status === 'approved') {
+              const closeBtn = document.getElementById('close-emi-btn');
+              if (closeBtn) {
+                closeBtn.disabled = false;
+                closeBtn.textContent = 'Download NOC';
+                closeBtn.title = 'Download Loan Close NOC PDF';
+                // Style as download
+                closeBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+                closeBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+                // Replace click handler to download the PDF
+                closeBtn.onclick = function () {
+                  window.location.href = `/hq/close-requests/${encodeURIComponent(lastReq.request_id)}/noc.pdf`;
+                };
+              }
+              return; // done
+            }
+      
+            // Existing behavior: if pending, show requested state; else normal close
+            if (data && data.pending === true) {
+              setCloseButtonRequestedState();
+            } else {
+              if (!closeBtn) return;
+              closeBtn.disabled = false;
+              closeBtn.textContent = 'Loan Close';
+              closeBtn.classList.remove('bg-gray-300', 'text-gray-600', 'opacity-70', 'cursor-not-allowed');
+              if (!closeBtn.classList.contains('bg-red-600')) {
+                closeBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+              }
+            }
+          })
+          .catch(() => { /* no-op */ });
+        } //------------//
+
         // Initial load of loans
         fetchLoans();
 
@@ -515,6 +584,8 @@
                     return response.json();
                 })
                 .then(data => {
+                    window.PAID_TRUE_EMI_COUNT = data.results.filter(item => item.paid === true).length;
+                    console.log('paid emi count----', window.PAID_TRUE_EMI_COUNT);
                     // data is { count, results } per API
                     const items = Array.isArray(data?.results) ? data.results : Array.isArray(data) ? data : [];
                     // console.log('one item emi--', items[0].installment_amount);
@@ -546,9 +617,8 @@
                         total_interest_amount: paidInterestSum,
                         single_installment_amount: singleInstallmentAmount,
                     };
-
                     const isAllPaid = data.results.every(item => item.paid === true);
-                    // console.log('paid emi scedule based on loan_ref_no-', data.results, isAllPaid);
+                    // console.log('paid emi scedule based on loan_ref_no-',  isAllPaid);
                     window.IS_ALL_EMI_PAID = isAllPaid;
                 })
                 .catch(err => {
@@ -574,8 +644,6 @@
             setTimeout(()=>{
                 document.getElementById('total-collected-amount').textContent = `₹${toTwoDecimals(window.TOTAL_COLLECTED || 0)}`;
             }, 3000)
-
-        
     });
 
     // Fetch EMI schedules for a specific loan
@@ -935,6 +1003,7 @@
                     }
                 }
             }
+
         });
 
         // ---- Recalculate and set header totals (no extra helper) after received EMI ---- //
@@ -1083,29 +1152,27 @@
                 else excessInterestEl.textContent = fmt(tgtExcessInt);
             }
 
-            // Toggle Close button visibility based on conditions
-            try {
+        } catch (e) {
+            console.warn('Failed to update header totals:', e);
+        } 
+
+        // Toggle Close button visibility based on conditions
+        try{
                 const closeBtn = document.getElementById('close-emi-btn');
-                const remainingBalance = toTwoDecimals(window.REMAINING_EMI_DATA?.remaining_balance ?? 0);
-                // Strict zero check using cents to avoid 0.01 residue
-                const remainingZero = (typeof toCents === 'function') ? (toCents(remainingBalance) === 0) : (remainingBalance === 0);
-                // Derive allPaid from counts if available; else fallback to window.IS_ALL_EMI_PAID
-                const totalCount = Number(window.TOTAL_EMI_COUNT || 0);
-                const paidCount = Number(window.PAID_EMI_COUNT || 0);
-                const allPaid = totalCount > 0 ? (paidCount === totalCount) : Boolean(window.IS_ALL_EMI_PAID);
+                const totalCount = Number(window.TOTAL_EMI_COUNT);
+                // console.log('total emi count', totalCount);
+                const paidCount = Number(window.PAID_TRUE_EMI_COUNT);
+                // console.log('paid emi count', paidCount);
                 if (closeBtn) {
-                    if (remainingZero && allPaid) {
+                    if (paidCount === totalCount) {
                         closeBtn.classList.remove('hidden');
                     } else {
                         closeBtn.classList.add('hidden');
                     }
                 }
-            } catch (e) {
-                // no-op if button not present or values not ready
+            }catch(err){
+                console.log('error in toggle close button', err);
             }
-        } catch (e) {
-            console.warn('Failed to update header totals:', e);
-        } 
     }
 
 
@@ -2646,6 +2713,98 @@ function updateAgentAssignmentUI(emiId, agentName) {
       // Optional: clear the stored EMI id
       const idHolder = document.getElementById('unassign-popover-emi-id');
       if (idHolder) idHolder.value = '';
+    }
+
+
+    function openLoanCloseConfirm(loanRefNo) {
+      try {
+        if (!loanRefNo) {
+          window.showToast && showToast('No loan selected to close.', 'error');
+          return;
+        }
+        window._loanCloseRef = loanRefNo;
+        const modal = document.getElementById('loan-close-confirm-modal');
+        const panel = document.getElementById('loan-close-confirm-panel');
+        const txt = document.getElementById('loan-close-confirm-text');
+        if (txt) txt.textContent = `Submit NOC/Close request for Loan #${loanRefNo} to HQ?`;
+    
+        modal.classList.remove('hidden');
+    
+        // Center the panel
+        panel.style.position = 'fixed';
+        panel.style.top = '50%';
+        panel.style.left = '50%';
+        panel.style.transform = 'translate(-50%, -50%)';
+        panel.style.width = 'min(92vw, 360px)';
+      } catch (_) { /* ignore */ }
+    }
+
+    function closeLoanCloseConfirm() {
+      const modal = document.getElementById('loan-close-confirm-modal');
+      if (modal) modal.classList.add('hidden');
+      window._loanCloseRef = null;
+    }
+    
+    async function handleLoanCloseConfirm() {
+      const loanRefNo = window._loanCloseRef;
+      if (!loanRefNo) {
+        window.showToast && showToast('No loan selected to close.', 'error');
+        return;
+      }
+    
+      const btn = document.getElementById('close-emi-btn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+        btn.classList.add('opacity-70', 'cursor-not-allowed');
+      }
+    
+      try {
+        const csrftoken = (typeof getCSRFToken === 'function')
+          ? getCSRFToken()
+          : (document.querySelector('input[name=csrfmiddlewaretoken]')?.value || '');
+    
+        const res = await fetch(`/branch/api/loan-close-request/${encodeURIComponent(loanRefNo)}/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(csrftoken ? { 'X-CSRFToken': csrftoken } : {}),
+          },
+          credentials: 'same-origin',
+          body: JSON.stringify({ remarks: '' }),
+        });
+    
+        const contentType = res.headers.get('content-type') || '';
+        const data = contentType.includes('application/json') ? await res.json().catch(()=> ({})) : null;
+    
+        if (!res.ok) {
+          const msg = (data && (data.detail || data.message)) || `Request failed (${res.status})`;
+          throw new Error(msg);
+        }
+    
+        const msg = (data && data.message) || 'Loan close request submitted.';
+        window.showToast && showToast(msg, 'success');
+    
+        // Set persistent "Requested" state
+        setCloseButtonRequestedState();
+        closeLoanCloseConfirm();
+      } catch (err) {
+        window.showToast && showToast(err.message || 'Failed to submit close request.', 'error');
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Loan Close';
+          btn.classList.remove('opacity-70', 'cursor-not-allowed');
+        }
+      }
+    }
+
+    function setCloseButtonRequestedState() {
+      const btn = document.getElementById('close-emi-btn');
+      if (!btn) return;
+      btn.disabled = true;
+      btn.textContent = 'Requested';
+      btn.classList.remove('bg-red-600', 'hover:bg-red-700');
+      btn.classList.add('bg-gray-300', 'text-gray-600', 'opacity-70', 'cursor-not-allowed');
     }
 </script>
 

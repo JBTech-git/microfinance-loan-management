@@ -31,7 +31,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_http_methods
 import logging
-from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, DisbursementLog, Deductions, LoanEMISchedule, LateFeeSetting
+from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, DisbursementLog, Deductions, LoanEMISchedule, LateFeeSetting, LoanCloseRequest
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q, Sum, Count
 from django.utils import timezone
@@ -2617,6 +2617,137 @@ class EmiScheduleView(LoginRequiredMixin, TemplateView):
         })
         return context
 
+
+@login_required
+def loan_close_requests_list(request):
+    """HQ view: list all LoanCloseRequest across branches with optional status filter."""
+    status_filter = (request.GET.get('status') or '').strip().lower()
+    valid_status = {'pending', 'approved', 'rejected', 'cancelled'}
+
+    qs = (
+        LoanCloseRequest.objects
+        .select_related('loan_application__customer', 'loan_application', 'branch', 'requested_by')
+        .order_by('-requested_at')
+    )
+    if status_filter in valid_status:
+        qs = qs.filter(status=status_filter)
+
+    # Build a simple list for the template to avoid heavy ORM in templates
+    rows = []
+    for r in qs:
+        la = r.loan_application
+        rows.append({
+            'request_id': r.request_id,
+            'loan_ref_no': getattr(la, 'loan_ref_no', ''),
+            'customer': getattr(getattr(la, 'customer', None), 'full_name', '') if la else '',
+            'branch': getattr(r.branch, 'branch_name', '') if r.branch else '',
+            'requested_by': getattr(r.requested_by, 'first_name', '') + ' ' + getattr(r.requested_by, 'last_name', '') if r.requested_by else '',
+            'status': r.status,
+            'requested_at': r.requested_at,
+            'approved_at': r.approved_at,
+        })
+
+    context = {
+        'title': 'Loan Close Requests',
+        'status_filter': status_filter if status_filter in valid_status else '',
+        'requests': rows,
+        'valid_status': sorted(list(valid_status)),
+    }
+    return render(request, 'loan-close/loan_close_requests.html', context)
+
+
+@login_required
+@require_http_methods(["POST"])
+def loan_close_request_action(request, request_id):
+    """HQ view: action on a LoanCloseRequest.
+    Accepts form field 'action' = 'approve' (default) or 'reject'.
+    """
+    lcr = get_object_or_404(LoanCloseRequest, request_id=request_id)
+
+    # Only pending requests can be transitioned
+    if lcr.status != 'pending':
+        return HttpResponseForbidden("Request is not pending.")
+
+    action = (request.POST.get('action') or 'approve').strip().lower()
+
+    if action == 'approve':
+        lcr.status = 'approved'
+        # Set approver fields on approval
+        if isinstance(request.user, HeadquarterEmployee):
+            lcr.approved_by = request.user
+        lcr.approved_at = timezone.now()
+        lcr.save(update_fields=['status', 'approved_by', 'approved_at', 'updated_at'])
+
+        # Email notification to customer (if email exists), with PDF attachment
+        try:
+            la = lcr.loan_application
+            customer = getattr(la, 'customer', None)
+            recipient = getattr(customer, 'email', None)
+            if recipient:
+                subject = f"Loan Close Approved • {la.loan_ref_no}"
+                context = {
+                    'customer_name': getattr(customer, 'full_name', ''),
+                    'loan_ref_no': la.loan_ref_no,
+                    'request_id': lcr.request_id,
+                    'approved_at': lcr.approved_at,
+                    'branch_name': getattr(lcr.branch, 'branch_name', ''),
+                }
+                # HTML and text body
+                html_content = render_to_string('loan/loan_close_email.html', context)
+                text_content = (
+                    f"Dear {context['customer_name']}, your loan close request "
+                    f"{lcr.request_id} for {la.loan_ref_no} has been approved."
+                )
+                from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', None) or 'no-reply@sundaram.local'
+                msg = EmailMultiAlternatives(subject, text_content, from_email, [recipient])
+                msg.attach_alternative(html_content, "text/html")
+
+                # Generate PDF from template if Playwright available
+                pdf_bytes = None
+                try:
+                    pdf_html = render_to_string('loan/loan-close-pdf/loan-close-pdf.html', context)
+                    if async_playwright is not None:
+                        async def _render_pdf(html):
+                            async with async_playwright() as p:
+                                browser = await p.chromium.launch()
+                                page = await browser.new_page()
+                                await page.set_content(html, wait_until="networkidle")
+                                pdf = await page.pdf(format="A4", print_background=True)
+                                await browser.close()
+                                return pdf
+                        pdf_bytes = asyncio.run(_render_pdf(pdf_html))
+                except Exception:
+                    logging.getLogger(__name__).warning("Failed to generate loan close PDF", exc_info=True)
+
+                if pdf_bytes:
+                    filename = f"Loan_Close_Certificate_{la.loan_ref_no}.pdf"
+                    msg.attach(filename, pdf_bytes, 'application/pdf')
+
+                msg.send(fail_silently=True)
+        except Exception:
+            logging.getLogger(__name__).warning("Failed to send loan close approval email", exc_info=True)
+
+    elif action == 'reject':
+        lcr.status = 'rejected'
+        # Clear approver fields on rejection
+        lcr.approved_by = None
+        lcr.approved_at = None
+        # Optional: capture remarks from modal
+        remarks = (request.POST.get('remarks') or '').strip()
+        if remarks:
+            lcr.remarks = remarks
+        lcr.save(update_fields=['status', 'approved_by', 'approved_at', 'remarks', 'updated_at'])
+    else:
+        return HttpResponseForbidden("Invalid action.")
+
+    # Preserve current status filter on redirect
+    status_filter = (request.POST.get('status') or request.GET.get('status') or '').strip().lower()
+    redirect_url = reverse_lazy('hq:loan_close_requests')
+    if status_filter in {'pending', 'approved', 'rejected', 'cancelled'}:
+        redirect_url = f"{redirect_url}?status={status_filter}"
+    return redirect(redirect_url)
+
+
 @require_http_methods(["GET"])
 def hq_dashboard_data(request):
     """JSON endpoint for HQ dashboard cards and charts.
@@ -2858,3 +2989,7 @@ def hq_dashboard_data(request):
         },
     }
     return JsonResponse(payload)
+
+
+def loan_close_email(request):
+    return render(request, 'loan/loan_close_email.html')

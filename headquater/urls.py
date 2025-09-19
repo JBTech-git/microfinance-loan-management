@@ -18,6 +18,7 @@ from .views import (
     EmiLoanListView,
     EmiScheduleView,
 )
+from loan.views import LoanNocPDF
 
 # from branch.views import RepaymentView, upcomingEMIView, EmiScheduleView, upcomingEMIAPIView
 
@@ -57,6 +58,13 @@ urlpatterns = [
     path('api/document-request/', HQDocumentRequestAPI.as_view(), name='hq_document_request_api'),
 
     path('api/document-review/', HQDocumentReviewAPI.as_view(), name='hq_api_document_review'),
+
+    # Loan Close Requests (NOC) listing
+    # path('loan-close-list-view/', loan_close_list_view, name='loan_close_list_view'),
+    path('loan-close-requests/', views.loan_close_requests_list, name='loan_close_requests'),
+    path('loan-close-requests/<str:request_id>/action/', views.loan_close_request_action, name='loan_close_request_action'),
+    path('close-requests/<str:request_id>/noc.pdf', LoanNocPDF.as_view(), name='loan_noc_pdf'),
+    path('loan-close-email/', views.loan_close_email, name='loan_close_email')
     
     # Loan Management URLs
     # path('loan/categories/', loan_category_list, name='loan_category_list'),

@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from .serializers import AgentSerializer
-from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview, LoanPeriod, LoanEMISchedule, EmiAgentAssign, EmiCollectionDetail
+from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview, LoanPeriod, LoanEMISchedule, EmiAgentAssign, EmiCollectionDetail, LoanCloseRequest
 from loan.serializers import LoanApplicationListSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, DocumentRequestSerializer, LoanDisbursedListSerializer, LoanEMIScheduleSerializer
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.views.decorators.csrf import csrf_exempt
@@ -2552,6 +2552,115 @@ class OverDueEmiAPIView(APIView):
                 
         except Exception as e:
             return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class LoanCloseRequestAPI(APIView):
+    def get(self, request, loan_ref_no=None, *args, **kwargs):
+        # Require session auth
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Validate manager and scope
+        try:
+            branch_manager = BranchManager.objects.select_related('branch').get(id=branch_manager_id)
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        if not loan_ref_no:
+            return Response({'detail': 'loan_ref_no is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Find loan for this branch
+        try:
+            loan = LoanApplication.objects.select_related('branch').get(
+                loan_ref_no=loan_ref_no,
+                branch=branch_manager.branch
+            )
+        except LoanApplication.DoesNotExist:
+            return Response({'detail': 'Loan not found for this branch.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Look for a pending request
+        existing = LoanCloseRequest.objects.filter(
+            loan_application=loan,
+            status='pending'
+        ).first()
+
+        if existing:
+            return Response({
+                'pending': True,
+                'request_id': existing.request_id,
+                'status': existing.status,
+                'loan_ref_no': loan.loan_ref_no,
+                'requested_at': existing.requested_at,
+            }, status=status.HTTP_200_OK)
+
+        # Optionally include last (latest) request for display
+        last_req = LoanCloseRequest.objects.filter(loan_application=loan).order_by('-requested_at').first()
+        payload = {'pending': False}
+        if last_req:
+            payload['last_request'] = {
+                'request_id': last_req.request_id,
+                'status': last_req.status,
+                'requested_at': last_req.requested_at,
+            }
+        return Response(payload, status=status.HTTP_200_OK)
+
+    def post(self, request, loan_ref_no=None, *args, **kwargs):
+        # Require session auth
+        branch_manager_id = request.session.get('branch_manager_id')
+        if not branch_manager_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Validate manager and scope
+        try:
+            branch_manager = BranchManager.objects.select_related('branch').get(id=branch_manager_id)
+        except BranchManager.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        if not loan_ref_no:
+            return Response({'detail': 'loan_ref_no is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Find the loan for this manager's branch
+        try:
+            loan = LoanApplication.objects.select_related('branch').get(
+                loan_ref_no=loan_ref_no,
+                branch=branch_manager.branch
+            )
+        except LoanApplication.DoesNotExist:
+            return Response({'detail': 'Loan not found for this branch.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Optional remarks from body
+        remarks = (request.data or {}).get('remarks', '')
+
+        # De-dupe: if a pending request already exists, return it
+        existing = LoanCloseRequest.objects.filter(
+            loan_application=loan,
+            status='pending'
+        ).first()
+        if existing:
+            return Response({
+                'message': 'A pending close request already exists.',
+                'request_id': existing.request_id,
+                'status': existing.status,
+                'loan_ref_no': loan.loan_ref_no,
+            }, status=status.HTTP_200_OK)
+
+        # Create a new request
+        req = LoanCloseRequest.objects.create(
+            loan_application=loan,
+            branch=branch_manager.branch,
+            requested_by=branch_manager,
+            status='pending',
+            remarks=remarks or None,
+        )
+
+        return Response({
+            'message': 'Loan close (NOC) request submitted to HQ.',
+            'request_id': req.request_id,
+            'status': req.status,
+            'loan_ref_no': loan.loan_ref_no,
+        }, status=status.HTTP_201_CREATED)
+        
 
 
 class DisburLoadPDF(TemplateView):

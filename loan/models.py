@@ -597,3 +597,39 @@ class EmiCollectionDetail(models.Model):
 
     def __str__(self):
         return f"{self.collected_id} - {self.loan_application.loan_ref_no if self.loan_application else 'N/A'}"
+
+
+class LoanCloseRequest(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+        ('cancelled', 'Cancelled'),
+    ]
+
+    request_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
+    loan_application = models.ForeignKey('LoanApplication', on_delete=models.CASCADE, related_name='close_requests')
+    branch = models.ForeignKey('headquater.Branch', on_delete=models.SET_NULL, null=True, related_name='loan_close_requests')
+    requested_by = models.ForeignKey('branch.BranchManager', on_delete=models.SET_NULL, null=True, related_name='loan_close_requests_made')
+
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    remarks = models.TextField(blank=True, null=True)
+
+    requested_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    approved_by = models.ForeignKey('headquater.HeadquarterEmployee', on_delete=models.SET_NULL, null=True, blank=True, related_name='loan_close_requests_approved')
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    def save(self, *args, **kwargs):
+        if not self.request_id:
+            import uuid
+            short_uuid = str(uuid.uuid4())[:8].upper()
+            self.request_id = f"NOC-{short_uuid}"
+        super().save(*args, **kwargs)
+
+    class Meta:
+        ordering = ['-requested_at']
+
+    def __str__(self):
+        return f"{self.request_id} - {self.loan_application.loan_ref_no} ({self.status})"

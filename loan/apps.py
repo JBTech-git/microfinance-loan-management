@@ -49,14 +49,14 @@ class LoanConfig(AppConfig):
                         inst_amt = Decimal(str(emi.installment_amount))
                         fee = (inst_amt * percentage / Decimal('100.00'))
                         late_fee = fee.quantize(Decimal('0.00'), rounding=ROUND_HALF_UP)
-                    else:
-                        late_fee = Decimal('0.00')
-                    changed = (
-                        (emi.overdue_days or 0) != overdue_days or
-                        bool(emi.is_overdue) != is_overdue or
-                        Decimal(str(emi.late_fee or 0)).quantize(Decimal('0.00')) != late_fee
-                    )
-                    if changed:
+                    # else:
+                    #     late_fee = Decimal('0.00')
+                    # changed = (
+                    #     (emi.overdue_days or 0) != overdue_days or
+                    #     bool(emi.is_overdue) != is_overdue or
+                    #     Decimal(str(emi.late_fee or 0)).quantize(Decimal('0.00')) != late_fee
+                    # )
+                    # if changed:
                         emi.overdue_days = overdue_days
                         emi.is_overdue = is_overdue
                         emi.late_fee = late_fee
@@ -68,7 +68,7 @@ class LoanConfig(AppConfig):
         def _loop():
             daily_at = getattr(settings, 'EMI_OVERDUE_DEV_DAILY_AT', '00:05')  # format HH:MM
             use_daily = bool(daily_at)
-            interval = int(getattr(settings, 'EMI_OVERDUE_DEV_INTERVAL_SECONDS', '00.05'))
+            interval = int(getattr(settings, 'EMI_OVERDUE_DEV_INTERVAL_SECONDS', 60))
 
             # Track last run date to avoid multiple runs per day in daily mode
             last_run_date = {'date': None}

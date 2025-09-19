@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Loan Close Certificate (NOC)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      @page { size: A4; margin: 24mm 18mm; }
+      body { font-family: Arial, Helvetica, sans-serif; color: #111827; font-size: 12pt; }
+      .header { text-align: center; margin-bottom: 20px; }
+      .brand { font-size: 22pt; font-weight: 700; letter-spacing: 0.3px; }
+      .subtitle { color: #374151; font-size: 12pt; margin-top: 2px; }
+      .divider { height: 2px; background: #111827; margin: 16px 0 24px; }
+      .meta { width: 100%; border-collapse: collapse; }
+      .meta td { padding: 6px 0; vertical-align: top; }
+      .label { color: #6b7280; width: 36%; }
+      .value { color: #111827; width: 64%; }
+      .section { margin: 18px 0; }
+      .title { font-size: 14pt; font-weight: 700; margin: 0 0 8px; }
+      .para { color: #374151; line-height: 1.6; margin: 6px 0; }
+      .foot { margin-top: 28px; color: #6b7280; font-size: 10pt; }
+      .sign { margin-top: 36px; display: flex; justify-content: space-between; }
+      .sign .block { width: 45%; text-align: left; }
+      .sign .line { margin-top: 42px; border-top: 1px solid #9ca3af; padding-top: 6px; color: #374151; font-size: 11pt; }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="brand">SUNDARAM MICROFINANCE</div>
+      <div class="subtitle">Loan Closure Certificate (No Objection Certificate)</div>
+    </div>
+    <div class="divider"></div>
+
+    <div class="section">
+      <div class="title">Certificate Details</div>
+      <table class="meta" role="presentation" aria-hidden="true">
+        <tr>
+          <td class="label">Customer Name</td>
+          <td class="value">{{ customer_name|default:"-" }}</td>
+        </tr>
+        <tr>
+          <td class="label">Loan Reference</td>
+          <td class="value">{{ loan_ref_no }}</td>
+        </tr>
+        <tr>
+          <td class="label">Request ID</td>
+          <td class="value">{{ request_id }}</td>
+        </tr>
+        <tr>
+          <td class="label">Approved At</td>
+          <td class="value">{{ approved_at|date:"Y-m-d H:i" }}</td>
+        </tr>
+        <tr>
+          <td class="label">Branch</td>
+          <td class="value">{{ branch_name|default:"-" }}</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="title">No Objection Statement</div>
+      <p class="para">
+        This is to certify that the above referenced loan account has been reviewed and the
+        corresponding Loan Close (NOC) request has been <strong>approved</strong> by Headquarters on the mentioned date.
+        There are no outstanding objections from the institution’s side with respect to this closure request.
+      </p>
+      <p class="para">
+        Please retain this document for your records. If you require any further confirmation or supporting
+        documentation, kindly contact your branch.
+      </p>
+    </div>
+
+    <div class="sign">
+      <div class="block">
+        <div class="line">Authorized Signatory (HQ)</div>
+      </div>
+      <div class="block" style="text-align: right;">
+        <div class="line">Branch Representative</div>
+      </div>
+    </div>
+
+    <div class="foot">
+      This certificate is system generated and valid without a physical signature.
+    </div>
+  </body>
+</html>
