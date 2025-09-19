@@ -2135,14 +2135,16 @@ function updateAgentAssignmentUI(emiId, agentName) {
         
         // Budget to cascade across subsequent EMIs
         let amountBudget = toTwoDecimals(window.COLLECTED_EMI_AMOUNTS?.get(idStr) || 0);
-        const total_emi = Math.floor(amountBudget / (emiAmount || 0));
+        let total_emi = Math.floor(amountBudget / (emiAmount || 0));
         let remain_balance = fromCents(toCents(amountBudget) % toCents(emiAmount || 0));
         console.log('receive: amount=', amountBudget, 'full_emis=', total_emi, 'remain=', remain_balance);
         if (fetchRemainingBalance && fetchRemainingBalance > 0) {
             amountBudget = toTwoDecimals(fetchRemainingBalance + amountBudget);
+            total_emi = Math.floor(amountBudget / (emiAmount || 0));
             remain_balance = fromCents(toCents(amountBudget) % toCents(emiAmount || 0));
         }else{
             amountBudget = toTwoDecimals(amountBudget);
+            total_emi = Math.floor(amountBudget / (emiAmount || 0));
             remain_balance = fromCents(toCents(amountBudget) % toCents(emiAmount || 0));
         }
         // let amountBudget = toTwoDecimals(window.COLLECTED_EMI_AMOUNTS?.get(idStr) || 0);
@@ -2161,7 +2163,7 @@ function updateAgentAssignmentUI(emiId, agentName) {
         //     remain_balance = fromCents(toCents(amountBudget) % toCents(emiAmount));
         // }
 
-        console.log('receive: after amount=', amountBudget, '+',fetchRemainingBalance, 'after full_emis=', total_emi, 'after remain=', remain_balance);
+        console.log('receive: after amount=', amountBudget, '-',fetchRemainingBalance, 'after full_emis=', total_emi, 'after remain=', remain_balance);
 
         let principalBudget = toTwoDecimals(window.COLLECTED_EMI_PRINCIPAL_AMOUNTS?.get(idStr) || 0);
         const total_principal = Math.floor(principalBudget / (principal_amount || 0));
@@ -2209,6 +2211,29 @@ function updateAgentAssignmentUI(emiId, agentName) {
             let lastProcessedIndex = startIndex - 1;
  
             let anyVerified = false;
+
+            // Ensure last EMI verifies when combined budgets suffice; avoid rounding traps
+            if (isLastEmi && toCents(remainingForFulls) >= toCents(emiAmount)) {
+              if (toCents(remainingPrincipal) < toCents(principal_amount)) {
+                remainingPrincipal = toTwoDecimals(principal_amount);
+              }
+              if (toCents(remainingInterest) < toCents(interest_amount)) {
+                remainingInterest = toTwoDecimals(interest_amount);
+              }
+            }
+            
+            // Pre-check: if we cannot fully cover the first row, abort before any DB writes
+            const canCoverFirst = (
+              toCents(remainingForFulls)  >= toCents(emiAmount) &&
+              toCents(remainingPrincipal) >= toCents(principal_amount) &&
+              toCents(remainingInterest)  >= toCents(interest_amount)
+            );
+            if (!canCoverFirst) {
+              btn.disabled = false;
+              btn.textContent = 'Receive';
+              window.showToast && showToast('No EMI verified. Ensure the combined collected amount and any excess fully covers the EMI.', 'error');
+              return;
+            }
  
              for (let i = startIndex; i < rows.length && remainingForFulls > 0; i++) {
                  const row = rows[i];
