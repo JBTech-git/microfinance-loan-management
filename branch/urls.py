@@ -5,13 +5,7 @@ from .views import (
     BranchDashboardView,
     branch_home,
     BranchProfileView,
-    AgentCreateAPIView,
-    AgentListAPIView,
-    AgentUpdateAPIView,
-    AgentListView,
-    AgentOverviewView,
-    AgentCreateView,
-    AgentEditView,
+    
     BranchManagerLoginAPIView,
     branch_login_page,
     branch_logout,
@@ -71,7 +65,10 @@ from loan.views import (
     GetEmiCollectionDetailAPI, EmiReCollectAPI, GetEmiCollectionDetailByEmiAPI, 
     NewLaonApplicationPdf, EmiCollectedOnlyDataAPI, EmiLateFeeAPIView,
 )
+from .agentview import AgentCreateAPIView, AgentListAPIView, AgentUpdateAPIView, AgentListView, AgentOverviewView, AgentCreateView, AgentEditView
 
+from .rbacview import role_list, role_create, role_edit
+from .empview import employee_list, employee_create, employee_edit, employee_detail
 app_name = 'branch'
 
 # handler403 = permission_denied_view
@@ -89,6 +86,23 @@ urlpatterns = [
     # Branch manager login API
     path('api/branch_manager/login/', BranchManagerLoginAPIView.as_view(), name='api_branch_manager_login'),
      path('api/manager-info/', branch_manager_info_api, name='branch_manager_info_api'),
+    
+
+    #Role & Permission Management
+    path('roles/', role_list, name='role_list'),
+    path('roles/create/', role_create, name='role_create'),
+    path('role/<str:role_id>/edit', role_edit, name='role_edit'),
+    # path('role/<str:role_id>/detail', role_create, name='role_detail'),
+
+    #Employee Management
+    path('employees/', employee_list, name='employee_list'),
+    path('employees/create/', employee_create, name='employee_create'),
+    path('employee/<str:employee_id>/edit', employee_edit, name='employee_edit'),
+    path('employee/<str:employee_id>/detail', employee_detail, name='employee_detail'),
+
+    # path('api/role-management/', RoleManagementAPIView.as_view(), name='api_role_management'),
+
+
     
     # Dashboard (requires authentication)
     path('dashboard/', BranchDashboardView.as_view(), name='dashboard'),
@@ -129,7 +143,7 @@ urlpatterns = [
     name='api_hq_approved_applications'),
     path('api/hq-rejected-applications/', BranchApplicationRejectedViewByHQAPI.as_view(), name='api_hq_rejected_applications'),
     path('loan/new-loan-application-pdf/', NewLaonApplicationPdf.as_view(), name='new_loan_application_pdf'),
-    path('loan/loan-disbursed-pdf/', DisburLoadPDF.as_view(), name='loan_disbursed_pdf')
+    path('loan/loan-disbursed-pdf/', DisburLoadPDF.as_view(), name='loan_disbursed_pdf'),
 
 ]
 

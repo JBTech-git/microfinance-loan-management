@@ -12,7 +12,7 @@ from django.contrib import messages
 from django.http import JsonResponse, HttpResponseRedirect, HttpResponse
 from django.contrib.auth.hashers import make_password
 from django.db import transaction
-from branch.models import BranchManager
+from branch.models import BranchEmployee
 from .models import HeadquarterEmployee, Role, Branch, HeadquartersWallet, HeadquartersTransactions, FundTransfers
 from .forms import (HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, 
                    HQAuthenticationForm, RoleForm, UserEditForm, BranchForm, BranchManagerForm, 
@@ -21,11 +21,11 @@ from .forms import (HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRe
 
 # BranchTransferForm
 
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from .decorators import (
     require_super_admin, require_user_management_access, require_role_management_access,
     require_create_user_permission, require_edit_user_permission, require_delete_user_permission,
-    require_branch_management_access
+    require_branch_management_access, require_permissions_for_class, require_permission
 )
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseForbidden
@@ -44,6 +44,8 @@ except ImportError:
 import json
 import csv
 from io import StringIO
+
+User = get_user_model()
 
 class HQDashboardView(LoginRequiredMixin, TemplateView):
     template_name = 'hq/dashboard.html'
@@ -134,8 +136,12 @@ class HQLogoutView(LoginRequiredMixin, TemplateView):
         messages.success(request, 'You have been logged out successfully.')
         return redirect('hq:login')
 
-## for role management ##
-@method_decorator(require_role_management_access, name='dispatch')
+#==========================================================================================
+#                                 ROLE OPERATIONS STARTS                                  #
+#==========================================================================================
+
+# @method_decorator(require_role_management_access, name='dispatch')
+@require_permissions_for_class('headquater.view_role')
 class RoleManagementView(LoginRequiredMixin, View):
     template_name = 'rollmanage/role_management.html'
 
@@ -159,41 +165,41 @@ class RoleManagementView(LoginRequiredMixin, View):
             'roles': roles
         })
 
-def permission_denied_view(request, exception=None):
-    return render(request, 'hq/403.html', {
-        'title': 'Access Denied',
-        'message': str(exception) if exception else 'You do not have permission to access this page.'
-    }, status=403)
+# def permission_denied_view(request, exception=None):
+#     return render(request, 'hq/403.html', {
+#         'title': 'Access Denied',
+#         'message': str(exception) if exception else 'You do not have permission to access this page.'
+#     }, status=403)
 
-def check_headquarters_admin(user):
-    if not isinstance(user, HeadquarterEmployee):
-        raise PermissionDenied(
-            "You must be a HeadquarterEmployee user to access this page. "
-            "Please contact the administrator to convert your account."
-        )
-    if not user.is_headquater_admin:
-        raise PermissionDenied(
-            "You must be a HeadquarterEmployee admin to access this page. "
-            "Please contact the administrator to grant you admin privileges."
-        )
+# def check_headquarters_admin(user):
+#     if not isinstance(user, HeadquarterEmployee):
+#         raise PermissionDenied(
+#             "You must be a HeadquarterEmployee user to access this page. "
+#             "Please contact the administrator to convert your account."
+#         )
+#     if not user.is_headquater_admin:
+#         raise PermissionDenied(
+#             "You must be a HeadquarterEmployee admin to access this page. "
+#             "Please contact the administrator to grant you admin privileges."
+#         )
 
-@require_super_admin
+@require_permission('headquater.add_role')
 def create_role(request):
     if request.method == 'POST':
         form = RoleForm(request.POST)
         if form.is_valid():
             role = form.save()
             messages.success(request, f'Role {role.name} has been created successfully.')
-            return redirect('hq:role_list')
+            return redirect('hq:role_management')
     else:
         form = RoleForm()
     
-    return render(request, 'headquater/role_form.html', {
+    return render(request, 'rollmanage/role_form.html', {
         'form': form,
         'title': 'Create New Role'
     })
 
-@require_super_admin
+@require_permission('headquater.change_role')
 def edit_role(request, role_id):
     role = get_object_or_404(Role, id=role_id)
     if request.method == 'POST':
@@ -201,25 +207,26 @@ def edit_role(request, role_id):
         if form.is_valid():
             form.save()
             messages.success(request, f'Role {role.name} has been updated successfully.')
-            return redirect('hq:role_list')
+            return redirect('hq:role_management')
     else:
         form = RoleForm(instance=role)
     
-    return render(request, 'headquater/role_form.html', {
+    return render(request, 'rollmanage/role_form.html', {
         'form': form,
         'title': f'Edit Role: {role.name}'
     })
 
-@require_role_management_access
+@require_permission('headquater.view_role')
 def role_list(request):
     roles = Role.objects.all()
-    return render(request, 'hq/role_list.html', {
+    return render(request, 'rollmanage/role_management.html', {
         'roles': roles,
         'title': 'Role List'
     })
 
 ## for user management ##
-@require_user_management_access
+# @require_user_management_access
+@require_permission('headquater.view_headquarteremployee')
 def user_list(request):
     users = HeadquarterEmployee.objects.all()
     roles = Role.objects.all()
@@ -229,7 +236,17 @@ def user_list(request):
         'title': 'User List'
     })
 
-@require_create_user_permission
+# @require_create_user_permission
+@require_permission('headquater.add_headquarteremployee')
+def add_user(request):
+    roles = Role.objects.all()
+    return render(request, 'userAuth/user_form.html', {
+        'roles': roles,
+        'title': 'Add New User'
+    })
+
+# @require_create_user_permission
+@require_permission('headquater.add_headquarteremployee')
 def register_role_user(request):
     if request.method == 'POST':
         form = RoleUserRegistrationForm(request.POST)
@@ -253,7 +270,7 @@ def register_role_user(request):
                     'errors': form.errors
                 })
             # For regular form submission, render the form with errors
-            return render(request, 'hq/register_role_user.html', {
+            return render(request, 'userAuth/user_form.html', {
                 'form': form,
                 'title': 'Register New User'
             })
@@ -265,7 +282,16 @@ def register_role_user(request):
         'title': 'Register New User'
     })
 
-@require_edit_user_permission
+#==========================================================================================
+#                                 ROLE OPERATIONS ENDS                                    #
+#==========================================================================================
+
+#==========================================================================================
+#                                 USER OPERATIONS STARTS                                  #
+#==========================================================================================
+
+# @require_edit_user_permission
+@require_permission('headquater.change_headquarteremployee')
 def edit_user(request, user_id):
     user = get_object_or_404(HeadquarterEmployee, id=user_id)
     if request.method == 'POST':
@@ -296,37 +322,41 @@ def edit_user(request, user_id):
             })
     else:
         form = UserEditForm(instance=user)
+        roles = Role.objects.all()
     
-    return render(request, 'hq/register_role_user.html', {
+    return render(request, 'userAuth/user_form.html', {
         'form': form,
+        'roles': roles,
         'title': f'Edit User: {user.username}'
     })
 
-@require_edit_user_permission
-def get_user_data(request, user_id):
-    """Get user data for edit modal via AJAX"""
-    user = get_object_or_404(HeadquarterEmployee, id=user_id)
-    roles = Role.objects.all()
+# @require_edit_user_permission
+# @require_permission('change_headquarteremployee')
+# def get_user_data(request, user_id):
+#     """Get user data for edit modal via AJAX"""
+#     user = get_object_or_404(HeadquarterEmployee, id=user_id)
+#     roles = Role.objects.all()
     
-    user_data = {
-        'id': user.id,
-        'username': user.username,
-        'email': user.email,
-        'phone_number': user.phone_number or '',
-        'address': user.address or '',
-        'role_id': user.role.id if user.role else '',
-        'is_active': user.is_active,
-    }
+#     user_data = {
+#         'id': user.id,
+#         'username': user.username,
+#         'email': user.email,
+#         'phone_number': user.phone_number or '',
+#         'address': user.address or '',
+#         'role_id': user.role.id if user.role else '',
+#         'is_active': user.is_active,
+#     }
     
-    roles_data = [{'id': role.id, 'name': role.name} for role in roles]
+#     roles_data = [{'id': role.id, 'name': role.name} for role in roles]
     
-    return JsonResponse({
-        'success': True,
-        'user': user_data,
-        'roles': roles_data
-    })
+#     return JsonResponse({
+#         'success': True,
+#         'user': user_data,
+#         'roles': roles_data
+#     })
 
-@require_delete_user_permission
+# @require_delete_user_permission
+@require_permission('headquater.delete_headquarteremployee')
 def delete_user(request, user_id):
     """Delete user via AJAX"""
     user = get_object_or_404(HeadquarterEmployee, id=user_id)
@@ -360,17 +390,86 @@ def delete_user(request, user_id):
             'message': f'Error deleting user: {str(e)}'
         })
 
-## for branch management ##
-@require_branch_management_access
+#==========================================================================================
+#                                  USER OPERATIONS ENDS                                   #
+#==========================================================================================
+
+
+#==========================================================================================
+#                                BRANCH OPERATIONS STARTS                                 #
+#==========================================================================================
+
+# @require_permission('headquater.view_branch')
+# def branch_list(request):
+#     branches = Branch.objects.all()
+#     branch_list = []
+#     for branch in branches:
+#         manager = branch.managers.first()
+#         manager_id = manager.manager_id if manager else ''
+#         branch_list.append({
+#             'branch_id': branch.branch_id,
+#             'branch_name': branch.branch_name,
+#             'address_line_1': branch.address_line_1 or '',
+#             'address_line_2': branch.address_line_2 or '',
+#             'city': branch.city or '',
+#             'state': branch.state or '',
+#             'postal_code': branch.postal_code or '',
+#             'country': branch.country or '',
+#             'district': branch.district or '',
+#             'contact_number': branch.contact_number or '',
+#             'email': branch.email or '',
+#             'manager_id': manager_id,
+#             'status': branch.status,
+#         })
+#     form = BranchForm()
+#     return render(request, 'branch/branch.html', {
+#         'branches': branch_list,
+#         'form': form,
+#         'title': 'Branch List'
+#     })
+
+# @require_permission('headquater.view_branch')
+# def branch_list(request):
+#     branches = Branch.objects.all()
+#     branch_list = []
+#     for branch in branches:
+#         # Get the branch manager (employee where is_manager=True for this branch)
+#         manager = branch.employees.filter(is_manager=True).first()
+#         manager_name = f"{manager.first_name} {manager.last_name}" if manager else ''
+#         manager_id = manager.employee_id if manager else ''
+        
+#         branch_list.append({
+#             'branch_id': branch.branch_id,
+#             'branch_name': branch.branch_name,
+#             'manager_name': manager_name,  # Added manager's full name
+#             'manager_id': manager_id,
+#             'address_line_1': branch.address_line_1 or '',
+#             'address_line_2': branch.address_line_2 or '',
+#             'city': branch.city or '',
+#             'state': branch.state or '',
+#             'postal_code': branch.postal_code or '',
+#             'country': branch.country or '',
+#             'district': branch.district or '',
+#             'contact_number': branch.contact_number or '',
+#             'email': branch.email or '',
+#         })
+
+
+@require_permission('headquater.view_branch')
 def branch_list(request):
-    branches = Branch.objects.all()
+    from branch.models import BranchEmployee  # Add this import at the top of your file
+    branches = Branch.objects.all().prefetch_related('employees')
     branch_list = []
+    
     for branch in branches:
-        manager = branch.managers.first()
-        manager_id = manager.manager_id if manager else ''
+        # Get the branch manager (employee where is_manager=True for this branch)
+        manager = branch.employees.filter(is_manager=True).first()
+        
         branch_list.append({
             'branch_id': branch.branch_id,
             'branch_name': branch.branch_name,
+            'manager_name': f"{manager.first_name} {manager.last_name}" if manager else '',
+            'manager_id': manager.manager_id if manager else '',
             'address_line_1': branch.address_line_1 or '',
             'address_line_2': branch.address_line_2 or '',
             'city': branch.city or '',
@@ -380,9 +479,9 @@ def branch_list(request):
             'district': branch.district or '',
             'contact_number': branch.contact_number or '',
             'email': branch.email or '',
-            'manager_id': manager_id,
-            'status': branch.status,
+            'status': branch.status  # Added status back as it was in the original code
         })
+    
     form = BranchForm()
     return render(request, 'branch/branch.html', {
         'branches': branch_list,
@@ -391,7 +490,7 @@ def branch_list(request):
     })
 
 
-@require_branch_management_access  
+@require_permission('headquater.view_branch')
 def branch_overview(request, branch_id):
     branch = get_object_or_404(Branch, branch_id=branch_id)
     # All applications for this branch
@@ -694,7 +793,7 @@ def branch_overview(request, branch_id):
     return render(request, 'branch/branch_overview.html', context)
 
 
-@require_branch_management_access
+@require_permission('headquater.add_branch')
 def register_branch(request):
     try:
         if request.method == 'POST':
@@ -717,13 +816,16 @@ def register_branch(request):
                     # Save branch first
                     branch = form.save(commit=False)
                     branch.created_by = request.user
-                    branch.save()
 
                     # Save branch manager
                     manager = manager_form.save(commit=False)
                     manager.branch = branch
-                    manager.created_by = request.user
+                    manager.is_manager = True
+                    manager.is_verified = True
+                    manager.created_by = request.user.id
+
                     try:
+                        branch.save()
                         manager.save()
                     except Exception as manager_error:
                         logger = logging.getLogger(__name__)
@@ -738,14 +840,22 @@ def register_branch(request):
                             return redirect('hq:branch_management')
 
                     if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+                        # Update branch's manager_id
+                        branch.manager_id = manager.manager_id
+                        branch.save(update_fields=['manager_id'])
+                        
                         return JsonResponse({
                             'success': True,
                             'message': f'Branch {branch.branch_name} and manager have been created successfully.',
                             'branch_id': branch.branch_id
                         })
                     else:
+                        # Update branch's manager_id for non-AJAX requests too
+                        branch.manager_id = manager.manager_id
+                        branch.save(update_fields=['manager_id'])
                         messages.success(request, f'Branch {branch.branch_name} and manager have been created successfully.')
                         return redirect('hq:branch_management')
+
                 except Exception as e:
                     logger = logging.getLogger(__name__)
                     logger.error(f'Error saving branch or manager: {str(e)}', exc_info=True)
@@ -817,7 +927,7 @@ def register_branch(request):
             'title': 'Create New Branch'
         })
 
-@require_branch_management_access
+@require_permission('headquater.view_branch')
 def get_branch_data(request, branch_id):
     """Get branch data for edit modal via AJAX"""
     branch = get_object_or_404(Branch, pk=branch_id)
@@ -838,16 +948,100 @@ def get_branch_data(request, branch_id):
     }
     return JsonResponse({'success': True, 'branch': branch_data})
 
+# @require_http_methods(["GET", "POST"])
+# @require_permission('headquater.change_branch')
+# def edit_branch(request, branch_id):
+#     branch = get_object_or_404(Branch, pk=branch_id)
+#     # Fetch the related BranchManager (assuming one manager per branch)
+#     manager = None
+#     try:
+#         manager = branch.managers.first()
+#     except Exception:
+#         pass
+
+#     if request.method == 'POST':
+#         form = BranchForm(request.POST, instance=branch, prefix='branch')
+#         manager_form = BranchManagerForm(request.POST, instance=manager, prefix='manager')
+        
+#         # Validate forms
+#         branch_valid = form.is_valid()
+#         manager_valid = manager_form.is_valid()
+        
+#         if branch_valid and manager_valid:
+#             try:
+#                 # Save branch first
+#                 branch = form.save()
+                
+#                 # Handle manager update/creation
+#                 manager_instance = manager_form.save(commit=False)
+#                 manager_instance.branch = branch
+                
+#                 # Only update password if provided
+#                 if manager_form.cleaned_data.get('password'):
+#                     manager_instance.password = make_password(manager_form.cleaned_data['password'])
+                
+#                 manager_instance.save()
+                
+#                 if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+#                     return JsonResponse({
+#                         'success': True,
+#                         'message': f'Branch {branch.branch_name} and manager have been updated successfully.',
+#                         'redirect_url': str(reverse_lazy('hq:branch_management'))
+#                     })
+#                 messages.success(request, f'Branch {branch.branch_name} and manager have been updated successfully.')
+#                 return redirect('hq:branch_management')
+#             except Exception as e:
+#                 logger = logging.getLogger(__name__)
+#                 logger.error(f'Error updating branch: {str(e)}', exc_info=True)
+#                 if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+#                     return JsonResponse({
+#                         'success': False,
+#                         'message': f'Error updating branch: {str(e)}'
+#                     }, status=500)
+#                 messages.error(request, f'Error updating branch: {str(e)}')
+#                 return render(request, 'branch/branch_edit_form.html', {
+#                     'form': form, 
+#                     'manager_form': manager_form, 
+#                     'branch': branch
+#                 })
+#         else:
+#             # Handle form errors
+#             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+#                 errors = {}
+#                 if not branch_valid:
+#                     errors.update({f'branch-{k}': v for k, v in form.errors.items()})
+#                 if not manager_valid:
+#                     errors.update({f'manager-{k}': v for k, v in manager_form.errors.items()})
+#                 return JsonResponse({
+#                     'success': False,
+#                     'message': 'Please correct the errors below:',
+#                     'errors': errors
+#                 }, status=400)
+#             return render(request, 'branch/branch_edit_form.html', {
+#                 'form': form, 
+#                 'manager_form': manager_form, 
+#                 'branch': branch
+#             })
+#     else:
+#         # GET request - initialize forms
+#         form = BranchForm(instance=branch, prefix='branch')
+#         manager_form = BranchManagerForm(instance=manager, prefix='manager')
+#         return render(request, 'branch/branch_edit_form.html', {
+#             'form': form, 
+#             'manager_form': manager_form, 
+#             'branch': branch
+#         })
+
+
+
 @require_http_methods(["GET", "POST"])
-@require_branch_management_access
+@require_permission('headquater.change_branch')
 def edit_branch(request, branch_id):
     branch = get_object_or_404(Branch, pk=branch_id)
-    # Fetch the related BranchManager (assuming one manager per branch)
-    manager = None
-    try:
-        manager = branch.managers.first()
-    except Exception:
-        pass
+    # Fetch the branch manager (employee where is_manager=True for this branch)
+    manager = branch.employees.filter(is_manager=True).first()
+
+    print(request.method)
 
     if request.method == 'POST':
         form = BranchForm(request.POST, instance=branch, prefix='branch')
@@ -859,18 +1053,37 @@ def edit_branch(request, branch_id):
         
         if branch_valid and manager_valid:
             try:
-                # Save branch first
-                branch = form.save()
-                
-                # Handle manager update/creation
-                manager_instance = manager_form.save(commit=False)
-                manager_instance.branch = branch
-                
-                # Only update password if provided
-                if manager_form.cleaned_data.get('password'):
-                    manager_instance.password = make_password(manager_form.cleaned_data['password'])
-                
-                manager_instance.save()
+                with transaction.atomic():
+                    # Save branch first
+                    branch = form.save()
+                    
+                    # Handle manager update/creation
+                    manager_instance = manager_form.save(commit=False)
+                    manager_instance.branch = branch
+                    manager_instance.is_manager = True  # Ensure this is set to True
+                    
+                    # Only update password if provided
+                    if manager_form.cleaned_data.get('password'):
+                        manager_instance.password = make_password(manager_form.cleaned_data['password'])
+                    
+                    # Generate employee_id if new manager
+                    if not manager_instance.employee_id:
+                        from branch.models import BranchEmployee
+                        last_employee = BranchEmployee.objects.filter(
+                            branch=branch
+                        ).order_by('-employee_id').first()
+                        if last_employee and last_employee.employee_id.isdigit():
+                            new_id = str(int(last_employee.employee_id) + 1).zfill(4)
+                        else:
+                            new_id = "0001"
+                        manager_instance.employee_id = new_id
+                    
+                    manager_instance.save()
+                    
+                    # Update manager_id in branch if it's different
+                    if branch.manager_id != manager_instance.manager_id:
+                        branch.manager_id = manager_instance.manager_id
+                        branch.save(update_fields=['manager_id'])
                 
                 if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                     return JsonResponse({
@@ -880,6 +1093,7 @@ def edit_branch(request, branch_id):
                     })
                 messages.success(request, f'Branch {branch.branch_name} and manager have been updated successfully.')
                 return redirect('hq:branch_management')
+                
             except Exception as e:
                 logger = logging.getLogger(__name__)
                 logger.error(f'Error updating branch: {str(e)}', exc_info=True)
@@ -889,11 +1103,6 @@ def edit_branch(request, branch_id):
                         'message': f'Error updating branch: {str(e)}'
                     }, status=500)
                 messages.error(request, f'Error updating branch: {str(e)}')
-                return render(request, 'branch/branch_edit_form.html', {
-                    'form': form, 
-                    'manager_form': manager_form, 
-                    'branch': branch
-                })
         else:
             # Handle form errors
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
@@ -907,22 +1116,27 @@ def edit_branch(request, branch_id):
                     'message': 'Please correct the errors below:',
                     'errors': errors
                 }, status=400)
-            return render(request, 'branch/branch_edit_form.html', {
-                'form': form, 
-                'manager_form': manager_form, 
-                'branch': branch
-            })
     else:
         # GET request - initialize forms
         form = BranchForm(instance=branch, prefix='branch')
-        manager_form = BranchManagerForm(instance=manager, prefix='manager')
-        return render(request, 'branch/branch_edit_form.html', {
-            'form': form, 
-            'manager_form': manager_form, 
-            'branch': branch
-        })
+        initial = {}
+        if manager:
+            initial = {
+                'first_name': manager.first_name,
+                'last_name': manager.last_name,
+                'email': manager.email,
+                'phone_number': manager.phone_number,
+                # Add other fields as needed
+            }
+        manager_form = BranchManagerForm(instance=manager, prefix='manager', initial=initial)
+    
+    return render(request, 'branch/branch_edit_form.html', {
+        'form': form, 
+        'manager_form': manager_form, 
+        'branch': branch
+    })
 
-@require_branch_management_access
+@require_permission('headquater.delete_branch')
 def delete_branch(request, branch_id):
     if request.method != 'POST':
         return JsonResponse({'success': False, 'message': 'Invalid request method.'}, status=405)
@@ -993,6 +1207,16 @@ class HQLoanListView(LoginRequiredMixin, TemplateView):
         context['branches'] = Branch.objects.all().order_by('branch_name')  # Provide branches for filter UI
         return context
 
+
+#==========================================================================================
+#                                BRANCH OPERATIONS ENDS                                   #
+#==========================================================================================
+
+#==========================================================================================
+#                                LOAN OPERATIONS STARTS                                   #
+#==========================================================================================
+
+# @require_permission('headquater.view_loan')
 class HQLoanDetailView(LoginRequiredMixin, TemplateView):
     template_name = 'loan/loan_detailview.html'
 
@@ -1599,17 +1823,31 @@ def loan_monitoring(request):
         'periodList': periodList,
     })
 
-
-
+@require_permissions_for_class('loan.view_disbursementlog')
 class LoanDisbursementList(LoginRequiredMixin, TemplateView):
     template_name = 'loan-disbursement/disbursement.html'
+    # permission_required = 'loan.view_disbursementlog'
+    # permission_denied_message = "You don't have permission to view this page."
+    
+    # def has_permission(self):
+    #     # Allow super admins or users with the specific permission
+    #     return (self.request.user.is_superuser or super().has_permission())
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['loan_disbursement'] = LoanApplication.objects.filter(status='hq_approved').select_related('customer', 'branch', 'agent',).prefetch_related('loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate')
+        # if self.request.user.is_headquater_admin or self.request.user.has_perm('loan.view_disbursementlog'):
+        context['loan_disbursement'] = LoanApplication.objects.filter(
+            status='hq_approved'
+        ).select_related(
+            'customer', 'branch', 'agent'
+        ).prefetch_related(
+            'loan_details__loan_category', 
+            'loan_details__tenure', 
+            'loan_details__interest_rate'
+        )
         return context
 
-
+@require_permissions_for_class('loan.view_disbursementlog')
 class LoanDisbursementDetail(LoginRequiredMixin, TemplateView):
     template_name = 'loan-disbursement/disbursementDetail.html'
 
@@ -1696,7 +1934,7 @@ class LoanDisbursementDetail(LoginRequiredMixin, TemplateView):
             messages.error(request, context['error'])
             return self.render_to_response(context)
 
-
+@require_permissions_for_class('loan.view_disbursementlog')
 class DisbursementHold(LoginRequiredMixin, TemplateView):
     template_name = 'loan-disbursement/disbursementHold.html'
 
@@ -1705,6 +1943,7 @@ class DisbursementHold(LoginRequiredMixin, TemplateView):
        context['loan_disbursement'] = LoanApplication.objects.filter(status='disbursed').select_related('customer', 'branch', 'agent',).prefetch_related('loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate')
        return context
 
+@require_permissions_for_class('loan.view_disbursementlog')
 class DisbursementHoldDetail(LoginRequiredMixin, TemplateView):
     template_name = 'loan-disbursement/disbursementHoldDetail.html'
 
@@ -1724,6 +1963,7 @@ class DisbursementHoldDetail(LoginRequiredMixin, TemplateView):
             context['app'] = None
         return context
 
+@require_permissions_for_class('loan.view_disbursementlog')
 class DisbursedAndFundRelease(LoginRequiredMixin, TemplateView):
     template_name = 'loan-disbursement/disbursedFundRelease.html'
 
@@ -2254,6 +2494,7 @@ class HQWallet(LoginRequiredMixin, View):
         return render(request, self.template_name, context)
 
 
+@require_permissions_for_class('view_loanapplication')
 class EmiLoanListView(TemplateView):
     template_name = 'loan_servicing/emi_loan_list.html'
 
