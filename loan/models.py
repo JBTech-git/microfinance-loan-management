@@ -610,7 +610,7 @@ class LoanCloseRequest(models.Model):
     request_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
     loan_application = models.ForeignKey('LoanApplication', on_delete=models.CASCADE, related_name='close_requests')
     branch = models.ForeignKey('headquater.Branch', on_delete=models.SET_NULL, null=True, related_name='loan_close_requests')
-    requested_by = models.ForeignKey('branch.BranchManager', on_delete=models.SET_NULL, null=True, related_name='loan_close_requests_made')
+    requested_by = models.ForeignKey('branch.BranchEmployee', on_delete=models.SET_NULL, null=True, related_name='loan_close_requests_made')
 
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     remarks = models.TextField(blank=True, null=True)
