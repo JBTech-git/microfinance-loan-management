@@ -1285,26 +1285,32 @@ class EmiReCollectAPI(APIView):
         }, status=status.HTTP_200_OK)
 
 
+# file: loan/views.py
 class EmiLateFeeAPIView(APIView):
     def get(self, request, emi_id):
         try:
-            emi = LoanEMISchedule.objects.get(id=emi_id)
-            late_fee = emi.late_fee
-            return Response(
-                {
-                    'emi_id': emi_id,
-                    'loan_ref_no': emi.loan_application.loan_ref_no,
-                    'late_fee': late_fee,
-                    'is_overdue': emi.is_overdue,
-                    'overdue_days': emi.overdue_days,
-                    'is_paid': emi.is_paid,
-                    'status': emi.status,
-                    'installment_amount': emi.installment_amount,
-                },
-                status=status.HTTP_200_OK
-            )
+            emi = LoanEMISchedule.objects.select_related('loan_application').get(id=emi_id)
         except LoanEMISchedule.DoesNotExist:
             return Response({'detail': 'EMI not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            data = {
+                'emi_id': emi.id,
+                'loan_ref_no': getattr(emi.loan_application, 'loan_ref_no', None),
+                'late_fee': float(getattr(emi, 'late_fee', 0) or 0),
+                'is_overdue': bool(getattr(emi, 'is_overdue', False)),
+                'overdue_days': int(getattr(emi, 'overdue_days', 0) or 0),
+                # Model uses 'paid' boolean; expose 'is_paid' for convenience
+                'is_paid': bool(getattr(emi, 'paid', False)),
+                'installment_amount': float(getattr(emi, 'installment_amount', 0) or 0),
+            }
+            # Only include status if it actually exists on your model
+            if hasattr(emi, 'status'):
+                data['status'] = getattr(emi, 'status', None)
+
+            return Response(data, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class GetEmiCollectionDetailAPI(APIView):
     def get(self, request):
