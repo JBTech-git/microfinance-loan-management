@@ -18,6 +18,8 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"> -->
 
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
     {% block extra_head %}{% endblock %}
 
     <!-- Custom CSS -->
@@ -78,6 +80,53 @@
 
     <!-- Toast Notification -->
     <div id="toast-container" class="fixed top-5 right-5 z-999999 space-y-2"></div>
+
+    {% if messages %}
+        {% for message in messages %}
+        <script>
+            const Toast = Swal.mixin({
+                toast: true,
+                position: "bottom-end",
+                showConfirmButton: false,
+                timer: 5000,
+                timerProgressBar: true,
+                didOpen: (toast) => {
+                    toast.onmouseenter = Swal.stopTimer;
+                    toast.onmouseleave = Swal.resumeTimer;
+                }
+            });
+            
+            // Determine the icon based on message level
+            let icon = 'info';
+            {% if message.tags %}
+                {% if 'error' in message.tags %}
+                    icon = 'error';
+                {% elif 'warning' in message.tags %}
+                    icon = 'warning';
+                {% elif 'success' in message.tags %}
+                    icon = 'success';
+                {% elif 'info' in message.tags %}
+                    icon = 'info';
+                {% endif %}
+            {% endif %}
+            
+            Toast.fire({
+                icon: icon,
+                title: '{{ message|escapejs }}',
+                background: icon === 'error' ? '#FEE2E2' : 
+                        (icon === 'warning' ? '#FEF3C7' : 
+                        (icon === 'success' ? '#D1FAE5' : '#E0F2FE')),
+                color: icon === 'error' ? '#B91C1C' : 
+                    (icon === 'warning' ? '#92400E' : 
+                    (icon === 'success' ? '#065F46' : '#1E40AF')),
+                iconColor: icon === 'error' ? '#DC2626' : 
+                        (icon === 'warning' ? '#F59E0B' : 
+                        (icon === 'success' ? '#10B981' : '#3B82F6'))
+            });
+        </script>
+        {% endfor %}
+    {% endif %}
+
 
     <script>
 

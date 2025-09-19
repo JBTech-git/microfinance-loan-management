@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm, PasswordChangeForm, AuthenticationForm
 from django.contrib.auth import authenticate
 from .models import HeadquarterEmployee, Role, Branch, HeadquartersTransactions, HeadquartersWallet, FundTransfers
-from branch.models import BranchManager
+from branch.models import BranchEmployee
 from django.contrib.auth.hashers import make_password
 from loan.models import LoanCategory, LoanInterest, LoanTenure, Deductions
 
@@ -452,9 +452,8 @@ class BranchManagerForm(forms.ModelForm):
     }), required=True, label='Confirm Password')
 
     class Meta:
-        model = BranchManager
+        model = BranchEmployee
         fields = [
-            'manager_id',
             'email',
             'first_name',
             'last_name',
@@ -469,9 +468,6 @@ class BranchManagerForm(forms.ModelForm):
             'gov_id_number',
         ]
         widgets = {
-            'manager_id': forms.TextInput(attrs={
-                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
-            }),
             'email': forms.EmailInput(attrs={
                 'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
             }),
@@ -489,7 +485,7 @@ class BranchManagerForm(forms.ModelForm):
             }),
             'address': forms.Textarea(attrs={
                 'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
-                'rows': 2,
+                'rows': 3,
             }),
             'date_of_birth': forms.DateInput(attrs={
                 'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dateofbirth',
@@ -538,20 +534,20 @@ class BranchManagerForm(forms.ModelForm):
         email = cleaned_data.get('email')
         if email:
             # Check if email already exists in BranchManager model
-            from branch.models import BranchManager
-            existing_query = BranchManager.objects.filter(email=email)
+            from branch.models import BranchEmployee
+            existing_query = BranchEmployee.objects.filter(email=email)
             # Exclude current instance if editing
             if self.instance and self.instance.pk:
                 existing_query = existing_query.exclude(pk=self.instance.pk)
             if existing_query.exists():
-                self.add_error('email', 'Branch manager with this Email already exists.')
+                self.add_error('email', 'Branch employee with this Email already exists.')
         
         # Existing validation for gov_id_type/number
         gov_id_type = cleaned_data.get('gov_id_type')
         gov_id_number = cleaned_data.get('gov_id_number')
         if gov_id_number:
-            from branch.models import BranchManager
-            existing_query = BranchManager.objects.filter(gov_id_number=gov_id_number)
+            from branch.models import BranchEmployee
+            existing_query = BranchEmployee.objects.filter(gov_id_number=gov_id_number)
             # Exclude current instance if editing
             if self.instance and self.instance.pk:
                 existing_query = existing_query.exclude(pk=self.instance.pk)
