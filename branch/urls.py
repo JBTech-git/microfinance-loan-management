@@ -71,7 +71,7 @@ from loan.views import (
     NewLaonApplicationPdf, EmiCollectedOnlyDataAPI, EmiLateFeeAPIView,
 )
 from .rbacview import role_list, role_create, role_edit
-
+from .empview import employee_list, employee_create, employee_edit, employee_detail
 app_name = 'branch'
 
 # handler403 = permission_denied_view
@@ -95,7 +95,13 @@ urlpatterns = [
     path('roles/', role_list, name='role_list'),
     path('roles/create/', role_create, name='role_create'),
     path('role/<str:role_id>/edit', role_edit, name='role_edit'),
-    path('role/<str:role_id>/detail', role_create, name='role_detail'),
+    # path('role/<str:role_id>/detail', role_create, name='role_detail'),
+
+    #Employee Management
+    path('employees/', employee_list, name='employee_list'),
+    path('employees/create/', employee_create, name='employee_create'),
+    path('employee/<str:employee_id>/edit', employee_edit, name='employee_edit'),
+    path('employee/<str:employee_id>/detail', employee_detail, name='employee_detail'),
 
     # path('api/role-management/', RoleManagementAPIView.as_view(), name='api_role_management'),
 

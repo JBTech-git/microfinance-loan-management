@@ -816,15 +816,16 @@ def register_branch(request):
                     # Save branch first
                     branch = form.save(commit=False)
                     branch.created_by = request.user
-                    branch.save()
 
                     # Save branch manager
                     manager = manager_form.save(commit=False)
                     manager.branch = branch
                     manager.is_manager = True
                     manager.is_verified = True
-                    manager.created_by = request.user
+                    manager.created_by = request.user.id
+
                     try:
+                        branch.save()
                         manager.save()
                     except Exception as manager_error:
                         logger = logging.getLogger(__name__)
