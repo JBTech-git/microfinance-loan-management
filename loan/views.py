@@ -1,6 +1,8 @@
 from django.db.models import manager
 from django.http import response
+from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render
+from django.views import View
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -8,7 +10,8 @@ from headquater.models import Branch
 from branch.models import BranchManager
 from agent.models import Agent
 from loan.models import ( CustomerDetail, CustomerAddress, CustomerLoanDetail, CustomerDocument, DocumentRequest, 
- LoanCategory, LoanInterest, DocumentReupload, LoanApplication, LoanPeriod, LoanTenure, EmiAgentAssign, EmiCollectionDetail, LoanEMISchedule
+ LoanCategory, LoanInterest, DocumentReupload, LoanApplication, LoanPeriod, LoanTenure, EmiAgentAssign, EmiCollectionDetail, LoanEMISchedule,
+ LoanCloseRequest
 )
 from agent.decorators import AgentSessionRequiredMixin
 from django.views.generic import TemplateView
@@ -33,6 +36,8 @@ import asyncio
 from playwright.async_api import async_playwright
 import subprocess
 import sys
+from django.shortcuts import get_object_or_404
+from django.template.loader import render_to_string
 
 # Loan Application Views
 class NewLoanApplication(AgentSessionRequiredMixin, TemplateView):
@@ -1526,3 +1531,41 @@ class EmiCollectedOnlyDataAPI(APIView):
             return Response(data, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+
+class LoanNocPDF(View):
+    """Download the Loan Close NOC PDF for an approved LoanCloseRequest (class-based)."""
+
+    def get(self, request, request_id):
+        lcr = get_object_or_404(LoanCloseRequest, request_id=request_id)
+        if lcr.status != 'approved':
+            return HttpResponseForbidden('NOC is available only for approved requests.')
+
+        context = {
+            'customer_name': getattr(getattr(lcr.loan_application, 'customer', None), 'full_name', ''),
+            'loan_ref_no': lcr.loan_application.loan_ref_no,
+            'request_id': lcr.request_id,
+            'approved_at': lcr.approved_at,
+            'branch_name': getattr(lcr.branch, 'branch_name', ''),
+        }
+
+        html = render_to_string('loan-close-pdf/loan-close-pdf.html', context)
+
+        if async_playwright is None:
+            return HttpResponse('PDF generation not available (Playwright not installed).', status=500)
+
+        async def _render_pdf(html_content):
+            async with async_playwright() as p:
+                browser = await p.chromium.launch()
+                page = await browser.new_page()
+                await page.set_content(html_content, wait_until="networkidle")
+                pdf = await page.pdf(format="A4", print_background=True)
+                await browser.close()
+                return pdf
+
+        pdf_bytes = asyncio.run(_render_pdf(html))
+        response = HttpResponse(pdf_bytes, content_type='application/pdf')
+        filename = f"Loan_Close_Certificate_{lcr.loan_application.loan_ref_no}.pdf"
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        return response

@@ -64,6 +64,7 @@ from .views import (
     LoanRemainingAPI,
     loanPaidEmiCollectedAPI,
     BranchDashboardStatsAPI,
+    LoanCloseRequestAPI,
 )
 from loan.views import (
     NewLoanApplicationAPI, EmiCollectedAPIView, EmiCollectionRejectAPI, 
@@ -175,6 +176,7 @@ urlpatterns +=[
     path('over-due-emi/', OverDueEmiView.as_view(), name='over_due_emi_view'),
     path('api/over-due-emi/', OverDueEmiAPIView.as_view(), name='api_over_due_emi'),
     path('api/emi-late-fee/<int:emi_id>/', EmiLateFeeAPIView.as_view(), name='api_emi_late_fee'),
+    path('api/loan-close-request/<str:loan_ref_no>/', LoanCloseRequestAPI.as_view(), name='api_loan_close_request'),
 ]
 
 # emi collect detail #
