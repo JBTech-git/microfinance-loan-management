@@ -79,11 +79,12 @@ def branch_permission_required(*permission_codename, redirect_url='branch:dashbo
             if not has_permission:
                 # messages.error(request, "You must have the required permission to access this page.")
                 page_name = request.resolver_match.url_name if request.resolver_match else 'unknown page'
+                page_name = page_name.replace('_', ' ').title()
                 messages.add_message(
                     request, 
-                    messages.ERROR, 
+                    messages.ERROR,  # Default to ERROR for permission denied
                     f"You don't have permission to access {page_name}.", 
-                    extra_tags='permerror'
+                    extra_tags='permerror error'  # Added 'error' class for styling
                 )
                 return redirect(request.META.get('HTTP_REFERER', redirect_url))
             

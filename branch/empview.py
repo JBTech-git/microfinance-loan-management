@@ -8,11 +8,13 @@ from django.contrib import messages
 from .forms import BranchEmployeeForm, BranchRoleForm
 
 # Create your views here.
+@branch_permission_required('branch.view_employee')
 def employee_list(request):
     loggedin_branch = request.session.get('logged_user_branch_id')
     employees = BranchEmployee.objects.filter(branch=loggedin_branch)
     return render(request, 'rbac/employee_list.html', {'employees': employees})
 
+@branch_permission_required('branch.add_employee')
 def employee_create(request):
     # Get the logged-in user's branch
     loggedin_branch_id = request.session.get('logged_user_branch_id')
@@ -48,9 +50,11 @@ def employee_create(request):
         'title': 'Create New Employee'
     }
     return render(request, 'rbac/employee_form.html', context)
-    
+
+@branch_permission_required('branch.change_employee')
 def employee_edit(request):
     return render(request, 'rbac/employee_form.html')
 
+@branch_permission_required('branch.view_employee')
 def employee_detail(request):
     return render(request, 'rbac/employee_detail.html')

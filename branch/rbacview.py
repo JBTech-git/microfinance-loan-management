@@ -11,6 +11,7 @@ from .forms import BranchRoleForm
 # Create your views here.
 
 # @login_required
+@branch_permission_required('branch.view_role')
 def role_list(request):
     """
     View to list all roles in the RBAC system.
@@ -159,7 +160,7 @@ def role_create(request):
     return render(request, 'rbac/role_form.html', context)
 
 
-@login_required
+@branch_permission_required('branch.change_role')
 def role_edit(request, role_id):
     try:
         # Get the role or return 404 if not found

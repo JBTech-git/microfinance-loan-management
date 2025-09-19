@@ -197,13 +197,8 @@ class BranchEmployee(models.Model):
 
     def has_perm(self, perm_codename):
         """
-        Check if the employee has the specified permission.
-        Either directly or through their role.
+        Check if the employee has the specified permission through their role.
         """
-        # Check direct permissions
-        if self.permissions.filter(codename=perm_codename).exists():
-            return True
-            
         # Check role permissions
         if hasattr(self, 'role') and self.role:
             return self.role.permissions.filter(codename=perm_codename).exists()
