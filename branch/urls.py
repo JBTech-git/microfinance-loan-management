@@ -5,13 +5,7 @@ from .views import (
     BranchDashboardView,
     branch_home,
     BranchProfileView,
-    AgentCreateAPIView,
-    AgentListAPIView,
-    AgentUpdateAPIView,
-    AgentListView,
-    AgentOverviewView,
-    AgentCreateView,
-    AgentEditView,
+    
     BranchManagerLoginAPIView,
     branch_login_page,
     branch_logout,
@@ -70,6 +64,8 @@ from loan.views import (
     GetEmiCollectionDetailAPI, EmiReCollectAPI, GetEmiCollectionDetailByEmiAPI, 
     NewLaonApplicationPdf, EmiCollectedOnlyDataAPI, EmiLateFeeAPIView,
 )
+from .agentview import AgentCreateAPIView, AgentListAPIView, AgentUpdateAPIView, AgentListView, AgentOverviewView, AgentCreateView, AgentEditView
+
 from .rbacview import role_list, role_create, role_edit
 from .empview import employee_list, employee_create, employee_edit, employee_detail
 app_name = 'branch'

@@ -195,13 +195,32 @@ class BranchEmployee(models.Model):
             return BranchPermission.objects.none()
         return self.role.get_all_permissions()
 
+    # def has_perm(self, perm_codename):
+    #     """
+    #     Check if the employee has the specified permission through their role.
+    #     """
+    #     # Check role permissions
+    #     if hasattr(self, 'role') and self.role:
+    #         return self.role.permissions.filter(codename=perm_codename).exists()
+
     def has_perm(self, perm_codename):
         """
         Check if the employee has the specified permission through their role.
         """
-        # Check role permissions
+        # Check if employee has a role
         if hasattr(self, 'role') and self.role:
-            return self.role.permissions.filter(codename=perm_codename).exists()
+            
+            # Get all permissions for the role
+            # role_permissions = list(self.role.permissions.values_list('codename', flat=True))
+            # print(f"Role permissions: {role_permissions}")
+            
+            # Check if the permission exists
+            has_perm = self.role.permissions.filter(codename=perm_codename).exists()
+            # print(f"Has permission '{perm_codename}': {has_perm}")
+            
+            return has_perm
+        else:
+            print("Employee has no role assigned")
             
         return False
 
