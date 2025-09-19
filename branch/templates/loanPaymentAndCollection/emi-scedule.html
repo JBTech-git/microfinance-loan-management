@@ -2289,12 +2289,33 @@ function updateAgentAssignmentUI(emiId, agentName) {
                  // Step 2: verify in DB
                  if (!alreadyVerified) {
                      // Include remaining values only for the first verification in this cascade
-                     const verifyPayload = (i === startIndex) ? {
-                         loan_ref_no: loanRef,
-                         remaining_balance: toTwoDecimals(remain_balance),
-                         remaining_principal: toTwoDecimals(remain_principal),
-                         remaining_interest: toTwoDecimals(ramain_interest)
-                     } : {};
+                    //  const verifyPayload = (i === startIndex) ? {
+                    //      loan_ref_no: loanRef,
+                    //      remaining_balance: toTwoDecimals(remain_balance),
+                    //      remaining_principal: toTwoDecimals(remain_principal),
+                    //      remaining_interest: toTwoDecimals(ramain_interest)
+                    //  } : {};
+
+                    let verifyPayload = {};
+                    if (i === startIndex) {
+                        if (isLastEmi) {
+                            // For final EMI, force all remaining components to zero
+                            verifyPayload = {
+                                loan_ref_no: loanRef,
+                                remaining_balance: toTwoDecimals(0),
+                                remaining_principal: toTwoDecimals(0),
+                                remaining_interest: toTwoDecimals(0),
+                            };
+                        } else {
+                            // For intermediate cascades, keep the computed remainders
+                            verifyPayload = {
+                                loan_ref_no: loanRef,
+                                remaining_balance: toTwoDecimals(remain_balance),
+                                remaining_principal: toTwoDecimals(remain_principal),
+                                remaining_interest: toTwoDecimals(ramain_interest),
+                            };
+                        }
+                    }
 
                      const verifyRes = await fetch(`/branch/api/emi-recieve/${rowEmiId}/`, {
                          method: 'POST',
