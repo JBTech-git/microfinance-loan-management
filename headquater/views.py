@@ -2992,4 +2992,4 @@ def hq_dashboard_data(request):
 
 
 def loan_close_email(request):
-    return render(request, 'loan/loan_close_email.html')
+    return render(request, 'loan-close-pdf/loan-close-pdf.html')

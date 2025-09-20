@@ -2557,14 +2557,14 @@ class OverDueEmiAPIView(APIView):
 class LoanCloseRequestAPI(APIView):
     def get(self, request, loan_ref_no=None, *args, **kwargs):
         # Require session auth
-        branch_manager_id = request.session.get('branch_manager_id')
+        branch_manager_id = request.session.get('logged_user_id')
         if not branch_manager_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
 
         # Validate manager and scope
         try:
-            branch_manager = BranchManager.objects.select_related('branch').get(id=branch_manager_id)
-        except BranchManager.DoesNotExist:
+            branch_manager = BranchEmployee.objects.select_related('branch').get(id=branch_manager_id)
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
 
         if not loan_ref_no:
@@ -2607,14 +2607,14 @@ class LoanCloseRequestAPI(APIView):
 
     def post(self, request, loan_ref_no=None, *args, **kwargs):
         # Require session auth
-        branch_manager_id = request.session.get('branch_manager_id')
+        branch_manager_id = request.session.get('logged_user_id')
         if not branch_manager_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
 
         # Validate manager and scope
         try:
-            branch_manager = BranchManager.objects.select_related('branch').get(id=branch_manager_id)
-        except BranchManager.DoesNotExist:
+            branch_manager = BranchEmployee.objects.select_related('branch').get(id=branch_manager_id)
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
 
         if not loan_ref_no:
@@ -2670,12 +2670,12 @@ class DisburLoadPDF(TemplateView):
 class BranchDashboardStatsAPI(APIView):
     def get(self, request, *args, **kwargs):
         # Auth via session
-        branch_manager_id = request.session.get('branch_manager_id')
+        branch_manager_id = request.session.get('logged_user_id')
         if not branch_manager_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         try:
-            branch_manager = BranchManager.objects.get(id=branch_manager_id)
-        except BranchManager.DoesNotExist:
+            branch_manager = BranchEmployee.objects.get(id=branch_manager_id)
+        except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         branch = branch_manager.branch
 

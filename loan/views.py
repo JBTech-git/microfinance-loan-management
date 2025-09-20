@@ -52,7 +52,7 @@ class NewLoanApplication(AgentSessionRequiredMixin, TemplateView):
         
         # Get agent or branch manager from session
         agent_id = request.session.get('agent_id')
-        branch_manager_id = request.session.get('branch_manager_id')
+        branch_manager_id = request.session.get('logged_user_id')
         
         if agent_id:
             try:
@@ -195,7 +195,7 @@ class NewLoanApplicationAPI(APIView):
 
                 # All validation passed, now create objects
                 agent_id = request.session.get('agent_id')
-                branch_manager_id = request.session.get('branch_manager_id')
+                branch_manager_id = request.session.get('logged_user_id')
                 agent = None
                 branch = None
                 created_by_agent = None
@@ -989,7 +989,7 @@ class EmiCollectionListAPIView(APIView):
 class EmiCollectedAPIView(APIView):
     def post(self, request, *args, **kwargs):
         agent_id = request.session.get('agent_id')
-        branch_manager_id = request.session.get('branch_manager_id')
+        branch_manager_id = request.session.get('logged_user_id')
 
         data = request.data
         assignment_id = data.get('assignment_id')
@@ -1135,7 +1135,7 @@ class EmiCollectedAPIView(APIView):
 class EmiCollectionRejectAPI(APIView):
     def post(self, request, emi_id, *args, **kwargs):
         # Basic auth check (adjust as needed for your auth flow)
-        branch_manager_id = request.session.get('branch_manager_id')
+        branch_manager_id = request.session.get('logged_user_id')
         if not branch_manager_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
 
@@ -1177,7 +1177,7 @@ class EmiCollectionRejectAPI(APIView):
 class EmiReCollectAPI(APIView):
     def post(self, request, emi_id, *args, **kwargs):
         # Accept either agent session (field) or branch manager session (branch portal)
-        branch_manager_id = request.session.get('branch_manager_id')
+        branch_manager_id = request.session.get('logged_user_id')
         agent_id = request.session.get('agent_id')
         agent = None
 
@@ -1320,7 +1320,7 @@ class EmiLateFeeAPIView(APIView):
 class GetEmiCollectionDetailAPI(APIView):
     def get(self, request):
         agent_id = request.session.get('agent_id')
-        branch_manager_id = request.session.get('branch_manager_id')
+        branch_manager_id = request.session.get('logged_user_id')
 
         # Branch manager: return collections for all EMIs under this branch (both agent and branch collections)
         if branch_manager_id:
@@ -1404,7 +1404,7 @@ class GetEmiCollectionDetailAPI(APIView):
 
 class GetEmiCollectionDetailByEmiAPI(APIView):
     def get(self, request, emi_id: int):
-        branch_manager_id = request.session.get('branch_manager_id')
+        branch_manager_id = request.session.get('logged_user_id')
         agent_id = request.session.get('agent_id')
         if not branch_manager_id and not agent_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
@@ -1541,13 +1541,95 @@ class LoanNocPDF(View):
         lcr = get_object_or_404(LoanCloseRequest, request_id=request_id)
         if lcr.status != 'approved':
             return HttpResponseForbidden('NOC is available only for approved requests.')
+        
+        # Resolve logo and embed as base64 so Playwright can render it inside PDF
+        from django.contrib.staticfiles import finders
+        import base64
+        import os
+        logo_base64 = None
+        try:
+            candidate_paths = [
+                'main/images/company-logo.png',
+                'images/company-logo.png',
+                'main/images/logo.png',
+                'images/logo.png',
+                'logo.png',
+            ]
+            logo_path = None
+            for rel in candidate_paths:
+                found = finders.find(rel)
+                if found:
+                    logo_path = found
+                    break
+            if logo_path and os.path.exists(logo_path):
+                with open(logo_path, 'rb') as f:
+                    logo_base64 = 'data:image/png;base64,' + base64.b64encode(f.read()).decode('utf-8')
+        except Exception as e:
+            print(f"[LoanNocPDF] Logo embedding failed: {e}")
+
+        # Fetch the particular customer's address (OneToOne via customer), not just by loan_application
+        address_obj = CustomerAddress.objects.filter(
+            customer=lcr.loan_application.customer
+        ).first()
+
+        address_text = ''
+        pin_code = ''
+        po = ''
+        ps = ''
+
+        if address_obj:
+            parts = [
+                getattr(address_obj, 'address_line_1', '') or '',
+                getattr(address_obj, 'address_line_2', '') or '',
+                getattr(address_obj, 'landmark', '') or '',
+                getattr(address_obj, 'city_or_town', '') or '',
+                getattr(address_obj, 'district', '') or '',
+                getattr(address_obj, 'state', '') or '',
+                getattr(address_obj, 'country', '') or 'India',
+            ]
+            # Build readable address
+            address_text = ', '.join([p for p in parts if p])
+
+            # Map fields to template variables
+            pin_code = getattr(address_obj, 'post_code', '') or ''
+            po = getattr(address_obj, 'post_office', '') or ''
+            # No dedicated police station field; best available substitute is city/town
+            ps = getattr(address_obj, 'city_or_town', '') or ''
+            district = getattr(address_obj, 'district', '') or ''
+            state = getattr(address_obj, 'state', '') or ''
+            country = getattr(address_obj, 'country', '') or ''
+
+        # Loan details
+        loan_detail = CustomerLoanDetail.objects.filter(
+            loan_application=lcr.loan_application
+        ).first()
+        loan_amount = getattr(loan_detail, 'loan_amount', None) if loan_detail else None
+
+        # Choose a sensible loan date; format to dd-mm-YYYY for the template
+        loan_date_dt = (
+            getattr(lcr.loan_application, 'disbursed_at', None)
+            or getattr(lcr.loan_application, 'approved_at', None)
+            or getattr(lcr.loan_application, 'submitted_at', None)
+        )
+        loan_date = loan_date_dt.strftime('%d-%m-%Y') if loan_date_dt else None
 
         context = {
             'customer_name': getattr(getattr(lcr.loan_application, 'customer', None), 'full_name', ''),
             'loan_ref_no': lcr.loan_application.loan_ref_no,
             'request_id': lcr.request_id,
             'approved_at': lcr.approved_at,
-            'branch_name': getattr(lcr.branch, 'branch_name', ''),
+            # 'branch_name': getattr(lcr.branch, 'branch_name', ''),
+            'branch_name': getattr(lcr.loan_application.branch, 'branch_name', ''),
+            'logo_base64': logo_base64,
+            'address': address_text,
+            'pin': pin_code,
+            'po': po,
+            'ps': ps,
+            'district': district,
+            'state': state,
+            'country': country,
+            'loan_amount': loan_amount,
+            'loan_date': loan_date,
         }
 
         html = render_to_string('loan-close-pdf/loan-close-pdf.html', context)
