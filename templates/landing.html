@@ -334,11 +334,11 @@
               <!-- Loan Amount -->
               <div class="mb-6">
                 <div class="flex justify-between text-gray-700 text-sm mb-1">
-                  <span>$1000</span>
+                  <span>₹1000</span>
                   <span id="loanAmountDisplay" class="font-semibold"
-                    >$14000</span
+                    >₹14000</span
                   >
-                  <span>$40000</span>
+                  <span>₹40000</span>
                 </div>
                 <input
                   type="range"
@@ -371,7 +371,7 @@
               <!-- Pay Monthly -->
               <div class="flex justify-between border-b py-3">
                 <span class="text-gray-600">Pay Monthly</span>
-                <span id="payMonthly" class="font-semibold">$2012</span>
+                <span id="payMonthly" class="font-semibold">₹2012</span>
               </div>
 
               <!-- Term of Use -->
@@ -383,7 +383,7 @@
               <!-- Total Payback -->
               <div class="flex justify-between border-b py-3">
                 <span class="text-gray-600">Total Pay Back</span>
-                <span id="totalPayBack" class="font-semibold">$16100</span>
+                <span id="totalPayBack" class="font-semibold">₹16100</span>
               </div>
 
               <!-- Button -->
@@ -1178,7 +1178,7 @@
           <div class="h-auto w-[4px] bg-white md:block hidden"></div>
           <!-- Box 2 -->
           <div class="md:w-fit xs:w-[45%] w-full">
-            <p class="text-4xl font-bold">$90K</p>
+            <p class="text-4xl font-bold">₹90K</p>
             <p class="mt-2 text-lg">Daily Payments</p>
           </div>
           <!-- lines -->
@@ -1860,11 +1860,11 @@
         const totalPay = amount + amount * interestRate;
         const monthly = Math.round(totalPay / months);
 
-        loanAmountDisplay.textContent = `$${amount}`;
+        loanAmountDisplay.textContent = `₹${amount}`;
         termDisplay.textContent = months;
-        payMonthly.textContent = `$${monthly}`;
+        payMonthly.textContent = `₹${monthly}`;
         termOfUse.textContent = `${months} Months`;
-        totalPayBack.textContent = `$${totalPay}`;
+        totalPayBack.textContent = `₹${totalPay}`;
       }
 
       loanAmount.addEventListener("input", updateValues);
@@ -1957,8 +1957,8 @@
             }
 
             // Format numbers with commas if needed
-            if (element.textContent.includes("$")) {
-              element.textContent = "$" + Math.floor(current).toLocaleString();
+            if (element.textContent.includes("₹")) {
+              element.textContent = "₹" + Math.floor(current).toLocaleString();
             } else if (element.textContent.includes(",")) {
               element.textContent = Math.floor(current).toLocaleString();
             } else {
