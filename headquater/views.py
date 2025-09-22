@@ -1731,57 +1731,119 @@ def loan_management(request):
         deduction_modal_title = 'Add Deduction'
         show_deduction_modal = True
 
+    # # Late Fee Settings modal logic
+    # show_late_fee_modal = False
+    # late_fee_modal_action = ''
+    # late_fee_modal_title = ''
+    # edit_late_fee_id = request.GET.get('edit_late_fee')
+    # if request.method == 'POST' and ('late_fee_percentage' in request.POST and 'late_fee_grace_days' in request.POST):
+    #     # Create or update LateFeeSetting
+    #     percentage_raw = request.POST.get('late_fee_percentage', '').strip()
+    #     grace_days_raw = request.POST.get('late_fee_grace_days', '').strip()
+    #     is_active = True if request.POST.get('late_fee_is_active') in ['on', 'true', 'True', '1'] else False
+    #     late_fee_id = request.POST.get('late_fee_id')
+    #     show_late_fee_modal = True
+    #     try:
+    #         from decimal import Decimal
+    #         percentage = Decimal(percentage_raw)
+    #         grace_days = int(grace_days_raw)
+    #     except Exception:
+    #         messages.error(request, 'Invalid late fee input. Enter numeric percentage and integer grace days.')
+    #         late_fee_modal_action = 'Edit' if late_fee_id else 'Add'
+    #         late_fee_modal_title = f"{late_fee_modal_action} Late Fee Setting"
+    #     else:
+    #         if late_fee_id:
+    #             inst = get_object_or_404(LateFeeSetting, id=late_fee_id)
+    #             inst.percentage = percentage
+    #             inst.grace_days = grace_days
+    #             inst.is_active = is_active
+    #             inst.created_by = request.user if hasattr(request.user, 'id') else None
+    #             inst.save()
+    #             messages.success(request, 'Late fee setting updated successfully!')
+    #         else:
+    #             inst = LateFeeSetting.objects.create(
+    #                 percentage=percentage,
+    #                 grace_days=grace_days,
+    #                 is_active=is_active,
+    #                 created_by=request.user if hasattr(request.user, 'id') else None,
+    #             )
+    #             messages.success(request, 'Late fee setting added successfully!')
+    #         return redirect('hq:loan_management')
+    # elif edit_late_fee_id:
+    #     # Open edit modal
+    #     try:
+    #         inst = LateFeeSetting.objects.get(id=edit_late_fee_id)
+    #         late_fee_modal_action = 'Edit'
+    #         late_fee_modal_title = 'Edit Late Fee Setting'
+    #         show_late_fee_modal = True
+    #     except LateFeeSetting.DoesNotExist:
+    #         messages.error(request, 'Late fee setting not found.')
+    # elif request.GET.get('add_late_fee') == '1':
+    #     late_fee_modal_action = 'Add'
+    #     late_fee_modal_title = 'Add Late Fee Setting'
+    #     show_late_fee_modal = True
+
     # Late Fee Settings modal logic
     show_late_fee_modal = False
     late_fee_modal_action = ''
     late_fee_modal_title = ''
     edit_late_fee_id = request.GET.get('edit_late_fee')
-    if request.method == 'POST' and ('late_fee_percentage' in request.POST and 'late_fee_grace_days' in request.POST):
-        # Create or update LateFeeSetting
-        percentage_raw = request.POST.get('late_fee_percentage', '').strip()
-        grace_days_raw = request.POST.get('late_fee_grace_days', '').strip()
+    if request.method == 'POST' and ('late_fee_type' in request.POST and 'late_fee_value' in request.POST and 'late_fee_grace_days' in request.POST and 'late_fee_frequency' in request.POST):
+        # Create or update LateFeeSetting with new fields
+        fee_type = (request.POST.get('late_fee_type') or 'percentage').strip()
+        fee_value_raw = (request.POST.get('late_fee_value') or '').strip()
+        frequency = (request.POST.get('late_fee_frequency') or 'monthly').strip()
+        grace_days_raw = (request.POST.get('late_fee_grace_days') or '').strip()
         is_active = True if request.POST.get('late_fee_is_active') in ['on', 'true', 'True', '1'] else False
         late_fee_id = request.POST.get('late_fee_id')
         show_late_fee_modal = True
         try:
             from decimal import Decimal
-            percentage = Decimal(percentage_raw)
+            fee_value = Decimal(fee_value_raw)
             grace_days = int(grace_days_raw)
         except Exception:
-            messages.error(request, 'Invalid late fee input. Enter numeric percentage and integer grace days.')
+            messages.error(request, 'Invalid late fee input. Enter numeric value and integer grace days.')
             late_fee_modal_action = 'Edit' if late_fee_id else 'Add'
             late_fee_modal_title = f"{late_fee_modal_action} Late Fee Setting"
         else:
             if late_fee_id:
                 inst = get_object_or_404(LateFeeSetting, id=late_fee_id)
-                inst.percentage = percentage
+                inst.fee_type = fee_type
+                inst.fee_value = fee_value
+                inst.frequency = frequency
                 inst.grace_days = grace_days
                 inst.is_active = is_active
+                # Backward-compatibility: set deprecated percentage when applicable
+                inst.percentage = fee_value if fee_type == 'percentage' else None
                 inst.created_by = request.user if hasattr(request.user, 'id') else None
                 inst.save()
                 messages.success(request, 'Late fee setting updated successfully!')
             else:
                 inst = LateFeeSetting.objects.create(
-                    percentage=percentage,
+                    fee_type=fee_type,
+                    fee_value=fee_value,
+                    frequency=frequency,
                     grace_days=grace_days,
                     is_active=is_active,
+                    # Backward-compatibility
+                    percentage=(fee_value if fee_type == 'percentage' else None),
                     created_by=request.user if hasattr(request.user, 'id') else None,
                 )
                 messages.success(request, 'Late fee setting added successfully!')
             return redirect('hq:loan_management')
     elif edit_late_fee_id:
-        # Open edit modal
-        try:
-            inst = LateFeeSetting.objects.get(id=edit_late_fee_id)
-            late_fee_modal_action = 'Edit'
-            late_fee_modal_title = 'Edit Late Fee Setting'
-            show_late_fee_modal = True
-        except LateFeeSetting.DoesNotExist:
-            messages.error(request, 'Late fee setting not found.')
+         # Open edit modal
+         try:
+             inst = LateFeeSetting.objects.get(id=edit_late_fee_id)
+             late_fee_modal_action = 'Edit'
+             late_fee_modal_title = 'Edit Late Fee Setting'
+             show_late_fee_modal = True
+         except LateFeeSetting.DoesNotExist:
+             messages.error(request, 'Late fee setting not found.')
     elif request.GET.get('add_late_fee') == '1':
-        late_fee_modal_action = 'Add'
-        late_fee_modal_title = 'Add Late Fee Setting'
-        show_late_fee_modal = True
+         late_fee_modal_action = 'Add'
+         late_fee_modal_title = 'Add Late Fee Setting'
+         show_late_fee_modal = True
 
     context = {
         'categories': categories,
@@ -1812,7 +1874,9 @@ def loan_management(request):
         'show_late_fee_modal': show_late_fee_modal,
         'late_fee_modal_action': late_fee_modal_action,
         'late_fee_modal_title': late_fee_modal_title,
+        # 'edit_late_fee_id': edit_late_fee_id,
         'edit_late_fee_id': edit_late_fee_id,
+        'late_fee_to_edit': (inst if (locals().get('inst') and edit_late_fee_id) else None),
     }
     return render(request, 'loan-manage/loan_management.html', context)
 

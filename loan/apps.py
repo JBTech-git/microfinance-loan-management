@@ -34,7 +34,9 @@ class LoanConfig(AppConfig):
                 if not setting:
                     return
                 grace_days = setting.grace_days
-                percentage = Decimal(str(setting.percentage))
+                fee_value = Decimal(str(setting.percentage))
+                frequency = setting.frequency
+                fee_type = setting.fee_type
                 qs = (
                     LoanEMISchedule.objects
                     .select_related('loan_application')
@@ -45,18 +47,27 @@ class LoanConfig(AppConfig):
                     overdue_days = (today - emi.installment_date).days
                     is_overdue = overdue_days > 0
                     # Apply late fee from first day beyond grace: threshold = grace_days + 1
-                    if (not emi.paid) and is_overdue and (overdue_days >= (grace_days + 1)) and (percentage > 0):
-                        inst_amt = Decimal(str(emi.installment_amount))
-                        fee = (inst_amt * percentage / Decimal('100.00'))
-                        late_fee = fee.quantize(Decimal('0.00'), rounding=ROUND_HALF_UP)
-                    # else:
-                    #     late_fee = Decimal('0.00')
-                    # changed = (
-                    #     (emi.overdue_days or 0) != overdue_days or
-                    #     bool(emi.is_overdue) != is_overdue or
-                    #     Decimal(str(emi.late_fee or 0)).quantize(Decimal('0.00')) != late_fee
-                    # )
-                    # if changed:
+                    if (not emi.paid) and is_overdue and (overdue_days >= (grace_days + 1)) and (fee_value > 0):
+                        late_fee = Decimal('0.00')
+                        delta = max(0, overdue_days - grace_days)
+                        if frequency == 'daily':
+                            periods = delta
+                        elif frequency == 'weekly':
+                            periods = delta // 7
+                        else:  # monthly
+                            from datetime import timedelta
+                            start_date = emi.installment_date + timedelta(days=grace_days)
+                            months = (today.year - start_date.year) * 12 + (today.month - start_date.month)
+                            if today.day < start_date.day:
+                                months -= 1
+                            periods = max(0, months)
+                        if periods > 0:
+                            inst_amt = Decimal(str(emi.installment_amount))
+                            if fee_type == 'percentage':
+                                per_period_fee = (inst_amt * fee_value / Decimal('100.00'))
+                            else:
+                                per_period_fee = fee_value
+                            late_fee = (per_period_fee * periods).quantize(Decimal('0.00'), rounding=ROUND_HALF_UP)
                         emi.overdue_days = overdue_days
                         emi.is_overdue = is_overdue
                         emi.late_fee = late_fee

@@ -381,7 +381,22 @@ class LateFeeSetting(models.Model):
     - grace_days: number of days after installment_date before late fee applies
     - is_active: allow toggling and keeping history of changes
     """
-    percentage = models.DecimalField(max_digits=5, decimal_places=2, help_text="Late fee percentage (e.g., 2.50 for 2.5%)")
+    FEE_TYPE_CHOICES = [
+        ('percentage', 'Percentage'),
+        ('amount', 'Fixed Amount'),
+    ]
+
+    FREQUENCY_CHOICES = [
+        ('daily', 'Daily'),
+        ('weekly', 'Weekly'),
+        ('monthly', 'Monthly'),
+    ]
+
+    # Deprecated: kept for backward compatibility with older records/templates
+    percentage = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, help_text="[Deprecated] Late fee percentage (e.g., 2.50 for 2.5%)")
+    fee_type = models.CharField(max_length=20, choices=FEE_TYPE_CHOICES, default='percentage')
+    fee_value = models.DecimalField(max_digits=10, decimal_places=2, default=0, help_text="Late fee value (percentage or fixed amount based on type)")
+    frequency = models.CharField(max_length=10, choices=FREQUENCY_CHOICES, default='monthly', help_text="How often late fee accrues")
     grace_days = models.PositiveIntegerField(default=5, help_text="Number of days after due date before late fee applies")
     is_active = models.BooleanField(default=True)
     created_by = models.ForeignKey(
@@ -396,14 +411,23 @@ class LateFeeSetting(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f"LateFee {self.percentage}% after {self.grace_days} days ({'Active' if self.is_active else 'Inactive'})"
+        if self.fee_type == 'percentage':
+            val_display = f"{self.fee_value}%"
+        else:
+            val_display = f"{self.fee_value}"
+        return f"LateFee {val_display} {self.frequency} after {self.grace_days} days ({'Active' if self.is_active else 'Inactive'})"
 
     @classmethod
     def get_active(cls):
         """Return the most recent active setting, or None if not configured."""
         return cls.objects.filter(is_active=True).order_by('-created_at').first()
 
-        
+    @property
+    def display_value(self):
+        """Return a formatted value string with unit for display."""
+        return f"{self.fee_value}%" if self.fee_type == 'percentage' else f"{self.fee_value}"
+
+
 ##### for loan disbursed #####
 
 class DisbursementLog(models.Model):

@@ -312,10 +312,16 @@
           <thead>
             <tr class="border-b border-gray-100 dark:border-gray-800">
               <th class="px-5 py-3 text-left sm:px-6">
-                <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Percentage (%)</p>
+                <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Type</p>
               </th>
               <th class="px-5 py-3 text-left sm:px-6">
-                <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Grace Days</p>
+                <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Value</p>
+              </th>
+              <th class="px-5 py-3 text-left sm:px-6">
+                <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Frequency</p>
+              </th>
+              <th class="px-5 py-3 text-left sm:px-6">
+                <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Grace Period</p>
               </th>
               <th class="px-5 py-3 text-left sm:px-6">
                 <p class="font-medium text-gray-500 text-theme-xs dark:text-gray-400">Status</p>
@@ -332,7 +338,19 @@
             {% for lf in late_fees %}
             <tr class="border-b border-gray-100 dark:border-gray-800">
               <td class="px-5 py-4 sm:px-6">
-                <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ lf.percentage }}</p>
+                <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ lf.fee_type|title }}</p>
+              </td>
+              <td class="px-5 py-4 sm:px-6">
+                <p class="text-gray-500 text-theme-sm dark:text-gray-400">
+                  {% if lf.fee_type == 'percentage' %}
+                    {{ lf.fee_value }}%
+                  {% else %}
+                    {{ lf.fee_value }}
+                  {% endif %}
+                </p>
+              </td>
+              <td class="px-5 py-4 sm:px-6">
+                <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ lf.frequency|title }}</p>
               </td>
               <td class="px-5 py-4 sm:px-6">
                 <p class="text-gray-500 text-theme-sm dark:text-gray-400">{{ lf.grace_days }}</p>
@@ -355,7 +373,7 @@
             </tr>
             {% empty %}
             <tr>
-              <td class="px-5 py-4 sm:px-6 text-center text-red-600" colspan="5">No late fee settings found.</td>
+              <td class="px-5 py-4 sm:px-6 text-center text-red-600" colspan="7">No late fee settings found.</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -679,18 +697,41 @@
       {% if edit_late_fee_id %}
       <input type="hidden" name="late_fee_id" value="{{ edit_late_fee_id }}" />
       {% endif %}
+
       <div class="mb-4">
-        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Late Fee Percentage (%)</label>
-        <input type="number" name="late_fee_percentage" step="0.01" min="0"
-               class="w-full rounded border border-gray-300 p-2 text-sm dark:bg-gray-800 dark:text-gray-100"
-               value="{{ late_fee_to_edit.percentage|default_if_none:'' }}" required />
+        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Fee Type</label>
+        <select name="late_fee_type" class="w-full rounded border border-gray-300 p-2 text-sm dark:bg-gray-800 dark:text-gray-100">
+          <option value="percentage" {% if late_fee_to_edit %}{% if late_fee_to_edit.fee_type == 'percentage' %}selected{% endif %}{% else %}selected{% endif %}>Percentage</option>
+          <option value="amount" {% if late_fee_to_edit and late_fee_to_edit.fee_type == 'amount' %}selected{% endif %}>Fixed Amount</option>
+        </select>
       </div>
+
       <div class="mb-4">
-        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Grace Days</label>
-        <input type="number" name="late_fee_grace_days" min="0"
+        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Late Fee Value</label>
+        <input type="number" name="late_fee_value" step="0.01" min="0"
                class="w-full rounded border border-gray-300 p-2 text-sm dark:bg-gray-800 dark:text-gray-100"
-               value="{{ late_fee_to_edit.grace_days|default_if_none:'' }}" required />
+               value="{% if late_fee_to_edit %}{{ late_fee_to_edit.fee_value }}{% endif %}" required />
+        <p class="text-xs text-gray-500 mt-1">If type is Percentage, enter percent value (e.g., 2.5 for 2.5%).</p>
       </div>
+
+      <div class="mb-4">
+        <label class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">Frequency</label>
+        <select name="late_fee_frequency" class="w-full rounded border border-gray-300 p-2 text-sm dark:bg-gray-800 dark:text-gray-100">
+          <option value="daily" {% if late_fee_to_edit and late_fee_to_edit.frequency == 'daily' %}selected{% endif %}>Daily</option>
+          <option value="weekly" {% if late_fee_to_edit and late_fee_to_edit.frequency == 'weekly' %}selected{% endif %}>Weekly</option>
+          <option value="monthly" {% if late_fee_to_edit %}{% if late_fee_to_edit.frequency == 'monthly' %}selected{% endif %}{% else %}selected{% endif %}>Monthly</option>
+        </select>
+      </div>
+
+      <div class="mb-4">
+        <label id="grace_label" class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-200">
+          Grace {% if late_fee_to_edit %}{% if late_fee_to_edit.frequency == 'weekly' %}Weeks{% elif late_fee_to_edit.frequency == 'monthly' %}Months{% else %}Days{% endif %}{% else %}Days{% endif %}
+        </label>
+         <input type="number" name="late_fee_grace_days" min="0"
+                class="w-full rounded border border-gray-300 p-2 text-sm dark:bg-gray-800 dark:text-gray-100"
+                value="{% if late_fee_to_edit %}{{ late_fee_to_edit.grace_days }}{% endif %}" required />
+       </div>
+
       <div class="mb-4 flex items-center">
         <input id="id_late_fee_is_active" type="checkbox" name="late_fee_is_active" class="mr-2"
                {% if late_fee_to_edit %}{% if late_fee_to_edit.is_active %}checked{% endif %}{% else %}checked{% endif %} />
@@ -707,6 +748,7 @@
           {% if late_fee_to_edit %}{% if late_fee_to_edit.is_active %}Active{% else %}Inactive{% endif %}{% else %}Active{% endif %}
         </label>
       </div>
+
       <div class="flex gap-2 justify-between">
         <a href="{% url 'hq:loan_management' %}" class="bg-gray-300 text-gray-800 px-4 py-2 rounded">Cancel</a>
         <button type="submit" class="bg-brand-500 text-white px-4 py-2 rounded">{{ late_fee_modal_action }}</button>
@@ -718,21 +760,37 @@
   document.addEventListener('DOMContentLoaded', function () {
     const checkbox = document.querySelector('#id_late_fee_is_active');
     const label = document.querySelector('label[for="id_late_fee_is_active"]');
-    if (checkbox && label) {
-      checkbox.addEventListener('change', function () {
-        if (this.checked) {
-          label.textContent = 'Active';
-          label.classList.remove('text-error-700', 'bg-error-50', 'dark:bg-error-500/15', 'dark:text-error-500');
-          label.classList.add('text-success-700', 'bg-success-50', 'dark:bg-success-500/15', 'dark:text-success-500');
-        } else {
-          label.textContent = 'Inactive';
-          label.classList.remove('text-success-700', 'bg-success-50', 'dark:bg-success-500/15', 'dark:text-success-500');
-          label.classList.add('text-error-700', 'bg-error-50', 'dark:bg-error-500/15', 'dark:text-error-500');
-        }
-      });
+    const freqSelect = document.querySelector('select[name="late_fee_frequency"]');
+    const graceLabel = document.getElementById('grace_label');
+     if (checkbox && label) {
+       checkbox.addEventListener('change', function () {
+         if (this.checked) {
+           label.textContent = 'Active';
+           label.classList.remove('text-error-700', 'bg-error-50', 'dark:bg-error-500/15', 'dark:text-error-500');
+           label.classList.add('text-success-700', 'bg-success-50', 'dark:bg-success-500/15', 'dark:text-success-500');
+         } else {
+           label.textContent = 'Inactive';
+           label.classList.remove('text-success-700', 'bg-success-50', 'dark:bg-success-500/15', 'dark:text-success-500');
+           label.classList.add('text-error-700', 'bg-error-50', 'dark:bg-error-500/15', 'dark:text-error-500');
+         }
+       });
+     }
+
+    // Update Grace label unit based on frequency selection
+    function updateGraceUnit() {
+      if (!freqSelect || !graceLabel) return;
+      const v = freqSelect.value;
+      let unit = 'Days';
+      if (v === 'weekly') unit = 'Weeks';
+      else if (v === 'monthly') unit = 'Months';
+      graceLabel.textContent = `Grace ${unit}`;
     }
-  });
-</script>
+    if (freqSelect && graceLabel) {
+      updateGraceUnit();
+      freqSelect.addEventListener('change', updateGraceUnit);
+    }
+   });
+ </script>
 {% endif %}
 
 

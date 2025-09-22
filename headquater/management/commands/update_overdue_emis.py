@@ -88,13 +88,15 @@ class Command(BaseCommand):
 
         # Normalize inputs
         try:
-            percentage = Decimal(str(active_setting.percentage)) if active_setting else Decimal('0.00')
+            fee_value = Decimal(str(active_setting.fee_value)) if active_setting else Decimal('0.00')
         except (InvalidOperation, TypeError):
-            percentage = Decimal('0.00')
+            fee_value = Decimal('0.00')
         try:
             grace_days = int(getattr(active_setting, 'grace_days', 0) or 0)
         except (ValueError, TypeError):
             grace_days = 0
+        fee_type = getattr(active_setting, 'fee_type', 'percentage') or 'percentage'
+        frequency = getattr(active_setting, 'frequency', 'monthly') or 'monthly'
         late_fee_applies_from_day = (grace_days + 1) if active_setting else None
 
         self.stdout.write(self.style.NOTICE(
@@ -102,7 +104,7 @@ class Command(BaseCommand):
         ))
         if active_setting:
             self.stdout.write(self.style.NOTICE(
-                f"[update_overdue_emis] Using LateFeeSetting id={active_setting.id} | percentage={percentage}% | grace_days={grace_days} | applies_from_overdue_day={late_fee_applies_from_day}"
+                f"[update_overdue_emis] Using LateFeeSetting id={active_setting.id} | type={fee_type} | value={fee_value} | frequency={frequency} | grace_days={grace_days} | applies_from_overdue_day={late_fee_applies_from_day}"
             ))
 
         # Fetch unpaid EMIs with installment_date strictly before today (overdue)
@@ -127,17 +129,37 @@ class Command(BaseCommand):
                 if emi.paid:
                     continue
 
-                # Compute late fee only if beyond grace period and we have a percentage
+                # Compute late fee only if beyond grace period. Supports percentage or fixed amount and accrual frequency.
                 try:
                     inst_amt = Decimal(str(emi.installment_amount))
                 except (InvalidOperation, TypeError):
                     inst_amt = Decimal('0.00')
 
-                if active_setting and is_overdue and (overdue_days >= (grace_days + 1)) and (percentage > 0):
-                    fee = (inst_amt * percentage / Decimal('100.00'))
-                    late_fee = fee.quantize(Decimal('0.00'), rounding=ROUND_HALF_UP)
-                else:
-                    late_fee = Decimal('0.00')
+                late_fee = Decimal('0.00')
+                if active_setting and is_overdue and (overdue_days >= (grace_days + 1)) and (fee_value > 0):
+                    # Days beyond grace
+                    delta = max(0, overdue_days - grace_days)
+                    # Determine number of accrual periods
+                    if frequency == 'daily':
+                        periods = delta
+                    elif frequency == 'weekly':
+                        periods = delta // 7
+                    else:  # 'monthly'
+                        # Calendar-based full months elapsed since (due_date + grace_days)
+                        from datetime import timedelta
+                        start_date = emi.installment_date + timedelta(days=grace_days)
+                        # Full months difference: (Y2-Y1)*12 + (M2-M1) minus one if day-of-month not reached yet
+                        months = (today.year - start_date.year) * 12 + (today.month - start_date.month)
+                        if today.day < start_date.day:
+                            months -= 1
+                        periods = max(0, months)
+
+                    if periods > 0:
+                        if fee_type == 'percentage':
+                            per_period_fee = (inst_amt * fee_value / Decimal('100.00'))
+                        else:  # fixed amount per period
+                            per_period_fee = fee_value
+                        late_fee = (per_period_fee * periods).quantize(Decimal('0.00'), rounding=ROUND_HALF_UP)
 
                 changed = (
                     (emi.overdue_days or 0) != overdue_days or

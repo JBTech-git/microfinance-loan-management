@@ -5,7 +5,7 @@
     Loan Analytics Dashboard
   </h2>
 
-  <div class="flex flex-wrap items-center gap-2 sm:justify-start justify-center fixed right-6 z-99999 bg-[#f9fafb] dark:bg-gray-900 p-4 rounded">
+  <div class="flex flex-wrap items-center gap-2 sm:justify-start justify-center fixed right-6 z-999 bg-[#f9fafb] dark:bg-gray-900 p-4 rounded">
     <div class="flex bg-white dark:bg-gray-800 rounded-lg shadow  space-x-1 py-2 px-[0.7rem]">
       <button
         @click="timeRange = 'day'; (()=>{const now = new Date(); selectedYear = now.getFullYear(); selectedMonth = now.getMonth() + 1; selectedDay = now.getDate();})(); fetchData();"
