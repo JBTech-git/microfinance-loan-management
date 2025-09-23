@@ -6,11 +6,15 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from .serializers import AgentSerializer
-from loan.models import LoanApplication, EmiCollectionDetail
+from loan.models import LoanApplication, EmiCollectionDetail, LoanEMISchedule, EmiAgentAssign
 from branch.models import BranchEmployee
 from rest_framework.parsers import MultiPartParser, FormParser
 from .decorators import branch_permission_required
 from django.utils.decorators import method_decorator
+from django.utils import timezone
+from datetime import timedelta
+from django.db.models import Q, Sum, Count
+from django.db.models import F
 
 
 ##### for agent ####
@@ -36,34 +40,167 @@ class AgentOverviewView(TemplateView):
 
         logged_user_id = self.request.session.get('logged_user_id')
         if not logged_user_id:
-            context['agent'] = None
-            context['performance'] = None
+            context.update({
+                'agent': None,
+                'performance': None,
+                'portfolio': None,
+                'collections': None,
+                'delinquency': None,
+            })
             return context
 
         try:
             branch_manager = BranchEmployee.objects.get(id=logged_user_id)
         except BranchEmployee.DoesNotExist:
-            context['agent'] = None
-            context['performance'] = None
+            context.update({
+                'agent': None,
+                'performance': None,
+                'portfolio': None,
+                'collections': None,
+                'delinquency': None,
+            })
             return context
 
         # Fetch agent scoped to manager's branch
         try:
             agent = Agent.objects.get(agent_id=agent_id, branch=branch_manager.branch)
         except Agent.DoesNotExist:
-            agent = None
+            context.update({
+                'agent': None,
+                'performance': None,
+                'portfolio': None,
+                'collections': None,
+                'delinquency': None,
+            })
+            return context
         context['agent'] = agent
 
-        # Simple performance stats (customize later as needed)
-        if agent:
-            total_loans = LoanApplication.objects.filter(agent=agent).count()
-            total_collections = EmiCollectionDetail.objects.filter(collected_by_agent=agent).count()
-            context['performance'] = {
-                'total_loans': total_loans,
-                'total_collections': total_collections,
-            }
+        now = timezone.now()
+        thirty_days_ago = now - timedelta(days=30)
+
+        # Get filter parameter (default to 30 days)
+        filter_param = self.request.GET.get('filter', '30d')
+        if filter_param == '60d':
+            days_ago = now - timedelta(days=60)
+        elif filter_param == 'all':
+            days_ago = None
+        elif filter_param == 'custom':
+            # For custom filter, clear previous dates and only use newly provided dates
+            days_ago = None
+            # Clear previous date selections when custom is selected
+            start_date_str = None
+            end_date_str = None
         else:
-            context['performance'] = None
+            days_ago = thirty_days_ago
+
+        # Get custom date range (only if custom filter is selected and dates are provided)
+        if filter_param == 'custom':
+            start_date_str = self.request.GET.get('start_date')
+            end_date_str = self.request.GET.get('end_date')
+        else:
+            # For non-custom filters, don't use custom dates
+            start_date_str = None
+            end_date_str = None
+
+        start_date = None
+        end_date = None
+        if start_date_str and end_date_str:
+            try:
+                start_date = timezone.datetime.strptime(start_date_str, '%Y-%m-%d').replace(tzinfo=timezone.get_current_timezone())
+                end_date = timezone.datetime.strptime(end_date_str, '%Y-%m-%d').replace(tzinfo=timezone.get_current_timezone()).replace(hour=23, minute=59, second=59)
+            except ValueError:
+                pass
+
+        # Portfolio metrics
+        # Total loans within the filter period
+        total_loans_query = LoanApplication.objects.filter(agent=agent)
+        if filter_param == '60d':
+            total_loans_query = total_loans_query.filter(submitted_at__gte=now - timedelta(days=60))
+        elif filter_param == 'custom' and start_date and end_date:
+            total_loans_query = total_loans_query.filter(submitted_at__gte=start_date, submitted_at__lte=end_date)
+        else:
+            total_loans_query = total_loans_query.filter(submitted_at__gte=thirty_days_ago)
+        
+        total_loans = total_loans_query.count()
+        
+        # Active loans (all time, since active status is current)
+        active_loans = LoanApplication.objects.filter(
+            agent=agent,
+            status__in=['approved', 'disbursed', 'branch_approved', 'hq_approved']
+        ).count()
+        
+        # New applications within filter period (same as total loans for now)
+        new_apps_count = total_loans
+
+        portfolio = {
+            'total_loans': total_loans,
+            'active_loans': active_loans,
+            'new_apps_30d': new_apps_count,
+        }
+        context['portfolio'] = portfolio
+
+        # Collections metrics (filter by days_ago if not all or custom)
+        # Total collections (all time)
+        all_collections = EmiCollectionDetail.objects.filter(collected_by_agent=agent)
+        total_collections_count = all_collections.count()
+        total_collections_amount = all_collections.aggregate(
+            total_amount=Sum('principal_received') + Sum('interest_received')
+        )['total_amount'] or 0
+        
+        # Filtered collections for period metrics
+        collections_total = EmiCollectionDetail.objects.filter(collected_by_agent=agent)
+        if days_ago:
+            collections_total = collections_total.filter(collected_at__gte=days_ago)
+        if start_date and end_date:
+            collections_total = collections_total.filter(collected_at__gte=start_date, collected_at__lte=end_date)
+
+        # Recent Collections (always last 30 days for the table) - Only successful collections
+        recent_collections = all_collections.filter(
+            collected_at__gte=thirty_days_ago,
+            collected=True  # Only show successful collections
+        ).order_by('-collected_at')[:5].values(
+            'collected_id', 'principal_received', 'interest_received', 'collected_at',
+            customer_name=F('loan_application__customer__full_name'),
+            loan_ref_no=F('loan_application__loan_ref_no')
+        ).annotate(collection_amount=F('principal_received') + F('interest_received'))
+
+        collections = {
+            'total_count': total_collections_count,
+            'total_amount': total_collections_amount,
+            '30d_count': collections_total.count(),
+            '30d_amount': collections_total.aggregate(
+                total_amount=Sum('principal_received') + Sum('interest_received')
+            )['total_amount'] or 0,
+        }
+        context['collections'] = collections
+        context['recent_collections'] = recent_collections
+        context['filter_param'] = filter_param
+        context['start_date'] = start_date_str
+        context['end_date'] = end_date_str
+
+        # Delinquency metrics (overdue EMIs assigned to agent)
+        # Get EMIs assigned to this agent that are overdue and unpaid
+        overdue_emis = LoanEMISchedule.objects.filter(
+            Q(agent_assignments__agent=agent) &  # Use the correct related_name 'agent_assignments'
+            Q(installment_date__lt=now) &
+            Q(paid=False)  # Check if EMI is unpaid
+        ).distinct()
+        overdue_emi_count = overdue_emis.count()
+        overdue_total_amount = overdue_emis.aggregate(
+            total_overdue=Sum('installment_amount')  # Use installment_amount as the scheduled amount
+        )['total_overdue'] or 0
+
+        delinquency = {
+            'overdue_emi_count': overdue_emi_count,
+            'overdue_total_amount': overdue_total_amount,
+        }
+        context['delinquency'] = delinquency
+
+        # Assigned Loans (EMIs assigned to this agent)
+        assigned_loans = EmiAgentAssign.objects.filter(agent=agent).select_related(
+            'emi__loan_application__customer'
+        ).order_by('-assigned_at')[:10]  # Show recent 10 assignments
+        context['assigned_loans'] = assigned_loans
 
         return context
 
