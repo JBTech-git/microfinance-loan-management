@@ -716,12 +716,22 @@ class DocumentReuploadAPI(APIView):
             
             # Mark document request as resolved
             document_request.mark_as_resolved()
+
+            # Check if all document requests for this loan are resolved
+            remaining_requests = DocumentRequest.objects.filter(
+                loan_application=loan_application,
+                is_resolved=False
+            ).exists()
             
-            # Update loan application status to resubmitted
-            loan_application = customer.loan_application
-            if loan_application:
+            # Update loan application status to resubmitted only if all requests are resolved
+            if loan_application and not remaining_requests:
                 loan_application.status = 'resubmitted'
                 loan_application.save()
+            # # Update loan application status to resubmitted
+            # loan_application = customer.loan_application
+            # if loan_application:
+            #     loan_application.status = 'resubmitted'
+            #     loan_application.save()
             
             return Response({
                 'success': True,

@@ -286,10 +286,32 @@ class DocumentReuploadBranchAPI(APIView):
                 customer_document.save()
             # Mark document request as resolved
             document_request.mark_as_resolved()
-            # Update loan application status to resubmitted
-            if loan_application:
+
+            # Auto-approve the uploaded document since branch uploaded it
+            from loan.models import DocumentReview
+            DocumentReview.objects.create(
+                document_reupload=reupload,
+                loan_application=loan_application,
+                decision='approved',
+                review_comment='Auto-approved after upload by branch',
+                reviewed_by=branch_manager,
+                branch=branch_manager.branch
+            )
+
+            # Check if all document requests for this loan are resolved
+            remaining_requests = DocumentRequest.objects.filter(
+                loan_application=loan_application,
+                is_resolved=False
+            ).exists()
+
+            # Update loan application status to resubmitted only if all requests are resolved
+            if loan_application and not remaining_requests:
                 loan_application.status = 'branch_resubmitted'
                 loan_application.save()
+            # # Update loan application status to resubmitted
+            # if loan_application:
+            #     loan_application.status = 'branch_resubmitted'
+            #     loan_application.save()
             return Response({
                 'success': True,
                 'message': 'Document uploaded successfully',
@@ -394,7 +416,7 @@ class DocumentReviewAPIView(APIView):
             
             # Set status based on decision (since model no longer does this)
             if data['decision'] == 'approved':
-                reupload.loan_application.status = 'branch_document_accepted'
+                # reupload.loan_application.status = 'branch_document_accepted'
                 # Update the corresponding field in CustomerDocument
                 customer_document = getattr(reupload.loan_application, 'documents', None)
                 field_map = {
@@ -410,11 +432,25 @@ class DocumentReviewAPIView(APIView):
                 if customer_document and field_name:
                     setattr(customer_document, field_name, reupload.uploaded_file)
                     customer_document.save()
+
+                # Check if all document reuploads for this loan have been approved
+                all_reuploads = DocumentReupload.objects.filter(loan_application=reupload.loan_application)
+                all_approved = True
+                for r in all_reuploads:
+                    if not r.reviews.filter(decision='approved').exists():
+                        all_approved = False
+                        break
+
+                # Only update status when ALL reuploads are approved
+                if all_approved:
+                    reupload.loan_application.status = 'branch_document_accepted'
+                    reupload.loan_application.save()
+
             elif data['decision'] in ['rejected', 'request_again']:
                 reupload.loan_application.status = 'document_requested'
             elif data['decision'] == 'reject_application':
                 reupload.loan_application.status = 'reject'
-            reupload.loan_application.save()
+                reupload.loan_application.save()
             
             # Create document review
             review = DocumentReview.objects.create(
