@@ -1,5 +1,6 @@
 from django.shortcuts import render, redirect
 from django.views.generic import TemplateView
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.utils.decorators import method_decorator
 from django.urls import reverse
 from django.contrib.auth.hashers import check_password
@@ -89,7 +90,7 @@ def branch_logout(request):
     return redirect('/branch/login/')
 
 # @method_decorator(branch_manager_required, name='dispatch')
-class BranchDashboardView(TemplateView):
+class BranchDashboardView(LoginRequiredMixin, TemplateView):
     template_name = 'branch/dashboard.html'
     
     def get_context_data(self, **kwargs):
@@ -115,7 +116,7 @@ class BranchDashboardView(TemplateView):
 
 
 # @method_decorator(branch_manager_required, name='dispatch')
-class BranchProfileView(TemplateView):
+class BranchProfileView(LoginRequiredMixin, TemplateView):
     template_name = 'branch/profile.html'
     
     # def get_context_data(self, **kwargs):
@@ -133,7 +134,7 @@ class BranchProfileView(TemplateView):
 
 
 # @method_decorator(branch_manager_required, name='dispatch')
-class NewLaonApplication(TemplateView):
+class NewLaonApplication(LoginRequiredMixin, TemplateView):
     template_name = 'loan/new_application.html'
 
     def get(self, request, *args, **kwargs):
@@ -167,7 +168,7 @@ class NewLaonApplication(TemplateView):
 
 ### --------- after applied form details edit --------- ###    
 # @method_decorator(branch_manager_required, name='dispatch')
-class LoanApplicationEdit(APIView):
+class LoanApplicationEdit(LoginRequiredMixin, APIView):
     def post(self, request, customer_id, *args, **kwargs):
         logged_user_id = request.session.get('logged_user_id')
         if not logged_user_id:

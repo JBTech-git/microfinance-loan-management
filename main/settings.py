@@ -180,3 +180,14 @@ LOGIN_REDIRECT_URL = '/hq/dashboard/'
 LOGOUT_REDIRECT_URL = '/hq/login/'
 PASSWORD_CHANGE_URL = '/hq/password_change/'
 PASSWORD_CHANGE_REDIRECT_URL = '/hq/login/'
+
+# Session timeout settings for automatic logout on inactivity
+# Session expires after 30 minutes of inactivity
+SESSION_COOKIE_AGE = 300  # 5 minutes in seconds
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False  # Keep session active until timeout
+SESSION_SAVE_EVERY_REQUEST = True  # Update session expiry on every request
+
+# Production security settings for sessions
+SESSION_COOKIE_SECURE = True  # Only send cookies over HTTPS in production
+SESSION_COOKIE_HTTPONLY = True  # Prevent XSS attacks via JavaScript
+SESSION_COOKIE_SAMESITE = 'Lax'  # CSRF protection - allows safe cross-site requests
