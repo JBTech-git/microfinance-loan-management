@@ -4,11 +4,14 @@ pipeline {
     stages {
         stage('Test SSH Connection') {
             steps {
-                withCredentials([sshUserPrivateKey(credentialsId: 'sundaram-vps', keyFileVariable: 'SSH_KEY')]) {
-                    sh '''
-                        ssh -i $SSH_KEY -o StrictHostKeyChecking=no deploy@82.29.160.85 "echo '✅ SSH connection to $(hostname) as $(whoami) works.'"
-                    '''
-                }
+                // withCredentials([sshUserPrivateKey(credentialsId: 'sundaram-vps', keyFileVariable: 'SSH_KEY')]) {
+                //     sh '''
+                //         ssh -i $SSH_KEY -o StrictHostKeyChecking=no deploy@82.29.160.85 "echo '✅ SSH connection to $(hostname) as $(whoami) works.'"
+                //     '''
+                // }
+                sh '''
+                sudo -u jenkins ssh deploy@82.29.160.85 "echo '✅ SSH connection to $(hostname) as $(whoami) works.'"
+                '''
             }
         }
 
