@@ -1,0 +1,32 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Test SSH Connection') {
+            steps {
+                sshagent (credentials: ['sundaram-vps']) {
+                    sh '''
+                        ssh -o StrictHostKeyChecking=no deploy@82.29.160.85 "echo '✅ SSH connection to $(hostname) as $(whoami) is working.'"
+                    '''
+                }
+            }
+        }
+
+        stage('Test Commands on VPS2') {
+            steps {
+                sshagent (credentials: ['sundaram-vps']) {
+                    sh '''
+                        ssh -o StrictHostKeyChecking=no deploy@82.29.160.85 << 'ENDSSH'
+                        set -e
+                        cd ~/projectdir/sundaram
+                        echo "[TEST] Current branch: $(git rev-parse --abbrev-ref HEAD)"
+                        echo "[TEST] Virtualenv exists?"; ls -ld sundaramvenv || echo "Missing venv!"
+                        echo "[TEST] Gunicorn service status:"
+                        systemctl status gunicorn.service | head -20 || echo "Gunicorn not found"
+                        ENDSSH
+                    '''
+                }
+            }
+        }
+    }
+}
