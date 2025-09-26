@@ -19,14 +19,17 @@ pipeline {
             steps {
                 sshagent (credentials: ['sundaram-vps']) {
                     sh '''
-                        ssh -o StrictHostKeyChecking=no deploy@82.29.160.85 << 'ENDSSH'
-                        set -e
-                        cd ~/projectdir/sundaram
-                        echo "[TEST] Current branch: $(git rev-parse --abbrev-ref HEAD)"
-                        echo "[TEST] Virtualenv exists?"; ls -ld sundaramvenv || echo "Missing venv!"
-                        echo "[TEST] Gunicorn service status:"
-                        systemctl status gunicorn.service | head -20 || echo "Gunicorn not found"
-                        ENDSSH
+                        ssh -o StrictHostKeyChecking=no deploy@82.29.160.85 "
+                            set -e
+                            cd /home/deploy/projectdir/sundaram
+
+                            echo '[TEST] Current branch: ' \$(git rev-parse --abbrev-ref HEAD)
+                            echo '[TEST] Virtualenv exists?'
+                            ls -ld /home/deploy/venv_dir/sundaramvenv || echo 'Missing venv!'
+
+                            echo '[TEST] Gunicorn service status:'
+                            systemctl status gunicorn.service | head -20 || echo 'Gunicorn not found'
+                        "
                     '''
                 }
             }
