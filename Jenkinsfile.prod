@@ -4,9 +4,9 @@ pipeline {
     stages {
         stage('Test SSH Connection') {
             steps {
-                sshagent (credentials: ['sundaram-vps']) {
+                withCredentials([sshUserPrivateKey(credentialsId: 'sundaram-vps', keyFileVariable: 'SSH_KEY')]) {
                     sh '''
-                        ssh -o StrictHostKeyChecking=no deploy@82.29.160.85 "echo '✅ SSH connection to $(hostname) as $(whoami) is working.'"
+                        ssh -i $SSH_KEY -o StrictHostKeyChecking=no deploy@82.29.160.85 "echo '✅ SSH connection to $(hostname) as $(whoami) works.'"
                     '''
                 }
             }
