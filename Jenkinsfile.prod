@@ -10,7 +10,7 @@ pipeline {
                 //     '''
                 // }
                 sh '''
-                sudo -u jenkins ssh deploy@82.29.160.85 "echo '✅ SSH connection to $(hostname) as $(whoami) works.'"
+                    ssh deploy@82.29.160.85 "echo '✅ SSH connection to $(hostname) as $(whoami) works.'"
                 '''
             }
         }
