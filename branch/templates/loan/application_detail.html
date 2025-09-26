@@ -775,7 +775,8 @@ document.addEventListener('DOMContentLoaded', function () {
                                         <a href="${data.documents.residential_proof_file}" target="_blank" class="inline-flex items-center justify-center flex-1 my-4 px-3 py-2 text-sm font-medium text-brand-500 dark:text-white bg-brand-50 dark:bg-gray-700 border border-brand-200 dark:border-gray-700 rounded-md hover:bg-brand-500 hover:text-white dark:hover:bg-gray-600 transition"><svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>View</a>
                                     </div>
                                     <div class="my-4">
-                                        ${data.agent ? docRequestBtn('residential_proof_file','Residential Proof', data.customer_id, hasPendingRequest('residential_proof', data.document_requests, data.document_reuploads), getRequestInfo('residential_proof', data.document_requests, data.document_reuploads)) : ''}
+                                        <!-- ${data.agent ? docRequestBtn('residential_proof_file','Residential Proof', data.customer_id, hasPendingRequest('residential_proof', data.document_requests, data.document_reuploads), getRequestInfo('residential_proof', data.document_requests, data.document_reuploads)) : ''} -->
+                                        ${data.agent ? docRequestBtn('residential_proof','Residential Proof', data.customer_id, hasPendingRequest('residential_proof', data.document_requests, data.document_reuploads), getRequestInfo('residential_proof', data.document_requests, data.document_reuploads)) : ''}
                                     </div>    
                                     </div>
                                     <p class="text-sm text-gray-800 dark:text-white">${data.address.residential_proof_type || ''}</p>
@@ -871,7 +872,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 ${data.agent ? docRequestBtn('signature','Digital Signature', data.customer_id, hasPendingRequest('signature', data.document_requests, data.document_reuploads), getRequestInfo('signature', data.document_requests, data.document_reuploads)) : ''}
                             </div>
                         </div>
-                        <div>
+                        </div>
                         <!-- Collateral -->
                         <div class="space-y-3">
                          <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Collateral</h4>
@@ -1057,7 +1058,30 @@ document.addEventListener('DOMContentLoaded', function () {
 
             // Approve/Reject Application Buttons (only if not already approved/rejected)
             html += `<div class="mt-6 flex justify-end gap-4">`;
-            if (!["rejected_by_branch", "reject", "branch_approved", "hq_resubmitted", "document_requested_by_hq", "hq_approved", "hq_document_accepted", "success", "active", "disbursed"].includes(data.status)) {
+            
+            // Check if there are any pending document requests or resubmitted documents without reviews
+            let hasPendingDocuments = false;
+            
+            // Check for document reuploads that haven't been reviewed yet by branch
+            if (data.document_reuploads && Array.isArray(data.document_reuploads)) {
+                hasPendingDocuments = data.document_reuploads.some(reupload => 
+                    reupload.document_type && (!reupload.reviews || reupload.reviews.length === 0)
+                );
+            }
+            
+            // Also check if any existing reviews are not approved
+            if (!hasPendingDocuments && data.document_reuploads && Array.isArray(data.document_reuploads)) {
+                hasPendingDocuments = data.document_reuploads.some(reupload => {
+                    if (reupload.reviews && reupload.reviews.length > 0) {
+                        // Check if the latest review is not approved
+                        const latestReview = reupload.reviews[reupload.reviews.length - 1];
+                        return latestReview.decision !== 'approved';
+                    }
+                    return false;
+                });
+            }
+            
+            if (!["rejected_by_branch", "reject", "branch_approved", "hq_resubmitted", "document_requested_by_hq", "hq_approved", "hq_document_accepted", "success", "active", "disbursed"].includes(data.status) && !hasPendingDocuments) {
                 html += `
                     <button id="approveApplicationBtn" class="inline-flex items-center justify-center rounded-md bg-success-500 px-6 py-2 text-sm font-medium text-white hover:bg-green-700 transition">Approve Application</button>
                     <button id="rejectApplicationBtn" class="inline-flex items-center justify-center rounded-md bg-error-500 px-6 py-2 text-sm font-medium text-white hover:bg-red-700 transition">Reject Application</button>`;

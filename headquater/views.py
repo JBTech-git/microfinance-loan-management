@@ -1380,7 +1380,7 @@ class HQDocumentReviewAPI(View):
             loan_app = reupload.loan_application
             # HQ-specific status update
             if decision == 'approved':
-                loan_app.status = 'hq_document_accepted'
+                # loan_app.status = 'hq_document_accepted'
                 # Update the corresponding field in CustomerDocument
                 customer_document = getattr(loan_app, 'documents', None)
                 field_map = {
@@ -1396,6 +1396,21 @@ class HQDocumentReviewAPI(View):
                 if customer_document and field_name:
                     setattr(customer_document, field_name, reupload.uploaded_file)
                     customer_document.save()
+
+                # Check if all document reuploads for this loan have been approved
+                # from loan.models import DocumentReupload
+                all_reuploads = DocumentReupload.objects.filter(loan_application=loan_app)
+                all_approved = True
+                for r in all_reuploads:
+                    if not r.reviews.filter(decision='approved').exists():
+                        all_approved = False
+                        break
+                
+                # Only update status when ALL reuploads are approved
+                if all_approved:
+                    loan_app.status = 'hq_document_accepted'
+                    loan_app.save()
+
             elif decision == 'request_again':
                 loan_app.status = 'hq_resubmitted'
             loan_app.save()
