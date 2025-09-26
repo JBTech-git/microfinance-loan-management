@@ -154,6 +154,32 @@ class CustomerDocument(models.Model):
     def __str__(self):
         return f"Documents for Application {self.loan_application.loan_ref_no if self.loan_application else 'N/A'}"
 
+class CustomerAccount(models.Model):
+    ACCOUNT_TYPES = [
+        ('savings', 'Savings'),
+        ('current', 'Current'),
+        ('fixed_deposit', 'Fixed Deposit'),
+        ('recurring_deposit', 'Recurring Deposit'),
+    ]
+
+    loan_application = models.OneToOneField('LoanApplication', on_delete=models.CASCADE, null=True, blank=True, related_name='customer_account')
+    customer = models.OneToOneField(CustomerDetail, on_delete=models.CASCADE, related_name='account')
+    account_number = models.CharField(max_length=50)
+    bank_name = models.CharField(max_length=255)
+    ifsc_code = models.CharField(max_length=20)
+    account_type = models.CharField(max_length=20, choices=ACCOUNT_TYPES, default='savings')
+    agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, related_name='customer_accounts')
+    branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='customer_accounts')
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    last_update = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Customer Account"
+        verbose_name_plural = "Customer Accounts"
+
+    def __str__(self):
+        return f"Account for Customer {self.customer.customer_id} - {self.account_number}"
+        
 class DocumentRequest(models.Model):
     DOCUMENT_TYPES = [
         ('id_proof', 'ID Proof (Aadhar/PAN)'),

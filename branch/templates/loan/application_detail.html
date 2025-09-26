@@ -788,6 +788,28 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>`;
             }
 
+            // Customer Account Information
+            if (data.customer_account) {
+                const account = data.customer_account;
+                html += `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+                    <div class="p-5 border-b border-gray-100 dark:border-gray-800 sm:p-6">
+                        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Account Details</h3>
+                    </div>
+                    <div class="p-5 space-y-4 sm:p-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Account Number</label><p class="text-sm text-gray-800 dark:text-white">${account.account_number || '-'}</p></div>
+                            <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Bank Name</label><p class="text-sm text-gray-800 dark:text-white">${account.bank_name || '-'}</p></div>
+                            <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Account Type</label><p class="text-sm text-gray-800 dark:text-white">${account.account_type || '-'}</p></div>
+                            <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">IFSC Code</label><p class="text-sm text-gray-800 dark:text-white">${account.ifsc_code || '-'}</p></div>
+                            <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Created At</label><p class="text-sm text-gray-800 dark:text-white">${formatDateTimeIST(account.submitted_at)}</p></div>
+                            <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Last Updated</label><p class="text-sm text-gray-800 dark:text-white">${formatDateTimeIST(account.last_update)}</p></div>
+                            <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Agent</label><p class="text-sm text-gray-800 dark:text-white">${account.agent_name || '-'}</p></div>
+                            <div><label class="text-sm font-medium text-gray-500 dark:text-gray-400">Branch</label><p class="text-sm text-gray-800 dark:text-white">${account.branch_name || '-'}</p></div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
             // Loan Information
             if (data.loans && data.loans.length > 0) {
                 html += `<div class="mt-6 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">

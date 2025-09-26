@@ -318,6 +318,104 @@
             tenureField.addEventListener('change', updateEMI);
         }
     }
+
+    function setupIFSCAutoFill() {
+        const ifscField = document.getElementById('ifsc_code');
+        const bankNameField = document.getElementById('bank_name');
+        const branchDisplay = document.getElementById('bank-branch-display');
+        const ifscError = document.getElementById('error-ifsc_code');
+        if (!ifscField || !bankNameField || !branchDisplay) return;
+
+        const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+        let currentLookupToken = 0;
+
+        const setBranchDisplay = (message = '') => {
+            branchDisplay.textContent = message;
+        };
+
+        const setIFSCError = (message = '') => {
+            if (ifscError) {
+                ifscError.textContent = message;
+            }
+            ifscField.classList.toggle('border-red-500', !!message);
+        };
+
+        async function lookupBranch(ifsc) {
+            const token = ++currentLookupToken;
+            setBranchDisplay('Looking up…');
+            setIFSCError('');
+
+            const result = await fetchBranchFromIFSC(ifsc);
+            if (token !== currentLookupToken) {
+                return;
+            }
+
+            if (result.success && result.data) {
+                const { BANK, BRANCH } = result.data;
+                if (BANK) {
+                    bankNameField.value = BANK;
+                    delete bankNameField.dataset.manuallyEdited;
+                }
+                if (BRANCH) {
+                    setBranchDisplay(`Branch: ${BRANCH}`);
+                } else {
+                    setBranchDisplay('');
+                    setIFSCError('Branch name not returned for this IFSC. Please verify manually.');
+                    showToast('Branch name not returned for this IFSC. Please verify manually.', 'warning');
+                }
+            } else {
+                const message = result.message || 'Unable to fetch branch details. Please verify manually.';
+                setBranchDisplay('');
+                setIFSCError(message);
+                showToast(message, 'error');
+            }
+        }
+
+        function cancelPendingLookup() {
+            currentLookupToken += 1;
+            setBranchDisplay('');
+        }
+
+        function handleIFSCInput() {
+            const ifsc = ifscField.value.trim().toUpperCase();
+            ifscField.value = ifsc;
+
+            if (!ifsc) {
+                cancelPendingLookup();
+                setIFSCError('');
+                return;
+            }
+
+            if (!IFSC_REGEX.test(ifsc)) {
+                cancelPendingLookup();
+                setIFSCError('Enter a valid IFSC code (e.g., SBIN0001234).');
+                return;
+            }
+
+            setIFSCError('');
+            lookupBranch(ifsc);
+        }
+
+        ifscField.addEventListener('input', handleIFSCInput);
+
+        bankNameField.addEventListener('input', () => {
+            bankNameField.dataset.manuallyEdited = 'true';
+        });
+
+        const initialIFSC = ifscField.value.trim().toUpperCase();
+        ifscField.value = initialIFSC;
+        if (initialIFSC && IFSC_REGEX.test(initialIFSC)) {
+            lookupBranch(initialIFSC);
+        } else {
+            setBranchDisplay('');
+        }
+    }
+    
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setupIFSCAutoFill);
+    } else {
+        setupIFSCAutoFill();
+    }
     
     // Utility: Format date/time as 'd F Y, H:i' in IST
     function formatDateTimeIST(dateInput) {
@@ -456,6 +554,24 @@
     }
 })();
 
+async function fetchBranchFromIFSC(ifscCode) {
+    const ifsc = ifscCode.trim().toUpperCase();
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
+        return { success: false, message: '' };   //Enter a valid IFSC code (e.g., SBIN0001234).
+    }
+    try {
+        const response = await fetch(`https://ifsc.razorpay.com/${ifsc}`);
+        if (!response.ok) {
+            throw new Error(`IFSC lookup failed with status ${response.status}`);
+        }
+        const data = await response.json();
+        return { success: true, data };
+    } catch (error) {
+        console.error('[IFSC Lookup] Error:', error);
+        return { success: false, message: 'Unable to fetch branch details. Please re-check the IFSC or try again later.' };
+    }
+}
+window.fetchBranchFromIFSC = fetchBranchFromIFSC;
 
 
 // /**

@@ -435,6 +435,11 @@ document.addEventListener('DOMContentLoaded', function() {
             
             document.getElementById('disbursed_amount').value = loan.loan_amount || 0;
 
+            if (app.customer_account) {
+                document.getElementById('bank_name').value = app.customer_account.bank_name || '';
+                document.getElementById('account_upi').value = app.customer_account.account_number || '';
+            }
+
             // Populate deductions with checkboxes only
             const deductionDiv = document.getElementById('deduction-div');
             const deductions = app.deductions || [];

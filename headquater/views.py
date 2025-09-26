@@ -1226,6 +1226,8 @@ class HQLoanDetailView(LoginRequiredMixin, TemplateView):
         app = LoanApplication.objects.select_related('customer', 'branch', 'agent').get(loan_ref_no=loan_ref_no)
         context['app'] = app
 
+        context['customer_account'] = getattr(app.customer, 'account', None)
+
         # Provide documents dict: latest approved reupload or original
         documents = getattr(app, 'documents', None)
         def get_approved_document(loan_application, doc_type, original_file):

@@ -14,7 +14,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from .serializers import AgentSerializer
 from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview, LoanPeriod, LoanEMISchedule, EmiAgentAssign, EmiCollectionDetail, LoanCloseRequest
-from loan.serializers import LoanApplicationListSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, DocumentRequestSerializer, LoanDisbursedListSerializer, LoanEMIScheduleSerializer
+from loan.serializers import LoanApplicationListSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, DocumentRequestSerializer, LoanDisbursedListSerializer, LoanEMIScheduleSerializer, CustomerAccountSerializer
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.views.decorators.csrf import csrf_exempt
 from django.http import JsonResponse, HttpResponse
@@ -90,7 +90,7 @@ def branch_logout(request):
     return redirect('/branch/login/')
 
 # @method_decorator(branch_manager_required, name='dispatch')
-class BranchDashboardView(LoginRequiredMixin, TemplateView):
+class BranchDashboardView( TemplateView):
     template_name = 'branch/dashboard.html'
     
     def get_context_data(self, **kwargs):
@@ -116,7 +116,7 @@ class BranchDashboardView(LoginRequiredMixin, TemplateView):
 
 
 # @method_decorator(branch_manager_required, name='dispatch')
-class BranchProfileView(LoginRequiredMixin, TemplateView):
+class BranchProfileView( TemplateView):
     template_name = 'branch/profile.html'
     
     # def get_context_data(self, **kwargs):
@@ -134,7 +134,7 @@ class BranchProfileView(LoginRequiredMixin, TemplateView):
 
 
 # @method_decorator(branch_manager_required, name='dispatch')
-class NewLaonApplication(LoginRequiredMixin, TemplateView):
+class NewLaonApplication(TemplateView):
     template_name = 'loan/new_application.html'
 
     def get(self, request, *args, **kwargs):
@@ -643,6 +643,10 @@ class BranchApplicationDetailAPI(APIView):
                 'agent': AgentSerializer(agent).data if agent else None,
                 'loans': CustomerLoanDetailSerializer(loans, many=True).data,
                 'address': CustomerAddressSerializer(address).data if address else None,
+                'customer_account': (
+                    CustomerAccountSerializer(customer.account).data
+                    if hasattr(customer, 'account') and customer.account else None
+                ),
                 'documents': documents_data,
                 'document_reuploads': [
                     {

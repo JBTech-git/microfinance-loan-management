@@ -183,7 +183,7 @@ PASSWORD_CHANGE_REDIRECT_URL = '/hq/login/'
 
 # Session timeout settings for automatic logout on inactivity
 # Session expires after 30 minutes of inactivity
-SESSION_COOKIE_AGE = 300  # 5 minutes in seconds
+SESSION_COOKIE_AGE = 1800  # 30 minutes in seconds
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False  # Keep session active until timeout
 SESSION_SAVE_EVERY_REQUEST = True  # Update session expiry on every request
 

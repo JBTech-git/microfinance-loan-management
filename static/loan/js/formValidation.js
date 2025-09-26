@@ -44,6 +44,54 @@
         const sameAddressCheckbox = document.getElementById('same-address');
         const isSame = sameAddressCheckbox && sameAddressCheckbox.checked;
         
+        if (field.name === 'account_number') {
+            const digitsOnly = field.value.replace(/\D/g, '');
+            if (digitsOnly !== field.value) {
+                field.value = digitsOnly;
+            }
+            if (!digitsOnly) {
+                return 'Account number is required.';
+            }
+            if (digitsOnly.length < 9 || digitsOnly.length > 18) {
+                return 'Account number must be between 9 and 18 digits.';
+            }
+        }
+    
+        if (field.name === 'confirm_account_number') {
+            const accountField = document.getElementById('account_number');
+            const digitsOnly = field.value.replace(/\D/g, '');
+            if (digitsOnly !== field.value) {
+                field.value = digitsOnly;
+            }
+            if (!digitsOnly) {
+                return 'Please re-enter the account number.';
+            }
+            if (accountField && digitsOnly !== accountField.value) {
+                return 'Account numbers do not match.';
+            }
+        }
+    
+        if (field.name === 'bank_name') {
+            if (!field.value.trim()) {
+                return 'Bank name is required.';
+            }
+            if (field.value.trim().length < 3) {
+                return 'Bank name must be at least 3 characters.';
+            }
+        }
+    
+        if (field.name === 'ifsc_code') {
+            const value = field.value.trim().toUpperCase();
+            field.value = value;
+            const ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+            if (!value) {
+                return 'IFSC code is required.';
+            }
+            if (!ifscRegex.test(value)) {
+                return 'Enter a valid IFSC code (e.g., SBIN0001234).';
+            }
+        }
+        
         // If same address is checked, skip validation for current address fields
         if (isSame && ['current_address_line_1', 'current_state', 'current_post_code'].includes(field.name)) {
             return null;

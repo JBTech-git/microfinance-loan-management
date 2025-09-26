@@ -11,7 +11,7 @@ from branch.models import BranchEmployee
 from agent.models import Agent
 from loan.models import ( CustomerDetail, CustomerAddress, CustomerLoanDetail, CustomerDocument, DocumentRequest, 
  LoanCategory, LoanInterest, DocumentReupload, LoanApplication, LoanPeriod, LoanTenure, EmiAgentAssign, EmiCollectionDetail, LoanEMISchedule,
- LoanCloseRequest
+ LoanCloseRequest, CustomerAccount
 )
 from agent.decorators import AgentSessionRequiredMixin
 from django.views.generic import TemplateView
@@ -20,7 +20,7 @@ from django.utils.decorators import method_decorator
 from rest_framework.parsers import MultiPartParser, FormParser
 from .serializers import LoanApplicationSerializer, CustomerDetailSerializer, DocumentRequestSerializer, LoanApplicationDetailSerializer, LoanApplicationListSerializer
 from .serializers import ( CustomerLoanDetailSerializer, CustomerAddressSerializer, CustomerDocumentSerializer,
-AgentSerializer,LoanRejectedSerializer, LoanApprovedSerializer, EMICollectSerializer
+AgentSerializer,LoanRejectedSerializer, LoanApprovedSerializer, EMICollectSerializer, CustomerAccountSerializer
 )
 import re
 from django.db import transaction, IntegrityError
@@ -128,6 +128,47 @@ class NewLoanApplicationAPI(APIView):
                     required_fields.extend(['current_address_line_1', 'current_state', 'current_post_code', 'residential_proof_type'])
                     required_file_fields.append('residential_proof_file')
                 errors = {}
+
+                account_number = (data.get('account_number') or '').strip()
+                confirm_account_number = (data.get('confirm_account_number') or '').strip()
+                bank_name = (data.get('bank_name') or '').strip()
+                ifsc_code = (data.get('ifsc_code') or '').strip().upper()
+                account_type = data.get('account_type')
+                
+                account_errors = {}
+                
+                if not account_number:
+                    account_errors['account_number'] = 'Account number is required.'
+                else:
+                    if not account_number.isdigit():
+                        account_errors['account_number'] = 'Account number must contain digits only.'
+                    elif not 9 <= len(account_number) <= 18:
+                        account_errors['account_number'] = 'Account number must be between 9 and 18 digits.'
+                    elif CustomerAccount.objects.filter(account_number=account_number).exists():
+                        account_errors['account_number'] = 'This account number is already registered.'
+                
+                if not confirm_account_number:
+                    account_errors['confirm_account_number'] = 'Please confirm the account number.'
+                elif account_number and account_number != confirm_account_number:
+                    account_errors['confirm_account_number'] = 'Account numbers do not match.'
+                
+                if not bank_name:
+                    account_errors['bank_name'] = 'Bank name is required.'
+                
+                if not ifsc_code:
+                    account_errors['ifsc_code'] = 'IFSC code is required.'
+                else:
+                    if not re.match(r'^[A-Z]{4}0[A-Z0-9]{6}$', ifsc_code):
+                        account_errors['ifsc_code'] = 'Enter a valid IFSC code (e.g., SBIN0001234).'
+                
+                if not account_type:
+                    account_errors['account_type'] = 'Account type is required.'
+                elif account_type not in dict(CustomerAccount.ACCOUNT_TYPES):
+                    account_errors['account_type'] = 'Invalid account type selected.'
+                
+                if account_errors:
+                    errors.update(account_errors)
+
                 for f in required_fields:
                     if f in required_file_fields:
                         if not files.get(f):
@@ -340,6 +381,17 @@ class NewLoanApplicationAPI(APIView):
                 if agent:
                     document_kwargs['agent'] = agent
                 CustomerDocument.objects.create(**document_kwargs)
+
+                CustomerAccount.objects.create(
+                    loan_application=loan_application,
+                    customer=customer,
+                    account_number=account_number,
+                    bank_name=bank_name,
+                    ifsc_code=ifsc_code,
+                    account_type=account_type,
+                    branch=branch,
+                    agent=agent if agent else None,
+                )
 
                 # --- Email Notification with PDF Attachment ---
                 try:
@@ -847,6 +899,10 @@ class AgentApplicationDetailAPI(APIView):
             'agent': AgentSerializer(agent).data if agent else None,
             'loans': CustomerLoanDetailSerializer(loans, many=True).data,
             'address': CustomerAddressSerializer(address).data if address else None,
+            'customer_account': (
+                CustomerAccountSerializer(customer.account).data
+                if customer and hasattr(customer, 'account') and customer.account else None
+            ),
             'documents': documents_data,
             'document_requests': [
                 {

@@ -3,7 +3,7 @@ from pyexpat import model
 from rest_framework import serializers
 from .models import ( LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, 
 CustomerDocument, Agent, LoanTenure, LoanCategory, LoanPeriod, Deductions,
-DisbursementLog, LoanEMISchedule, EmiAgentAssign
+DisbursementLog, LoanEMISchedule, EmiAgentAssign, CustomerAccount,
 )
 
 
@@ -42,6 +42,24 @@ class CustomerLoanDetailSerializer(serializers.ModelSerializer):
 
     def get_interest_rate(self, obj):
         return float(obj.interest_rate.rate_of_interest) if obj.interest_rate else None
+
+
+class CustomerAccountSerializer(serializers.ModelSerializer):
+    agent_name = serializers.CharField(source='agent.full_name', read_only=True)
+    branch_name = serializers.CharField(source='branch.branch_name', read_only=True)
+
+    class Meta:
+        model = CustomerAccount
+        fields = [
+            'account_number',
+            'bank_name',
+            'ifsc_code',
+            'account_type',
+            'agent_name',
+            'branch_name',
+            'submitted_at',
+            'last_update',
+        ]
 
 class CustomerAddressSerializer(serializers.ModelSerializer):
     class Meta:
@@ -194,6 +212,7 @@ class LoanDisbursedListSerializer(serializers.ModelSerializer):
     agent = serializers.SerializerMethodField()
     periods = serializers.SerializerMethodField()
     deductions = serializers.SerializerMethodField()
+    customer_account = CustomerAccountSerializer(source='customer.account', read_only=True)
 
     class Meta:
         model = LoanApplication
