@@ -26,6 +26,13 @@
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
+
+    <style>
+      a.active {
+      color: #007bff;
+      font-weight: bold;
+      }
+    </style>
   </head>
 
   <body class="m-0">
@@ -2009,9 +2016,20 @@
         }
       }
 
+      // Function to set active link
+      function setActiveLink(targetId) {
+        // Remove active class from all links
+        document.querySelectorAll('a[href^="#"]').forEach((link) => {
+          link.classList.remove("active");
+        });
+        // Add active class to the clicked link
+        document.querySelectorAll(`a[href="#${targetId}"]`).forEach((link) => {
+          link.classList.add("active");
+        });
+      }
+
       // Function to handle initial page load with hash
       function handleInitialHash() {
-        // Remove the hash from URL without scrolling
         if (window.location.hash) {
           const hash = window.location.hash.substring(1); // Remove the #
           const offset =
@@ -2020,6 +2038,7 @@
           // Scroll after a tiny delay to ensure DOM is ready
           setTimeout(() => {
             smoothScrollTo(hash, offset);
+            setActiveLink(hash);
           }, 10);
 
           // Clear the hash (optional - keeps URL clean)
@@ -2032,6 +2051,7 @@
         link.addEventListener("click", (e) => {
           e.preventDefault();
           smoothScrollTo("about-us", 80);
+          setActiveLink("about-us");
         });
       });
 
@@ -2039,7 +2059,35 @@
         link.addEventListener("click", (e) => {
           e.preventDefault();
           smoothScrollTo("contact-us", 120);
+          setActiveLink("contact-us");
         });
+      });
+
+      // Intersection Observer to monitor section visibility
+      const observerOptions = {
+        root: null,
+        rootMargin: "0px",
+        threshold: 0.3, // Trigger when 30% of the section is visible
+      };
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          const id = entry.target.id;
+          const links = document.querySelectorAll(`a[href="#${id}"]`);
+
+          if (entry.isIntersecting) {
+            // Add active class when section is in view
+            links.forEach((link) => link.classList.add("active"));
+          } else {
+            // Remove active class when section is out of view
+            links.forEach((link) => link.classList.remove("active"));
+          }
+        });
+      }, observerOptions);
+
+      // Observe the sections
+      document.querySelectorAll("#about-us, #contact-us").forEach((section) => {
+        observer.observe(section);
       });
 
       // Handle initial page load
