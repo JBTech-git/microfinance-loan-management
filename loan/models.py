@@ -610,6 +610,16 @@ class EmiCollectionDetail(models.Model):
     collected_at = models.DateTimeField(auto_now_add=True)
     remarks = models.TextField(blank=True, null=True)
 
+    agent_reject_reason = models.TextField(blank=True, null=True)
+    agent_rejected_at = models.DateTimeField(null=True, blank=True)
+    rejected_by_agent = models.ForeignKey(
+        Agent,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='emi_rejections_made'
+    )
+
     verified_by = models.ForeignKey(BranchEmployee, on_delete=models.SET_NULL, null=True, blank=True, related_name='emi_collections_verified')
     verified_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')

@@ -90,9 +90,28 @@ def branch_logout(request):
     return redirect('/branch/login/')
 
 # @method_decorator(branch_manager_required, name='dispatch')
-class BranchDashboardView( TemplateView):
+class BranchDashboardView(TemplateView):
     template_name = 'branch/dashboard.html'
-    
+
+    def dispatch(self, request, *args, **kwargs):
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
+            login_url = reverse('branch:branch_login_page')
+            return redirect(f"{login_url}?next={request.path}")
+        try:
+            branch_employee = BranchEmployee.objects.get(
+                id=logged_user_id,
+                is_active=True
+            )
+        except BranchEmployee.DoesNotExist:
+            request.session.flush()
+            login_url = reverse('branch:branch_login_page')
+            return redirect(f"{login_url}?next={request.path}")
+
+        request.branch_employee = branch_employee
+        request.branch_manager = branch_employee
+        return super().dispatch(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         # Add branch manager info to context

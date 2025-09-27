@@ -108,7 +108,11 @@
 <div id="confirm-modal" class="fixed inset-0 z-99999 hidden">
     <div class="absolute inset-0 bg-black/50"></div>
     <div id="confirm-panel" class="absolute w-[320px] rounded-lg bg-white p-5 shadow-xl border border-gray-200">
-        <h3 class="text-lg font-semibold text-gray-800">Confirm</h3>
+        <button id="confirm-cancel" type="button"
+            class="absolute right-5 top-5 text-sm font-medium text-gray-400 transition hover:text-gray-600 focus:outline-none">
+            Cancel
+        </button>
+        <h3 class="text-lg font-semibold text-gray-800 pr-12">Confirm</h3>
         <p id="confirm-modal-text" class="mt-2 text-sm text-gray-600">Confirm to mark this EMI as collected?</p>
         <div class="mt-2">
             <label for="confirm-amount" class="block text-sm text-gray-700">Enter Collected amount</label>
@@ -117,11 +121,39 @@
                    placeholder="0.00" value="0" />
             <p id="confirm-amount-error" class="hidden mt-1 text-xs text-red-600"></p>
         </div>
-        <div class="mt-5 flex justify-between">
-            <button id="confirm-cancel" type="button"
-                class="px-4 py-2 rounded border border-gray-300 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
+        <div class="mt-6 flex items-center justify-between">
+            <button id="confirm-reject" type="button"
+                class="px-4 py-2 rounded border border-red-500 text-sm font-medium text-red-600 transition hover:bg-red-50">
+                Reject
+            </button>
             <button id="confirm-ok" type="button"
                 class="px-4 py-2 rounded bg-brand-500 text-sm text-white hover:bg-brand-600">Collected</button>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Modal -->
+<div id="reject-modal" class="fixed inset-0 z-99999 hidden">
+    <div class="absolute inset-0 bg-black/50"></div>
+    <div id="reject-panel" class="absolute w-[360px] rounded-lg bg-white p-6 shadow-xl border border-gray-200">
+        <button id="reject-cancel" type="button"
+            class="absolute right-6 top-6 text-sm font-medium text-gray-400 transition hover:text-gray-600 focus:outline-none">
+            Cancel
+        </button>
+        <h3 class="text-lg font-semibold text-gray-800 pr-12">Reject EMI Collection</h3>
+        <p class="mt-2 text-sm text-gray-600">Provide a reason for rejecting this EMI collection.</p>
+        <div class="mt-4">
+            <label for="reject-reason" class="block text-sm font-medium text-gray-700">Reject Reason</label>
+            <textarea id="reject-reason" rows="4"
+                class="mt-2 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                placeholder="Enter the rejection reason"></textarea>
+            <p id="reject-reason-error" class="hidden mt-1 text-xs text-red-600"></p>
+        </div>
+        <div class="mt-6 flex justify-end gap-3">
+            <button id="reject-submit" type="button"
+                class="px-4 py-2 rounded bg-red-500 text-sm font-medium text-white transition hover:bg-red-600">
+                Submit
+            </button>
         </div>
     </div>
 </div>
@@ -129,25 +161,55 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
 
+        // async function fetchEmiSchedules(loanRefNo) {
+        //     try {
+        //         // const response = await fetch(`{% url 'branch:api_emi_statement' %}?loan_ref_no=${loanRefNo}`);
+        //         const response = await fetch(`/agent/api/emi-statement/?loan_ref_no=${loanRefNo}`);
+        //         const data = await response.json();
+        //         console.log('fetch emi data', data.schedules);
+                
+        //         if (!data || !Array.isArray(data.schedules)) {
+        //         throw new Error('Invalid EMI schedule format');
+        //         }
+
+        //         const totalEmiAmount = (data.schedules || []).reduce((sum, schedule) => {
+        //             const val = typeof schedule.installment_amount === 'string' ? parseFloat(schedule.installment_amount) : Number(schedule.installment_amount || 0);
+        //             return sum + (Number.isFinite(val) ? val : 0);
+        //         }, 0);
+        //         window.TOTAL_EMI_AMOUNT = totalEmiAmount;
+        //         console.log('TOTAL_EMI_AMOUNT (sum):', window.TOTAL_EMI_AMOUNT);
+        //     } catch (error) {
+        //     console.error('Error:', error);
+        //     // alert('An error occurred while fetching EMI schedules');
+        //     }
+        // }
+
         async function fetchEmiSchedules(loanRefNo) {
             try {
-                const response = await fetch(`{% url 'branch:api_emi_statement' %}?loan_ref_no=${loanRefNo}`);
-                const data = await response.json();
-                console.log('fetch emi data', data.schedules);
-                
-                if (!data || !Array.isArray(data.schedules)) {
-                throw new Error('Invalid EMI schedule format');
+                const response = await fetch(`/agent/api/emi-statement/?loan_ref_no=${loanRefNo}`);
+                if (!response.ok) {
+                    const errText = await response.text().catch(() => '');
+                    const message = errText?.trim() ? errText.trim() : `HTTP ${response.status}`;
+                    throw new Error(message);
                 }
-
-                const totalEmiAmount = (data.schedules || []).reduce((sum, schedule) => {
-                    const val = typeof schedule.installment_amount === 'string' ? parseFloat(schedule.installment_amount) : Number(schedule.installment_amount || 0);
+        
+                const data = await response.json();
+                if (!data || !Array.isArray(data.schedules)) {
+                    throw new Error('Invalid EMI schedule format');
+                }
+        
+                const totalEmiAmount = data.schedules.reduce((sum, schedule) => {
+                    const val = typeof schedule.installment_amount === 'string'
+                        ? parseFloat(schedule.installment_amount)
+                        : Number(schedule.installment_amount || 0);
                     return sum + (Number.isFinite(val) ? val : 0);
                 }, 0);
+        
                 window.TOTAL_EMI_AMOUNT = totalEmiAmount;
-                console.log('TOTAL_EMI_AMOUNT (sum):', window.TOTAL_EMI_AMOUNT);
             } catch (error) {
-            console.error('Error:', error);
-            alert('An error occurred while fetching EMI schedules');
+                console.error('Failed to fetch EMI schedules:', error);
+                window.TOTAL_EMI_AMOUNT = 0;
+                alert('An error occurred while fetching EMI schedules');
             }
         }
 
@@ -189,13 +251,22 @@
         const confirmText = document.getElementById('confirm-modal-text');
         const confirmOk = document.getElementById('confirm-ok');
         const confirmCancel = document.getElementById('confirm-cancel');
+        const confirmReject = document.getElementById('confirm-reject');
         const confirmAmount = document.getElementById('confirm-amount');
         const confirmAmountError = document.getElementById('confirm-amount-error');
+        const rejectModal = document.getElementById('reject-modal');
+        const rejectPanel = document.getElementById('reject-panel');
+        const rejectCancel = document.getElementById('reject-cancel');
+        const rejectReason = document.getElementById('reject-reason');
+        const rejectReasonError = document.getElementById('reject-reason-error');
+        const rejectSubmit = document.getElementById('reject-submit');
         let confirmCallback = null;
+        let rejectContext = null;
 
-        function openConfirm(message, onConfirm, anchorEl) {
+        function openConfirm(message, onConfirm, anchorEl, onReject) {
             confirmText.textContent = message || 'Are you sure?';
             confirmCallback = onConfirm;
+            rejectContext = (typeof onReject === 'function') ? { callback: onReject } : null;
             // Show modal first (hidden positioning), then place the panel near the anchor
             confirmModal.classList.remove('hidden');
             // Place panel below/right of the anchor, clamped within viewport
@@ -264,9 +335,45 @@
             }
         }
 
-        function closeConfirm() {
+        function closeConfirm(options = {}) {
+            const { preserveRejectContext = false } = options;
             confirmModal.classList.add('hidden');
             confirmCallback = null;
+            if (!preserveRejectContext) {
+                rejectContext = null;
+            }
+        }
+
+        function openRejectModal() {
+            if (!rejectModal) return;
+            rejectModal.classList.remove('hidden');
+            if (rejectPanel) {
+                rejectPanel.style.position = 'fixed';
+                rejectPanel.style.top = '50%';
+                rejectPanel.style.left = '50%';
+                rejectPanel.style.transform = 'translate(-50%, -50%)';
+                rejectPanel.style.width = 'min(92vw, 400px)';
+            }
+            if (rejectReason) {
+                rejectReason.value = '';
+                window.requestAnimationFrame(() => rejectReason.focus());
+            }
+            if (rejectReasonError) {
+                rejectReasonError.classList.add('hidden');
+                rejectReasonError.textContent = '';
+            }
+        }
+
+        function closeRejectModal() {
+            if (!rejectModal) return;
+            rejectModal.classList.add('hidden');
+            if (rejectReason) {
+                rejectReason.value = '';
+            }
+            if (rejectReasonError) {
+                rejectReasonError.classList.add('hidden');
+            }
+            rejectContext = null;
         }
 
         // Make OK handler async so we can await callback result
@@ -299,10 +406,73 @@
             if (shouldClose) closeConfirm();
         });
 
-        confirmCancel.addEventListener('click', closeConfirm);
+        confirmCancel.addEventListener('click', () => closeConfirm());
         confirmModal.addEventListener('click', (e) => {
             if (e.target === confirmModal) closeConfirm();
         });
+
+        if (confirmReject) {
+            confirmReject.addEventListener('click', () => {
+                const hasReject = !!rejectContext;
+                closeConfirm({ preserveRejectContext: hasReject });
+                if (hasReject) {
+                    openRejectModal();
+                }
+            });
+        }
+
+        if (rejectCancel) {
+            rejectCancel.addEventListener('click', closeRejectModal);
+        }
+
+        if (rejectModal) {
+            rejectModal.addEventListener('click', (e) => {
+                if (e.target === rejectModal) {
+                    closeRejectModal();
+                }
+            });
+        }
+
+        if (rejectReason) {
+            rejectReason.addEventListener('input', () => {
+                if (rejectReasonError && !rejectReasonError.classList.contains('hidden')) {
+                    rejectReasonError.classList.add('hidden');
+                }
+            });
+        }
+
+        if (rejectSubmit) {
+            rejectSubmit.addEventListener('click', async () => {
+                const reason = (rejectReason?.value || '').trim();
+                if (!reason) {
+                    if (rejectReasonError) {
+                        rejectReasonError.textContent = 'Please provide a rejection reason.';
+                        rejectReasonError.classList.remove('hidden');
+                    }
+                    rejectReason?.focus();
+                    return;
+                }
+
+                let shouldClose = true;
+                if (rejectContext?.callback) {
+                    try {
+                        const result = await rejectContext.callback(reason);
+                        if (result === false) {
+                            shouldClose = false;
+                        }
+                    } catch (err) {
+                        console.error('Reject handler failed:', err);
+                        shouldClose = false;
+                    }
+                } else {
+                    window.showToast && window.showToast('Rejection recorded.', 'info');
+                }
+
+                if (shouldClose) {
+                    closeRejectModal();
+                }
+            });
+        }
 
         confirmAmount.addEventListener('blur', () => {
             confirmAmount.value = toFixed2(confirmAmount.value);
@@ -346,7 +516,8 @@
                     });
             
                 // Remaining EMI details
-                fetch(`/branch/api/loan-emi-remaining/${encodeURIComponent(loanRefNo)}/`)
+                // fetch(`/branch/api/loan-emi-remaining/${encodeURIComponent(loanRefNo)}/`)
+                fetch(`/agent/api/loan-emi-remaining/${encodeURIComponent(loanRefNo)}/`)
                     .then(response => response.json())
                     .then(data => {
                         console.log('remaining emi scedule----', window.REMAINING_EMI_DATA = data);
@@ -355,7 +526,8 @@
                     .catch(err => console.error('Failed to fetch remaining EMI data:', err));
 
                 // Paid EMI schedule sums for this loan
-                fetch(`/branch/api/loan-emi-collected/${encodeURIComponent(loanRefNo)}/`)
+                // fetch(`/branch/api/loan-emi-collected/${encodeURIComponent(loanRefNo)}/`)
+                fetch(`/agent/api/loan-emi-collected/${encodeURIComponent(loanRefNo)}/`)
                     .then(response => {
                         if (!response.ok) throw new Error(`HTTP ${response.status}`);
                         return response.json();
@@ -631,7 +803,15 @@
                     btn.textContent = 'Collect';
                     window.showToast('Network error while saving collection', 'error');
                 }
-            }, btn);
+            }, btn, async (reason) => {
+                if (!reason?.trim()) {
+                    window.showToast && window.showToast('Rejection reason is required.', 'error');
+                    return false;
+                }
+                // TODO: Hook up actual rejection API request here.
+                window.showToast && window.showToast('EMI collection rejected.', 'info');
+                return true;
+            });
         });
 
         /// -------- for fetching the emi collection data -------- ///
@@ -951,7 +1131,16 @@
                         btn.textContent = prevLabel || 'Re-collect';
                         window.showToast && window.showToast('Network error while re-collecting EMI', 'error');
                     }
-                }, btn);
+                // }, btn);
+                }, btn, async (reason) => {
+                    if (!reason?.trim()) {
+                        window.showToast && window.showToast('Rejection reason is required.', 'error');
+                        return false;
+                    }
+                    // TODO: Hook up rejection API for re-collect flow when available.
+                    window.showToast && window.showToast('EMI re-collection rejected.', 'info');
+                    return true;
+                });
             }
     })
 </script>

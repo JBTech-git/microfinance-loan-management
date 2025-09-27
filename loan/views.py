@@ -20,7 +20,7 @@ from django.utils.decorators import method_decorator
 from rest_framework.parsers import MultiPartParser, FormParser
 from .serializers import LoanApplicationSerializer, CustomerDetailSerializer, DocumentRequestSerializer, LoanApplicationDetailSerializer, LoanApplicationListSerializer
 from .serializers import ( CustomerLoanDetailSerializer, CustomerAddressSerializer, CustomerDocumentSerializer,
-AgentSerializer,LoanRejectedSerializer, LoanApprovedSerializer, EMICollectSerializer, CustomerAccountSerializer
+AgentSerializer,LoanRejectedSerializer, LoanApprovedSerializer, EMICollectSerializer, CustomerAccountSerializer, LoanEMIScheduleSerializer,
 )
 import re
 from django.db import transaction, IntegrityError
@@ -1022,6 +1022,114 @@ class EmiCollectionListAPIView(APIView):
         return Response(serializer.data)
 
 
+# loan/views.py (add just after EmiCollectionListAPIView)
+class AgentEmiStatementAPIView(APIView):
+    def get(self, request, *args, **kwargs):
+        agent_id = request.session.get('agent_id')
+        if not agent_id:
+            return Response({'detail': 'Agent authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        loan_ref_no = request.query_params.get('loan_ref_no')
+        if not loan_ref_no:
+            return Response({'detail': 'loan_ref_no is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            agent = Agent.objects.select_related('branch').get(agent_id=agent_id)
+        except Agent.DoesNotExist:
+            return Response({'detail': 'Agent not found.'}, status=status.HTTP_403_FORBIDDEN)
+
+        if not EmiAgentAssign.objects.filter(agent=agent, emi__loan_application__loan_ref_no=loan_ref_no).exists():
+            return Response({'detail': 'Loan EMI schedule not assigned to this agent.'}, status=status.HTTP_404_NOT_FOUND)
+
+        schedules = (
+            LoanEMISchedule.objects
+            .filter(loan_application__loan_ref_no=loan_ref_no)
+            .order_by('installment_date')
+        )
+        if not schedules.exists():
+            return Response({'detail': 'No EMI schedules found for this loan.'}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = LoanEMIScheduleSerializer(schedules, many=True)
+        return Response({
+            'loan_ref_no': loan_ref_no,
+            'schedules': serializer.data,
+            'agent_list': []
+        }, status=status.HTTP_200_OK)
+
+
+class AgentLoanEmiCollectedAPIView(APIView):
+    def get(self, request, loan_ref_no, *args, **kwargs):
+        agent_id = request.session.get('agent_id')
+        if not agent_id:
+            return Response({'detail': 'Agent authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            agent = Agent.objects.get(agent_id=agent_id)
+        except Agent.DoesNotExist:
+            return Response({'detail': 'Agent not found.'}, status=status.HTTP_403_FORBIDDEN)
+
+        if not EmiAgentAssign.objects.filter(agent=agent, emi__loan_application__loan_ref_no=loan_ref_no).exists():
+            return Response({'detail': 'Loan EMI data not available for this agent.'}, status=status.HTTP_404_NOT_FOUND)
+
+        paid_emis = (
+            LoanEMISchedule.objects
+            .select_related('loan_application')
+            .filter(loan_application__loan_ref_no=loan_ref_no, paid=True)
+            .order_by('-paid_date', '-installment_date')
+        )
+
+        results = [
+            {
+                'emi_id': emi.id,
+                'loan_ref_no': emi.loan_application.loan_ref_no,
+                'installment_date': emi.installment_date,
+                'installment_amount': emi.installment_amount,
+                'principal_amount': emi.principal_amount,
+                'interest_amount': emi.interest_amount,
+                'paid': emi.paid,
+                'paid_date': emi.paid_date,
+                'payment_reference': emi.payment_reference,
+            }
+            for emi in paid_emis
+        ]
+        return Response({'count': len(results), 'results': results}, status=status.HTTP_200_OK)
+
+
+class AgentLoanRemainingAPIView(APIView):
+    def get(self, request, loan_ref_no, *args, **kwargs):
+        agent_id = request.session.get('agent_id')
+        if not agent_id:
+            return Response({'detail': 'Agent authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            agent = Agent.objects.select_related('branch').get(agent_id=agent_id)
+        except Agent.DoesNotExist:
+            return Response({'detail': 'Agent not found.'}, status=status.HTTP_403_FORBIDDEN)
+
+        if not EmiAgentAssign.objects.filter(agent=agent, emi__loan_application__loan_ref_no=loan_ref_no).exists():
+            return Response({'detail': 'Loan not assigned to this agent.'}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            loan_application = LoanApplication.objects.get(loan_ref_no=loan_ref_no)
+        except LoanApplication.DoesNotExist:
+            return Response({'detail': 'Loan not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        period = (
+            LoanPeriod.objects
+            .filter(loan_application=loan_application)
+            .order_by('-created_at')
+            .first()
+        )
+        if not period:
+            return Response({'detail': 'Loan period not found for this loan.'}, status=status.HTTP_404_NOT_FOUND)
+
+        return Response({
+            'loan_ref_no': loan_ref_no,
+            'remaining_balance': period.remaining_balance,
+            'remaining_principal': period.remaining_principal,
+            'remaining_interest': period.remaining_interest,
+        }, status=status.HTTP_200_OK)
+        
 # EMI Collect view #
 
 class EmiCollectView(AgentSessionRequiredMixin, TemplateView):
@@ -1197,6 +1305,104 @@ class EmiCollectedAPIView(APIView):
             'status': collected.status,
         }, status=status.HTTP_201_CREATED)
 
+
+# class AgentEmiRejectAPIView(APIView):
+#     def post(self, request, *args, **kwargs):
+#         agent_id = request.session.get('agent_id')
+#         if not agent_id:
+#             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+#         reason = str(request.data.get('reason', '')).strip()
+#         if not reason:
+#             return Response({'detail': 'Reason is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+#         assignment_id = request.data.get('assignment_id')
+#         emi_id = request.data.get('emi_id')
+
+#         if not assignment_id and not emi_id:
+#             return Response({'detail': 'Provide assignment_id or emi_id to reject.'}, status=status.HTTP_400_BAD_REQUEST)
+
+#         try:
+#             agent = Agent.objects.get(agent_id=agent_id)
+#         except Agent.DoesNotExist:
+#             return Response({'detail': 'Agent not found.'}, status=status.HTTP_403_FORBIDDEN)
+
+#         assignment = None
+#         if assignment_id:
+#             try:
+#                 assignment = (
+#                     EmiAgentAssign.objects
+#                     .select_related('emi', 'emi__loan_application')
+#                     .get(assignment_id=assignment_id, agent=agent)
+#                 )
+#             except EmiAgentAssign.DoesNotExist:
+#                 return Response({'detail': 'Assignment not found for this agent.'}, status=status.HTTP_404_NOT_FOUND)
+#             emi = assignment.emi
+#         else:
+#             try:
+#                 emi = (
+#                     LoanEMISchedule.objects
+#                     .select_related('loan_application')
+#                     .get(id=emi_id)
+#                 )
+#             except LoanEMISchedule.DoesNotExist:
+#                 return Response({'detail': 'EMI schedule not found.'}, status=status.HTTP_404_NOT_FOUND)
+#             assignment = (
+#                 EmiAgentAssign.objects
+#                 .select_related('emi', 'emi__loan_application')
+#                 .filter(emi=emi, agent=agent)
+#                 .order_by('-assigned_at')
+#                 .first()
+#             )
+
+#         existing = (
+#             EmiCollectionDetail.objects
+#             .filter(
+#                 emi=emi,
+#                 status='rejected',
+#                 collected_by_agent=agent,
+#             )
+#             .order_by('-collected_at')
+#             .first()
+#         )
+
+#         now = timezone.now()
+
+#         if existing and existing.collected is False:
+#             existing.remarks = reason
+#             existing.agent_reject_reason = reason
+#             existing.agent_rejected_at = now
+#             existing.rejected_by_agent = agent
+#             existing.save(update_fields=['remarks', 'agent_reject_reason', 'agent_rejected_at', 'rejected_by_agent'])
+#             collection = existing
+#         else:
+#             collection = EmiCollectionDetail.objects.create(
+#                 assignment=assignment,
+#                 emi=emi,
+#                 loan_application=emi.loan_application,
+#                 collected_by_agent=agent,
+#                 amount_received=Decimal('0.00'),
+#                 principal_received=Decimal('0.00'),
+#                 interest_received=Decimal('0.00'),
+#                 payment_mode='Cash',
+#                 payment_reference=None,
+#                 status='rejected',
+#                 collected=False,
+#                 remarks=reason,
+#                 agent_reject_reason=reason,
+#                 agent_rejected_at=now,
+#                 rejected_by_agent=agent,
+#             )
+
+#         return Response({
+#             'success': True,
+#             'message': 'EMI collection rejected.',
+#             'emi_id': emi.id,
+#             'assignment_id': getattr(assignment, 'assignment_id', None),
+#             'collected_id': collection.collected_id,
+#             'status': collection.status,
+#             'agent_reject_reason': collection.agent_reject_reason,
+#         })
 
 class EmiCollectionRejectAPI(APIView):
     def post(self, request, emi_id, *args, **kwargs):
