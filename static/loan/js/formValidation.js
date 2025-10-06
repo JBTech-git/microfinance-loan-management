@@ -49,11 +49,13 @@
             if (digitsOnly !== field.value) {
                 field.value = digitsOnly;
             }
-            if (!digitsOnly) {
-                return 'Account number is required.';
-            }
-            if (digitsOnly.length < 9 || digitsOnly.length > 18) {
-                return 'Account number must be between 9 and 18 digits.';
+            // if (!digitsOnly) {
+            //     return 'Account number is required.';
+            // }
+            if (field.value) {
+                if (digitsOnly.length < 9 || digitsOnly.length > 18) {
+                    return 'Account number must be between 9 and 18 digits.';
+                }
             }
         }
     
@@ -63,32 +65,38 @@
             if (digitsOnly !== field.value) {
                 field.value = digitsOnly;
             }
-            if (!digitsOnly) {
-                return 'Please re-enter the account number.';
-            }
-            if (accountField && digitsOnly !== accountField.value) {
-                return 'Account numbers do not match.';
+            // if (!digitsOnly) {
+            //     return 'Please re-enter the account number.';
+            // }
+            if (field.value) {
+                if (accountField && digitsOnly !== accountField.value) {
+                    return 'Account numbers do not match.';
+                }
             }
         }
     
         if (field.name === 'bank_name') {
-            if (!field.value.trim()) {
-                return 'Bank name is required.';
-            }
-            if (field.value.trim().length < 3) {
-                return 'Bank name must be at least 3 characters.';
+            // if (!field.value.trim()) {
+            //     return 'Bank name is required.';
+            // }
+            if (field.value && field.value.trim()) {
+                if (field.value.trim().length < 3) {
+                    return 'Bank name must be at least 3 characters.';
+                }
             }
         }
     
         if (field.name === 'ifsc_code') {
-            const value = field.value.trim().toUpperCase();
-            field.value = value;
-            const ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
-            if (!value) {
-                return 'IFSC code is required.';
-            }
-            if (!ifscRegex.test(value)) {
-                return 'Enter a valid IFSC code (e.g., SBIN0001234).';
+            if (field.value && field.value.trim()) {
+                const value = field.value.trim().toUpperCase();
+                field.value = value;
+                const ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+                // if (!value) {
+                //     return 'IFSC code is required.';
+                // }
+                if (!ifscRegex.test(value)) {
+                    return 'Enter a valid IFSC code (e.g., SBIN0001234).';
+                }
             }
         }
         
@@ -103,17 +111,19 @@
             if (!/^\d{12}$/.test(cleanValue)) return 'Adhar number must be exactly 12 digits.';
         }
        if (field.name === 'pan_number') {
-    const panValue = field.value.toUpperCase(); // normalize
-    field.value = panValue; // optional: force uppercase in field
-    if (!/^[A-Z]{5}\d{4}[A-Z]$/.test(panValue)) {
-        return 'PAN number must be 5 letters, 4 digits, 1 letter (e.g., ABCDE1234F).';
-    }
-} 
+            const panValue = field.value.toUpperCase(); // normalize
+            field.value = panValue; // optional: force uppercase in field
+            if (!/^[A-Z]{5}\d{4}[A-Z]$/.test(panValue)) {
+                return 'PAN number must be 5 letters, 4 digits, 1 letter (e.g., ABCDE1234F).';
+            }
+        } 
         if (field.name === 'contact') {
             if (!/^\d{10}$/.test(field.value)) return 'Contact number must be exactly 10 digits.';
         }
         if (field.name === 'voter_number') {
+            if (field.value) {
             if (!/^[A-Za-z]{3}\d{7}$/.test(field.value)) return 'Voter ID must be 3 letters followed by 7 digits (e.g. ABC1234567).';
+            }
         }
         if (field.name === 'email') {
             if (field.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field.value)) {

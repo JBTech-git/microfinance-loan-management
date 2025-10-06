@@ -853,7 +853,8 @@ document.addEventListener('DOMContentLoaded', function () {
                         </div>
                         </div>
                         <!-- Income Proof -->
-                        <div class="space-y-3">
+                        ${data.documents.income_proof ?
+                        `<div class="space-y-3">
                          <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Income Proof</h4>
                         <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
                             <div class="flex items-center justify-between mb-2">
@@ -865,7 +866,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 ${data.agent ? docRequestBtn('income_proof','Income Proof', data.customer_id, hasPendingRequest('income_proof', data.document_requests, data.document_reuploads), getRequestInfo('income_proof', data.document_requests, data.document_reuploads)) : ''}
                             </div>
                         </div>
-                        </div>
+                        </div>` : ''}
                         <!-- Photo -->
                         <div class="space-y-3">
                          <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Photo</h4>
@@ -896,7 +897,8 @@ document.addEventListener('DOMContentLoaded', function () {
                         </div>
                         </div>
                         <!-- Collateral -->
-                        <div class="space-y-3">
+                        ${data.documents.collateral ?
+                        `<div class="space-y-3">
                          <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Collateral</h4>
                         <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
                             <div class="flex items-center justify-between mb-2">
@@ -908,7 +910,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 ${data.agent ? docRequestBtn('collateral','Collateral Documents', data.customer_id, hasPendingRequest('collateral', data.document_requests, data.document_reuploads), getRequestInfo('collateral', data.document_requests, data.document_reuploads)) : ''}
                             </div>
                         </div>
-                        </div>
+                        </div>` : ''}
                     </div>
                 </div>
             </div>`;

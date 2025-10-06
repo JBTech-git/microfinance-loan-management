@@ -39,7 +39,16 @@
                 <h3 class="text-lg font-semibold" id="selected-loan-header">EMI Schedules for Loan: #<span
                     id="selected-loan-ref">Select a loan</span></h3>
             </div>
+            
             <div class="flex justify-end gap-6">
+                <div class="flex items-center gap-2">
+                    <select id="bulk-agent-select" class="hidden block w-auto min-w-[200px] px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer">
+                        <option value="">Assign Agent</option>
+                    </select>
+                    <button id="bulk-assign-btn" type="button" onclick="assignBulkAgent()" class="hidden px-3 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors duration-200">
+                        Assign to All
+                    </button>
+                </div>
                 <button id="close-emi-btn" type="button" onclick="openLoanCloseConfirm(window.loanRefNo)" title="Close"
                     class="hidden inline-flex items-center px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 transition-colors duration-200">
                     Loan Close
@@ -476,7 +485,7 @@
                 .then(response => response.json())
                 .then(data => {
                     loansData = data;
-                    // console.log('Loan data loaded:', loansData);
+                    console.log('Loan data loaded:', loansData);
                 })
                 .catch(error => {
                     console.error('Error fetching loan data:', error);
@@ -654,6 +663,46 @@
             console.log('fetch emi data jjjj', data.schedules);
             window.TOTAL_EMI_COUNT = data.schedules.length;
             // console.log('TOTAL_EMI_COUNT', window.TOTAL_EMI_COUNT);
+
+            // window.allAgent = new Map((data.schedules || []).map(item => [String(item.assigned_agent_id), item.assigned_agent_name]))
+            // console.log('allAgent', window.allAgent);
+
+            window.allAgent = new Map();
+
+            (data.schedules || []).forEach(item => {
+              if (item.assigned_agent_id && item.assigned_agent_name) {
+                window.allAgent.set(String(item.assigned_agent_id), item.assigned_agent_name.trim());
+              }
+            });
+            console.log('allAgent', window.allAgent);
+
+            
+            // Populate bulk agent select dropdown
+            const bulkAgentSelect = document.getElementById('bulk-agent-select');
+            if (bulkAgentSelect) {
+                // Clear existing options except the first one
+                while (bulkAgentSelect.options.length > 1) {
+                    bulkAgentSelect.remove(1);
+                }
+                
+                // Add agents from window.allAgent
+                window.allAgent.forEach((name, id) => {
+                    const option = document.createElement('option');
+                    option.value = id;
+                    option.textContent = name;
+                    bulkAgentSelect.appendChild(option);
+                });
+                
+                // Show/hide assign button based on selection
+                bulkAgentSelect.addEventListener('change', function() {
+                    const assignBtn = document.getElementById('bulk-assign-btn');
+                    if (this.value) {
+                        assignBtn.classList.remove('hidden');
+                    } else {
+                        assignBtn.classList.add('hidden');
+                    }
+                });
+            }
 
             // ---- header total late fee, due late fee, received late fee ----//
             const totalEmiLatefee = new Map(

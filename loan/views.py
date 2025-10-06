@@ -108,7 +108,7 @@ class NewLoanApplicationAPI(APIView):
                         CustomerDetail.objects.filter(
                             pan_number=request.data['pan_number']
                         ).select_for_update(nowait=True).exists()
-                    if 'voter_number' in request.data:
+                    if 'voter_number' in request.data and request.data['voter_number']:
                         CustomerDetail.objects.filter(
                             voter_number=request.data['voter_number']
                         ).select_for_update(nowait=True).exists()
@@ -117,17 +117,54 @@ class NewLoanApplicationAPI(APIView):
                     files = request.FILES
                 same_address = data.get('same_address') == 'on'
                 required_fields = [
-                    'full_name', 'date_of_birth', 'gender', 'contact', 'adhar_number', 'pan_number', 'voter_number',
+                    'full_name', 'date_of_birth', 'gender', 'contact', 'adhar_number', 'pan_number',
                     'address_line_1', 'state', 'post_code',
                     'loan_category', 'loan_amount', 'tenure_months', 'loan_purpose', 'interest_rate', 'emi_amount',
                 ]
                 required_file_fields = [
-                    'id_proof', 'income_proof', 'photo', 'signature', 'collaterol'
+                    'id_proof', 'photo', 'signature'
                 ]
                 if not same_address:
                     required_fields.extend(['current_address_line_1', 'current_state', 'current_post_code', 'residential_proof_type'])
                     required_file_fields.append('residential_proof_file')
                 errors = {}
+
+                # account_number = (data.get('account_number') or '').strip()
+                # confirm_account_number = (data.get('confirm_account_number') or '').strip()
+                # bank_name = (data.get('bank_name') or '').strip()
+                # ifsc_code = (data.get('ifsc_code') or '').strip().upper()
+                # account_type = data.get('account_type')
+                
+                # account_errors = {}
+                
+                # if not account_number:
+                #     account_errors['account_number'] = 'Account number is required.'
+                # else:
+                #     if not account_number.isdigit():
+                #         account_errors['account_number'] = 'Account number must contain digits only.'
+                #     elif not 9 <= len(account_number) <= 18:
+                #         account_errors['account_number'] = 'Account number must be between 9 and 18 digits.'
+                #     elif CustomerAccount.objects.filter(account_number=account_number).exists():
+                #         account_errors['account_number'] = 'This account number is already registered.'
+                
+                # if not confirm_account_number:
+                #     account_errors['confirm_account_number'] = 'Please confirm the account number.'
+                # elif account_number and account_number != confirm_account_number:
+                #     account_errors['confirm_account_number'] = 'Account numbers do not match.'
+                
+                # if not bank_name:
+                #     account_errors['bank_name'] = 'Bank name is required.'
+                
+                # if not ifsc_code:
+                #     account_errors['ifsc_code'] = 'IFSC code is required.'
+                # else:
+                #     if not re.match(r'^[A-Z]{4}0[A-Z0-9]{6}$', ifsc_code):
+                #         account_errors['ifsc_code'] = 'Enter a valid IFSC code (e.g., SBIN0001234).'
+                
+                # if not account_type:
+                #     account_errors['account_type'] = 'Account type is required.'
+                # elif account_type not in dict(CustomerAccount.ACCOUNT_TYPES):
+                #     account_errors['account_type'] = 'Invalid account type selected.'
 
                 account_number = (data.get('account_number') or '').strip()
                 confirm_account_number = (data.get('confirm_account_number') or '').strip()
@@ -137,34 +174,31 @@ class NewLoanApplicationAPI(APIView):
                 
                 account_errors = {}
                 
-                if not account_number:
-                    account_errors['account_number'] = 'Account number is required.'
-                else:
+                # Only validate if account_number is provided
+                if account_number:
                     if not account_number.isdigit():
                         account_errors['account_number'] = 'Account number must contain digits only.'
                     elif not 9 <= len(account_number) <= 18:
                         account_errors['account_number'] = 'Account number must be between 9 and 18 digits.'
                     elif CustomerAccount.objects.filter(account_number=account_number).exists():
                         account_errors['account_number'] = 'This account number is already registered.'
+                    
+                    # Only validate confirm_account_number if account_number is provided
+                    if not confirm_account_number:
+                        account_errors['confirm_account_number'] = 'Please confirm the account number.'
+                    elif account_number != confirm_account_number:
+                        account_errors['confirm_account_number'] = 'Account numbers do not match.'
                 
-                if not confirm_account_number:
-                    account_errors['confirm_account_number'] = 'Please confirm the account number.'
-                elif account_number and account_number != confirm_account_number:
-                    account_errors['confirm_account_number'] = 'Account numbers do not match.'
+                # Only validate bank_name if provided
+                if bank_name and len(bank_name.strip()) < 3:
+                    account_errors['bank_name'] = 'Bank name must be at least 3 characters.'
                 
-                if not bank_name:
-                    account_errors['bank_name'] = 'Bank name is required.'
-                
-                if not ifsc_code:
-                    account_errors['ifsc_code'] = 'IFSC code is required.'
-                else:
+                # Only validate ifsc_code if provided
+                if ifsc_code:
                     if not re.match(r'^[A-Z]{4}0[A-Z0-9]{6}$', ifsc_code):
                         account_errors['ifsc_code'] = 'Enter a valid IFSC code (e.g., SBIN0001234).'
                 
-                if not account_type:
-                    account_errors['account_type'] = 'Account type is required.'
-                elif account_type not in dict(CustomerAccount.ACCOUNT_TYPES):
-                    account_errors['account_type'] = 'Invalid account type selected.'
+                # Account type is optional - no validation needed if empty
                 
                 if account_errors:
                     errors.update(account_errors)
@@ -183,7 +217,9 @@ class NewLoanApplicationAPI(APIView):
                     errors['adhar_number'] = 'A customer with this Adhar Number already exists.'
                 if pan_number and CustomerDetail.objects.filter(pan_number=pan_number).exists():
                     errors['pan_number'] = 'A customer with this PAN Number already exists.'
-                if voter_number and CustomerDetail.objects.filter(voter_number=voter_number).exists():
+                # if voter_number and CustomerDetail.objects.filter(voter_number=voter_number).exists():
+                #     errors['voter_number'] = 'A customer with this Voter ID already exists.'
+                if voter_number and voter_number.strip() and CustomerDetail.objects.filter(voter_number=voter_number).exists():
                     errors['voter_number'] = 'A customer with this Voter ID already exists.'
                 try:
                     loan_amount_decimal = Decimal(str(data.get('loan_amount', '')))
@@ -226,7 +262,7 @@ class NewLoanApplicationAPI(APIView):
                 # Set rate_of_interest_decimal from interest_instance
                 rate_of_interest_decimal = interest_instance.rate_of_interest if interest_instance else None
                 # Check required document files
-                required_doc_files = ['id_proof', 'income_proof', 'photo', 'signature']
+                required_doc_files = ['id_proof', 'photo', 'signature']
                 missing_files = [f for f in required_doc_files if not files.get(f)]
                 if missing_files:
                     errors['documents'] = f'Missing required document files: {", ".join(missing_files)}'
@@ -290,9 +326,13 @@ class NewLoanApplicationAPI(APIView):
                     email=data.get('email'),
                     adhar_number=data['adhar_number'],
                     pan_number=data['pan_number'],
-                    voter_number=data['voter_number'],
+                    # voter_number=data['voter_number'],
                     branch=branch,
                 )
+                #Only add voter_number if it's provided and not empty
+                if data.get('voter_number') and data['voter_number'].strip():
+                    customer_kwargs['voter_number'] = data['voter_number']
+
                 if agent:
                     customer_kwargs['agent'] = agent
                 customer = CustomerDetail.objects.create(**customer_kwargs)
@@ -368,30 +408,66 @@ class NewLoanApplicationAPI(APIView):
                     remaining_principal=0,
                     remaining_interest=0,
                 )
+                # document_kwargs = dict(
+                #     loan_application=loan_application,
+                #     id_proof=files.get('id_proof'),
+                #     income_proof=files.get('income_proof'),
+                #     photo=files.get('photo'),
+                #     signature=files.get('signature'),
+                #     collateral=files.get('collaterol'),
+                #     residential_proof_file=files.get('residential_proof_file'),
+                #     branch=branch
+                # )
                 document_kwargs = dict(
                     loan_application=loan_application,
                     id_proof=files.get('id_proof'),
-                    income_proof=files.get('income_proof'),
                     photo=files.get('photo'),
                     signature=files.get('signature'),
                     collateral=files.get('collaterol'),
                     residential_proof_file=files.get('residential_proof_file'),
                     branch=branch
                 )
+                # Only add income_proof if provided
+                if files.get('income_proof'):
+                    document_kwargs['income_proof'] = files.get('income_proof')
+                    
                 if agent:
                     document_kwargs['agent'] = agent
                 CustomerDocument.objects.create(**document_kwargs)
 
-                CustomerAccount.objects.create(
-                    loan_application=loan_application,
-                    customer=customer,
-                    account_number=account_number,
-                    bank_name=bank_name,
-                    ifsc_code=ifsc_code,
-                    account_type=account_type,
-                    branch=branch,
-                    agent=agent if agent else None,
-                )
+                # CustomerAccount.objects.create(
+                #     loan_application=loan_application,
+                #     customer=customer,
+                #     account_number=account_number,
+                #     bank_name=bank_name,
+                #     ifsc_code=ifsc_code,
+                #     account_type=account_type,
+                #     branch=branch,
+                #     agent=agent if agent else None,
+                # )
+
+                # Only create CustomerAccount if at least one bank field is provided
+                if account_number or bank_name or ifsc_code or account_type:
+                    account_kwargs = {
+                        'loan_application': loan_application,
+                        'customer': customer,
+                        'branch': branch,
+                    }
+                    
+                    if agent:
+                        account_kwargs['agent'] = agent
+                    
+                    # Only add non-empty values
+                    if account_number:
+                        account_kwargs['account_number'] = account_number
+                    if bank_name:
+                        account_kwargs['bank_name'] = bank_name
+                    if ifsc_code:
+                        account_kwargs['ifsc_code'] = ifsc_code
+                    if account_type:
+                        account_kwargs['account_type'] = account_type
+                    
+                    CustomerAccount.objects.create(**account_kwargs)
 
                 # --- Email Notification with PDF Attachment ---
                 try:

@@ -243,6 +243,7 @@
                     </div>
                 </div>
                 <!-- Income Proof -->
+                {% if documents.income_proof %}
                 <div class="space-y-3">
                     <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Income Proof</h4>
                     <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
@@ -261,6 +262,7 @@
                         </div>
                     </div>
                 </div>
+                {% endif %}
                 <!-- Photo -->
                 <div class="space-y-3">
                     <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Photo</h4>
@@ -301,6 +303,7 @@
                     </div>
                 </div>
                 <!-- Collateral -->
+                {% if documents.collateral %}
                 <div class="space-y-3">
                     <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">Collateral</h4>
                     <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
@@ -319,6 +322,7 @@
                         </div>
                     </div>
                 </div>
+                {% endif %}
             </div>
         </div>
     </div>

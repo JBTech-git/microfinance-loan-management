@@ -66,7 +66,7 @@ class CustomerDetail(models.Model):
     email = models.EmailField(blank=True, null=True)
     adhar_number = models.CharField(max_length=20, unique=True)
     pan_number = models.CharField(max_length=20, unique=True)
-    voter_number = models.CharField(max_length=20, unique=True, default='N/A')
+    voter_number = models.CharField(max_length=20, unique=True, default='N/A', blank=True, null=True)
     branch_rejection_reason = models.TextField(blank=True, null=True)
     agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, related_name='customers')
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='customers')
@@ -141,7 +141,7 @@ class CustomerLoanDetail(models.Model):
 class CustomerDocument(models.Model):
     loan_application = models.OneToOneField('LoanApplication', on_delete=models.CASCADE, null=True, blank=True, related_name='documents')
     id_proof = models.FileField(upload_to='static/customer/id_proof/')
-    income_proof = models.FileField(upload_to='static/customer/income_proof/')
+    income_proof = models.FileField(upload_to='static/customer/income_proof/', blank=True, null=True)
     photo = models.ImageField(upload_to='static/customer/photo/')
     signature = models.FileField(upload_to='static/customer/signature/')
     collateral = models.FileField(upload_to='static/customer/collateral/', blank=True, null=True)
@@ -156,6 +156,7 @@ class CustomerDocument(models.Model):
 
 class CustomerAccount(models.Model):
     ACCOUNT_TYPES = [
+        ('', 'Select Account Type'),
         ('savings', 'Savings'),
         ('current', 'Current'),
         ('fixed_deposit', 'Fixed Deposit'),
@@ -164,10 +165,10 @@ class CustomerAccount(models.Model):
 
     loan_application = models.OneToOneField('LoanApplication', on_delete=models.CASCADE, null=True, blank=True, related_name='customer_account')
     customer = models.OneToOneField(CustomerDetail, on_delete=models.CASCADE, related_name='account')
-    account_number = models.CharField(max_length=50)
-    bank_name = models.CharField(max_length=255)
-    ifsc_code = models.CharField(max_length=20)
-    account_type = models.CharField(max_length=20, choices=ACCOUNT_TYPES, default='savings')
+    account_number = models.CharField(max_length=50, blank=True, null=True)
+    bank_name = models.CharField(max_length=255, blank=True, null=True)
+    ifsc_code = models.CharField(max_length=20, blank=True, null=True)
+    account_type = models.CharField(max_length=20, choices=ACCOUNT_TYPES, default='', blank=True, null=True)
     agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, related_name='customer_accounts')
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='customer_accounts')
     submitted_at = models.DateTimeField(auto_now_add=True)
