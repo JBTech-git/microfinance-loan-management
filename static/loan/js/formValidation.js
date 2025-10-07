@@ -175,7 +175,7 @@
         const form = document.getElementById('loan-application-form');
         if (!form) return;
         const requiredFields = form.querySelectorAll('input[required], select[required]');
-        const optionalFields = form.querySelectorAll('input[name="email"]'); // Add email field for validation
+        const optionalFields = form.querySelectorAll('input[name="email"], input[name="voter_number"]');
         
         // Combine required and optional fields for validation
         const allFields = [...requiredFields, ...optionalFields];

@@ -1,4 +1,4 @@
-from django.db.models import manager
+from django.db.models import manager, Q
 from django.http import response
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render
@@ -219,7 +219,11 @@ class NewLoanApplicationAPI(APIView):
                     errors['pan_number'] = 'A customer with this PAN Number already exists.'
                 # if voter_number and CustomerDetail.objects.filter(voter_number=voter_number).exists():
                 #     errors['voter_number'] = 'A customer with this Voter ID already exists.'
-                if voter_number and voter_number.strip() and CustomerDetail.objects.filter(voter_number=voter_number).exists():
+                if (voter_number and 
+                    voter_number.strip() and 
+                    len(voter_number.strip()) > 0 and 
+                    not voter_number.isspace() and 
+                    CustomerDetail.objects.filter(voter_number=voter_number.strip()).exclude(voter_number__isnull=True).exclude(voter_number='').exists()):
                     errors['voter_number'] = 'A customer with this Voter ID already exists.'
                 try:
                     loan_amount_decimal = Decimal(str(data.get('loan_amount', '')))
@@ -1711,7 +1715,12 @@ class GetEmiCollectionDetailAPI(APIView):
 
             collected_rows = list(
                 EmiCollectionDetail.objects
-                .filter(assignment__assignment_id__in=assignment_ids, status__in=['collected','verified','rejected'])
+                # .filter(assignment__assignment_id__in=assignment_ids, status__in=['collected','verified','rejected'])
+                .filter(
+                Q(assignment__assignment_id__in=assignment_ids) |
+                Q(emi__agent_assignments__agent__agent_id=agent_id, emi__agent_assignments__is_active=True),
+                status__in=['collected','verified','rejected']
+            )
                 .values(
                     'assignment__assignment_id',
                     'emi__id',

@@ -42,11 +42,11 @@
             
             <div class="flex justify-end gap-6">
                 <div class="flex items-center gap-2">
-                    <select id="bulk-agent-select" class="hidden block w-auto min-w-[200px] px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer">
+                    <select id="bulk-agent-select" class=" block w-auto min-w-[200px] px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer">
                         <option value="">Assign Agent</option>
                     </select>
                     <button id="bulk-assign-btn" type="button" onclick="assignBulkAgent()" class="hidden px-3 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors duration-200">
-                        Assign to All
+                        Assign
                     </button>
                 </div>
                 <button id="close-emi-btn" type="button" onclick="openLoanCloseConfirm(window.loanRefNo)" title="Close"
@@ -660,7 +660,8 @@
         try {
             const response = await fetch(`{% url 'branch:api_emi_statement' %}?loan_ref_no=${loanRefNo}`);
             const data = await response.json();
-            console.log('fetch emi data jjjj', data.schedules);
+            console.log('fetch emi data jjjj', data);
+            window.AGENT_DETAILS = data.agent_details;
             window.TOTAL_EMI_COUNT = data.schedules.length;
             // console.log('TOTAL_EMI_COUNT', window.TOTAL_EMI_COUNT);
 
@@ -669,12 +670,24 @@
 
             window.allAgent = new Map();
 
+            // First add all available agents from agent_list (all branch agents)
+            if (data.agent_list && Array.isArray(data.agent_list)) {
+              data.agent_list.forEach(agent => {
+                if (agent.agent_id && agent.full_name) {
+                  window.allAgent.set(String(agent.agent_id), agent.full_name.trim());
+                }
+              });
+            }
+            
+            // Then add any additional agents from schedules that might not be in agent_list
             (data.schedules || []).forEach(item => {
               if (item.assigned_agent_id && item.assigned_agent_name) {
                 window.allAgent.set(String(item.assigned_agent_id), item.assigned_agent_name.trim());
               }
             });
             console.log('allAgent', window.allAgent);
+            // console.log('AGENT_DETAILS', window.AGENT_DETAILS);
+            
 
             
             // Populate bulk agent select dropdown
@@ -693,6 +706,18 @@
                     bulkAgentSelect.appendChild(option);
                 });
                 
+                // Pre-select creating agent if loan was created by an agent
+                if (data.agent_details && data.agent_details.agent_id) {
+                    const creatingAgentId = String(data.agent_details.agent_id);
+                    if (bulkAgentSelect.querySelector(`option[value="${creatingAgentId}"]`)) {
+                        bulkAgentSelect.value = creatingAgentId;
+                        // Trigger the change event to show/hide the assign button
+                        const assignBtn = document.getElementById('bulk-assign-btn');
+                        if (assignBtn) {
+                            assignBtn.classList.remove('hidden');
+                        }
+                    }
+                }
                 // Show/hide assign button based on selection
                 bulkAgentSelect.addEventListener('change', function() {
                     const assignBtn = document.getElementById('bulk-assign-btn');
@@ -704,6 +729,7 @@
                 });
             }
 
+            
             // ---- header total late fee, due late fee, received late fee ----//
             const totalEmiLatefee = new Map(
                 (data.schedules || [])
@@ -748,7 +774,7 @@
                 throw new Error('Invalid EMI schedule format');
             }
 
-            renderEmiSchedules(loanRefNo, data.schedules, data.agent_list);
+            renderEmiSchedules(loanRefNo, data.schedules, data.agent_list, data.agent_details);
 
         } catch (error) {
             console.error('Error:', error);
@@ -757,7 +783,7 @@
     }
 
     // Render EMI schedules in the table
-    function renderEmiSchedules(loanRefNo, schedules, agent_list) {
+    function renderEmiSchedules(loanRefNo, schedules, agent_list, agent_details) {
         const tbody = document.getElementById('emi-schedules-tbody');
         const loanRefSpan = document.getElementById('selected-loan-ref');
         const remainingEmiAmountSpan = document.getElementById('remaining-emi-amount');
@@ -822,7 +848,7 @@
             <td class="px-6 py-4 whitespace-nowrap">
                 <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full emi-status 
                     ${schedule.paid ? 'bg-green-100 text-green-800' : (schedule.is_overdue ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800')}">
-                    ${schedule.paid ? 'Collected' : (schedule.is_overdue ? `Overdue (${schedule.overdue_days} days)` : 'Pending')}
+                    ${schedule.paid ? 'Collected' : (schedule.is_overdue ? `Overdue (${schedule.overdue_days} days)` : 'Current')}
                 </span>
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm ${schedule.overdue_days > 0 ? 'text-red-600 font-medium' : 'text-gray-900'}">
@@ -835,40 +861,23 @@
                 ${schedule.paid_date ? formatDate(schedule.paid_date) : '-'}
             </td>
 
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                <div class="flex items-center space-x-2 min-w-[80%]">
-                    <!-- Keep display container hidden; we only use it to mirror text, not to toggle UI -->
-                    <select id="agent-select-${loanRefNo}-${schedule.id}" 
-                            class="w-auto min-w-[150px] block p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            onchange="toggleSaveButton('${loanRefNo}-${schedule.id}', this.value)">
-                        <option value="">Select Agent</option>
-                        ${(agent_list || []).map(agent =>
-            `<option value="${agent.agent_id}" ${schedule.assigned_agent_id === agent.agent_id ? 'selected' : ''}>
-                                ${agent.full_name}
-                            </option>`
-        ).join('')}
-                    </select>
-                    <button id="save-btn-${loanRefNo}-${schedule.id}" 
-                            onclick="saveAgentAssignment('${loanRefNo}-${schedule.id}', this.previousElementSibling.value, this)" 
-                            class="px-2 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 hidden">
-                        Save
-                    </button>
-                    
-                    ${schedule.assigned_agent_id && !schedule.paid ? 
-                    `<button type="button" class="inline-flex items-center p-1 ml-0 rounded-md text-red-600 hover:text-red-700"
-                            title="Unassign agent">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" 
-                            onclick="openUnassignPopover(${schedule.id}, this)"
-                             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="3 6 5 6 21 6" />
-                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                            <path d="M10 11v6" />
-                            <path d="M14 11v6" />
-                            <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
-                        </svg>
-                        <span class="sr-only">Unassign</span>
-                    </button>` : ''}
-                </div>
+           <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                ${(() => {
+                    // Show currently assigned agent name if available (PRIORITY)
+                    if (schedule.assigned_agent_name) {
+                        return schedule.assigned_agent_name;
+                    }
+                    // Show currently assigned agent ID if available
+                    if (schedule.assigned_agent_id) {
+                        return schedule.assigned_agent_id;
+                    }
+                    // Otherwise show agent who created the loan (fallback)
+                    if (agent_details && agent_details.full_name) {
+                        return agent_details.full_name;
+                    }
+                    // Default case
+                    return '-';
+                })()}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium flex">
                 ${(() => {
@@ -2900,6 +2909,111 @@ function updateAgentAssignmentUI(emiId, agentName) {
       btn.textContent = 'Requested';
       btn.classList.remove('bg-red-600', 'hover:bg-red-700');
       btn.classList.add('bg-gray-300', 'text-gray-600', 'opacity-70', 'cursor-not-allowed');
+    }
+
+
+    // Bulk assign agent to all EMIs of current loan
+    async function assignBulkAgent() {
+        const bulkAgentSelect = document.getElementById('bulk-agent-select');
+        const selectedAgentId = bulkAgentSelect?.value;
+        
+        if (!selectedAgentId) {
+            window.showToast ? showToast('Please select an agent first', 'error') : alert('Please select an agent first');
+            return;
+        }
+        
+        if (!window.loanRefNo) {
+            window.showToast ? showToast('Loan reference not found', 'error') : alert('Loan reference not found');
+            return;
+        }
+        
+        try {
+            // Show loading state
+            const assignBtn = document.getElementById('bulk-assign-btn');
+            if (assignBtn) {
+                assignBtn.disabled = true;
+                assignBtn.textContent = 'Assigning...';
+            }
+            
+            // Get all EMI schedules for current loan
+            const response = await fetch(`{% url 'branch:api_emi_statement' %}?loan_ref_no=${window.loanRefNo}`);
+            const data = await response.json();
+            
+            if (!data.schedules || !Array.isArray(data.schedules)) {
+                throw new Error('Invalid EMI data received');
+            }
+            
+            // Assign agent to each EMI
+            let successCount = 0;
+            let failCount = 0;
+            const totalEmis = data.schedules.length;
+            
+            for (const schedule of data.schedules) {
+                try {
+                    // Skip if EMI is already paid or collected
+                    if (schedule.paid) {
+                        continue;
+                    }
+                    
+                    // Check if EMI is collected (but not verified)
+                    const emiStatus = window.EMI_STATUS_BY_ID?.get(String(schedule.id));
+                    if (emiStatus === 'collected') {
+                        continue;
+                    }
+                    
+                    // Call existing assign API for each EMI
+                    const assignResponse = await fetch(window.EMI_PAYMENT_CONFIG.assignAgentUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCSRFToken()
+                        },
+                        body: JSON.stringify({
+                            loan_ref_no: window.loanRefNo,
+                            schedule_id: String(schedule.id),
+                            agent_id: selectedAgentId
+                        })
+                    });
+                    
+                    if (assignResponse.ok) {
+                        successCount++;
+                    } else {
+                        failCount++;
+                    }
+                } catch (error) {
+                    console.error(`Failed to assign agent to EMI ${schedule.id}:`, error);
+                    failCount++;
+                }
+            }
+        
+            // Show results
+            if (successCount === totalEmis) {
+                const message = `Successfully assigned agent to all ${totalEmis} EMIs`;
+                window.showToast ? showToast(message, 'success') : alert(message);
+            } else if (successCount > 0) {
+                const message = `Assigned agent to ${successCount}/${totalEmis} EMIs (${failCount} failed)`;
+                window.showToast ? showToast(message, 'success') : alert(message);
+            } else {
+                throw new Error(`Failed to assign agent to any EMIs`);
+            }
+            
+            // Refresh the page to show updated assignments
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+        
+        } catch (error) {
+            console.error('Bulk assignment error:', error);
+            const message = `Failed to assign agent: ${error.message}`;
+            window.showToast ? showToast(message, 'error') : alert(message);
+        } finally {
+            // Reset button state
+            const assignBtn = document.getElementById('bulk-assign-btn');
+            if (assignBtn) {
+                assignBtn.disabled = false;
+                assignBtn.textContent = 'Assign to All';
+            }
+        }
     }
 </script>
 

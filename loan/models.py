@@ -66,7 +66,7 @@ class CustomerDetail(models.Model):
     email = models.EmailField(blank=True, null=True)
     adhar_number = models.CharField(max_length=20, unique=True)
     pan_number = models.CharField(max_length=20, unique=True)
-    voter_number = models.CharField(max_length=20, unique=True, default='N/A', blank=True, null=True)
+    voter_number = models.CharField(max_length=20, unique=True, blank=True, null=True)
     branch_rejection_reason = models.TextField(blank=True, null=True)
     agent = models.ForeignKey(Agent, on_delete=models.SET_NULL, null=True, related_name='customers')
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, related_name='customers')

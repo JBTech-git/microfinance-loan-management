@@ -1051,6 +1051,12 @@ class DisbursementSubmitAPIView(APIView):
                     )
                     logger.info(f"Created EMI schedule: {emi_schedule}")
 
+                # Assign agent to EMIs if loan has agent
+                if loan_application.created_by_agent:
+                    from loan.models import EmiAgentAssign
+                    for emi in LoanEMISchedule.objects.filter(loan_application=loan_application):
+                        if not EmiAgentAssign.objects.filter(emi=emi, is_active=True).exists():
+                            EmiAgentAssign.objects.create(agent=loan_application.agent, emi=emi, assigned_by=branch_manager)
 
             #--- Email Notification: Loan Disbursed ---
             try:
@@ -1736,10 +1742,16 @@ class EmiStatementAPIView(APIView):
                         loan_application=loan
                     ).order_by('installment_date')
                     serializer = LoanEMIScheduleSerializer(emi_schedules, many=True)
+                    # Add agent details if loan was created by an agent
+                    agent_details = None
+                    if loan.agent:
+                        agent_details = AgentSerializer(loan.agent).data
+
                     return Response({
                         'loan_ref_no': loan_ref_no,
                         'schedules': serializer.data,
-                        'agent_list': agent_list
+                        'agent_list': agent_list,
+                        'agent_details': agent_details
                     }, status=status.HTTP_200_OK)
                     
                 except LoanApplication.DoesNotExist:
@@ -1765,6 +1777,10 @@ class EmiStatementAPIView(APIView):
                     'loan_amount': str(loan_detail.loan_amount) if loan_detail and hasattr(loan_detail, 'loan_amount') else '0.00',
                 }
                 
+                # Add agent details if application was created by an agent
+                if app.agent:
+                    loan_data['agent_details'] = AgentSerializer(app.agent).data
+                    
                 loan_list.append(loan_data)
             
             return Response(loan_list, status=status.HTTP_200_OK)
@@ -1967,18 +1983,30 @@ class AssignAgentToEMI(APIView):
             
             # Get agent
             agent = Agent.objects.get(agent_id=agent_id, branch=branch)
-            
-            # Create or update ACTIVE assignment for this EMI.
-            # Use (emi, is_active=True) in the lookup to respect the unique_together constraint
-            # and avoid MultipleObjectsReturned if there are inactive history rows.
-            assignment, created = EmiAgentAssign.objects.update_or_create(
+
+            # Handle the unique constraint properly for EMI assignments
+            # First, deactivate any existing active assignment for this EMI
+            EmiAgentAssign.objects.filter(
                 emi=emi_schedule,
-                is_active=True,
+                is_active=True
+            ).update(is_active=False)
+
+            # Now create the new assignment
+            assignment, created = EmiAgentAssign.objects.get_or_create(
+                emi=emi_schedule,
                 defaults={
                     'agent': agent,
                     'assigned_by': branch_manager,
+                    'is_active': True
                 }
             )
+
+            # If assignment already exists, update it
+            if not created:
+                assignment.agent = agent
+                assignment.assigned_by = branch_manager
+                assignment.is_active = True
+                assignment.save()
             
             return Response({
                 'status': 'success',
