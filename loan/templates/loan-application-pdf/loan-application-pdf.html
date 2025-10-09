@@ -133,7 +133,7 @@
     {% endif %}
     
   </div>
-  <p class="generated-head">Generated on 27/08/2025</p>
+  <p class="generated-head">Generated on {{ loan_application.submitted_at|date:"d/m/Y"|default:"N/A" }}</p>
 
   <div>
     <h3 class="sub-head-loan"><i>Loan Application Summery</i></h3>
