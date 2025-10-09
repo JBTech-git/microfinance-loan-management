@@ -38,6 +38,40 @@
     
     // Make clearFieldError available globally
     window.clearFieldError = clearFieldError;
+
+    // Helper function for API calls
+async function callDraftAPI(endpoint, method, data = null) {
+    try {
+        const options = {
+            method: method,
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            },
+        };
+
+        // Always start with the API path ending in a slash
+        let url = `/agent/api/${endpoint}/`;
+
+        if (method === 'GET') {
+            const urlParams = new URLSearchParams(data || {}).toString();
+            if (urlParams) {
+                url += `?${urlParams}`;
+            }
+        } else if (data) {
+            options.body = JSON.stringify(data);
+        }
+
+        const response = await fetch(url, options);
+        const result = await response.json();
+        if (!result.success) throw new Error(result.message || 'API call failed');
+        return result;
+    } catch (error) {
+        console.error(`Draft API ${method} ${endpoint} failed:`, error);
+        throw error;
+    }
+}
+
     // Validation rules for custom fields
     function customValidation(field) {
         // Check if same address checkbox is checked
@@ -642,7 +676,7 @@
         return valid;
     }
     // Intercept Continue button to validate before showing preview modal
-    window.addEventListener('DOMContentLoaded', function() {
+    window.addEventListener('DOMContentLoaded', async function() {
         // Initialize clean state - no validation errors on page load
         function initializeCleanState() {
             // Clear all error messages
@@ -726,7 +760,7 @@
         if (submitPreviewBtn && saveDraftCheckbox) {
             // Use a flag to prevent double toast on modal open
             let lastDraftChecked = saveDraftCheckbox.checked;
-            saveDraftCheckbox.addEventListener('change', function() {
+            saveDraftCheckbox.addEventListener('change', async function() {
                 if (saveDraftCheckbox.checked) {
                     // Ensure EMI is up to date before capturing form data
                     if (window.updateEMI) {
@@ -734,86 +768,174 @@
                     }
                     const form = document.getElementById('loan-application-form');
                     const formData = new FormData(form);
-                    localStorage.setItem('loanApplicationDraft', JSON.stringify(Object.fromEntries(formData.entries())));
+                    // localStorage.setItem('loanApplicationDraft', JSON.stringify(Object.fromEntries(formData.entries())));
+                    try {
+                        await callDraftAPI('save-draft', 'POST', {
+                            user_id: window.CURRENT_USER_ID,
+                            user_type: window.CURRENT_USER_TYPE ? window.CURRENT_USER_TYPE.replace(/\/$/, '') : window.CURRENT_USER_TYPE,
+                            draft_data: Object.fromEntries(formData.entries())
+                        });
+                    } catch (error) {
+                        console.error('Failed to save draft:', error);
+                        showToast('Failed to save draft. Please try again.', 'error');
+                    }
                     // Only show toast if this is a real user change (not just modal open)
                     if (!lastDraftChecked) {
                         showToast('Application saved as draft! You can resume your application later from this device.', 'success');
                     }
                 } else {
-                    localStorage.removeItem('loanApplicationDraft');
+                    try {
+                        await callDraftAPI('delete-draft', 'DELETE', {
+                            user_id: window.CURRENT_USER_ID,
+                            user_type: window.CURRENT_USER_TYPE ? window.CURRENT_USER_TYPE.replace(/\/$/, '') : window.CURRENT_USER_TYPE
+                        });
+                    } catch (error) {
+                        console.error('Failed to delete draft:', error);
+                    }
+                    // localStorage.removeItem('loanApplicationDraft');
                     // No toast when unchecked
                 }
                 lastDraftChecked = saveDraftCheckbox.checked;
             });
         }
-        // On page load, check for draft and prefill form
-        const draft = localStorage.getItem('loanApplicationDraft');
-        if (draft) {
-            const data = JSON.parse(draft);
-            Object.keys(data).forEach(key => {
-                const field = document.querySelector(`[name='${key}']`);
-                if (field) {
-                    if (field.type === 'file') {
-                        // Cannot set file input value programmatically except to empty string
-                        field.value = '';
-                        // Show a small hint if we have a stored filename in draft
-                        const draftFilename = data[key + '_filename'] || data[key] || null;
-                        if (typeof window.setFileDraftHint === 'function') {
-                            try { setFileDraftHint(field, draftFilename || null); } catch (e) { console.warn('setFileDraftHint failed', e); }
-                        } else if (draftFilename) {
-                            // Fallback: store as data attribute so UI can optionally read it
-                            field.dataset.draftFilename = draftFilename;
-                        }
-                    } else if (field.type === 'checkbox') {
-                        // Restore checkbox state from draft
-                        const val = data[key];
-                        const isChecked = val === 'on' || val === true || val === 'true' || val === 1 || val === '1';
-                        field.checked = !!isChecked;
-                        // If it's the same-address checkbox, ensure UI is synced
-                        if (field.id === 'same-address' || field.name === 'same_address') {
-                            toggleCurrentAddress(field);
-                        }
-                    } else {
-                        field.value = data[key];
-                    }
-                }
+
+        try {
+            const draftResult = await callDraftAPI('get-draft', 'GET', {
+                user_id: window.CURRENT_USER_ID,
+                user_type: window.CURRENT_USER_TYPE ? window.CURRENT_USER_TYPE.replace(/\/$/, '') : window.CURRENT_USER_TYPE
             });
-            // Ensure current address section visibility matches restored checkbox
-            const sameAddressCheckboxEl = document.getElementById('same-address');
-            if (sameAddressCheckboxEl) {
-                toggleCurrentAddress(sameAddressCheckboxEl);
-            }
-            // After restoration, trigger formatting and dependent calculations (EMI)
-            setTimeout(() => {
-                try {
-                    const loanAmountEl = document.getElementById('loan_amount');
-                    if (loanAmountEl && loanAmountEl.value) {
-                        // Trigger input/blur so formatting and listeners in initializeEMICalculator apply
-                        loanAmountEl.dispatchEvent(new Event('input', { bubbles: true }));
-                        loanAmountEl.dispatchEvent(new Event('blur', { bubbles: true }));
+            
+            if (draftResult.draft_data) {
+                const data = draftResult.draft_data;
+                Object.keys(data).forEach(key => {
+                    const field = document.querySelector(`[name='${key}']`);
+                    if (field) {
+                        if (field.type === 'file') {
+                            field.value = '';
+                            const draftFilename = data[key + '_filename'] || data[key] || null;
+                            if (typeof window.setFileDraftHint === 'function') {
+                                try { setFileDraftHint(field, draftFilename || null); } catch (e) { console.warn('setFileDraftHint failed', e); }
+                            } else if (draftFilename) {
+                                field.dataset.draftFilename = draftFilename;
+                            }
+                        } else if (field.type === 'checkbox') {
+                            const val = data[key];
+                            const isChecked = val === 'on' || val === true || val === 'true' || val === 1 || val === '1';
+                            field.checked = !!isChecked;
+                            if (field.id === 'same-address' || field.name === 'same_address') {
+                                toggleCurrentAddress(field);
+                            }
+                        } else {
+                            field.value = data[key];
+                        }
                     }
-                    const tenureEl = document.getElementById('tenure_months');
-                    if (tenureEl && tenureEl.value) {
-                        tenureEl.dispatchEvent(new Event('change', { bubbles: true }));
-                    }
-                    const interestEl = document.getElementById('interest_rate');
-                    if (interestEl) {
-                        interestEl.dispatchEvent(new Event('input', { bubbles: true }));
-                    }
-                    if (window.updateEMI) {
-                        window.updateEMI();
-                    }
-                } catch (e) {
-                    console.warn('Post-draft restoration recalculation failed', e);
+                });
+                
+                // Ensure current address section visibility matches restored checkbox
+                const sameAddressCheckboxEl = document.getElementById('same-address');
+                if (sameAddressCheckboxEl) {
+                    toggleCurrentAddress(sameAddressCheckboxEl);
                 }
-            }, 150);
-            // If a draft exists but the persisted flag was never set, default to checked for better UX
-            if (localStorage.getItem('loanApplicationDraftEnabled') === null) {
-                localStorage.setItem('loanApplicationDraftEnabled', '1');
-                const saveDraftCheckboxEl = document.getElementById('save-draft-checkbox');
-                if (saveDraftCheckboxEl) saveDraftCheckboxEl.checked = true;
+                
+                // Trigger formatting and calculations after restoration
+                setTimeout(() => {
+                    try {
+                        const loanAmountEl = document.getElementById('loan_amount');
+                        if (loanAmountEl && loanAmountEl.value) {
+                            loanAmountEl.dispatchEvent(new Event('input', { bubbles: true }));
+                            loanAmountEl.dispatchEvent(new Event('blur', { bubbles: true }));
+                        }
+                        const tenureEl = document.getElementById('tenure_months');
+                        if (tenureEl && tenureEl.value) {
+                            tenureEl.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                        const interestEl = document.getElementById('interest_rate');
+                        if (interestEl) {
+                            interestEl.dispatchEvent(new Event('input', { bubbles: true }));
+                        }
+                        if (window.updateEMI) {
+                            window.updateEMI();
+                        }
+                    } catch (e) {
+                        console.warn('Post-draft restoration recalculation failed', e);
+                    }
+                }, 150);
+                
+                // showToast('Draft loaded successfully!', 'success');
+                console.log('Draft loaded successfully!');
+                
             }
-            // showToast('A saved draft was loaded. You can continue your application or submit as draft.', 'info');
+        } catch (error) {
+            console.error('Failed to load draft:', error);
         }
+        // On page load, check for draft and prefill form
+        // const draft = localStorage.getItem('loanApplicationDraft');
+        // if (draft) {
+        //     const data = JSON.parse(draft);
+        //     Object.keys(data).forEach(key => {
+        //         const field = document.querySelector(`[name='${key}']`);
+        //         if (field) {
+        //             if (field.type === 'file') {
+        //                 // Cannot set file input value programmatically except to empty string
+        //                 field.value = '';
+        //                 // Show a small hint if we have a stored filename in draft
+        //                 const draftFilename = data[key + '_filename'] || data[key] || null;
+        //                 if (typeof window.setFileDraftHint === 'function') {
+        //                     try { setFileDraftHint(field, draftFilename || null); } catch (e) { console.warn('setFileDraftHint failed', e); }
+        //                 } else if (draftFilename) {
+        //                     // Fallback: store as data attribute so UI can optionally read it
+        //                     field.dataset.draftFilename = draftFilename;
+        //                 }
+        //             } else if (field.type === 'checkbox') {
+        //                 // Restore checkbox state from draft
+        //                 const val = data[key];
+        //                 const isChecked = val === 'on' || val === true || val === 'true' || val === 1 || val === '1';
+        //                 field.checked = !!isChecked;
+        //                 // If it's the same-address checkbox, ensure UI is synced
+        //                 if (field.id === 'same-address' || field.name === 'same_address') {
+        //                     toggleCurrentAddress(field);
+        //                 }
+        //             } else {
+        //                 field.value = data[key];
+        //             }
+        //         }
+        //     });
+        //     // Ensure current address section visibility matches restored checkbox
+        //     const sameAddressCheckboxEl = document.getElementById('same-address');
+        //     if (sameAddressCheckboxEl) {
+        //         toggleCurrentAddress(sameAddressCheckboxEl);
+        //     }
+        //     // After restoration, trigger formatting and dependent calculations (EMI)
+        //     setTimeout(() => {
+        //         try {
+        //             const loanAmountEl = document.getElementById('loan_amount');
+        //             if (loanAmountEl && loanAmountEl.value) {
+        //                 // Trigger input/blur so formatting and listeners in initializeEMICalculator apply
+        //                 loanAmountEl.dispatchEvent(new Event('input', { bubbles: true }));
+        //                 loanAmountEl.dispatchEvent(new Event('blur', { bubbles: true }));
+        //             }
+        //             const tenureEl = document.getElementById('tenure_months');
+        //             if (tenureEl && tenureEl.value) {
+        //                 tenureEl.dispatchEvent(new Event('change', { bubbles: true }));
+        //             }
+        //             const interestEl = document.getElementById('interest_rate');
+        //             if (interestEl) {
+        //                 interestEl.dispatchEvent(new Event('input', { bubbles: true }));
+        //             }
+        //             if (window.updateEMI) {
+        //                 window.updateEMI();
+        //             }
+        //         } catch (e) {
+        //             console.warn('Post-draft restoration recalculation failed', e);
+        //         }
+        //     }, 150);
+        //     // If a draft exists but the persisted flag was never set, default to checked for better UX
+        //     if (localStorage.getItem('loanApplicationDraftEnabled') === null) {
+        //         localStorage.setItem('loanApplicationDraftEnabled', '1');
+        //         const saveDraftCheckboxEl = document.getElementById('save-draft-checkbox');
+        //         if (saveDraftCheckboxEl) saveDraftCheckboxEl.checked = true;
+        //     }
+        //     // showToast('A saved draft was loaded. You can continue your application or submit as draft.', 'info');
+        // }
     });
 })(); 

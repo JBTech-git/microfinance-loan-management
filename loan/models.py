@@ -694,3 +694,33 @@ class LoanCloseRequest(models.Model):
 
     def __str__(self):
         return f"{self.request_id} - {self.loan_application.loan_ref_no} ({self.status})"
+
+
+class LoanApplicationDraft(models.Model):
+    USER_TYPE_CHOICES = [
+        ('agent', 'Agent'), 
+        ('branch', 'Branch'),
+    ]
+
+    draft_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
+    token = models.CharField(max_length=100, unique=True, help_text="Unique token for draft identification")
+    user_id = models.CharField(max_length=50, help_text="Agent ID or Branch ID")
+    user_type = models.CharField(max_length=10, choices=USER_TYPE_CHOICES)
+    draft_data = models.JSONField(help_text="Complete form data as JSON")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+        unique_together = [('user_id', 'user_type', 'token')]
+
+    def save(self, *args, **kwargs):
+        if not self.draft_id:
+            short_uuid = str(uuid.uuid4())[:8].upper()
+            self.draft_id = f"DRAFT-{short_uuid}"
+        if not self.token:
+            self.token = str(uuid.uuid4())
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"Draft {self.draft_id} for {self.user_type} {self.user_id}"

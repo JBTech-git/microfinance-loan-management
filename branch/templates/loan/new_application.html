@@ -46,6 +46,13 @@
         <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
             <form id="loan-application-form" enctype="multipart/form-data">
                 {% csrf_token %}
+
+                <script>
+                    // Identify current user for draft APIs (branch portal)
+                    window.CURRENT_USER_ID = "{{ branch_id }}";
+                    window.CURRENT_USER_TYPE = "branch";
+                  </script>
+
                 <div id="form-success" class="hidden mb-4 p-3 rounded bg-green-100 text-green-800"></div>
                 <div id="form-error" class="hidden mb-4 p-3 rounded bg-red-100 text-red-800"></div>
                 <div class="py-2 text-center">
@@ -799,6 +806,7 @@ if (loanCategoryField) {
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="/static/loan/js/loan-application.js"></script>
-<script src="/static/loan/js/formValidation.js"></script>
+<!-- <script src="/static/loan/js/formValidation.js"></script> -->
+<script src="/static/loan/js/formValidation.js?v=4.0&cb=20250108&ts=1736356800"></script>
 <script src="/static/main/js/main.js"></script>
 {% endblock %}

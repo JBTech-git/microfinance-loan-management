@@ -168,6 +168,9 @@ class NewLaonApplication(TemplateView):
         if logged_user_id:
             try:
                 branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+                # Expose identifiers for draft feature
+                context['branch_manager_id'] = branch_manager.id
+                context['branch_id'] = getattr(branch_manager.branch, 'branch_id', None)
                 # Check branch activity
                 if not branch_manager.branch.status:
                     context['is_active'] = False

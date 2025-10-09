@@ -64,6 +64,8 @@ from loan.views import (
     NewLoanApplicationAPI, EmiCollectedAPIView, EmiCollectionRejectAPI, 
     GetEmiCollectionDetailAPI, EmiReCollectAPI, GetEmiCollectionDetailByEmiAPI, 
     NewLaonApplicationPdf, EmiCollectedOnlyDataAPI, EmiLateFeeAPIView,
+    # Draft APIs reused for branch portal
+    SaveDraftAPI, GetDraftAPI, DeleteDraftAPI,
 )
 from .agentview import AgentCreateAPIView, AgentListAPIView, AgentUpdateAPIView, AgentListView, AgentOverviewView, AgentCreateView, AgentEditView
 
@@ -204,4 +206,11 @@ urlpatterns +=[
     path('api/loan-emi-collected/<str:loan_ref_no>/', loanPaidEmiCollectedAPI.as_view(), name='api_paid_emi_collected'),
     path('api/loan-emi-remaining/<str:loan_ref_no>/', LoanRemainingAPI.as_view(), name='loan-remaining'),
     path('api/emi-collect-only-data/<str:loan_ref_no>/', EmiCollectedOnlyDataAPI.as_view(), name='api_emi_collect_only_data'),
+]
+
+# draft save/load/delete for branch portal (same URLs as agent side but under /branch/)
+urlpatterns += [
+    path('api/save-draft/', SaveDraftAPI.as_view(), name='branch_save_draft'),
+    path('api/get-draft/', GetDraftAPI.as_view(), name='branch_get_draft'),
+    path('api/delete-draft/', DeleteDraftAPI.as_view(), name='branch_delete_draft'),
 ]

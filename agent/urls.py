@@ -15,6 +15,7 @@ LoanDocumentRequestAPI, LoanRejectApplicationAPI, LoanApproveApplicationAPI, Age
 ApplicationTrackingAPI, LoanCategoryListAPI, LoanTenureListAPI, EmiCollectView, EmiCollectionListAPIView,
 EmiCollectedAPIView, GetEmiCollectionDetailAPI, EmiLateFeeAPIView,
 AgentEmiStatementAPIView, AgentLoanEmiCollectedAPIView, AgentLoanRemainingAPIView,
+SaveDraftAPI, GetDraftAPI, DeleteDraftAPI,
 )
 
 app_name = 'agent'
@@ -55,6 +56,12 @@ urlpatterns = [
     path('api/application-tracking/<str:loan_ref_no>/', ApplicationTrackingAPI.as_view(), name='api_application_tracking'),
     path('api/loan-category', LoanCategoryListAPI.as_view(), name='loan_category_list_api'),
     path('api/loan-tenure', LoanTenureListAPI.as_view(), name='loan_tenure_list_api'),
+
+
+    # In your main urls.py or loan/urls.py
+    path('api/save-draft/', SaveDraftAPI.as_view(), name='save_draft'),
+    path('api/get-draft/', GetDraftAPI.as_view(), name='get_draft'),
+    path('api/delete-draft/', DeleteDraftAPI.as_view(), name='delete_draft'),
 ]
 
 urlpatterns += [
