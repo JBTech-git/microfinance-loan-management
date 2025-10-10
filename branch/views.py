@@ -3077,3 +3077,69 @@ class BranchDashboardStatsAPI(APIView):
         payload['recent_agents'] = recent_agents
         
         return Response(payload, status=status.HTTP_200_OK)
+
+
+class CompletedLoansView(TemplateView):
+    template_name = 'loan/completed_close_loans.html'
+
+
+class CompletedLoansAPI(APIView):
+    def get(self, request, *args, **kwargs):
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+        except BranchEmployee.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        branch = branch_manager.branch
+
+        # Approved loan close requests for this branch
+        close_qs = (
+            LoanCloseRequest.objects
+            .filter(branch=branch, status='approved')
+            .select_related(
+                'loan_application',
+                'loan_application__customer',
+                'loan_application__agent',
+                'approved_by'
+            )
+            .order_by('-approved_at', '-requested_at')
+        )
+
+        results = []
+        for req in close_qs:
+            la = req.loan_application
+            customer = getattr(la, 'customer', None)
+            agent = getattr(la, 'agent', None)
+            # before results.append(...)
+            detail = la.loan_details.first() if hasattr(la, 'loan_details') else None
+            customer = getattr(la, 'customer', None)
+            
+            # add these lines
+            cat_id = None
+            cat_name = None
+            cat_display = None
+            if detail and detail.loan_category:
+                cat_id = getattr(detail.loan_category, 'category_id', None)
+                cat_name = getattr(detail.loan_category, 'name', None)
+                cat_display = str(detail.loan_category)
+            
+            # then in results.append
+            results.append({
+                'loan_ref_no': getattr(la, 'loan_ref_no', ''),
+                'customer_name': getattr(customer, 'full_name', ''),
+                'agent_name': getattr(agent, 'full_name', ''),
+                'loan_amount': float(detail.loan_amount) if detail and detail.loan_amount is not None else None,
+                'loan_category': cat_display,           # kept for compatibility
+                'loan_category_id': cat_id,             # new
+                'loan_category_name': cat_name,         # new
+                'status': req.status,
+                'closed_at': req.approved_at.isoformat() if req.approved_at else None,
+                'customer_id': getattr(customer, 'customer_id', ''),  # ADD THIS
+
+            })
+
+        return Response({'completed': results}, status=status.HTTP_200_OK)      

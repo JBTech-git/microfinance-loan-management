@@ -2087,8 +2087,8 @@ class SaveDraftAPI(APIView):
             return Response({
                 'success': True,
                 'message': f'Draft {action} successfully',
-                'draft_id': draft_id,
-                'token': token
+                'draft_id': draft_id
+                # 'token': token
             }, status=status.HTTP_200_OK)
 
         except Exception as e:
@@ -2106,7 +2106,7 @@ class GetDraftAPI(APIView):
             # Normalize user_type to avoid accidental trailing slashes like 'agent/'
             if user_type:
                 user_type = user_type.strip().rstrip('/')
-            token = request.GET.get('token')  # Optional token for specific draft retrieval
+            # token = request.GET.get('token')  # Optional token for specific draft retrieval
 
             if not user_id or not user_type:
                 return Response({
@@ -2145,19 +2145,19 @@ class GetDraftAPI(APIView):
                     }, status=status.HTTP_404_NOT_FOUND)
 
             # Get draft for this user - use token if provided, otherwise get latest safely
-            if token:
-                draft = LoanApplicationDraft.objects.filter(
-                    user_id=user_id,
-                    user_type=user_type,
-                    token=token
-                ).first()
-            else:
-                draft = (
-                    LoanApplicationDraft.objects
-                    .filter(user_id=user_id, user_type=user_type)
-                    .order_by('-created_at')
-                    .first()
-                )
+            # if token:
+            #     draft = LoanApplicationDraft.objects.filter(
+            #         user_id=user_id,
+            #         user_type=user_type,
+            #         token=token
+            #     ).first()
+            # else:
+            draft = (
+                LoanApplicationDraft.objects
+                .filter(user_id=user_id, user_type=user_type)
+                .order_by('-created_at')
+                .first()
+            )
 
             if draft:
                 return Response({
@@ -2166,7 +2166,7 @@ class GetDraftAPI(APIView):
                     'created_at': draft.created_at,
                     'updated_at': draft.updated_at,
                     'draft_id': draft.draft_id,
-                    'token': draft.token
+                    # 'token': draft.token
                 }, status=status.HTTP_200_OK)
             else:
                 return Response({

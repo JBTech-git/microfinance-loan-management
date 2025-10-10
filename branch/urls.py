@@ -59,6 +59,8 @@ from .views import (
     loanPaidEmiCollectedAPI,
     BranchDashboardStatsAPI,
     LoanCloseRequestAPI,
+    ### completed close loan ###
+    CompletedLoansView, CompletedLoansAPI
 )
 from loan.views import (
     NewLoanApplicationAPI, EmiCollectedAPIView, EmiCollectionRejectAPI, 
@@ -213,4 +215,10 @@ urlpatterns += [
     path('api/save-draft/', SaveDraftAPI.as_view(), name='branch_save_draft'),
     path('api/get-draft/', GetDraftAPI.as_view(), name='branch_get_draft'),
     path('api/delete-draft/', DeleteDraftAPI.as_view(), name='branch_delete_draft'),
+]
+
+# completed close loans ##
+urlpatterns += [
+    path('completed-closed/', CompletedLoansView.as_view(), name='completed_closed_loans'),
+    path('api/completed-closed-loans/', CompletedLoansAPI.as_view(), name='api_completed_closed_loans'),
 ]

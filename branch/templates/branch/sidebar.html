@@ -39,6 +39,7 @@
       'sentToAgents': 'Notifications',
       'sentToCustomers': 'Notifications',
       'manualMessageCenter': 'Notifications',
+      'loanCompletedClosed': 'LoanApplications',
     },
     init() {
       let persisted = localStorage.getItem('branchSidebarSelected');
@@ -189,6 +190,13 @@
                 <li><a href="{% url 'branch:document_request_Hq' %}" class="menu-dropdown-item group" :class="getPage() === 'loanDocumentRequests' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Document Requests</a></li>
                 <li><a href="{% url 'branch:branch_application_approve_view' %}" class="menu-dropdown-item group" :class="getPage() === 'loanHQApprovedApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Approved Applications</a></li>
                 <li><a href="{% url 'branch:branch_application_reject_view' %}" class="menu-dropdown-item group" :class="getPage() === 'loanRejectedApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Rejected Applications</a></li>
+                <li>
+                  <a href="{% url 'branch:completed_closed_loans' %}"
+                     class="menu-dropdown-item group"
+                     :class="getPage() === 'loanCompletedClosed' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
+                     Completed/Closed Loans
+                  </a>
+                </li>
               </ul>
             </div>
           </li>
