@@ -49,6 +49,13 @@
                         Assign
                     </button>
                 </div>
+                <button id="reschedule-btn" type="button" onclick="openRescheduleModal()" title="Reschedule Loan"
+                    class="hidden inline-flex items-center px-4 py-2 bg-orange-600 text-white text-sm font-medium rounded-md hover:bg-orange-700 transition-colors duration-200 mr-2">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    Reschedule
+                </button>
                 <button id="close-emi-btn" type="button" onclick="openLoanCloseConfirm(window.loanRefNo)" title="Close"
                     class="hidden inline-flex items-center px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 transition-colors duration-200">
                     Loan Close
@@ -376,6 +383,79 @@
   <div id="unassign-popover-arrow" class="absolute -top-2 left-6 h-0 w-0 border-l-8 border-r-8 border-b-8 border-transparent border-b-white drop-shadow"></div>
 </div>
 
+<!-- Reschedule Loan Modal -->
+<div id="reschedule-modal" class="fixed inset-0 z-9999 hidden">
+    <div class="absolute inset-0 bg-black/50" onclick="closeRescheduleModal()"></div>
+    <div id="reschedule-panel" class="absolute w-[480px] rounded-lg bg-white p-6 shadow-xl border border-gray-200">
+      <h3 class="text-lg font-semibold text-gray-800 mb-4">Reschedule Loan</h3>
+
+      <div class="space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Outstanding Balance</label>
+            <input id="reschedule-outstanding" type="number" step="0.01" readonly
+                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Current Reschedule Count</label>
+            <input id="reschedule-count" type="number" readonly
+                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Penalty Interest Rate (%)</label>
+            <input id="reschedule-penalty-rate" type="number" step="0.01" value="6.00"
+                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Reschedule Period (Days)</label>
+            <input id="reschedule-period" type="number" value="30" readonly
+                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Penalty Amount</label>
+          <input id="reschedule-penalty-amount" type="number" step="0.01" readonly
+                 class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700">New Total Balance</label>
+            <input id="reschedule-new-balance" type="number" step="0.01" readonly
+                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700">New Installment Amount</label>
+            <input id="reschedule-new-installment" type="number" step="0.01" readonly
+                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Remarks</label>
+          <textarea id="reschedule-remarks" rows="2"
+                    class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                    placeholder="Optional remarks for rescheduling"></textarea>
+        </div>
+
+        <div id="reschedule-error" class="hidden text-sm text-red-600 bg-red-50 p-3 rounded"></div>
+      </div>
+
+      <div class="mt-6 flex justify-between">
+        <button type="button"
+                class="px-4 py-2 rounded border border-gray-300 text-sm text-gray-700 hover:bg-gray-50"
+                onclick="closeRescheduleModal()">Cancel</button>
+        <button id="reschedule-confirm-btn" type="button"
+                class="px-4 py-2 rounded bg-orange-600 text-sm text-white hover:bg-orange-700 disabled:opacity-50"
+                onclick="handleRescheduleConfirm()">Reschedule Loan</button>
+      </div>
+    </div>
+  </div>
+
 <!-- Loan Close Confirm Modal -->
 <div id="loan-close-confirm-modal" class="fixed inset-0 z-9999 hidden">
     <div class="absolute inset-0 bg-black/50" onclick="closeLoanCloseConfirm()"></div>
@@ -393,7 +473,7 @@
                 onclick="handleLoanCloseConfirm()">Confirm</button>
       </div>
     </div>
-</div>
+  </div>
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -1217,6 +1297,7 @@
         // Toggle Close button visibility based on conditions
         try{
                 const closeBtn = document.getElementById('close-emi-btn');
+                const removeAgentAssign = document.getElementById('bulk-agent-select');
                 const totalCount = Number(window.TOTAL_EMI_COUNT);
                 // console.log('total emi count', totalCount);
                 const paidCount = Number(window.PAID_TRUE_EMI_COUNT);
@@ -1224,8 +1305,10 @@
                 if (closeBtn) {
                     if (paidCount === totalCount) {
                         closeBtn.classList.remove('hidden');
+                        removeAgentAssign.classList.add('hidden');
                     } else {
                         closeBtn.classList.add('hidden');
+                        removeAgentAssign.classList.remove('hidden');
                     }
                 }
             }catch(err){

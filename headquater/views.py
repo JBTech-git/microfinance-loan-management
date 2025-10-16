@@ -1227,6 +1227,8 @@ class HQLoanDetailView(LoginRequiredMixin, TemplateView):
         context['app'] = app
 
         context['customer_account'] = getattr(app.customer, 'account', None)
+        # Check if accessed from loan close requests
+        context['from_loan_close_requests'] = self.request.GET.get('source') == 'loan_close_requests'
 
         # Provide documents dict: latest approved reupload or original
         documents = getattr(app, 'documents', None)
