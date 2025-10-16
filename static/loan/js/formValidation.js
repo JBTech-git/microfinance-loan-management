@@ -325,123 +325,44 @@ async function callDraftAPI(endpoint, method, data = null) {
         }
     }
     // Initialize flatpickr datepicker for all .datepicker fields
-
     function setupDatepicker() {
-    if (window.flatpickr) {
-        // Calculate the date 21 years ago from today
-        const today = new Date();
-        const maxDate = new Date(
+        if (window.flatpickr) {
+          // Calculate the date 21 years ago from today
+          const today = new Date();
+          const maxDate = new Date(
             today.getFullYear() - 21,
             today.getMonth(),
             today.getDate()
-        );
-
-        document.querySelectorAll(".datepicker").forEach(function(el) {
+          );
+    
+          document.querySelectorAll(".datepicker").forEach(function (el) {
             flatpickr(el, {
-                mode: "single",
-                dateFormat: "Y-m-d",
-                maxDate: maxDate,
-                allowInput: true,
-                disableMobile: true,
-                static: false,
-                position: "below",
-                appendTo: el.parentElement,
-                monthSelectorType: "static",
-
-                // Styling and positioning
-                onOpen: function(selectedDates, dateStr, instance) {
-                    // Add styling classes to calendar container
-                    instance.calendarContainer.classList.add(
-                        'bg-white',
-                        'rounded-lg',
-                        'shadow-lg',
-                        'border',
-                        'border-gray-200',
-                        'mt-1',
-                        'dark:bg-gray-800',
-                        'dark:border-gray-700',
-                        'z-[999]'
-                    );
-
-                    // Position the calendar
-                    const inputRect = el.getBoundingClientRect();
-                    const calendarHeight = instance.calendarContainer.offsetHeight;
-                    const viewportHeight = window.innerHeight;
-                    const spaceBelow = viewportHeight - inputRect.bottom;
-
-                    // Adjust positioning based on available space
-                    if (spaceBelow < calendarHeight && inputRect.top > calendarHeight) {
-                        instance.calendarContainer.style.top = `${-calendarHeight}px`;
-                    } else {
-                        instance.calendarContainer.style.top = '100%';
-                    }
-                },
-
-                // Custom styling for days
-                onDayCreate: function(dObj, dStr, fp, dayElem) {
-                    dayElem.classList.add(
-                        'hover:bg-gray-100',
-                        'dark:hover:bg-gray-700',
-                        'rounded'
-                    );
-                }
+              mode: "single",
+              dateFormat: "Y-m-d",
+              maxDate: maxDate,
+              allowInput: true,
             });
-
-            // Input validation
-            el.addEventListener("keypress", function(e) {
-                const char = String.fromCharCode(e.which);
-                if (!/[0-9\-\/]/.test(char)) {
-                    e.preventDefault();
-                }
+    
+            // Restrict input to numbers, hyphen, and slash only
+            el.addEventListener("keypress", function (e) {
+              const char = String.fromCharCode(e.which);
+              if (!/[0-9\-\/]/.test(char)) {
+                e.preventDefault();
+              }
             });
-
-            el.addEventListener("paste", function(e) {
-                const pasteData = (e.clipboardData || window.clipboardData).getData("text");
-                if (!/^[0-9\-\/]*$/.test(pasteData)) {
-                    e.preventDefault();
-                }
+    
+            // Prevent pasting invalid characters
+            el.addEventListener("paste", function (e) {
+              const pasteData = (e.clipboardData || window.clipboardData).getData(
+                "text"
+              );
+              if (!/^[0-9\-\/]*$/.test(pasteData)) {
+                e.preventDefault();
+              }
             });
-        });
-    }
-}
-    // function setupDatepicker() {
-    //     if (window.flatpickr) {
-    //       // Calculate the date 21 years ago from today
-    //       const today = new Date();
-    //       const maxDate = new Date(
-    //         today.getFullYear() - 21,
-    //         today.getMonth(),
-    //         today.getDate()
-    //       );
-    
-    //       document.querySelectorAll(".datepicker").forEach(function (el) {
-    //         flatpickr(el, {
-    //           mode: "single",
-    //           dateFormat: "Y-m-d",
-    //           maxDate: maxDate,
-    //           allowInput: true,
-    //         });
-    
-    //         // Restrict input to numbers, hyphen, and slash only
-    //         el.addEventListener("keypress", function (e) {
-    //           const char = String.fromCharCode(e.which);
-    //           if (!/[0-9\-\/]/.test(char)) {
-    //             e.preventDefault();
-    //           }
-    //         });
-    
-    //         // Prevent pasting invalid characters
-    //         el.addEventListener("paste", function (e) {
-    //           const pasteData = (e.clipboardData || window.clipboardData).getData(
-    //             "text"
-    //           );
-    //           if (!/^[0-9\-\/]*$/.test(pasteData)) {
-    //             e.preventDefault();
-    //           }
-    //         });
-    //       });
-    //     }
-    //   }
+          });
+        }
+      }
       
     // Toggle current address section and validation based on checkbox
     function setupCurrentAddressToggle() {
