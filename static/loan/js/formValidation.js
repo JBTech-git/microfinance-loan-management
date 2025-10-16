@@ -325,44 +325,134 @@ async function callDraftAPI(endpoint, method, data = null) {
         }
     }
     // Initialize flatpickr datepicker for all .datepicker fields
+
     function setupDatepicker() {
-        if (window.flatpickr) {
-          // Calculate the date 21 years ago from today
-          const today = new Date();
-          const maxDate = new Date(
+    if (window.flatpickr) {
+        // Calculate the date 21 years ago from today
+        const today = new Date();
+        const maxDate = new Date(
             today.getFullYear() - 21,
             today.getMonth(),
             today.getDate()
-          );
-    
-          document.querySelectorAll(".datepicker").forEach(function (el) {
-            flatpickr(el, {
-              mode: "single",
-              dateFormat: "Y-m-d",
-              maxDate: maxDate,
-              allowInput: true,
+        );
+
+        document.querySelectorAll(".datepicker").forEach(function(el) {
+            const fp = flatpickr(el, {
+                mode: "single",
+                dateFormat: "Y-m-d",
+                maxDate: maxDate,
+                allowInput: true,
+                disableMobile: false,
+                appendTo: el.closest('.relative').querySelector('.datepicker-container'),
+                static: true,
+                position: "below",
+                onOpen: function(selectedDates, dateStr, instance) {
+                    // Add Tailwind classes to the calendar container
+                    instance.calendarContainer.classList.add(
+                        'bg-white',
+                        'rounded-lg',
+                        'shadow-lg',
+                        'border',
+                        'border-gray-200',
+                        'mt-1',
+                        'absolute',
+                        'z-50',
+                        'left-0',
+                        'right-0',
+                        'dark:bg-gray-800',
+                        'dark:border-gray-700'
+                    );
+
+                    // Add classes to calendar days
+                    instance.days.forEach(day => {
+                        day.classList.add(
+                            'hover:bg-gray-100',
+                            'dark:hover:bg-gray-700',
+                            'rounded-full'
+                        );
+                    });
+
+                    // Style the month select dropdown
+                    const monthSelect = instance.monthNav.querySelector('.flatpickr-monthDropdown-months');
+                    if (monthSelect) {
+                        monthSelect.classList.add(
+                            'bg-transparent',
+                            'dark:bg-gray-800',
+                            'dark:text-white'
+                        );
+                    }
+
+                    // Position the calendar
+                    const inputRect = el.getBoundingClientRect();
+                    const calendarHeight = instance.calendarContainer.offsetHeight;
+                    const viewportHeight = window.innerHeight;
+                    const spaceBelow = viewportHeight - inputRect.bottom;
+
+                    // If there's not enough space below, position above
+                    if (spaceBelow < calendarHeight && inputRect.top > calendarHeight) {
+                        instance.calendarContainer.classList.add('-translate-y-full', 'bottom-full');
+                    } else {
+                        instance.calendarContainer.classList.add('top-full');
+                    }
+                }
             });
-    
-            // Restrict input to numbers, hyphen, and slash only
-            el.addEventListener("keypress", function (e) {
-              const char = String.fromCharCode(e.which);
-              if (!/[0-9\-\/]/.test(char)) {
-                e.preventDefault();
-              }
+
+            // Restrict input to numbers and separators
+            el.addEventListener("keypress", function(e) {
+                const char = String.fromCharCode(e.which);
+                if (!/[0-9\-\/]/.test(char)) {
+                    e.preventDefault();
+                }
             });
-    
-            // Prevent pasting invalid characters
-            el.addEventListener("paste", function (e) {
-              const pasteData = (e.clipboardData || window.clipboardData).getData(
-                "text"
-              );
-              if (!/^[0-9\-\/]*$/.test(pasteData)) {
-                e.preventDefault();
-              }
+
+            // Handle paste events
+            el.addEventListener("paste", function(e) {
+                const pasteData = (e.clipboardData || window.clipboardData).getData("text");
+                if (!/^[0-9\-\/]*$/.test(pasteData)) {
+                    e.preventDefault();
+                }
             });
-          });
-        }
-      }
+        });
+    }
+    }
+    // function setupDatepicker() {
+    //     if (window.flatpickr) {
+    //       // Calculate the date 21 years ago from today
+    //       const today = new Date();
+    //       const maxDate = new Date(
+    //         today.getFullYear() - 21,
+    //         today.getMonth(),
+    //         today.getDate()
+    //       );
+    
+    //       document.querySelectorAll(".datepicker").forEach(function (el) {
+    //         flatpickr(el, {
+    //           mode: "single",
+    //           dateFormat: "Y-m-d",
+    //           maxDate: maxDate,
+    //           allowInput: true,
+    //         });
+    
+    //         // Restrict input to numbers, hyphen, and slash only
+    //         el.addEventListener("keypress", function (e) {
+    //           const char = String.fromCharCode(e.which);
+    //           if (!/[0-9\-\/]/.test(char)) {
+    //             e.preventDefault();
+    //           }
+    //         });
+    
+    //         // Prevent pasting invalid characters
+    //         el.addEventListener("paste", function (e) {
+    //           const pasteData = (e.clipboardData || window.clipboardData).getData(
+    //             "text"
+    //           );
+    //           if (!/^[0-9\-\/]*$/.test(pasteData)) {
+    //             e.preventDefault();
+    //           }
+    //         });
+    //       });
+    //     }
+    //   }
       
     // Toggle current address section and validation based on checkbox
     function setupCurrentAddressToggle() {
