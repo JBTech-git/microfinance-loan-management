@@ -336,85 +336,86 @@ async function callDraftAPI(endpoint, method, data = null) {
             today.getDate()
         );
 
+        // Function to check if user is on a mobile device
+        const isMobileDevice = () => {
+            return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        };
+
         document.querySelectorAll(".datepicker").forEach(function(el) {
             const fp = flatpickr(el, {
                 mode: "single",
                 dateFormat: "Y-m-d",
                 maxDate: maxDate,
                 allowInput: true,
-                disableMobile: false,
+                disableMobile: false, // Enable native datepicker on mobile
                 appendTo: el.closest('.relative').querySelector('.datepicker-container'),
                 static: true,
                 position: "below",
+
+                // Use different configurations for mobile and desktop
                 onOpen: function(selectedDates, dateStr, instance) {
-                    // Add Tailwind classes to the calendar container
-                    instance.calendarContainer.classList.add(
-                        'bg-white',
-                        'rounded-lg',
-                        'shadow-lg',
-                        'border',
-                        'border-gray-200',
-                        'mt-1',
-                        'absolute',
-                        'z-50',
-                        'left-0',
-                        'right-0',
-                        'dark:bg-gray-800',
-                        'dark:border-gray-700'
-                    );
-
-                    // Add classes to calendar days
-                    instance.days.forEach(day => {
-                        day.classList.add(
-                            'hover:bg-gray-100',
-                            'dark:hover:bg-gray-700',
-                            'rounded-full'
-                        );
-                    });
-
-                    // Style the month select dropdown
-                    const monthSelect = instance.monthNav.querySelector('.flatpickr-monthDropdown-months');
-                    if (monthSelect) {
-                        monthSelect.classList.add(
-                            'bg-transparent',
+                    if (!isMobileDevice()) {
+                        // Desktop styling
+                        instance.calendarContainer.classList.add(
+                            'bg-white',
+                            'rounded-lg',
+                            'shadow-lg',
+                            'border',
+                            'border-gray-200',
+                            'mt-1',
+                            'absolute',
+                            'z-50',
+                            'left-0',
+                            'right-0',
                             'dark:bg-gray-800',
-                            'dark:text-white'
+                            'dark:border-gray-700'
+                        );
+
+                        // Position the calendar for desktop
+                        const inputRect = el.getBoundingClientRect();
+                        const calendarHeight = instance.calendarContainer.offsetHeight;
+                        const viewportHeight = window.innerHeight;
+                        const spaceBelow = viewportHeight - inputRect.bottom;
+
+                        if (spaceBelow < calendarHeight && inputRect.top > calendarHeight) {
+                            instance.calendarContainer.style.top = `${inputRect.top - calendarHeight}px`;
+                        } else {
+                            instance.calendarContainer.style.top = `${inputRect.bottom + 2}px`;
+                        }
+                        instance.calendarContainer.style.left = `${inputRect.left}px`;
+                        instance.calendarContainer.style.width = `${el.offsetWidth}px`;
+                    }
+                },
+
+                // Mobile-specific options
+                onReady: function(selectedDates, dateStr, instance) {
+                    if (isMobileDevice()) {
+                        // Use native input type for mobile
+                        el.setAttribute('type', 'date');
+                        el.setAttribute('max', maxDate.toISOString().split('T')[0]);
+                        
+                        // Add mobile-specific classes
+                        el.classList.add(
+                            'appearance-none', // Remove default appearance
+                            'w-full',
+                            'h-full',
+                            'bg-transparent'
                         );
                     }
+                },
 
-                    // Position the calendar
-                    const inputRect = el.getBoundingClientRect();
-                    const calendarHeight = instance.calendarContainer.offsetHeight;
-                    const viewportHeight = window.innerHeight;
-                    const spaceBelow = viewportHeight - inputRect.bottom;
-
-                    // If there's not enough space below, position above
-                    if (spaceBelow < calendarHeight && inputRect.top > calendarHeight) {
-                        instance.calendarContainer.classList.add('-translate-y-full', 'bottom-full');
-                    } else {
-                        instance.calendarContainer.classList.add('top-full');
+                // Handle date selection
+                onChange: function(selectedDates, dateStr, instance) {
+                    // Format date consistently across devices
+                    if (selectedDates.length > 0) {
+                        const formattedDate = selectedDates[0].toISOString().split('T')[0];
+                        el.value = formattedDate;
                     }
-                }
-            });
-
-            // Restrict input to numbers and separators
-            el.addEventListener("keypress", function(e) {
-                const char = String.fromCharCode(e.which);
-                if (!/[0-9\-\/]/.test(char)) {
-                    e.preventDefault();
-                }
-            });
-
-            // Handle paste events
-            el.addEventListener("paste", function(e) {
-                const pasteData = (e.clipboardData || window.clipboardData).getData("text");
-                if (!/^[0-9\-\/]*$/.test(pasteData)) {
-                    e.preventDefault();
                 }
             });
         });
     }
-    }
+}
     // function setupDatepicker() {
     //     if (window.flatpickr) {
     //       // Calculate the date 21 years ago from today
