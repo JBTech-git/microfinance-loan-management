@@ -327,114 +327,111 @@ async function callDraftAPI(endpoint, method, data = null) {
     // Initialize flatpickr datepicker for all .datepicker fields
 
     // ...existing code...
-    // Initialize flatpickr datepicker for all .datepicker fields
     function setupDatepicker() {
         if (!window.flatpickr) return;
 
         const today = new Date();
         const maxDate = new Date(today.getFullYear() - 21, today.getMonth(), today.getDate());
 
-        const isMobileDevice = () => {
-            return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
-                || (('ontouchstart' in window) && navigator.maxTouchPoints && navigator.maxTouchPoints > 0);
-        };
+        // Minimal mobile detection for layout decisions (we still force flatpickr)
+        const isTouchCapable = (() => {
+            try {
+                return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+                    || ('ontouchstart' in window) || (navigator.maxTouchPoints && navigator.maxTouchPoints > 0);
+            } catch (e) {
+                return false;
+            }
+        })();
 
-        document.querySelectorAll('.datepicker').forEach(function (el) {
-            // Ensure input is text so browser doesn't force native date UI
+        document.querySelectorAll('.datepicker').forEach(function(el) {
+            // Ensure input is text so browser won't show native date UI
             try { if (el.type && el.type.toLowerCase() === 'date') el.type = 'text'; } catch (e) {}
 
-            // append to body so we can position the calendar relative to viewport on mobile
+            // Always append to body so we can position relative to viewport
             const appendTo = document.body;
 
-            const fp = flatpickr(el, {
+            const instance = flatpickr(el, {
                 mode: 'single',
                 dateFormat: 'Y-m-d',
                 maxDate: maxDate,
                 allowInput: true,
                 clickOpens: true,
-                // Force flatpickr UI even on mobile
+                // Force flatpickr UI on mobile (do not use native)
                 disableMobile: true,
                 appendTo: appendTo,
-                // let flatpickr calculate by default on desktop
                 static: false,
                 position: 'below',
-                onOpen: function (_, __, instance) {
-                    const cal = instance.calendarContainer;
+                // Ensure calendar is clickable/touchable above other elements
+                onOpen(_, __, fp) {
+                    const cal = fp.calendarContainer;
                     if (!cal) return;
                     cal.style.zIndex = '99999';
                     cal.style.transform = 'none';
 
-                    if (isMobileDevice()) {
-                        // Use fixed positioning so popup sits over viewport and aligned with input
+                    // Align under input for touch devices using fixed positioning
+                    if (isTouchCapable) {
                         cal.style.position = 'fixed';
 
                         const inputRect = el.getBoundingClientRect();
                         const vpW = window.innerWidth || document.documentElement.clientWidth;
                         const vpH = window.innerHeight || document.documentElement.clientHeight;
 
-                        // default left/top under input
-                        let left = Math.round(inputRect.left);
-                        let top = Math.round(inputRect.bottom);
-
-                        // set width to match input but not exceed viewport
-                        const desiredWidth = Math.min(el.offsetWidth || inputRect.width, vpW - 16);
+                        // desired width equals input width but not exceed viewport minus margins
+                        const desiredWidth = Math.min(Math.max(200, el.offsetWidth || inputRect.width), vpW - 16);
                         cal.style.width = desiredWidth + 'px';
 
-                        // clamp left so calendar stays inside viewport with 8px margin
-                        if (left + desiredWidth > vpW - 8) {
-                            left = Math.max(8, vpW - 8 - desiredWidth);
-                        }
+                        // compute left (clamped to viewport with 8px margin)
+                        let left = Math.round(inputRect.left);
+                        if (left + desiredWidth > vpW - 8) left = Math.max(8, vpW - 8 - desiredWidth);
                         if (left < 8) left = 8;
 
-                        // if not enough space below, position above input
-                        // Use cal.offsetHeight if available, otherwise guess
+                        // compute top under input; if not enough space, place above
+                        const topBelow = Math.round(inputRect.bottom);
                         const calH = cal.offsetHeight || 320;
-                        if (top + calH > vpH - 8 && (inputRect.top - calH) > 8) {
+                        let top = topBelow;
+                        if (topBelow + calH > vpH - 8 && (inputRect.top - calH) > 8) {
                             top = Math.round(inputRect.top - calH);
                         }
 
                         cal.style.left = left + 'px';
                         cal.style.top = top + 'px';
                     } else {
-                        // Desktop: remove fixed overrides so flatpickr can place it normally
+                        // Desktop: let flatpickr handle placement but ensure visible z-index
                         cal.style.position = '';
                         cal.style.left = '';
                         cal.style.top = '';
                         cal.style.width = '';
                     }
                 },
-                onReady: function (_, __, instance) {
-                    // reposition on orientation/resize while open
+                onReady(_, __, fp) {
+                    // Reposition calendar on orientation/resize if open
                     const reposition = () => {
-                        if (instance.isOpen) {
-                            instance.open(); // open re-calculates and triggers onOpen
+                        if (fp.isOpen) {
+                            // trigger open to recalc and re-run onOpen
+                            fp.open();
                         }
                     };
                     window.addEventListener('orientationchange', reposition, { passive: true });
                     window.addEventListener('resize', reposition, { passive: true });
 
-                    // cleanup when destroyed
-                    const origDestroy = instance.destroy;
-                    instance.destroy = function () {
+                    // cleanup when instance destroyed
+                    const origDestroy = fp.destroy.bind(fp);
+                    fp.destroy = function() {
                         window.removeEventListener('orientationchange', reposition);
                         window.removeEventListener('resize', reposition);
-                        if (typeof origDestroy === 'function') origDestroy.call(instance);
+                        origDestroy();
                     };
                 }
             });
 
-            // Keep the existing input restrictions
-            el.addEventListener("keypress", function (e) {
+            // keep existing input restrictions
+            el.addEventListener('keypress', function(e) {
                 const char = String.fromCharCode(e.which || e.keyCode);
-                if (!/[0-9\-\/]/.test(char)) {
-                    e.preventDefault();
-                }
+                if (!/[0-9\-\/]/.test(char)) e.preventDefault();
             });
-            el.addEventListener("paste", function (e) {
-                const pasteData = (e.clipboardData || window.clipboardData).getData("text");
-                if (!/^[0-9\-\/]*$/.test(pasteData)) {
-                    e.preventDefault();
-                }
+            el.addEventListener('paste', function(e) {
+                const pasteData = (e.clipboardData || window.clipboardData).getData('text');
+                if (!/^[0-9\-\/]*$/.test(pasteData)) e.preventDefault();
             });
         });
     }
