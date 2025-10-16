@@ -325,44 +325,154 @@ async function callDraftAPI(endpoint, method, data = null) {
         }
     }
     // Initialize flatpickr datepicker for all .datepicker fields
+
+    // ...existing code...
+    // Initialize flatpickr datepicker for all .datepicker fields
     function setupDatepicker() {
-        if (window.flatpickr) {
-          // Calculate the date 21 years ago from today
-          const today = new Date();
-          const maxDate = new Date(
-            today.getFullYear() - 21,
-            today.getMonth(),
-            today.getDate()
-          );
-    
-          document.querySelectorAll(".datepicker").forEach(function (el) {
+        if (!window.flatpickr) return;
+
+        // 21 years max date
+        const today = new Date();
+        const maxDate = new Date(today.getFullYear() - 21, today.getMonth(), today.getDate());
+
+        // Detect actual mobile devices (user agent + touch capability)
+        const isMobileDevice = () => {
+            return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+                || (('ontouchstart' in window) && navigator.maxTouchPoints && navigator.maxTouchPoints > 0);
+        };
+
+        document.querySelectorAll('.datepicker').forEach(function (el) {
+            // prefer a positioned container so calendar can be placed relative to input
+            const appendTo = el.closest('.relative') || el.parentElement || document.body;
+            const forceMobileUI = true; // we want flatpickr UI on real mobile devices too
+
             flatpickr(el, {
-              mode: "single",
-              dateFormat: "Y-m-d",
-              maxDate: maxDate,
-              allowInput: true,
+                mode: 'single',
+                dateFormat: 'Y-m-d',
+                maxDate: maxDate,
+                allowInput: true,
+                clickOpens: true,
+                // Always use flatpickr UI (not native mobile picker)
+                disableMobile: true,
+                appendTo: appendTo,
+                // Make calendar positioned inside appendTo so we can align under input
+                static: true,
+                position: 'below',
+                onOpen: function (selectedDates, dateStr, instance) {
+                    const cal = instance.calendarContainer;
+                    if (!cal) return;
+                    cal.style.zIndex = '99999';
+                    cal.style.position = 'absolute';
+                    cal.style.transform = 'none';
+
+                    // For actual mobile devices, force calendar to open directly under the input
+                    if (isMobileDevice()) {
+                        // Compute input position relative to appendTo
+                        const inputRect = el.getBoundingClientRect();
+                        const parentRect = appendTo.getBoundingClientRect();
+
+                        const left = Math.max(0, inputRect.left - parentRect.left);
+                        const top = el.offsetTop + el.offsetHeight; // offsetTop is relative to appendTo when appendTo contains el
+                        cal.style.left = left + 'px';
+                        cal.style.top = top + 'px';
+                        // match calendar width to input width for better touch UX
+                        cal.style.width = el.offsetWidth + 'px';
+
+                        // Ensure calendar does not overflow appendTo horizontally
+                        const rightOverflow = left + el.offsetWidth - appendTo.clientWidth;
+                        if (rightOverflow > 0) {
+                            cal.style.left = Math.max(0, left - rightOverflow) + 'px';
+                        }
+                        // If calendar bottom goes off viewport, try position above input
+                        const calendarBottom = top + cal.offsetHeight;
+                        const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+                        if (calendarBottom > viewportHeight && (el.offsetTop - cal.offsetHeight) > 0) {
+                            // position above
+                            cal.style.top = (el.offsetTop - cal.offsetHeight) + 'px';
+                        }
+                    } else {
+                        // Desktop: let flatpickr default placement handle most cases, but ensure z-index
+                        cal.style.left = '';
+                        cal.style.top = '';
+                        cal.style.width = '';
+                    }
+                },
+                onReady: function (_, __, instance) {
+                    // Recompute position on orientation/viewport changes for mobile
+                    const handleResize = () => {
+                        if (instance.isOpen) {
+                            instance.close();
+                            setTimeout(() => instance.open(), 10);
+                        }
+                    };
+                    window.addEventListener('orientationchange', handleResize, { passive: true });
+                    window.addEventListener('resize', handleResize, { passive: true });
+                    // cleanup when instance destroyed
+                    const origDestroy = instance.destroy;
+                    instance.destroy = function () {
+                        window.removeEventListener('orientationchange', handleResize);
+                        window.removeEventListener('resize', handleResize);
+                        if (typeof origDestroy === 'function') origDestroy.call(instance);
+                    };
+                }
             });
-    
+
             // Restrict input to numbers, hyphen, and slash only
             el.addEventListener("keypress", function (e) {
-              const char = String.fromCharCode(e.which);
-              if (!/[0-9\-\/]/.test(char)) {
-                e.preventDefault();
-              }
+                const char = String.fromCharCode(e.which || e.keyCode);
+                if (!/[0-9\-\/]/.test(char)) {
+                    e.preventDefault();
+                }
             });
-    
+
             // Prevent pasting invalid characters
             el.addEventListener("paste", function (e) {
-              const pasteData = (e.clipboardData || window.clipboardData).getData(
-                "text"
-              );
-              if (!/^[0-9\-\/]*$/.test(pasteData)) {
-                e.preventDefault();
-              }
+                const pasteData = (e.clipboardData || window.clipboardData).getData("text");
+                if (!/^[0-9\-\/]*$/.test(pasteData)) {
+                    e.preventDefault();
+                }
             });
-          });
-        }
-      }
+        });
+    }
+// ...existing code...
+    // function setupDatepicker() {
+    //     if (window.flatpickr) {
+    //       // Calculate the date 21 years ago from today
+    //       const today = new Date();
+    //       const maxDate = new Date(
+    //         today.getFullYear() - 21,
+    //         today.getMonth(),
+    //         today.getDate()
+    //       );
+    
+    //       document.querySelectorAll(".datepicker").forEach(function (el) {
+    //         flatpickr(el, {
+    //           mode: "single",
+    //           dateFormat: "Y-m-d",
+    //           maxDate: maxDate,
+    //           allowInput: true,
+    //         });
+    
+    //         // Restrict input to numbers, hyphen, and slash only
+    //         el.addEventListener("keypress", function (e) {
+    //           const char = String.fromCharCode(e.which);
+    //           if (!/[0-9\-\/]/.test(char)) {
+    //             e.preventDefault();
+    //           }
+    //         });
+    
+    //         // Prevent pasting invalid characters
+    //         el.addEventListener("paste", function (e) {
+    //           const pasteData = (e.clipboardData || window.clipboardData).getData(
+    //             "text"
+    //           );
+    //           if (!/^[0-9\-\/]*$/.test(pasteData)) {
+    //             e.preventDefault();
+    //           }
+    //         });
+    //       });
+    //     }
+    //   }
       
     // Toggle current address section and validation based on checkbox
     function setupCurrentAddressToggle() {
