@@ -336,81 +336,69 @@ async function callDraftAPI(endpoint, method, data = null) {
             today.getDate()
         );
 
-        // Function to check if user is on a mobile device
-        const isMobileDevice = () => {
-            return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-        };
-
         document.querySelectorAll(".datepicker").forEach(function(el) {
-            const fp = flatpickr(el, {
+            flatpickr(el, {
                 mode: "single",
                 dateFormat: "Y-m-d",
                 maxDate: maxDate,
                 allowInput: true,
-                disableMobile: false, // Enable native datepicker on mobile
-                appendTo: el.closest('.relative').querySelector('.datepicker-container'),
-                static: true,
+                disableMobile: true,
+                static: false,
                 position: "below",
+                appendTo: el.parentElement,
+                monthSelectorType: "static",
 
-                // Use different configurations for mobile and desktop
+                // Styling and positioning
                 onOpen: function(selectedDates, dateStr, instance) {
-                    if (!isMobileDevice()) {
-                        // Desktop styling
-                        instance.calendarContainer.classList.add(
-                            'bg-white',
-                            'rounded-lg',
-                            'shadow-lg',
-                            'border',
-                            'border-gray-200',
-                            'mt-1',
-                            'absolute',
-                            'z-50',
-                            'left-0',
-                            'right-0',
-                            'dark:bg-gray-800',
-                            'dark:border-gray-700'
-                        );
+                    // Add styling classes to calendar container
+                    instance.calendarContainer.classList.add(
+                        'bg-white',
+                        'rounded-lg',
+                        'shadow-lg',
+                        'border',
+                        'border-gray-200',
+                        'mt-1',
+                        'dark:bg-gray-800',
+                        'dark:border-gray-700',
+                        'z-[999]'
+                    );
 
-                        // Position the calendar for desktop
-                        const inputRect = el.getBoundingClientRect();
-                        const calendarHeight = instance.calendarContainer.offsetHeight;
-                        const viewportHeight = window.innerHeight;
-                        const spaceBelow = viewportHeight - inputRect.bottom;
+                    // Position the calendar
+                    const inputRect = el.getBoundingClientRect();
+                    const calendarHeight = instance.calendarContainer.offsetHeight;
+                    const viewportHeight = window.innerHeight;
+                    const spaceBelow = viewportHeight - inputRect.bottom;
 
-                        if (spaceBelow < calendarHeight && inputRect.top > calendarHeight) {
-                            instance.calendarContainer.style.top = `${inputRect.top - calendarHeight}px`;
-                        } else {
-                            instance.calendarContainer.style.top = `${inputRect.bottom + 2}px`;
-                        }
-                        instance.calendarContainer.style.left = `${inputRect.left}px`;
-                        instance.calendarContainer.style.width = `${el.offsetWidth}px`;
+                    // Adjust positioning based on available space
+                    if (spaceBelow < calendarHeight && inputRect.top > calendarHeight) {
+                        instance.calendarContainer.style.top = `${-calendarHeight}px`;
+                    } else {
+                        instance.calendarContainer.style.top = '100%';
                     }
                 },
 
-                // Mobile-specific options
-                onReady: function(selectedDates, dateStr, instance) {
-                    if (isMobileDevice()) {
-                        // Use native input type for mobile
-                        el.setAttribute('type', 'date');
-                        el.setAttribute('max', maxDate.toISOString().split('T')[0]);
-                        
-                        // Add mobile-specific classes
-                        el.classList.add(
-                            'appearance-none', // Remove default appearance
-                            'w-full',
-                            'h-full',
-                            'bg-transparent'
-                        );
-                    }
-                },
+                // Custom styling for days
+                onDayCreate: function(dObj, dStr, fp, dayElem) {
+                    dayElem.classList.add(
+                        'hover:bg-gray-100',
+                        'dark:hover:bg-gray-700',
+                        'rounded'
+                    );
+                }
+            });
 
-                // Handle date selection
-                onChange: function(selectedDates, dateStr, instance) {
-                    // Format date consistently across devices
-                    if (selectedDates.length > 0) {
-                        const formattedDate = selectedDates[0].toISOString().split('T')[0];
-                        el.value = formattedDate;
-                    }
+            // Input validation
+            el.addEventListener("keypress", function(e) {
+                const char = String.fromCharCode(e.which);
+                if (!/[0-9\-\/]/.test(char)) {
+                    e.preventDefault();
+                }
+            });
+
+            el.addEventListener("paste", function(e) {
+                const pasteData = (e.clipboardData || window.clipboardData).getData("text");
+                if (!/^[0-9\-\/]*$/.test(pasteData)) {
+                    e.preventDefault();
                 }
             });
         });
