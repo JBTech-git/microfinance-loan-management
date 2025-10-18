@@ -4,398 +4,428 @@
 {% block title %}Agent Dashboard{% endblock %}
 
 {% block extra_head %}
-<!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"> -->
- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-  
-<!-- ApexCharts CSS (if needed) -->
-<!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/apexcharts@3.35.0/dist/apexcharts.min.css"> -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 {% endblock %}
 
-
 {% block content %}
-<div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
-    <div class="max-w-lg mx-auto bg-white dark:bg-gray-800 rounded-xl p-10 text-center transform hover:scale-105 transition-transform duration-300">
-        <div class="mb-6">
-            <div class="inline-flex items-center justify-center w-20 h-20 bg-indigo-100 dark:bg-indigo-900 rounded-full mb-4">
-                <svg class="w-10 h-10 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                </svg>
-            </div>
+<div class="min-h-screen bg-white dark:bg-gray-900 p-4 sm:p-6 safe-pad" x-data="dashboardData()" x-init="init()">
+  <!-- Stat cards -->
+  <div class="grid grid-cols-2 sm:grid-cols-2 gap-3 mb-4">
+    <div class="col-span-1 rounded-2xl p-4 flex items-center justify-between bg-indigo-50 dark:bg-transparent border border-indigo-600 dark:border-indigo-400">
+         <div>
+           <div class="text-xs text-indigo-600 dark:text-indigo-300">Applied</div>
+           <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-300" x-text="loanStats.applied">0</div>
+         </div>
+         <button @click="openApply()" aria-label="Open Applied" class="w-8 h-8 rounded-md flex items-center justify-center bg-indigo-100 dark:bg-indigo-900">
+           <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+         </button>
+    </div>
+
+    <div class="rounded-2xl p-4 flex items-center justify-between bg-indigo-50 dark:bg-transparent border border-indigo-600 dark:border-indigo-400">
+         <div>
+           <div class="text-xs text-indigo-600 dark:text-indigo-300">Pending</div>
+           <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-300" x-text="loanStats.pending">0</div>
+         </div>
+         <button @click="openPending()" aria-label="Open Pending" class="w-8 h-8 rounded-md flex items-center justify-center bg-indigo-100 dark:bg-indigo-900">
+           <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3"/></svg>
+         </button>
+    </div>
+
+    <div class="rounded-2xl p-4 flex items-center justify-between bg-indigo-50 dark:bg-transparent border border-indigo-600 dark:border-indigo-400">
+         <div>
+           <div class="text-xs text-indigo-600 dark:text-indigo-300">Approved</div>
+           <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-300" x-text="loanStats.approved">0</div>
+         </div>
+         <button @click="openApproved()" aria-label="Open Approved" class="w-8 h-8 rounded-md flex items-center justify-center bg-indigo-100 dark:bg-indigo-900">
+           <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+         </button>
+    </div>
+
+    <div class="rounded-2xl p-4 flex items-center justify-between bg-indigo-50 dark:bg-transparent border border-indigo-600 dark:border-indigo-400">
+         <div>
+           <div class="text-xs text-indigo-600 dark:text-indigo-300">Rejected</div>
+           <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-300" x-text="loanStats.rejected">0</div>
+         </div>
+         <button @click="openRejected()" aria-label="Open Rejected" class="w-8 h-8 rounded-md flex items-center justify-center bg-indigo-100 dark:bg-indigo-900">
+           <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+         </button>
+    </div>
+
+    <div class="col-span-2 rounded-2xl p-4 flex items-center justify-between bg-indigo-50 dark:bg-transparent border border-indigo-600 dark:border-indigo-400">
+         <div>
+           <div class="text-xs text-indigo-600 dark:text-indigo-300">Collected EMI (count)</div>
+           <div class="text-xl font-bold text-indigo-600 dark:text-indigo-300" x-text="emi.count">0</div>
+           <div class="text-xs text-indigo-600 dark:text-indigo-300 mt-1">Collected Amount</div>
+           <div class="text-lg font-semibold mt-1 text-indigo-600 dark:text-indigo-300" x-text="formatCurrency(emi.amount)">₹0</div>
+         </div>
+         <button @click="openCollect()" aria-label="Open Collect" class="w-8 h-8 rounded-md flex items-center justify-center bg-indigo-100 dark:bg-indigo-900">
+           <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2"/></svg>
+         </button>
+    </div>
+  </div>
+
+  <!-- Compact donut / trend toggle (collapses on mobile) -->
+  <div>
+    <div class="flex items-center justify-between">
+      <h2 class="text-sm font-medium text-gray-800 dark:text-gray-200">Trends & Distribution</h2>
+      <div class="relative flex items-center gap-2 mb-2">
+        <select x-model="filterMode" @change="onFilterModeChange()" class="text-xs rounded-md p-1 border bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200">
+          <option value="month">Current month</option>
+          <option value="custom">Custom range</option>
+        </select>
+
+        <div x-show="filterMode === 'custom'" x-cloak class="absolute right-0 top-8 mt-2 bg-white dark:bg-gray-800 p-2 rounded-md shadow z-50 flex items-center gap-2 w-64">
+          <input type="text" placeholder="Select date range" class="distribution-range text-xs p-2 rounded-md border bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 w-full" />
+          <button @click="applyCustomRange()" class="text-xs px-2 py-1 rounded-md bg-indigo-600 text-white whitespace-nowrap">Apply</button>
         </div>
-        <h1 class="text-4xl font-bold text-gray-900 dark:text-white mb-4 bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-            Under Development
-        </h1>
-        <p class="text-lg text-gray-600 dark:text-gray-400 mb-6 leading-relaxed">
-            We're crafting something amazing just for you. Our team is working tirelessly to bring you the best experience possible.
-        </p>
-        <div class="flex justify-center space-x-4">
-            <div class="animate-pulse bg-indigo-200 dark:bg-indigo-700 h-3 w-3 rounded-full"></div>
-            <div class="animate-pulse bg-indigo-300 dark:bg-indigo-600 h-3 w-3 rounded-full animation-delay-200"></div>
-            <div class="animate-pulse bg-indigo-400 dark:bg-indigo-500 h-3 w-3 rounded-full animation-delay-400"></div>
+      </div>
+    </div>
+
+    <div x-show="showCharts" x-cloak class="space-y-3 relative">
+      <!-- Donut chart with legend -->
+      <div id="distributionChart" class="rounded-2xl p-3 bg-indigo-50 dark:bg-transparent border border-indigo-600 dark:border-indigo-400 h-48 flex">
+        <div id="chartCanvas" class="w-1/2 h-full"></div>
+        <div class="w-1/2 flex items-center">
+          <ul class="space-y-2 w-full">
+            <template x-for="(value, index) in statusDistribution" :key="index">
+              <li class="flex items-center text-xs">
+                <span class="w-3 h-3 rounded-full mr-2" :style="{ backgroundColor: distColors[index] }"></span>
+                <span class="text-indigo-600 dark:text-indigo-300" x-text="`${distLabels[index]}: ${value}`"></span>
+              </li>
+            </template>
+          </ul>
         </div>
+      </div>
+      <!-- Empty state message for chart -->
+      <div x-show="statusDistribution.every(v => v === 0)" class="absolute inset-0 flex items-center justify-center text-sm text-gray-500 dark:text-gray-400">
+        No data available for this period
+      </div>
     </div>
+
+  <!-- Recent activity (table) -->
+  <div class="mt-4 mb-6">
+    <div class="flex items-center justify-between mb-2">
+      <h3 class="text-sm font-medium text-gray-800 dark:text-gray-200">Recent Activity</h3>
+      <a href="#" @click.prevent="openActivity()" class="text-xs text-indigo-600">View all</a>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-2xl overflow-x-auto">
+      <table class="min-w-full text-sm text-gray-900 dark:text-white">
+        <thead class="bg-indigo-50 dark:bg-gray-700">
+          <tr>
+            <th class="px-4 py-2 text-left text-xs font-medium text-indigo-600 dark:text-indigo-300">ID</th>
+            <th class="px-4 py-2 text-left text-xs font-medium text-indigo-600 dark:text-indigo-300">Action</th>
+            <th class="px-4 py-2 text-left text-xs font-medium text-indigo-600 dark:text-indigo-300">Details</th>
+            <th class="px-4 py-2 text-left text-xs font-medium text-indigo-600 dark:text-indigo-300">Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="item in recent" :key="item.id">
+            <tr class="border-b dark:border-gray-700">
+              <td class="px-4 py-2 text-xs" x-text="item.id"></td>
+              <td class="px-4 py-2 text-xs font-semibold" x-text="item.title"></td>
+              <td class="px-4 py-2 text-xs text-gray-500 dark:text-gray-400" x-text="item.subtitle"></td>
+              <td class="px-4 py-2 text-xs text-gray-700 dark:text-gray-200" x-text="item.time"></td>
+            </tr>
+          </template>
+          <template x-if="recent.length === 0">
+            <tr>
+              <td colspan="4" class="px-4 py-2 text-xs text-gray-500 dark:text-gray-400 text-center">No recent activity</td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </div>
-<div class="p-4 md:p-6 hidden" x-data="dashboardData()" x-init="init()">
-    {% include 'partials/chart/agent-head-chart.html' %}
-    
-    <!-- Charts Section -->
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
-        
-        
-        <!-- loan Trend Chart -->
-        {% include 'partials/chart/agent-loan-trend.html' %}
-        <!-- Distribution Chart -->
-        {% include 'partials/chart/agent-distribution-chart.html' %}
-    </div>
-    <div class="w-full mb-3">
-      <!-- New Stats Chart Card -->
-       {% include 'partials/chart/agent-line-wave.html' %}
-    </div>
-    
-    {% include 'partials/table/agent-recent-activity.html' %}
-</div>
+<!-- Bottom Navigation -->
+<nav class="bottom-nav bg-white/95 dark:bg-gray-800/95 border-t border-gray-200 dark:border-gray-700 flex items-center justify-around px-2 fixed bottom-0 left-0 right-0">
+  <a href="/agent/dashboard/" class="flex flex-col items-center text-gray-700 dark:text-gray-200 tap">
+    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"/></svg>
+    <span class="text-[11px]">Home</span>
+  </a>
+  <a href="/agent/new-application/" class="flex flex-col items-center text-gray-700 dark:text-gray-200 tap">
+    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+    <span class="text-[11px]">Apply</span>
+  </a>
+  <a href="/agent/emi-collect/" class="flex flex-col items-center text-gray-700 dark:text-gray-200 tap">
+    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3"/></svg>
+    <span class="text-[11px]">Collect</span>
+  </a>
+  <a href="/agent/profile/" class="flex flex-col items-center text-gray-700 dark:text-gray-200 tap">
+    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A7 7 0 0112 15a7 7 0 016.879 2.804M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+    <span class="text-[11px]">Profile</span>
+  </a>
+</nav>
 {% endblock %}
 
 {% block extra_js %}
-<!-- ApexCharts JS -->
 <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
 <script>
 function dashboardData() {
-    return {
-        loaded: false,
-        timeRange: 'month',
-        selectedYear: new Date().getFullYear(),
-        selectedMonth: new Date().getMonth() + 1,
-        selectedDay: new Date().getDate(),
-        years: Array.from({length: 5}, (_, i) => new Date().getFullYear() - i),
-        months: [
-            {value: 1, name: 'January'}, {value: 2, name: 'February'}, {value: 3, name: 'March'},
-            {value: 4, name: 'April'}, {value: 5, name: 'May'}, {value: 6, name: 'June'},
-            {value: 7, name: 'July'}, {value: 8, name: 'August'}, {value: 9, name: 'September'},
-            {value: 10, name: 'October'}, {value: 11, name: 'November'}, {value: 12, name: 'December'}
-        ],
-        days: Array.from({length: 31}, (_, i) => i + 1),
-        loanStats: {
-            applied: 0,
-            pending: 0,
-            approved: 0,
-            disbursed: 0,
-            rejected: 0
-        },
-        monthlyTrends: [],
-        statusDistribution: [],
-        trendChart: null,
-        distChart: null,
-        statsChart: null,
-        statsView: 'overview', // 'overview', 'sales', or 'revenue'
-        
-        init() {
-            this.fetchData();
-        },
-        
-        fetchData() {
-            this.loaded = false;
-            
-            // Simulate API call
-            setTimeout(() => {
-                if (this.timeRange === 'month') {
-                    this.loanStats = {
-                        applied: 245,
-                        pending: 32,
-                        approved: 178,
-                        disbursed: 165,
-                        rejected: 35
-                    };
-                    
-                    this.monthlyTrends = [
-                        { month: 'Jan', count: 120 },
-                        { month: 'Feb', count: 190 },
-                        { month: 'Mar', count: 170 },
-                        { month: 'Apr', count: 160 },
-                        { month: 'May', count: 200 },
-                        { month: 'Jun', count: 245 }
-                    ];
-                } 
-                else if (this.timeRange === 'year') {
-                    this.loanStats = {
-                        applied: 1250,
-                        pending: 85,
-                        approved: 980,
-                        disbursed: 920,
-                        rejected: 185
-                    };
-                    
-                    this.monthlyTrends = [
-                        { month: '2020', count: 980 },
-                        { month: '2021', count: 1100 },
-                        { month: '2022', count: 1250 }
-                    ];
-                } 
-                else { // day
-                    this.loanStats = {
-                        applied: 12,
-                        pending: 3,
-                        approved: 8,
-                        disbursed: 7,
-                        rejected: 1
-                    };
-                    
-                    this.monthlyTrends = Array.from({length: 30}, (_, i) => ({
-                        month: `${i+1}`,
-                        count: Math.floor(Math.random() * 20) + 5
-                    }));
-                }
-                
-                this.statusDistribution = [
-                    this.loanStats.applied,
-                    this.loanStats.pending,
-                    this.loanStats.approved,
-                    this.loanStats.disbursed,
-                    this.loanStats.rejected
-                ];
-                
-                this.initCharts();
-                this.loaded = true;
-            }, 500);
-        },
-        
-        showOverview() {
-            this.statsView = 'overview';
-            this.updateStatsChart();
-        },
-        
-        showSales() {
-            this.statsView = 'sales';
-            this.updateStatsChart();
-        },
-        
-        showRevenue() {
-            this.statsView = 'revenue';
-            this.updateStatsChart();
-        },
-        
-        updateStatsChart() {
-            if (!this.statsChart) return;
-            
-            let series, colors;
-            
-            switch(this.statsView) {
-                case 'sales':
-                    series = [{
-                        name: "Sales",
-                        data: [180, 190, 160, 170, 180, 175, 200, 220, 210, 230, 250, 240]
-                    }];
-                    colors = ['#3b82f6'];
-                    break;
-                case 'revenue':
-                    series = [{
-                        name: "Revenue",
-                        data: [40, 30, 50, 35, 60, 45, 80, 100, 110, 120, 150, 140]
-                    }];
-                    colors = ['#6366f1'];
-                    break;
-                case 'overview':
-                default:
-                    series = [
-                        {
-                            name: "Sales",
-                            data: [180, 190, 160, 170, 180, 175, 200, 220, 210, 230, 250, 240]
-                        },
-                        {
-                            name: "Revenue",
-                            data: [40, 30, 50, 35, 60, 45, 80, 100, 110, 120, 150, 140]
-                        }
-                    ];
-                    colors = ['#3b82f6', '#6366f1'];
-                    break;
-            }
-            
-            this.statsChart.updateOptions({
-                series: series,
-                colors: colors
-            });
-        },
-        
-        initCharts() {
-            // Destroy existing charts if they exist
-            if (this.trendChart) this.trendChart.destroy();
-            if (this.distChart) this.distChart.destroy();
-            if (this.statsChart) this.statsChart.destroy();
-            
-            // ✅ Loan Trends (Column Chart)
-            const trendOptions = {
-                series: [{
-                    name: "Loan Applications",
-                    data: this.monthlyTrends.map(item => item.count)
-                }],
-                chart: {
-                    height: '100%',
-                    type: 'bar',
-                    toolbar: { show: true },
-                    animations: {
-                        enabled: true,
-                        easing: 'easeinout',
-                        speed: 800
-                    }
-                },
-                colors: ['#3b82f6'],
-                plotOptions: {
-                    bar: {
-                        horizontal: false,
-                        columnWidth: '50%',
-                        borderRadius: 6
-                    }
-                },
-                dataLabels: { enabled: false },
-                xaxis: {
-                    categories: this.monthlyTrends.map(item => item.month),
-                    labels: {
-                        style: {
-                            colors: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#6b7280'
-                        }
-                    }
-                },
-                yaxis: {
-                    labels: {
-                        style: {
-                            colors: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#6b7280'
-                        }
-                    }
-                },
-                tooltip: {
-                    theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-                },
-                grid: {
-                    borderColor: document.documentElement.classList.contains('dark') ? '#374151' : '#e5e7eb',
-                    strokeDashArray: 4
-                }
-            };
-            this.trendChart = new ApexCharts(document.querySelector("#trendChart"), trendOptions);
-            this.trendChart.render();
-            
-            // ✅ Loan Status Distribution (Donut)
-            const distOptions = {
-                series: this.statusDistribution,
-                chart: {
-                    type: 'donut',
-                    height: '100%'
-                },
-                labels: ['Applied', 'Pending', 'Approved', 'Disbursed', 'Rejected'],
-                colors: ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444'],
-                legend: {
-                    position: 'right',
-                    labels: {
-                        colors: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#6b7280'
-                    }
-                },
-                responsive: [{
-                    breakpoint: 480,
-                    options: {
-                        chart: { width: 200 },
-                        legend: { position: 'bottom' }
-                    }
-                }],
-                plotOptions: {
-                    pie: {
-                        donut: {
-                            labels: {
-                                show: true,
-                                total: {
-                                    show: true,
-                                    label: 'Total Loans',
-                                    color: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#6b7280'
-                                }
-                            }
-                        }
-                    }
-                },
-                dataLabels: { enabled: true },
-                tooltip: {
-                    theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-                }
-            };
-            this.distChart = new ApexCharts(document.querySelector("#distributionChart"), distOptions);
-            this.distChart.render();
+  return {
+    loaded: false,
+    showCharts: true,
+    timeRange: 'month',
+    filterMode: 'month',
+    startDate: null,
+    endDate: null,
+    selectedYear: String(new Date().getFullYear()),
+    selectedMonth: String(new Date().getMonth() + 1),
+    selectedDay: String(new Date().getDate()),
+    loanStats: { applied: 0, pending: 0, approved: 0, disbursed: 0, rejected: 0 },
+    emi: { count: 0, amount: 0 },
+    monthlyTrends: [],
+    statusDistribution: [],
+    recent: [],
+    distChart: null,
+    distLabels: ['Applied', 'Pending', 'Approved', 'Disbursed', 'Rejected'],
+    distColors: ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444'],
+    distributionFilters: [true, true, true, true, true],
 
-            // ✅ Statistics Chart (Sales + Revenue)
-            const statsOptions = {
-                series: [
-                    {
-                        name: "Sales",
-                        data: [180, 190, 160, 170, 180, 175, 200, 220, 210, 230, 250, 240]
-                    },
-                    {
-                        name: "Revenue",
-                        data: [40, 30, 50, 35, 60, 45, 80, 100, 110, 120, 150, 140]
-                    }
-                ],
-                chart: {
-                    type: 'area',
-                    height: 350,
-                    toolbar: { show: false }
-                },
-                colors: ['#3b82f6', '#6366f1'],
-                dataLabels: { enabled: false },
-                stroke: {
-                    curve: 'smooth',
-                    width: 2
-                },
-                fill: {
-                    type: 'gradient',
-                    gradient: {
-                        shadeIntensity: 1,
-                        opacityFrom: 0.5,
-                        opacityTo: 0.1,
-                        stops: [0, 90, 100]
-                    }
-                },
-                xaxis: {
-                    categories: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
-                    labels: {
-                        style: {
-                            colors: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#6b7280'
-                        }
-                    }
-                },
-                yaxis: {
-                    labels: {
-                        style: {
-                            colors: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#6b7280'
-                        }
-                    }
-                },
-                tooltip: {
-                    shared: true,
-                    intersect: false,
-                    theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-                },
-                legend: {
-                    position: 'top',
-                    horizontalAlign: 'right',
-                    labels: {
-                        colors: document.documentElement.classList.contains('dark') ? '#e5e7eb' : '#6b7280'
-                    }
-                }
-            };
-            this.statsChart = new ApexCharts(document.querySelector("#statsChart"), statsOptions);
-            this.statsChart.render();
+    init() {
+      const y = String(this.selectedYear);
+      const m = String(this.selectedMonth).padStart(2, '0');
+      const start = `${y}-${m}-01`;
+      const lastDay = new Date(Number(y), Number(m), 0).getDate();
+      const end = `${y}-${m}-${String(lastDay).padStart(2, '0')}`;
+      this.startDate = start;
+      this.endDate = end;
+      setTimeout(() => {
+        const el = document.querySelector('.distribution-range');
+        if (el && el._flatpickr) {
+          el._flatpickr.setDate([this.startDate, this.endDate]);
         }
-    };
+      }, 50);
+      this.fetchData();
+    },
+
+    formatCurrency(val) {
+      try {
+        return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(val || 0);
+      } catch (e) {
+        return '₹' + (val || 0);
+      }
+    },
+
+    async fetchData() {
+      this.loaded = false;
+      try {
+        const params = { range: this.timeRange, _: Date.now().toString() };
+        if (this.timeRange === 'month') {
+          const y = String(this.selectedYear);
+          const m = String(this.selectedMonth).padStart(2, '0');
+          const start = `${y}-${m}-01`;
+          const lastDay = new Date(Number(y), Number(m), 0).getDate();
+          const end = `${y}-${m}-${String(lastDay).padStart(2, '0')}`;
+          params.start_date = start;
+          params.end_date = end;
+        } else if (this.timeRange === 'custom' && this.startDate && this.endDate) {
+          params.start_date = this.startDate;
+          params.end_date = this.endDate;
+        } else {
+          throw new Error('Invalid date range parameters');
+        }
+        console.log('Fetching with:', params);
+        const qs = new URLSearchParams(params).toString();
+        const res = await fetch(`/agent/api/dashboard-stats/?${qs}`, { credentials: 'same-origin' });
+        if (!res.ok) {
+          const errorText = await res.text();
+          console.error('Fetch error:', res.status, res.statusText, 'Response:', errorText);
+          throw new Error(`Network error: ${res.status} ${res.statusText}`);
+        }
+        const data = await res.json();
+        console.log('API response:', data);
+        if (data.detail) {
+          console.error('API returned error:', data.detail);
+          throw new Error(data.detail);
+        }
+        this.loanStats = data.stats || this.loanStats;
+        this.emi = data.emi || this.emi;
+        this.monthlyTrends = (data.trends || []).map(t => ({ month: t.label, count: t.count }));
+        this.statusDistribution = data.distribution || [0, 0, 0, 0, 0];
+        console.log('statusDistribution:', this.statusDistribution);
+        this.recent = data.recent || [];
+      } catch (e) {
+        console.warn('Failed to fetch data, using fallback:', e);
+        this.loanStats = { applied: 0, pending: 0, approved: 0, disbursed: 0, rejected: 0 };
+        this.emi = { count: 0, amount: 0 };
+        this.monthlyTrends = [];
+        this.statusDistribution = [0, 0, 0, 0, 0];
+        this.recent = [];
+      } finally {
+        if (!this.distributionFilters || this.distributionFilters.length !== this.statusDistribution.length) {
+          this.distributionFilters = this.statusDistribution.map(() => true);
+        }
+        this.$nextTick(() => {
+          this.initCharts();
+        });
+        this.loaded = true;
+      }
+    },
+
+    refresh() { this.fetchData(); },
+
+    openApply() {
+      window.location.href = '/agent/new-application/';
+    },
+    openCollect() {
+      window.location.href = '/agent/emi-collect/';
+    },
+    sendToBranch() {
+      if (!confirm('Send collected funds to branch?')) return;
+      fetch('/agent/api/send-to-branch/', { method: 'POST', credentials: 'same-origin' })
+        .then(r => { if (r.ok) alert('Sent to branch'); this.fetchData(); })
+        .catch(() => alert('Failed to send'));
+    },
+    openPending() { window.location.href = '/agent/application/'; },
+    openApproved() { window.location.href = '/agent/application/'; },
+    openRejected() { window.location.href = '/agent/application/'; },
+    openActivity() { window.location.href = '/agent/application/'; },
+
+    applyCustomRange() {
+      const el = document.querySelector('.distribution-range');
+      if (!el) {
+        alert('Range input not found');
+        return;
+      }
+      const val = el.value.trim();
+      if (!val) {
+        alert('Please select a date range');
+        return;
+      }
+      const parts = val.split(/\s+to\s+/i);
+      if (parts.length < 2) {
+        alert('Please select a valid start and end date');
+        return;
+      }
+      const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+      if (!dateRegex.test(parts[0]) || !dateRegex.test(parts[1])) {
+        alert('Invalid date format. Use YYYY-MM-DD.');
+        return;
+      }
+      const start = new Date(parts[0]);
+      const end = new Date(parts[1]);
+      if (start > end) {
+        alert('End date cannot be before start date.');
+        return;
+      }
+      this.startDate = parts[0];
+      this.endDate = parts[1];
+      this.timeRange = 'custom';
+      this.filterMode = 'custom';
+      if (el._flatpickr) {
+        el._flatpickr.close();
+      }
+      this.fetchData();
+    },
+
+    onFilterModeChange() {
+      if (this.filterMode === 'month') {
+        this.timeRange = 'month';
+        const today = new Date();
+        this.selectedYear = String(today.getFullYear());
+        this.selectedMonth = String(today.getMonth() + 1);
+        const y = String(this.selectedYear);
+        const m = String(this.selectedMonth).padStart(2, '0');
+        const start = `${y}-${m}-01`;
+        const lastDay = new Date(Number(y), Number(m), 0).getDate();
+        const end = `${y}-${m}-${String(lastDay).padStart(2, '0')}`;
+        this.startDate = start;
+        this.endDate = end;
+        this.fetchData();
+        setTimeout(() => {
+          const el = document.querySelector('.distribution-range');
+          if (el && el._flatpickr) {
+            el._flatpickr.setDate([this.startDate, this.endDate]);
+          }
+        }, 50);
+        return;
+      }
+      this.timeRange = 'custom';
+      setTimeout(() => {
+        const el = document.querySelector('.distribution-range');
+        if (el && el._flatpickr) {
+          const today = new Date();
+          const y = today.getFullYear();
+          const m = String(today.getMonth() + 1).padStart(2, '0');
+          const start = `${y}-${m}-01`;
+          const end = `${y}-${m}-${String(today.getDate()).padStart(2, '0')}`;
+          this.startDate = start;
+          this.endDate = end;
+          el._flatpickr.setDate([start, end]);
+          el._flatpickr.open();
+        }
+      }, 50);
+    },
+
+    initCharts() {
+      if (this.distChart) {
+        this.distChart.destroy();
+        this.distChart = null;
+      }
+
+      const finalLabels = [];
+      const finalSeries = [];
+      const finalColors = [];
+      for (let i = 0; i < this.distLabels.length; i++) {
+        if (this.distributionFilters[i]) {
+          finalLabels.push(this.distLabels[i]);
+          finalSeries.push(this.statusDistribution[i] || 0);
+          finalColors.push(this.distColors[i] || '#cbd5e1');
+        }
+      }
+      const useLabels = finalLabels.length ? finalLabels : this.distLabels.slice();
+      const useSeries = finalSeries.length ? finalSeries : this.statusDistribution.slice();
+      const useColors = finalColors.length ? finalColors : this.distColors.slice();
+
+      const distOpts = {
+        series: useSeries,
+        chart: { type: 'donut', height: 160, width: '100%' },
+        labels: useLabels,
+        colors: useColors,
+        legend: { show: false },
+        dataLabels: { enabled: false },
+        tooltip: { theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light' }
+      };
+      const distElement = document.querySelector("#chartCanvas");
+      if (distElement) {
+        this.distChart = new ApexCharts(distElement, distOpts);
+        this.distChart.render();
+      } else {
+        console.warn('Chart canvas element not found');
+      }
+    }
+  };
 }
-</script>
 
-<script>
-  document.addEventListener("DOMContentLoaded", function () {
-    flatpickr(".datepicker-input", {
-      dateFormat: "Y-m-d",
+document.addEventListener("DOMContentLoaded", function () {
+  const rangeEl = document.querySelector('.distribution-range');
+  if (rangeEl) {
+    flatpickr(rangeEl, { 
+      mode: 'range', 
+      dateFormat: 'Y-m-d', 
       allowInput: true,
+      position: 'below',
+      static: true,
+      appendTo: rangeEl.parentElement || document.body,
+      onReady: function(selectedDates, dateStr, instance) {
+        if (window.innerWidth <= 640) {
+          instance.calendarContainer.style.left = 'auto';
+          instance.calendarContainer.style.right = 'auto';
+          instance.calendarContainer.style.transform = 'translateX(-29%)';
+        }
+      },
+      onOpen: function(selectedDates, dateStr, instance) {
+        if (window.innerWidth <= 640) {
+          instance.calendarContainer.style.left = 'auto';
+          instance.calendarContainer.style.right = 'auto';
+          instance.calendarContainer.style.transform = 'translateX(-29%)';
+        }
+      }
     });
-  });
+  }
+});
 </script>
-
-
-
 {% endblock %}
