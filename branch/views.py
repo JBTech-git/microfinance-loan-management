@@ -5,7 +5,7 @@ from django.utils.decorators import method_decorator
 from django.urls import reverse
 from django.contrib.auth.hashers import check_password
 from django.utils import timezone
-from .models import BranchEmployee, BranchTransaction
+from .models import BranchEmployee, BranchTransaction, BranchRole
 from headquater.models import Branch, HeadquartersWallet, HeadquartersTransactions, FundTransfers
 # from .decorators import branch_manager_required
 from agent.models import Agent
@@ -770,7 +770,48 @@ def branch_manager_info_api(request):
         try:
             manager = BranchEmployee.objects.select_related('branch').get(id=logged_user_id)
             full_name = f"{(manager.first_name or '').strip()} {(manager.last_name or '').strip()}".strip()
-            photo_url = manager.photo.url if hasattr(manager, 'photo') and manager.photo else None
+            photo_url = manager.photo.url if hasattr(manager, 'photo') and manager.photo else 'images/placeholder/user.webp'
+
+            
+            if manager.is_manager:
+                # For managers, set static branch manager role with all permissions
+                role_data = {
+                    'role_id': None,  # No specific role ID for static manager role
+                    'role_name': 'Branch Manager',
+                    'permissions': ['all'],  # Indicates all permissions are available
+                }
+
+                manager_data ={
+                    'id': manager.id,
+                    'name': full_name,
+                    'email': manager.email,
+                    'phone': manager.phone_number,
+                }
+
+            elif manager.role_id:
+                # For non-managers, fetch role details from database
+                role = BranchRole.objects.get(id=manager.role_id)
+                role_data = {
+                    'role_id': role.id,
+                    'role_name': role.name,
+                    'permissions': [perm.name for perm in role.permissions.all()],
+                }
+
+                manager_raw = BranchEmployee.objects.filter(
+                    is_manager=True, 
+                    branch_id=manager.branch_id
+                ).values('id', 'first_name', 'last_name', 'email', 'phone_number').first()
+                
+                manager_data = {
+                    'id': manager_raw['id'],
+                    'name': f"{manager_raw['first_name']} {manager_raw['last_name']}",
+                    'email': manager_raw['email'],
+                    'phone': manager_raw['phone_number'],
+                } if manager_raw else None
+            else:
+                # No role assigned and not a manager
+                role_data = None
+                manager_data = None
 
             branch = manager.branch if hasattr(manager, 'branch') else None
             branch_data = None
@@ -797,7 +838,8 @@ def branch_manager_info_api(request):
                 'success': True,
                 'manager': {
                     'id': manager.id,
-                    'manager_id': manager.manager_id,
+                    'role': role_data,
+                    'manager': manager_data,
                     'email': manager.email,
                     'full_name': full_name or None,
                     'first_name': manager.first_name or None,
@@ -812,7 +854,7 @@ def branch_manager_info_api(request):
                     'created_at': manager.created_at,
                     'updated_at': manager.updated_at,
                     'created_by': getattr(manager.created_by, 'id', None),
-                    'photo_url': photo_url,
+                    'profile_img': photo_url,
                     'branch': branch_data,
                 }
             })
