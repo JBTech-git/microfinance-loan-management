@@ -724,3 +724,33 @@ class LoanApplicationDraft(models.Model):
 
     def __str__(self):
         return f"Draft {self.draft_id} for {self.user_type} {self.user_id}"
+
+
+
+class ChartOfAccount(models.Model):
+    MAIN_TYPES = (
+        ('A', 'Assets'),
+        ('B', 'Fund and Liabilities'),
+        ('C', 'Operation Expenses'),
+        ('D', 'Income'),
+    )
+
+    main_type = models.CharField(
+        max_length=1,
+        choices=MAIN_TYPES,
+        help_text="Main account type (A=Assets, B=Fund & Liabilities, C=Operation Expenses, D=Income)"
+    )
+    sl_no = models.PositiveIntegerField(help_text="Serial number under main type")
+    head_of_account = models.CharField(max_length=255, help_text="Name of the head account")
+    code = models.CharField(max_length=10, help_text="Account code number")
+    description = models.TextField(blank=True, null=True, help_text="Nature of receipts and payments")
+
+    class Meta:
+        db_table = "chart_of_accounts"
+        ordering = ["main_type", "sl_no"]
+        verbose_name = "Chart of Account"
+        verbose_name_plural = "Chart of Accounts"
+
+    def __str__(self):
+        main_type_display = dict(self.MAIN_TYPES).get(self.main_type, "Unknown")
+        return f"{main_type_display} - {self.head_of_account} ({self.code})"

@@ -4,7 +4,7 @@ from django.contrib.auth import authenticate
 from .models import HeadquarterEmployee, Role, Branch, HeadquartersTransactions, HeadquartersWallet, FundTransfers
 from branch.models import BranchEmployee
 from django.contrib.auth.hashers import make_password
-from loan.models import LoanCategory, LoanInterest, LoanTenure, Deductions
+from loan.models import LoanCategory, LoanInterest, LoanTenure, Deductions, ChartOfAccount
 
 class HQEmployeeRegistrationForm(UserCreationForm):
     class Meta:
@@ -330,6 +330,33 @@ class RoleForm(forms.ModelForm):
             choices.append((app_label, app_perms))
         
         self.fields['permissions'].choices = choices
+
+class ChartOfAccountForm(forms.ModelForm):
+    class Meta:
+        model = ChartOfAccount
+        fields = ['main_type', 'head_of_account', 'code', 'description']
+        widgets = {
+            'main_type': forms.Select(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            }),
+            'head_of_account': forms.TextInput(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            }),
+            'code': forms.TextInput(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                'maxlength': '10',
+            }),
+            'description': forms.Textarea(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+                'rows': 3,
+            }),
+        }
+
+    def clean_code(self):
+        code = self.cleaned_data.get('code')
+        if code:
+            code = code.strip().upper()
+        return code
 
 class BranchForm(forms.ModelForm):
     class Meta:

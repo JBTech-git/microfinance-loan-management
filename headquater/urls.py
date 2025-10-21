@@ -13,7 +13,7 @@ from .views import (
     # loan_category_list, loan_category_create, loan_category_edit,
     # loan_interest_list, loan_interest_create, loan_interest_edit,
     # loan_tenure_list, loan_tenure_create, loan_tenure_edit,
-    loan_management, loan_monitoring, LoanDisbursementList, LoanDisbursementDetail, DisbursementHold, DisbursementHoldDetail, DisbursedAndFundRelease, HQWallet, generate_loan_pdf,
+    loan_management, loan_monitoring, chartOf_accountmanagement, LoanDisbursementList, LoanDisbursementDetail, DisbursementHold, DisbursementHoldDetail, DisbursedAndFundRelease, HQWallet, generate_loan_pdf,
     # BranchTransferView
     EmiLoanListView,
     EmiScheduleView,
@@ -83,6 +83,7 @@ urlpatterns = [
 urlpatterns += [
     path('loan-manage/management/', loan_management, name='loan_management'),
     path('loan-manage/loan_monitoring/', loan_monitoring, name='loan_monitoring'),
+    path('chart-of-account/management/', chartOf_accountmanagement, name='chartOf_accountmanagement'),
     path('loan/document-requests/', views.hq_document_requests_list, name='hq_document_requests'),
     path('loan/approved/', views.hq_approved_applications_list, name='hq_approved_applications'),
     path('loan/rejected/', views.hq_rejected_applications_list, name='hq_rejected_applications'),

@@ -17,7 +17,7 @@ from .models import HeadquarterEmployee, Role, Branch, HeadquartersWallet, Headq
 from .forms import (HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, 
                    HQAuthenticationForm, RoleForm, UserEditForm, BranchForm, BranchManagerForm, 
                    LoanCategoryForm, LoanInterestForm, LoanTenureForm, DeductionForm, 
-                   WalletBalanceForm, BranchTransferForm)
+                   WalletBalanceForm, BranchTransferForm, ChartOfAccountForm)
 
 # BranchTransferForm
 
@@ -31,7 +31,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_http_methods
 import logging
-from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, DisbursementLog, Deductions, LoanEMISchedule, LateFeeSetting, LoanCloseRequest
+from loan.models import LoanApplication, DocumentRequest, DocumentReupload, DocumentReview, LoanCategory, LoanInterest, LoanTenure, LoanPeriod, DisbursementLog, Deductions, LoanEMISchedule, LateFeeSetting, LoanCloseRequest, ChartOfAccount
 from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q, Sum, Count
 from django.utils import timezone
@@ -3076,3 +3076,58 @@ def hq_dashboard_data(request):
 
 def loan_close_email(request):
     return render(request, 'loan-close-pdf/loan-close-pdf.html')
+
+
+@login_required
+def chartOf_accountmanagement(request):
+    # Preset modal state and instance for both GET and POST flows
+    add_mode = request.GET.get('add')
+    edit_id = request.GET.get('edit')
+    instance = None
+    if edit_id:
+        instance = get_object_or_404(ChartOfAccount, pk=edit_id)
+
+    if request.method == 'POST':
+        post_id = request.POST.get('account_id')
+        if post_id:
+            instance = get_object_or_404(ChartOfAccount, pk=post_id)
+        form = ChartOfAccountForm(request.POST, instance=instance)
+
+        if form.is_valid():
+            obj = form.save(commit=False)
+            if not obj.sl_no:
+                last_sl_no = ChartOfAccount.objects.filter(main_type=obj.main_type).order_by('-sl_no').first()
+                obj.sl_no = last_sl_no.sl_no + 1 if last_sl_no else 1
+            obj.save()
+            messages.success(request, f"Chart of Account '{obj.code}' has been {'updated' if post_id else 'created'} successfully.")
+            return redirect('hq:chartOf_accountmanagement')
+        # if not valid, fall through to render modal with errors
+        show_modal = True
+        modal_title = 'Edit Chart of Account' if instance else 'Create Chart of Account'
+        modal_action = 'Update' if instance else 'Create'
+        accounts = ChartOfAccount.objects.all().order_by('main_type', 'sl_no')
+        context = {
+            'accounts': accounts,
+            'form': form,
+            'show_modal': show_modal,
+            'modal_title': modal_title,
+            'modal_action': modal_action,
+            'edit_account_id': instance.id if instance else None,
+        }
+        return render(request, 'loan-manage/chart_of_accountManagement.html', context)
+
+    # GET flow
+    accounts = ChartOfAccount.objects.all().order_by('main_type', 'sl_no')
+    form = ChartOfAccountForm(instance=instance) if (add_mode or instance) else ChartOfAccountForm()
+    show_modal = bool(add_mode or instance)
+    modal_title = 'Edit Chart of Account' if instance else 'Create Chart of Account'
+    modal_action = 'Update' if instance else 'Create'
+    context = {
+        'accounts': accounts,
+        'form': form,
+        'show_modal': show_modal,
+        'modal_title': modal_title,
+        'modal_action': modal_action,
+        'edit_account_id': instance.id if instance else None,
+    }
+    return render(request, 'loan-manage/chart_of_accountManagement.html', context)
