@@ -60,7 +60,7 @@ from .views import (
     BranchDashboardStatsAPI,
     LoanCloseRequestAPI,
     ### completed close loan ###
-    CompletedLoansView, CompletedLoansAPI
+    CompletedLoansView, CompletedLoansAPI, AgentTodayCollectionsView,
 )
 from loan.views import (
     NewLoanApplicationAPI, EmiCollectedAPIView, EmiCollectionRejectAPI, 
@@ -124,6 +124,7 @@ urlpatterns = [
     path('api/agent/create/', AgentCreateAPIView.as_view(), name='api_agent_create'),
     path('api/agent/list/', AgentListAPIView.as_view(), name='api_agent_list'),
     path('api/agent/update/<str:agent_id>/', AgentUpdateAPIView.as_view(), name='api_agent_update'),
+    path('api/agent/<str:agent_id>/today-collections/', AgentTodayCollectionsView.as_view(), name='agent_today_collections'),
 
     # loan application #
     path('new-application/', NewLaonApplication.as_view(), name='new_loan_application'),

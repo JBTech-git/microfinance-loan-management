@@ -3184,4 +3184,49 @@ class CompletedLoansAPI(APIView):
 
             })
 
-        return Response({'completed': results}, status=status.HTTP_200_OK)      
+        return Response({'completed': results}, status=status.HTTP_200_OK)   
+
+
+
+# agent today collections view #
+class AgentTodayCollectionsView(APIView):
+    def get(self, request, *args, **kwargs):
+        agent_id = kwargs.get('agent_id')
+        if not agent_id:
+            return Response({'detail': 'agent_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            today = timezone.localdate()
+            qs = EmiCollectionDetail.objects.filter(
+                collected_by_agent__agent_id=agent_id,
+                status__in=['collected', 'verified'],
+                collected_at__date=today,
+            )
+
+            agg = qs.aggregate(total_amount=Sum('amount_received'))
+            total = agg['total_amount'] or 0
+
+            # Categories from EMI frequency
+            categories = {'daily': 0, 'weekly': 0, 'saving': 0, 'others': 0}
+            freq_rows = qs.values('emi__frequency').annotate(amount=Sum('amount_received'))
+            for r in freq_rows:
+                freq = (r.get('emi__frequency') or '').lower()
+                amt = float(r.get('amount') or 0)
+                if freq == 'daily':
+                    categories['daily'] += amt
+                elif freq == 'weekly':
+                    categories['weekly'] += amt
+                elif freq == 'saving':
+                    categories['saving'] += amt
+                else:
+                    categories['others'] += amt
+
+            return Response({
+                'date': today.isoformat(),
+                'agent_id': agent_id,
+                'total_amount': float(total),
+                'categories': categories,
+                'count': qs.count(),
+            }, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
