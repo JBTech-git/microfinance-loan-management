@@ -750,14 +750,6 @@ class WalletBalanceForm(forms.ModelForm):
         ('debit', 'Debit'),
     ]
     
-    SOURCE_CHOICES = [
-        ('cash', 'Cash'),
-        ('bank_transfer', 'Bank Transfer'),
-        ('upi', 'UPI Payment'),
-        ('cheque', 'Cheque'),
-        ('other', 'Other'),
-    ]
-    
     transaction_type = forms.ChoiceField(
         choices=TRANSACTION_TYPES,
         widget=forms.Select(attrs={
@@ -765,13 +757,13 @@ class WalletBalanceForm(forms.ModelForm):
         })
     )
     
-    source = forms.ChoiceField(
-        label='Source',
-        choices=SOURCE_CHOICES,
+    # Optional purpose account from Chart of Account
+    purpose_account = forms.ModelChoiceField(
+        queryset=ChartOfAccount.objects.all().order_by('main_type', 'sl_no', 'head_of_account'),
         required=True,
+        label='Purpose (Chart of Account)',
         widget=forms.Select(attrs={
             'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
-            'onchange': 'toggleProofFields(this.value)'
         })
     )
     
@@ -817,22 +809,7 @@ class WalletBalanceForm(forms.ModelForm):
     
     class Meta:
         model = HeadquartersTransactions
-        fields = ['transaction_type', 'amount', 'description', 'source', 'reference_number', 'proof_document']
-        
-    def clean(self):
-        cleaned_data = super().clean()
-        source = cleaned_data.get('source')
-        proof_document = cleaned_data.get('proof_document')
-        reference_number = cleaned_data.get('reference_number')
-        
-        # For non-cash transactions, require either proof document or reference number
-        if source != 'cash' and not proof_document and not reference_number:
-            raise forms.ValidationError({
-                'proof_document': 'Either proof document or reference number is required for non-cash transactions.',
-                'reference_number': 'Either proof document or reference number is required for non-cash transactions.'
-            })
-            
-        return cleaned_data
+        fields = ['transaction_type', 'amount', 'description', 'purpose_account', 'reference_number', 'proof_document']
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)
@@ -876,12 +853,21 @@ class BranchTransferForm(forms.ModelForm):
         empty_label="Select a branch"
     )
     
+    purpose_account = forms.ModelChoiceField(
+        queryset=ChartOfAccount.objects.all().order_by('main_type', 'sl_no', 'head_of_account'),
+        required=True,
+        label='Purpose (Chart of Account)',
+        widget=forms.Select(attrs={
+            'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+        })
+    )
+    
     class Meta:
         model = FundTransfers
         fields = ['amount', 'purpose']
         labels = {
             'amount': 'Transfer Amount',
-            'purpose': 'Purpose (Optional)'
+            # 'purpose': 'Purpose (Optional)'
         }
         widgets = {
             'amount': forms.NumberInput(attrs={
@@ -890,11 +876,11 @@ class BranchTransferForm(forms.ModelForm):
                 'step': '0.01',
                 'min': '0.01',
             }),
-            'purpose': forms.Textarea(attrs={
-                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
-                'rows': 3,
-                'placeholder': 'Optional description',
-            }),
+            # 'purpose': forms.Textarea(attrs={
+            #     'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            #     'rows': 3,
+            #     'placeholder': 'Optional description',
+            # }),
         }
 
     def __init__(self, *args, **kwargs):
@@ -908,7 +894,7 @@ class BranchTransferForm(forms.ModelForm):
             
         # Set required attribute for amount
         self.fields['amount'].required = True
-        self.fields['purpose'].required = False
+        # self.fields['purpose'].required = False
         
     def clean_amount(self):
         amount = self.cleaned_data.get('amount')

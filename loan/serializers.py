@@ -3,7 +3,7 @@ from pyexpat import model
 from rest_framework import serializers
 from .models import ( LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, 
 CustomerDocument, Agent, LoanTenure, LoanCategory, LoanPeriod, Deductions,
-DisbursementLog, LoanEMISchedule, EmiAgentAssign, CustomerAccount,
+DisbursementLog, LoanEMISchedule, EmiAgentAssign, CustomerAccount, ChartOfAccount,
 )
 
 

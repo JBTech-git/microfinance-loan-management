@@ -40,6 +40,8 @@ from .views import (
     ### for wallet ###
     WalletView,
     MoneyTransferToHQAPI,
+    # ExportPDFAPI,
+    # ExportExcelAPI,
     ### for repayment ###
     RepaymentView,
     EmiStatementAPIView,
@@ -61,6 +63,7 @@ from .views import (
     LoanCloseRequestAPI,
     ### completed close loan ###
     CompletedLoansView, CompletedLoansAPI, AgentTodayCollectionsView,
+    AgentDepositReceiveAPIView,
 )
 from loan.views import (
     NewLoanApplicationAPI, EmiCollectedAPIView, EmiCollectionRejectAPI, 
@@ -125,6 +128,7 @@ urlpatterns = [
     path('api/agent/list/', AgentListAPIView.as_view(), name='api_agent_list'),
     path('api/agent/update/<str:agent_id>/', AgentUpdateAPIView.as_view(), name='api_agent_update'),
     path('api/agent/<str:agent_id>/today-collections/', AgentTodayCollectionsView.as_view(), name='agent_today_collections'),
+    path('api/agent/<str:agent_id>/deposit/receive/', AgentDepositReceiveAPIView.as_view(), name='api_agent_deposit_receive'),
 
     # loan application #
     path('new-application/', NewLaonApplication.as_view(), name='new_loan_application'),
@@ -178,6 +182,8 @@ urlpatterns +=[
 urlpatterns +=[
     path('wallet/', WalletView.as_view(), name='branch_wallet'),
     path('api/money-transfer-to-hq/', MoneyTransferToHQAPI.as_view(), name='api_money_Transfer_to_branch'),
+    # path('api/export-pdf/', ExportPDFAPI.as_view(), name='export_pdf'),
+    # path('api/export-excel/', ExportExcelAPI.as_view(), name='export_excel'),
 ]
 
 # repayment #

@@ -5,7 +5,7 @@ from django.utils.decorators import method_decorator
 from django.urls import reverse
 from django.contrib.auth.hashers import check_password
 from django.utils import timezone
-from .models import BranchEmployee, BranchTransaction, BranchRole
+from .models import BranchEmployee, BranchTransaction, BranchRole, AgentDeposit, AgentDepositDenomination
 from headquater.models import Branch, HeadquartersWallet, HeadquartersTransactions, FundTransfers
 # from .decorators import branch_manager_required
 from agent.models import Agent
@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from .serializers import AgentSerializer
-from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview, LoanPeriod, LoanEMISchedule, EmiAgentAssign, EmiCollectionDetail, LoanCloseRequest
+from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview, LoanPeriod, LoanEMISchedule, EmiAgentAssign, EmiCollectionDetail, LoanCloseRequest, ChartOfAccount
 from loan.serializers import LoanApplicationListSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, DocumentRequestSerializer, LoanDisbursedListSerializer, LoanEMIScheduleSerializer, CustomerAccountSerializer
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.views.decorators.csrf import csrf_exempt
@@ -872,6 +872,13 @@ class DisbursedByHQView(TemplateView):
 class DisbursedDetailByHQView(TemplateView):
     template_name = 'loan-disbursed/loan-disbursedDetails.html'
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['chart_of_accounts'] = ChartOfAccount.objects.filter(
+            code__in=['140', '141', '142']
+        )
+        return context
+
 
 class DisbursedByHQAPI(APIView):
     def get(self, request, *args, **kwargs):
@@ -921,7 +928,7 @@ class DisbursementSubmitAPIView(APIView):
             data = request.data
             
             # Validate required fields
-            required_fields = ['loan_ref_no', 'disbursement_mode', 'disbursed_amount', 'net_amount', 'disbursement_date']
+            required_fields = ['loan_ref_no', 'chart_of_accounts', 'disbursed_amount', 'net_amount', 'disbursement_date']
             for field in required_fields:
                 if field not in data:
                     return Response({'detail': f'{field} is required.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -973,6 +980,15 @@ class DisbursementSubmitAPIView(APIView):
             if loan_application.status == 'disbursed_fund_released':
                 return Response({'detail': 'Loan is already disbursed.'}, status=status.HTTP_400_BAD_REQUEST)
             
+
+            # Get ChartOfAccount for disbursement
+            try:
+                chart_of_account = ChartOfAccount.objects.get(id=data['chart_of_accounts'])
+                # Store only the head_of_account name
+                disbursement_account_name = chart_of_account.head_of_account  # e.g., "Cash in hand"
+            except ChartOfAccount.DoesNotExist:
+                return Response({'detail': 'Invalid chart of account selected.'}, status=status.HTTP_400_BAD_REQUEST)
+
             # # Check if loan is approved for disbursement
             # if loan_application.status != 'hq_approved':
             #     return Response({'detail': 'Loan is not approved for disbursement.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -984,7 +1000,7 @@ class DisbursementSubmitAPIView(APIView):
             disbursement_log = DisbursementLog.objects.create(
                 loan_id=loan_application,
                 amount=disbursed_amount,
-                disb_mode=data['disbursement_mode'],
+                disb_mode=disbursement_account_name,
                 bank_name=data.get('bank_name', ''),
                 account_number=data.get('account_upi', ''),
                 net_amount_cust=net_amount,
@@ -1000,12 +1016,13 @@ class DisbursementSubmitAPIView(APIView):
             BranchTransaction.objects.create(
                 branch=branch_manager.branch,
                 disbursement_log=disbursement_log,
-                payment_mode=getattr(disbursement_log, 'disb_mode', None),
+                # payment_mode=getattr(disbursement_log, 'disb_mode', None),
                 transaction_type='DEBIT',
-                purpose='LOAN_PAYMENT',
+                purpose=disbursement_account_name,
+                code=chart_of_account.code,
                 amount=disbursed_amount,
                 description=f"Loan disbursement for {loan_application.loan_ref_no}",
-                created_by=branch_manager.branch,  # Use branch_manager instead of branch_manager.branch
+                created_by=branch_manager, 
                 transaction_date=timezone.now()
             )
             
@@ -1448,7 +1465,9 @@ class DisbursedFundReleaseAPI(APIView):
         except Exception as e:
             return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-
+########################################################################
+#                            Wallet View                               #
+########################################################################
 class WalletView(TemplateView):
     template_name = 'branch-wallet/wallet.html'
     
@@ -1471,9 +1490,46 @@ class WalletView(TemplateView):
         
         # Fund transfers received by this branch (matched by transfer_to = branch_id)
         # transfer_to is a CharField, so compare using string version of branch_id
-        context['fund_transfers_in'] = FundTransfers.objects.filter(
+        fund_transfers_in = FundTransfers.objects.filter(
             transfer_to=str(branch_id)
         ).order_by('-transfer_date')
+        
+        context['fund_transfers_in'] = fund_transfers_in
+        
+        # Create a combined list of all transactions sorted by date (most recent first)
+        all_combined_transactions = []
+        
+        # Add branch transactions
+        for tx in tx_qs:
+            all_combined_transactions.append({
+                'type': 'branch_transaction',
+                'object': tx,
+                'date': tx.transaction_date,
+                'transaction_type': tx.transaction_type,
+                'amount': tx.amount,
+                'purpose': tx.purpose,
+                'code': tx.code,
+                'description': tx.description,
+                'id': tx.transaction_id,
+            })
+        
+        # Add fund transfers
+        for ft in fund_transfers_in:
+            all_combined_transactions.append({
+                'type': 'fund_transfer',
+                'object': ft,
+                'date': ft.transfer_date,
+                'transaction_type': 'CREDIT',  # Fund transfers are always credits
+                'amount': ft.amount,
+                'purpose': ft.purpose or 'Fund Transfer from HQ',
+                'code': ft.hq_transaction.code if ft.hq_transaction and ft.hq_transaction.code else '',
+                'description': ft.hq_transaction.description if ft.hq_transaction else ft.branch_transaction.description if ft.branch_transaction else '',
+                'id': ft.transfer_id,
+            })
+        
+        # Sort all transactions by date (most recent first)
+        all_combined_transactions.sort(key=lambda x: x['date'], reverse=True)
+        context['all_combined_transactions'] = all_combined_transactions
         
         # Get all disbursement logs for the branch with related loan and transaction info
         from loan.models import DisbursementLog
@@ -1497,8 +1553,11 @@ class WalletView(TemplateView):
             log.net_amount_cust for log in monthly_disbursements
         )
         
-        return context
+        # Get Chart of Accounts for the purpose dropdown
+        from loan.models import ChartOfAccount
+        context['chart_of_accounts'] = ChartOfAccount.objects.all().order_by('main_type', 'sl_no', 'head_of_account')
 
+        return context
 
 class MoneyTransferToHQAPI(APIView):
     def post(self, request, *args, **kwargs):
@@ -1508,14 +1567,13 @@ class MoneyTransferToHQAPI(APIView):
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         try:
             # Fetch branch and inputs
-            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
-            branch = branch_manager.branch
+            branch_employee = BranchEmployee.objects.get(id=logged_user_id)
+            branch = branch_employee.branch
             
             data = request.data if hasattr(request, 'data') else request.POST
             # Expect amount, mode, reference, note
             amount_raw = data.get('amount')
-            mode_raw = (data.get('mode') or '').strip()
-            reference = (data.get('reference') or '').strip()
+            purpose_id = data.get('purpose')
             note = (data.get('note') or '').strip()
 
             if amount_raw is None or str(amount_raw).strip() == '':
@@ -1528,21 +1586,16 @@ class MoneyTransferToHQAPI(APIView):
 
             if amount <= Decimal('0.00'):
                 return Response({'detail': 'Amount must be greater than 0.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            # Validate purpose (Chart of Account)
+            if not purpose_id:
+                return Response({'detail': 'Purpose is required.'}, status=status.HTTP_400_BAD_REQUEST)
 
-            # Map frontend mode to BranchTransaction payment_mode choices
-            mode_map = {
-                'NEFT/RTGS': 'Bank Transfer',
-                'NEFT': 'Bank Transfer',
-                'RTGS': 'Bank Transfer',
-                'UPI': 'UPI',
-                'Cheque': 'Cheque',
-                'Cash': 'Cash',
-            }
-            payment_mode = mode_map.get(mode_raw, 'Other')
-
-            # For bank/upi/cheque require reference
-            if payment_mode in ['Bank Transfer', 'UPI', 'Cheque'] and not reference:
-                return Response({'detail': 'Reference is required for the selected payment mode.'}, status=status.HTTP_400_BAD_REQUEST)
+            try:
+                from loan.models import ChartOfAccount
+                purpose_account = ChartOfAccount.objects.get(id=purpose_id)
+            except ChartOfAccount.DoesNotExist:
+                return Response({'detail': 'Invalid purpose selected.'}, status=status.HTTP_400_BAD_REQUEST)
 
             # Balance check and create transaction atomically
             with transaction.atomic():
@@ -1554,12 +1607,13 @@ class MoneyTransferToHQAPI(APIView):
                 bt = BranchTransaction.objects.create(
                     branch=branch,
                     disbursement_log=None,
-                    payment_mode=payment_mode,
+                    # payment_mode=payment_mode,
                     transaction_type='DEBIT',
-                    purpose='OTHER',
+                    purpose=purpose_account.head_of_account,
+                    code=purpose_account.code,
                     amount=amount,
-                    description=(note or 'Transfer to Headquarters') + (f" | Ref: {reference}" if reference else ''),
-                    created_by=branch,
+                    description=f"{purpose_account.head_of_account} - " + (note or 'Transfer to Headquarters'),
+                    created_by=branch_employee,
                 )
 
                 # Deduct wallet (branch)
@@ -1581,9 +1635,12 @@ class MoneyTransferToHQAPI(APIView):
                     wallet=hq_wallet,
                     transaction_type='credit',
                     amount=amount,
-                    description=f"Transfer from {branch.branch_name}: " + (note or '') + (f" | Ref: {reference}" if reference else ''),
-                    source=source_map.get(payment_mode, 'other'),
-                    reference_number=reference or None,
+                    description=f"Transfer from {branch.branch_name}: {purpose_account.head_of_account} - " + (note or ''),
+                    purpose=purpose_account.head_of_account,
+                    code=purpose_account.code,
+                    # source=source_map.get(payment_mode, 'other'),
+                    reference_number=None,
+                    created_by=None,
                 )
 
                 # Update HQ wallet balance
@@ -1596,7 +1653,8 @@ class MoneyTransferToHQAPI(APIView):
                     branch_transaction=bt,
                     # transfer_to= 
                     amount=amount,
-                    purpose='Transfer to HQ from ' + branch.branch_name,
+                    purpose=f'{purpose_account.head_of_account} - Transfer to HQ from {branch.branch_name}',
+                    created_by=branch_employee,
                 )
 
             return Response({
@@ -1613,7 +1671,15 @@ class MoneyTransferToHQAPI(APIView):
             return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-# for generated pdf report of fund release#
+#######################################################################
+#               Branch Transaction  Reports & Exports                 #
+#######################################################################
+
+
+
+########################################################################
+#               for generated pdf report of fund release               #
+########################################################################
 class GenerateLoanPDFAPI(APIView):
     """Generate PDF for loan disbursement report using Playwright"""
     
@@ -2021,10 +2087,7 @@ class AssignAgentToEMI(APIView):
 
             # Optional guard: do not allow assignment on a paid EMI
             if getattr(emi_schedule, 'paid', False):
-                return Response(
-                    {'detail': 'Cannot assign agent to a paid EMI schedule.'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+                return Response({'detail': 'Cannot assign agent to a paid EMI schedule.'}, status=status.HTTP_400_BAD_REQUEST)
             
             # Get agent
             agent = Agent.objects.get(agent_id=agent_id, branch=branch)
@@ -2229,7 +2292,8 @@ class receiveEmiDetailAPI(APIView):
                         disbursement_log=None,
                         payment_mode=getattr(collection, 'payment_mode', None),
                         transaction_type='CREDIT',
-                        purpose='EMI_PAYMENT',
+                        purpose='EMI Payment',
+                        code=None,
                         amount=collection.amount_received,
                         description=f"EMI received for {emi.loan_application.loan_ref_no} (Collection ID: {collection.collected_id})",
                         created_by=branch_manager.branch
@@ -3186,7 +3250,9 @@ class CompletedLoansAPI(APIView):
 
         return Response({'completed': results}, status=status.HTTP_200_OK)   
 
-
+#############-------------------------------------------------------------------------##############
+                        # Cash depositeed by Agent to Branch Office #
+#############-------------------------------------------------------------------------##############
 
 # agent today collections view #
 class AgentTodayCollectionsView(APIView):
@@ -3196,11 +3262,10 @@ class AgentTodayCollectionsView(APIView):
             return Response({'detail': 'agent_id is required'}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            today = timezone.localdate()
+            # Only pending collections by this agent (exclude already verified)
             qs = EmiCollectionDetail.objects.filter(
                 collected_by_agent__agent_id=agent_id,
-                status__in=['collected', 'verified'],
-                collected_at__date=today,
+                status='collected',
             )
 
             agg = qs.aggregate(total_amount=Sum('amount_received'))
@@ -3222,7 +3287,7 @@ class AgentTodayCollectionsView(APIView):
                     categories['others'] += amt
 
             return Response({
-                'date': today.isoformat(),
+                'date': None,
                 'agent_id': agent_id,
                 'total_amount': float(total),
                 'categories': categories,
@@ -3230,3 +3295,240 @@ class AgentTodayCollectionsView(APIView):
             }, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+# Recive cash deposit by Agent to Branch Office #
+class AgentDepositReceiveAPIView(APIView):
+    def post(self, request, agent_id):
+        try:
+            data = request.data if isinstance(request.data, dict) else {}
+            denominations = data.get('denominations') or []
+            categories = data.get('categories') or {}
+            online_amount = Decimal(str(data.get('online_amount') or 0)).quantize(Decimal('0.00'))
+            # Compute expected from server: sum of agent's pending ('collected') rows only
+            server_expected = (
+                EmiCollectionDetail.objects
+                .filter(collected_by_agent__agent_id=agent_id, status='collected')
+                .aggregate(total=Sum('amount_received'))
+                .get('total') or Decimal('0')
+            )
+            expected_total = (server_expected if isinstance(server_expected, Decimal) else Decimal(str(server_expected))).quantize(Decimal('0.00'))
+
+            # Block case: agent has no collected EMIs but online amount is provided
+            if expected_total == 0 and online_amount > 0:
+                return Response({'detail': 'Amount mismatch'}, status=status.HTTP_400_BAD_REQUEST)
+
+            # Who/where
+            try:
+                agent = Agent.objects.get(agent_id=agent_id)
+            except Agent.DoesNotExist:
+                return Response({'detail': 'Invalid agent_id'}, status=400)
+
+            # Prefer the logged in branch employee if available
+            received_by = None
+            if hasattr(request.user, 'branchemployee') and getattr(request.user, 'branchemployee', None):
+                received_by = request.user.branchemployee
+            else:
+                # Fallback 1: session-based auth used across branch views
+                logged_user_id = request.session.get('logged_user_id')
+                if logged_user_id:
+                    try:
+                        received_by = BranchEmployee.objects.get(id=logged_user_id)
+                    except BranchEmployee.DoesNotExist:
+                        received_by = None
+                # Fallback 2: explicit payload field
+                if received_by is None:
+                    received_by_id = data.get('received_by')
+                    if not received_by_id:
+                        return Response({'detail': 'received_by is required'}, status=400)
+                    try:
+                        received_by = BranchEmployee.objects.get(employee_id=received_by_id)
+                    except BranchEmployee.DoesNotExist:
+                        return Response({'detail': 'Invalid received_by'}, status=400)
+
+            if not received_by.branch:
+                return Response({'detail': 'Receiver is not assigned to a branch'}, status=400)
+            branch = received_by.branch
+
+            # Recompute server-side totals from denominations
+            subtotal = Decimal('0.00')
+            coin_total = 0
+            cash_total = 0
+            denom_lines = []
+            for d in denominations:
+                value = int(d.get('value') or 0)
+                qty = int(d.get('qty') or 0)
+                coin = int(d.get('coin') or 0)
+
+                # Skip rows with no denomination value or with neither qty nor coin
+                if value <= 0:
+                    continue
+                if qty <= 0 and coin <= 0:
+                    continue
+
+                # Server-side integrity: compute line_total and cash
+                line_total = (Decimal(value) * Decimal(max(qty, 0))).quantize(Decimal('0.00'))
+                if coin < 0:
+                    coin = 0
+                # coin cannot exceed line_total integer part
+                max_coin = int(line_total)
+                if coin > max_coin:
+                    coin = max_coin
+                cash = max(0, int(line_total) - coin)
+
+                subtotal += line_total
+                coin_total += coin
+                cash_total += cash
+                denom_lines.append((value, qty, line_total, coin, cash))
+
+            grand_total = (subtotal + online_amount).quantize(Decimal('0.00'))
+            # Mismatch only matters if online is 0 (your UI logic)
+            mismatch = (online_amount == 0 and grand_total != expected_total)
+
+            # Pull categories (already computed in GET), default to 0
+            daily_amount = Decimal(str(categories.get('daily') or 0)).quantize(Decimal('0.00'))
+            weekly_amount = Decimal(str(categories.get('weekly') or 0)).quantize(Decimal('0.00'))
+            saving_amount = Decimal(str(categories.get('saving') or 0)).quantize(Decimal('0.00'))
+            others_amount = Decimal(str(categories.get('others') or 0)).quantize(Decimal('0.00'))
+
+            with transaction.atomic():
+                dep = AgentDeposit.objects.create(
+                    agent=agent,
+                    branch=branch,
+                    received_by=received_by,
+                    subtotal_amount=subtotal,
+                    coin_total=Decimal(str(coin_total)).quantize(Decimal('0.00')),
+                    cash_total=Decimal(str(cash_total)).quantize(Decimal('0.00')),
+                    online_amount=online_amount,
+                    grand_total=grand_total,
+                    expected_total=expected_total,
+                    mismatch=mismatch,
+                    daily_amount=daily_amount,
+                    weekly_amount=weekly_amount,
+                    saving_amount=saving_amount,
+                    others_amount=others_amount,
+                    status='pending',
+                    created_by=received_by,
+                )
+
+                den_objs = [
+                    AgentDepositDenomination(
+                        deposit=dep,
+                        value=v,
+                        qty=q,
+                        line_total=lt,
+                        coin=c,
+                        cash=cs
+                    )
+                    for (v, q, lt, c, cs) in denom_lines
+                ]
+                AgentDepositDenomination.objects.bulk_create(den_objs)
+
+                # After successful deposit, mark the agent's collected EMIs as paid (all-time, no date filter)
+                try:
+                    today = timezone.localdate()
+                    collections_qs = (
+                        EmiCollectionDetail.objects
+                        .select_related('emi', 'loan_application')
+                        .filter(
+                            collected_by_agent=agent,
+                            status__in=['collected']
+                        )
+                    )
+                    for coll in collections_qs:
+                        emi = getattr(coll, 'emi', None)
+                        if emi:
+                            emi.paid = True
+                            # use collection date if available, else today
+                            paid_dt = getattr(coll, 'collected_at', None)
+                            emi.paid_date = (paid_dt.date() if paid_dt else today)
+                            # optionally persist a reference
+                            if not emi.payment_reference:
+                                emi.payment_reference = getattr(coll, 'collected_id', None) or f"DEP-{dep.deposit_id}"
+                            emi.save(update_fields=['paid', 'paid_date', 'payment_reference'])
+                        # mark collection as verified
+                        coll.status = 'verified'
+                        coll.verified_by = received_by
+                        coll.verified_at = timezone.now()
+                        coll.save(update_fields=['status', 'verified_by', 'verified_at'])
+                except Exception:
+                    # Do not fail the deposit if marking EMIs fails; this can be reconciled later
+                    pass
+
+                # Create BranchTransaction entries per EMI category using COA codes
+                try:
+                    def _pay_mode(d):
+                        if d.cash_total and d.cash_total > 0:
+                            return 'Cash'
+                        if d.online_amount and d.online_amount > 0:
+                            return 'Bank Transfer'
+                        return 'Other'
+
+                    def _desc_from_coa(code):
+                        coa = ChartOfAccount.objects.filter(code=str(code)).first()
+                        if coa:
+                            if coa.description:
+                                return f"{coa.head_of_account} - {coa.description}"
+                            return f"{coa.head_of_account}"
+                        return None
+
+                    pay_mode = _pay_mode(dep)
+
+                    # Daily -> COA 122
+                    if dep.daily_amount and dep.daily_amount > 0:
+                        desc = _desc_from_coa(122) or f"Daily EMI deposit received from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})"
+                        coa_daily = ChartOfAccount.objects.filter(code='122').first()
+                        BranchTransaction.objects.create(
+                            branch=branch,
+                            disbursement_log=None,
+                            payment_mode=pay_mode,
+                            transaction_type='CREDIT',
+                            purpose=(coa_daily.head_of_account if coa_daily else 'Daily EMI'),
+                            code=(coa_daily.code if coa_daily else '122'),
+                            amount=dep.daily_amount,
+                            description=desc,
+                            created_by=branch,
+                        )
+
+                    # Weekly -> COA 123
+                    if dep.weekly_amount and dep.weekly_amount > 0:
+                        desc = _desc_from_coa(123) or f"Weekly EMI deposit received from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})"
+                        coa_weekly = ChartOfAccount.objects.filter(code='123').first()
+                        BranchTransaction.objects.create(
+                            branch=branch,
+                            disbursement_log=None,
+                            payment_mode=pay_mode,
+                            transaction_type='CREDIT',
+                            purpose=(coa_weekly.head_of_account if coa_weekly else 'Weekly EMI'),
+                            code=(coa_weekly.code if coa_weekly else '123'),
+                            amount=dep.weekly_amount,
+                            description=desc,
+                            created_by=branch,
+                        )
+                    
+                    # Saving -> COA 204
+                    if dep.saving_amount and dep.saving_amount > 0:
+                        desc = _desc_from_coa(204) or f"Saving deposit received from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})"
+                        coa_saving = ChartOfAccount.objects.filter(code='204').first()
+                        BranchTransaction.objects.create(
+                            branch=branch,
+                            disbursement_log=None,
+                            payment_mode=pay_mode,
+                            transaction_type='CREDIT',
+                            purpose=(coa_saving.head_of_account if coa_saving else 'Saving Deposit'),
+                            code=(coa_saving.code if coa_saving else '204'),
+                            amount=dep.saving_amount,
+                            description=desc,
+                            created_by=branch,
+                        )
+
+                except Exception:
+                    # Do not block main flow on transaction logging failure
+                    pass
+
+            return Response({
+                'deposit_id': dep.deposit_id,
+                'status': dep.status,
+                'mismatch': dep.mismatch
+            }, status=201)
+        except Exception as e:
+            return Response({'detail': str(e)}, status=400)
