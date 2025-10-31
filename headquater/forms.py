@@ -747,7 +747,7 @@ class DeductionForm(forms.ModelForm):
 class WalletBalanceForm(forms.ModelForm):
     TRANSACTION_TYPES = [
         ('credit', 'Credit'),
-        ('debit', 'Debit'),
+        # ('debit', 'Debit'),
     ]
     
     transaction_type = forms.ChoiceField(

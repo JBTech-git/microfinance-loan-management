@@ -2224,41 +2224,45 @@ class HQWallet(LoginRequiredMixin, View):
     transfer_form_class = BranchTransferForm
 
     def get(self, request, *args, **kwargs):
-
         wallet, _ = HeadquartersWallet.objects.get_or_create(defaults={'balance': 0.00})
         
         # Get recent transactions
         hq_transactions = HeadquartersTransactions.objects.select_related('wallet') \
                                                       .order_by('-transaction_date')[:50]
         
-        # Fix: Simple approach to get branch names with IDs
+        # NEW APPROACH: Get branch names through FundTransfers -> BranchTransaction
         try:
-            
             # Get all fund transfers for these HQ transactions
             fund_transfers = FundTransfers.objects.filter(
-                hq_transaction__in=hq_transactions,
-                transfer_to__isnull=False
-            ).select_related('hq_transaction')
+                hq_transaction__in=hq_transactions
+            ).select_related('branch_transaction__branch')
             
-            # Create a mapping
+            # Create a mapping of HQ transaction IDs to branch names
             hq_to_branch_display = {}
             for ft in fund_transfers:
-                if ft.hq_transaction_id and ft.transfer_to:
+                if ft.hq_transaction_id and ft.branch_transaction:
+                    # Access branch through branch_transaction relationship
+                    branch = ft.branch_transaction.branch
+                    hq_to_branch_display[ft.hq_transaction_id] = f"{branch.branch_name} ({branch.branch_id})"
+                elif ft.hq_transaction_id and ft.transfer_to:
+                    # Fallback: use transfer_to field if branch_transaction is None
                     try:
                         branch = Branch.objects.get(branch_id=ft.transfer_to)
-                        # Format: "Actual Branch Name (ID)"
                         hq_to_branch_display[ft.hq_transaction_id] = f"{branch.branch_name} ({branch.branch_id})"
                     except Branch.DoesNotExist:
                         hq_to_branch_display[ft.hq_transaction_id] = f"Unknown Branch ({ft.transfer_to})"
             
-            # Attach to transactions
+            # Attach branch info to transactions
             for tx in hq_transactions:
                 tx.branch_display = hq_to_branch_display.get(tx.transaction_id, "-")
-                # Also set individual attributes for filtering if needed
+                # Also set individual attributes for filtering
                 if tx.transaction_id in hq_to_branch_display:
-                    tx.branch_name = hq_to_branch_display[tx.transaction_id].split(' (')[0]  # Extract name part
+                    display_text = hq_to_branch_display[tx.transaction_id]
+                    tx.branch_name = display_text.split(' (')[0]  # Extract name part
+                    tx.branch_id = display_text.split(' (')[-1].rstrip(')')  # Extract ID part
                 else:
                     tx.branch_name = None
+                    tx.branch_id = None
                     
         except Exception as e:
             logger = logging.getLogger(__name__)
@@ -2266,6 +2270,7 @@ class HQWallet(LoginRequiredMixin, View):
             for tx in hq_transactions:
                 tx.branch_display = "-"
                 tx.branch_name = None
+                tx.branch_id = None
         
         # Initialize balance form
         balance_form = self.balance_form_class(user=request.user)
@@ -2312,8 +2317,8 @@ class HQWallet(LoginRequiredMixin, View):
             'transfer_form': transfer_form,
             'hqtransaction': hq_transactions,
             'recent_transfers': recent_transfers,
-            'monthly_income': float(monthly_income) if monthly_income else 0.00,  # Convert to float to avoid Decimal issues
-            'monthly_expenses': float(monthly_expenses) if monthly_expenses else 0.00,  # Convert to float to avoid Decimal issues
+            'monthly_income': float(monthly_income) if monthly_income else 0.00,
+            'monthly_expenses': float(monthly_expenses) if monthly_expenses else 0.00,
         }
         
         # Add any messages that might have been set

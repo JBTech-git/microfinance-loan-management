@@ -1671,10 +1671,83 @@ class MoneyTransferToHQAPI(APIView):
             return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-#######################################################################
-#               Branch Transaction  Reports & Exports                 #
-#######################################################################
+class MoneyTransfer(APIView):
+    def post(self, request, *args, **kwargs):
+        logged_user_id = request.session.get('logged_user_id')
 
+        if not logged_user_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        
+        try:
+            branch_employee = BranchEmployee.objects.get(id=logged_user_id)
+            branch = branch_employee.branch
+            
+            data = request.data if hasattr(request, 'data') else request.POST
+
+            transaction_type = data.get('transaction_type')
+            amount = data.get('amount')
+            purpose = data.get('purpose')
+            transfer_to_from = data.get('transfer_to_from')
+            note = data.get('note')
+            
+            if amount is None or str(amount).strip() == '':
+                return Response({'detail': 'Amount is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            try:
+                amount = Decimal(str(amount)).quantize(Decimal('0.01'))
+            except Exception:
+                return Response({'detail': 'Invalid amount.'}, status=status.HTTP_400_BAD_REQUEST)
+            if amount <= Decimal('0.00'):
+                return Response({'detail': 'Amount must be greater than 0.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            if purpose is None or str(purpose).strip() == '':
+                return Response({'detail': 'Purpose is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            try:
+                purpose_account = ChartOfAccount.objects.get(id=purpose)
+            except ChartOfAccount.DoesNotExist:
+                return Response({'detail': 'Invalid purpose selected.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            if transfer_to_from is None or str(transfer_to_from).strip() == '':
+                return Response({'detail': 'Transfer to/from is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            if transaction_type is None or str(transaction_type).strip() == '':
+                return Response({'detail': 'Transaction type is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            if transaction_type not in ['debit', 'credit']:
+                return Response({'detail': 'Invalid transaction type.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            with transaction.atomic():
+                branch.refresh_from_db()
+                if transaction_type == 'debit' and branch.wallet_balance < amount:
+                    return Response({'detail': 'Insufficient wallet balance.'}, status=status.HTTP_400_BAD_REQUEST) 
+                
+                BranchTransaction.objects.create(
+                    branch=branch,
+                    transaction_type=transaction_type,
+                    amount=amount,
+                    purpose=purpose_account.head_of_account,
+                    code=purpose_account.code,
+                    transfer_to_from=transfer_to_from,
+                    description=f"{purpose_account.head_of_account} - " + (note),
+                    created_by=branch_employee,
+                )
+                
+                if transaction_type == 'debit':
+                    branch.wallet_balance = (Decimal(branch.wallet_balance) - amount).quantize(Decimal('0.01'))
+                elif transaction_type == 'credit':
+                    branch.wallet_balance = (Decimal(branch.wallet_balance) + amount).quantize(Decimal('0.01'))
+                branch.save(update_fields=['wallet_balance', 'wallet_updated'])
+                
+            return Response({
+                'success': True,
+                'message': 'Transaction successful.',
+                'new_balance': str(branch.wallet_balance),
+            }, status=status.HTTP_200_OK)
+            
+        except BranchEmployee.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
 
 
 ########################################################################
@@ -3452,26 +3525,40 @@ class AgentDepositReceiveAPIView(APIView):
                         coll.save(update_fields=['status', 'verified_by', 'verified_at'])
                 except Exception:
                     # Do not fail the deposit if marking EMIs fails; this can be reconciled later
-                    pass
+                    # pass
+                    # Log this error but don't fail the transaction
+                    import logging
+                    logger = logging.getLogger(__name__)
+                    logger.error(f"Error marking EMIs as paid: {str(e)}")
 
                 # Create BranchTransaction entries per EMI category using COA codes
                 try:
-                    def _pay_mode(d):
-                        if d.cash_total and d.cash_total > 0:
-                            return 'Cash'
-                        if d.online_amount and d.online_amount > 0:
-                            return 'Bank Transfer'
-                        return 'Other'
+                    payment_mode = 'Cash'
+                    if online_amount and online_amount > 0:
+                        if coin_total > 0 or cash_total > 0:
+                            payment_mode = 'Mixed'
+                        else:
+                            payment_mode = 'Online'
 
+                    # def _desc_from_coa(code):
+                    #     coa = ChartOfAccount.objects.filter(code=str(code)).first()
+                    #     if coa:
+                    #         if coa.description:
+                    #             return f"{coa.head_of_account} - {coa.description}"
+                    #         return f"{coa.head_of_account}"
+                    #     return None
                     def _desc_from_coa(code):
-                        coa = ChartOfAccount.objects.filter(code=str(code)).first()
-                        if coa:
-                            if coa.description:
-                                return f"{coa.head_of_account} - {coa.description}"
-                            return f"{coa.head_of_account}"
+                        try:
+                            coa = ChartOfAccount.objects.filter(code=str(code)).first()
+                            if coa:
+                                if coa.description:
+                                    return f"{coa.head_of_account} - {coa.description}"
+                                return f"{coa.head_of_account}"
+                        except Exception:
+                            pass
                         return None
 
-                    pay_mode = _pay_mode(dep)
+                    # pay_mode = _pay_mode(dep)
 
                     # Daily -> COA 122
                     if dep.daily_amount and dep.daily_amount > 0:
@@ -3480,13 +3567,13 @@ class AgentDepositReceiveAPIView(APIView):
                         BranchTransaction.objects.create(
                             branch=branch,
                             disbursement_log=None,
-                            payment_mode=pay_mode,
+                            # payment_mode=pay_mode,
                             transaction_type='CREDIT',
                             purpose=(coa_daily.head_of_account if coa_daily else 'Daily EMI'),
                             code=(coa_daily.code if coa_daily else '122'),
                             amount=dep.daily_amount,
                             description=desc,
-                            created_by=branch,
+                            created_by=received_by,
                         )
 
                     # Weekly -> COA 123
@@ -3496,13 +3583,13 @@ class AgentDepositReceiveAPIView(APIView):
                         BranchTransaction.objects.create(
                             branch=branch,
                             disbursement_log=None,
-                            payment_mode=pay_mode,
+                            # payment_mode=pay_mode,
                             transaction_type='CREDIT',
                             purpose=(coa_weekly.head_of_account if coa_weekly else 'Weekly EMI'),
                             code=(coa_weekly.code if coa_weekly else '123'),
                             amount=dep.weekly_amount,
                             description=desc,
-                            created_by=branch,
+                            created_by=received_by,
                         )
                     
                     # Saving -> COA 204
@@ -3512,18 +3599,27 @@ class AgentDepositReceiveAPIView(APIView):
                         BranchTransaction.objects.create(
                             branch=branch,
                             disbursement_log=None,
-                            payment_mode=pay_mode,
+                            # payment_mode=pay_mode,
                             transaction_type='CREDIT',
                             purpose=(coa_saving.head_of_account if coa_saving else 'Saving Deposit'),
                             code=(coa_saving.code if coa_saving else '204'),
                             amount=dep.saving_amount,
                             description=desc,
-                            created_by=branch,
+                            created_by=received_by,
                         )
+
+                    # Log the creation for debugging
+                    import logging
+                    logger = logging.getLogger(__name__)
+                    logger.info(f"Created BranchTransaction entries for deposit {dep.deposit_id}")
 
                 except Exception:
                     # Do not block main flow on transaction logging failure
-                    pass
+                    # pass
+                    # Log the error but don't rollback the main transaction
+                    import logging
+                    logger = logging.getLogger(__name__)
+                    logger.error(f"Error creating BranchTransaction: {str(e)}")
 
             return Response({
                 'deposit_id': dep.deposit_id,
@@ -3532,3 +3628,76 @@ class AgentDepositReceiveAPIView(APIView):
             }, status=201)
         except Exception as e:
             return Response({'detail': str(e)}, status=400)
+
+
+# Add this API view for previous deposit
+class AgentDepositPreviousAPIView(APIView):
+    def get(self, request, agent_id):
+        try:
+            agent = Agent.objects.get(agent_id=agent_id)
+            
+            # Get date parameter
+            selected_date = request.GET.get('date')
+            
+            deposits = AgentDeposit.objects.filter(agent=agent).select_related(
+                'branch', 'received_by'
+            ).order_by('-received_at')
+            
+            # Filter by date if provided
+            if selected_date:
+                deposits = deposits.filter(received_at__date=selected_date)
+            else:
+                # Default to today if no date provided
+                deposits = deposits.filter(received_at__date=timezone.now().date())
+            
+            deposits_data = []
+            for deposit in deposits:
+                deposit_data = {
+                    'deposit_id': deposit.deposit_id,
+                    'received_at': deposit.received_at.isoformat(),
+                    'subtotal_amount': str(deposit.subtotal_amount),
+                    'coin_total': str(deposit.coin_total),
+                    'cash_total': str(deposit.cash_total),
+                    'online_amount': str(deposit.online_amount),
+                    'grand_total': str(deposit.grand_total),
+                    'expected_total': str(deposit.expected_total),
+                    'mismatch': deposit.mismatch,
+                    'daily_amount': str(deposit.daily_amount),
+                    'weekly_amount': str(deposit.weekly_amount),
+                    'saving_amount': str(deposit.saving_amount),
+                    'others_amount': str(deposit.others_amount),
+                    'status': deposit.status,
+                    'remarks': deposit.remarks,
+                    'branch_name': deposit.branch.branch_name if deposit.branch else '',
+                    'received_by_name': deposit.received_by.get_full_name() if deposit.received_by else '',
+                    'denominations': []
+                }
+                
+                # Add denomination details
+                for denom in deposit.denominations.all():
+                    deposit_data['denominations'].append({
+                        'value': denom.value,
+                        'qty': denom.qty,
+                        'line_total': str(denom.line_total),
+                        'coin': denom.coin,
+                        'cash': denom.cash
+                    })
+                
+                deposits_data.append(deposit_data)
+            
+            return Response({
+                'success': True,
+                'deposits': deposits_data,
+                'count': len(deposits_data)
+            }, status=status.HTTP_200_OK)
+            
+        except Agent.DoesNotExist:
+            return Response({
+                'success': False,
+                'detail': 'Agent not found'
+            }, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({
+                'success': False,
+                'detail': str(e)
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

@@ -32,12 +32,20 @@
                 <li class="text-sm text-gray-800 dark:text-white/90">Wallet</li>
             </ol>
         </nav> -->
+        <div class="flex items-center gap-2">
+        <button id="openRecordTransactionBtn" type="button" onclick="openRecordTransactionModal()" class="flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+            </svg>
+            Record Transaction
+        </button>
         <button id="openTransferBtn" type="button" onclick="openTransferModal()" class="flex items-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
             </svg>
             Transfer to Headquater
         </button>
+        </div>
     </div>
 
     <!-- <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"> -->
@@ -590,7 +598,7 @@
                          <div id="transferFormError" class="mb-3 text-sm text-red-600 dark:text-red-400 hidden"></div>
                          <div class="space-y-4">
                              <div>
-                                 <label for="transferAmount" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Amount (₹)</label>
+                                 <label for="transferAmount" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Amount (₹)*</label>
                                  <input type="number" min="0" step="0.01" id="transferAmount" name="amount" required
                                      class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white" />
                              </div>
@@ -626,6 +634,82 @@
         </div>
     </div>
 
+    <!-- Record Transaction Modal -->
+     <div id="recordTransactionModal" class="fixed inset-0 bg-gray-400/50 backdrop-blur-[32px] transition-opacity z-99999 hidden overflow-y-auto">
+        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+            <div class="relative transform overflow-hidden rounded-lg bg-white dark:bg-gray-800 text-left shadow-xl transition-all sm:my-8 w-full max-w-lg">
+                <div class="bg-white dark:bg-gray-800 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-medium text-gray-900 dark:text-white">Record Transaction</h3>
+                        <button type="button" onclick="closeRecordTransactionModal()"
+                            class="rounded-md bg-white dark:bg-gray-800 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                            <span class="sr-only">Close</span>
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="px-6 py-4 max-h-[70vh] overflow-y-auto">
+                    <form id="recordTransactionForm" method="post" action="#" data-balance="{{ wallet.wallet_balance|default:'0.00'|floatformat:2 }}">
+                        {% csrf_token %}
+                        <div id="recordTransactionFormError" class="mb-3 text-sm text-red-600 dark:text-red-400 hidden"></div>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="transactionType" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Transaction Type *</label>
+                                <select id="transactionType" name="transaction_type" required
+                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+                                    <option value="">Select transaction type</option>
+                                    <option value="debit">Debit</option>
+                                    <option value="credit">Credit</option>
+                                </select>
+                                <div id="transactionTypeError" class="mt-2 text-sm text-red-600 dark:text-red-400 hidden"></div>
+                            </div>
+                            <div>
+                                <label for="transactionAmount" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Amount (₹)*</label>
+                                <input type="number" min="0" step="1" id="transactionAmount" name="amount" required
+                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white" />
+                                <div id="transactionAmountError" class="mt-2 text-sm text-red-600 dark:text-red-400 hidden"></div>
+                            </div>
+                            <div>
+                                <label for="transactionPurpose" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Purpose *</label>
+                                <select id="transactionPurpose" name="purpose" required
+                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+                                    <option value="">Select purpose</option>
+                                    {% for account in chart_of_accounts %}
+                                        <option value="{{ account.id }}" data-code="{{ account.code }}">
+                                            {{ account.head_of_account }} ({{ account.code }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <div id="transactionPurposeError" class="mt-2 text-sm text-red-600 dark:text-red-400 hidden"></div>
+                            </div>
+                            <div>
+                                <label for="transferToFrom" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Transfer To / From (if applicable)</label>
+                                <input type="text" id="transferToFrom" name="transfer_to_from"
+                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white" />
+                                <div id="transferToFromError" class="mt-2 text-sm text-red-600 dark:text-red-400 hidden"></div>
+                            </div>
+                            <div>
+                                <label for="transactionNote" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Remarks(optional)</label>
+                                <textarea id="transactionNote" name="note" rows="3"
+                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"></textarea>
+                                <div id="transactionNoteError" class="mt-2 text-sm text-red-600 dark:text-red-400 hidden"></div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <!-- Footer -->
+                <div class="bg-gray-50 dark:bg-gray-800/50 px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-2">
+                    <button type="button" onclick="closeRecordTransactionModal()"
+                        class="rounded-md px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 dark:bg-gray-700 dark:text-white dark:border-gray-600">Cancel</button>
+                    <button type="submit" form="recordTransactionForm" onclick="recordTransaction(event)"
+                        class="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800">Submit</button>
+                </div>
+            </div>
+        </div>
+     </div>
+
     <script>
         // Show transaction details in modal
         function showTransactionDetails(transactionId) {
@@ -657,6 +741,21 @@
             document.body.classList.remove('overflow-hidden');
         }
 
+        function openRecordTransactionModal() {
+            document.getElementById('recordTransactionModal').classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            // Clear previous values and errors when opening
+            try {
+                document.getElementById('recordTransactionForm').reset();
+                clearRecordTransactionError();
+                // updateRefVisibility();
+            } catch (e) {}
+        }
+        function closeRecordTransactionModal() {
+            document.getElementById('recordTransactionModal').classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
         // Validation helpers for transfer form
         function setTransferError(msg) {
             const el = document.getElementById('transferFormError');
@@ -667,92 +766,203 @@
         }
         function clearTransferError() { setTransferError(''); }
 
-        // Submit handler with validation
-function moneyTransferToHQ(event) {
-    if (event) event.preventDefault();
-    clearTransferError();
-    const form = document.getElementById('transferForm');
-    if (!form) return;
-
-    // Native HTML5 validation first
-    if (!form.reportValidity()) {
-        return;
-    }
-
-    const amount = parseFloat((document.getElementById('transferAmount').value || '0').trim());
-    const purpose = (document.getElementById('transferPurpose').value || '').trim();
-    const note = (document.getElementById('transferNote').value || '').trim();
-    const balance = parseFloat(form.dataset.balance || '0');
-
-    if (isNaN(amount) || amount <= 0) {
-        setTransferError('Enter a valid amount greater than 0.');
-        return;
-    }
-    if (!isNaN(balance) && amount > balance) {
-        const msg = `Amount exceeds wallet balance (₹${balance.toFixed(2)}).`;
-        setTransferError(msg);
-        if (typeof window.showToast === 'function') {
-            window.showToast(msg, 'error');
+        // Validation helpers for record transaction form
+        function setRecordTransactionError(msg) {
+            const el = document.getElementById('recordTransactionFormError');
+            if (!el) return;
+            el.textContent = msg || '';
+            if (msg) el.classList.remove('hidden');
+            else el.classList.add('hidden');
         }
-        return;
-    }
-    if (!purpose) {
-        setTransferError('Please select a purpose.');
-        return;
-    }
+        function clearRecordTransactionError() { setRecordTransactionError(''); }
 
-    // Send API request
-    const submitBtn = document.querySelector('button[form="transferForm"][type="submit"]');
-    const prevText = submitBtn ? submitBtn.textContent : '';
-    if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Submitting...';
-    }
-
-    const csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
-    const csrfToken = csrfInput ? csrfInput.value : '';
-
-    fetch('/branch/api/money-transfer-to-hq/', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': csrfToken,
-        },
-        body: JSON.stringify({
-            amount: amount,
-            purpose: purpose,  // Send the purpose ID
-            note: note,
-        }),
-    })
-        .then(async (res) => {
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) {
-                throw new Error(data.detail || data.message || 'Transfer failed');
+        // Submit handler with validation
+        function moneyTransferToHQ(event) {
+            if (event) event.preventDefault();
+            clearTransferError();
+            const form = document.getElementById('transferForm');
+            if (!form) return;
+        
+            // Native HTML5 validation first
+            if (!form.reportValidity()) {
+                return;
             }
-            return data;
-        })
-        .then((data) => {
-            // Success: notify, close modal, then refresh so user sees the toast
-            if (typeof window.showToast === 'function') {
-                window.showToast('Transfer to Headquarter submitted successfully.', 'success');
+        
+            const amount = parseFloat((document.getElementById('transferAmount').value || '0').trim());
+            const purpose = (document.getElementById('transferPurpose').value || '').trim();
+            const note = (document.getElementById('transferNote').value || '').trim();
+            const balance = parseFloat(form.dataset.balance || '0');
+        
+            if (isNaN(amount) || amount <= 0) {
+                setTransferError('Enter a valid amount greater than 0.');
+                return;
             }
-            closeTransferModal();
-            setTimeout(() => window.location.reload(), 900);
-        })
-        .catch((err) => {
-            const msg = err.message || 'Something went wrong.';
-            setTransferError(msg);
-            if (typeof window.showToast === 'function') {
-                window.showToast(msg, 'error');
+            if (!isNaN(balance) && amount > balance) {
+                const msg = `Amount exceeds wallet balance (₹${balance.toFixed(2)}).`;
+                setTransferError(msg);
+                if (typeof window.showToast === 'function') {
+                    window.showToast(msg, 'error');
+                }
+                return;
             }
-        })
-        .finally(() => {
+            if (!purpose) {
+                setTransferError('Please select a purpose.');
+                return;
+            }
+        
+            // Send API request
+            const submitBtn = document.querySelector('button[form="transferForm"][type="submit"]');
+            const prevText = submitBtn ? submitBtn.textContent : '';
             if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.textContent = prevText || 'Submit';
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Submitting...';
             }
-        });
-}
+        
+            const csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
+            const csrfToken = csrfInput ? csrfInput.value : '';
+        
+            fetch('/branch/api/money-transfer-to-hq/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken,
+                },
+                body: JSON.stringify({
+                    amount: amount,
+                    purpose: purpose,  // Send the purpose ID
+                    note: note,
+                }),
+            })
+                .then(async (res) => {
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        throw new Error(data.detail || data.message || 'Transfer failed');
+                    }
+                    return data;
+                })
+                .then((data) => {
+                    // Success: notify, close modal, then refresh so user sees the toast
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('Transfer to Headquarter submitted successfully.', 'success');
+                    }
+                    closeTransferModal();
+                    setTimeout(() => window.location.reload(), 900);
+                })
+                .catch((err) => {
+                    const msg = err.message || 'Something went wrong.';
+                    setTransferError(msg);
+                    if (typeof window.showToast === 'function') {
+                        window.showToast(msg, 'error');
+                    }
+                })
+                .finally(() => {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = prevText || 'Submit';
+                    }
+                });
+        }
+
+
+        function recordTransaction(event) {
+            if (event) event.preventDefault();
+            clearRecordTransactionError();
+            
+            const form = document.getElementById('recordTransactionForm');
+            if (!form) return;
+        
+            // Native HTML5 validation first
+            if (!form.reportValidity()) {
+                return;
+            }
+        
+            const transactionType = (document.getElementById('transactionType').value || '').trim();
+            const amount = parseFloat((document.getElementById('transactionAmount').value || '0').trim());
+            const purpose = (document.getElementById('transactionPurpose').value || '').trim();
+            const transferToFrom = (document.getElementById('transferToFrom').value || '').trim();
+            const note = (document.getElementById('transactionNote').value || '').trim();
+            const balance = parseFloat(form.dataset.balance || '0');
+        
+            // Validation
+            if (!transactionType) {
+                setRecordTransactionError('transactionTypeError', 'Please select a transaction type.');
+                return;
+            }
+        
+            if (isNaN(amount) || amount <= 0) {
+                setRecordTransactionError('transactionAmountError', 'Enter a valid amount greater than 0.');
+                return;
+            }
+        
+            if (transactionType === 'debit' && !isNaN(balance) && amount > balance) {
+                const msg = `Debit amount exceeds wallet balance (₹${balance.toFixed(2)}).`;
+                setRecordTransactionError('transactionAmountError', msg);
+                if (typeof window.showToast === 'function') {
+                    window.showToast(msg, 'error');
+                }
+                return;
+            }
+        
+            if (!purpose) {
+                setRecordTransactionError('transactionPurposeError', 'Please select a purpose.');
+                return;
+            }
+        
+            // Send API request
+            const submitBtn = document.querySelector('button[form="recordTransactionForm"][type="submit"]');
+            const prevText = submitBtn ? submitBtn.textContent : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Submitting...';
+            }
+        
+            const csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
+            const csrfToken = csrfInput ? csrfInput.value : '';
+        
+            fetch('/branch/api/money-transfer/', { // Update this endpoint if needed
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken,
+                },
+                body: JSON.stringify({
+                    transaction_type: transactionType,
+                    amount: amount,
+                    purpose: purpose,
+                    transfer_to_from: transferToFrom,
+                    note: note,
+                }),
+            })
+            .then(async (res) => {
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    throw new Error(data.detail || data.message || 'Transaction failed');
+                }
+                return data;
+            })
+            .then((data) => {
+                // Success: notify, close modal, then refresh so user sees the toast
+                if (typeof window.showToast === 'function') {
+                    window.showToast('Transaction recorded successfully.', 'success');
+                }
+                closeRecordTransactionModal();
+                setTimeout(() => window.location.reload(), 900);
+            })
+            .catch((err) => {
+                const msg = err.message || 'Something went wrong.';
+                setRecordTransactionError(msg);
+                if (typeof window.showToast === 'function') {
+                    window.showToast(msg, 'error');
+                }
+            })
+            .finally(() => {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = prevText || 'Submit';
+                }
+            });
+        }
+
 
         // Close modal when clicking outside of it
         window.onclick = function (event) {

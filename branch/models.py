@@ -247,6 +247,7 @@ class BranchTransaction(models.Model):
     purpose = models.CharField(max_length=255, null=False)
     code = models.CharField(max_length=20, null=True, blank=True)
     amount = models.DecimalField(max_digits=15, decimal_places=2, null=False)
+    transfer_to_from = models.CharField(max_length=255, null=True, blank=True)
     description = models.CharField(max_length=255, blank=True, null=True)
     transaction_date = models.DateTimeField(auto_now_add=True, null=False)
     created_by = models.ForeignKey('branch.BranchEmployee', on_delete=models.CASCADE, related_name='transactions_created')

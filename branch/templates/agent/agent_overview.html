@@ -81,9 +81,14 @@
           </div>
         </div>
       </div>
-      <button type="button" id="open-collect-modal" class="group inline-flex items-center gap-2 px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 hover:text-indigo-800 border border-indigo-200 hover:border-indigo-300 text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 dark:bg-indigo-900 dark:text-indigo-300 dark:border-indigo-700 dark:hover:bg-indigo-800 dark:hover:border-indigo-600 dark:hover:text-indigo-200" onclick="openCollectFromAgentModal()">
-        Collect From Credit Officer
-      </button>
+      <div class="flex flex-col justify-between gap-4 rounded-lg sm:col-span-2">
+          <button type="button" id="open-preCollect-modal" class="group inline-flex items-center gap-2 px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 hover:text-indigo-800 border border-indigo-200 hover:border-indigo-300 text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 dark:bg-indigo-900 dark:text-indigo-300 dark:border-indigo-700 dark:hover:bg-indigo-800 dark:hover:border-indigo-600 dark:hover:text-indigo-200" onclick="openPreviousCollectModal()">
+            Previous Receive
+          </button>
+          <button type="button" id="open-collect-modal" class="group inline-flex items-center gap-2 px-3 py-2 bg-green-50 hover:bg-green-100 text-green-700 hover:text-green-800 border border-green-200 hover:border-green-300 text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 dark:bg-green-900 dark:text-green-300 dark:border-green-700 dark:hover:bg-green-800 dark:hover:border-green-600 dark:hover:text-green-200" onclick="openCollectFromAgentModal()">
+            Receive From Credit Officer
+          </button>
+      </div>
     </div>
   </div>
 
@@ -369,7 +374,7 @@
 {% endif %}
 
 {% include "agent/cash_deposit_modal.html" %}
-
+{% include "agent/previousCash_deposite_modal.html" %}
 <script>
   function showTab(tabId) {
     // Hide all tab contents
