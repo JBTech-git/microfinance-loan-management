@@ -1343,6 +1343,7 @@ class EmiCollectedAPIView(APIView):
         amount_received = d2(data.get('amount_received'), default_amount)
         principal_received = d2(data.get('principal_received'), default_principal)
         interest_received = d2(data.get('interest_received'), default_interest)
+        penalty_received = d2(data.get('penalty_received'), 0)
         payment_mode = data.get('payment_mode') or 'Cash'
         payment_reference = data.get('payment_reference')
         remarks = data.get('remarks')
@@ -1363,6 +1364,7 @@ class EmiCollectedAPIView(APIView):
                     amount_received=amount_received,
                     principal_received=principal_received,
                     interest_received=interest_received,
+                    penalty_received=penalty_received,
                     payment_mode=payment_mode,
                     payment_reference=payment_reference,
                     remarks=remarks,
@@ -1790,6 +1792,8 @@ class GetEmiCollectionDetailByEmiAPI(APIView):
             if not collection:
                 return Response({'detail': 'No collection record found for this EMI.'}, status=status.HTTP_404_NOT_FOUND)
 
+            # print(collection.emi.late_fee)
+
             loan = collection.emi.loan_application if collection.emi else None
             customer = loan.customer if loan and hasattr(loan, 'customer') else None
             agent = collection.collected_by_agent
@@ -1815,6 +1819,7 @@ class GetEmiCollectionDetailByEmiAPI(APIView):
                 collector_email= getattr(manager, 'email', None)
                 collector_branch = getattr(getattr(manager, 'branch', None), 'branch_name', None)
 
+
             data = {
                 'collected_id': collection.collected_id,
                 'emi_id': collection.emi.id if collection.emi else None,
@@ -1825,7 +1830,7 @@ class GetEmiCollectionDetailByEmiAPI(APIView):
                 'amount_received': str(collection.amount_received) if hasattr(collection, 'amount_received') else None,
                 'principal_received': str(collection.principal_received) if hasattr(collection, 'principal_received') else None,
                 'interest_received': str(collection.interest_received) if hasattr(collection, 'interest_received') else None,
-                'late_fee': str(getattr(collection.emi, 'late_fee', '0.00')) if collection.emi else '0.00',
+                'late_fee': collection.penalty_received,
                 'payment_mode': collection.payment_mode,
                 'payment_reference': getattr(collection.emi, 'payment_reference', None) if collection.emi else None,
                 'collected_at': getattr(collection, 'collected_at', None),

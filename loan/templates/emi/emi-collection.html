@@ -148,6 +148,20 @@
         </button>
         <h3 class="text-lg font-semibold text-gray-800 pr-12">Confirm</h3>
         <p id="confirm-modal-text" class="mt-2 text-sm text-gray-600">Confirm to mark this EMI as collected?</p>
+        
+        <!-- Overdue Penalty Input (initially hidden) -->
+        <div id="penalty-container" class="mt-3 hidden">
+            <div class="flex items-center justify-between">
+                <label for="penalty-amount" class="block text-sm font-medium text-red-600">Overdue Penalty</label>
+                <span id="overdue-days" class="text-xs text-red-500"></span>
+            </div>
+            <input id="penalty-amount" type="number" step="0.01" inputmode="decimal"
+                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                   placeholder="0.00" value="0" />
+            <p id="penalty-amount-error" class="hidden mt-1 text-xs text-red-600"></p>
+        </div>
+
+        <!-- Main EMI Amount -->
         <div class="mt-2">
             <label for="confirm-amount" class="block text-sm text-gray-700">Enter Collected amount</label>
             <input id="confirm-amount" type="number" step="0.01" inputmode="decimal"
@@ -155,6 +169,15 @@
                    placeholder="0.00" value="0" />
             <p id="confirm-amount-error" class="hidden mt-1 text-xs text-red-600"></p>
         </div>
+        
+        <!-- Total Amount Display -->
+        <!-- <div id="total-container" class="mt-3 pt-2 border-t border-gray-100 hidden">
+            <div class="flex justify-between font-medium">
+                <span>Total Amount:</span>
+                <span id="total-amount" class="text-brand-600">0.00</span>
+            </div>
+        </div> -->
+
         <div class="mt-6 flex items-center justify-between">
             <button id="confirm-reject" type="button"
                 class="px-4 py-2 rounded border border-red-500 text-sm font-medium text-red-600 transition hover:bg-red-50">
@@ -230,8 +253,7 @@
                 const data = await response.json();
                 if (!data || !Array.isArray(data.schedules)) {
                     throw new Error('Invalid EMI schedule format');
-                }
-        
+                }        
                 const totalEmiAmount = data.schedules.reduce((sum, schedule) => {
                     const val = typeof schedule.installment_amount === 'string'
                         ? parseFloat(schedule.installment_amount)
@@ -286,6 +308,8 @@
         const confirmOk = document.getElementById('confirm-ok');
         const confirmCancel = document.getElementById('confirm-cancel');
         const confirmReject = document.getElementById('confirm-reject');
+        const penaltyAmount = document.getElementById('penalty-amount');
+        const penaltyAmountError = document.getElementById('penalty-amount-error');
         const confirmAmount = document.getElementById('confirm-amount');
         const confirmAmountError = document.getElementById('confirm-amount-error');
         const rejectModal = document.getElementById('reject-modal');
@@ -413,6 +437,17 @@
         // Make OK handler async so we can await callback result
         confirmOk.addEventListener('click', async () => {
             // validate amount
+            const chargeAmount = Number(penaltyAmount?.value || '0');
+            if (chargeAmount <= 0) {
+                if (penaltyAmountError) {
+                    penaltyAmountError.textContent = 'Please enter a valid penalty amount greater than 0.';
+                    penaltyAmountError.classList.remove('hidden');
+                }
+                penaltyAmount?.focus();
+                return;
+            }
+            if (penaltyAmountError) penaltyAmountError.classList.add('hidden');
+
             const val = (confirmAmount?.value || '').trim();
             const num = Number(val);
             if (!val || isNaN(num) || num <= 0) {
@@ -429,7 +464,7 @@
             if (typeof confirmCallback === 'function') {
                 try {
                     // Await the callback because it may be async
-                    const res = await confirmCallback(val);
+                    const res = await confirmCallback(val, chargeAmount);
                     // If callback returns false, do NOT close modal
                     if (res === false) shouldClose = false;
                 } catch {
@@ -522,11 +557,19 @@
             e.preventDefault();
             if (btn.disabled) return;
 
+            const penaltyContainer = document.getElementById('penalty-container');
+            const overdueDays = document.getElementById('overdue-days');
+
+
             // Fetch and render EMI schedules for this specific loan before proceeding
             const loanRefNo = btn.dataset.loanRefNo;
             console.log('after clic loanRefNo---', loanRefNo);
             if (loanRefNo && typeof fetchEmiSchedules === 'function') {
-                try { fetchEmiSchedules(loanRefNo); } catch (err) { console.error('Failed to fetch EMI schedules for loan:', loanRefNo, err); }
+                try { 
+                    fetchEmiSchedules(loanRefNo); 
+                } catch (err) { 
+                    console.error('Failed to fetch EMI schedules for loan:', loanRefNo, err); 
+                }
             }
 
             // Also refresh remaining and paid EMI aggregates for this specific loan
@@ -570,6 +613,7 @@
                         const items = Array.isArray(data?.results) ? data.results : Array.isArray(data) ? data : [];
                         const singleInstallmentAmount = items[0]?.installment_amount ?? 0;
 
+                        console.log('Loan EMI Collected:', items);
                         const toNum = v => {
                             const n = typeof v === 'string' ? parseFloat(v) : (typeof v === 'number' ? v : 0);
                             return Number.isFinite(n) ? n : 0;
@@ -642,15 +686,38 @@
                     const isOverdue = !!info?.is_overdue;
                     const lateFee = Number(info?.late_fee || 0);
                     const days = Number(info?.overdue_days || 0);
+
+                    if (isOverdue) {
+                        penaltyContainer.classList.remove('hidden');
+                        overdueDays.textContent = `for ${days} days`;
+                        if (lateFee > 0) {
+                            penaltyAmount.value = lateFee.toFixed(2);
+                            penaltyAmount.disabled = true;
+                            penaltyAmountError.classList.remove('hidden');
+                            penaltyAmountError.textContent = 'Penalty is mandatory!';
+                        } else {
+                            penaltyAmount.disabled = false;
+                            penaltyAmountError.classList.add('hidden');
+                            penaltyAmountError.textContent = '';
+                        }
+                    }
                     if (isOverdue && lateFee > 0) {
                         const emiAmountNum = Number(btn.dataset.installmentAmount || '0');
-                        const required = Number((Math.round((emiAmountNum + lateFee) * 100) / 100).toFixed(2));
-                        confirmMsg = `This EMI is overdue${days ? ` by ${days} day(s)` : ''}. Late Fee: ₹${lateFee.toFixed(2)}.\n\nCollected amount: ₹${required.toFixed(2)}`;
-                        // require exact amount (EMI + Late Fee)
-                        btn.dataset.prefillAmount = required.toFixed(2);
+                        // const required = Number((Math.round((emiAmountNum + lateFee) * 100) / 100).toFixed(2));
+                        // confirmMsg = `This EMI is overdue${days ? ` by ${days} day(s)` : ''}. Late Fee: ₹${lateFee.toFixed(2)}.\n\nCollected amount: ₹${required.toFixed(2)}`;
+                        confirmMsg = `This EMI is overdue${days ? ` by ${days} day(s)` : ''}. Penalty: ₹${lateFee.toFixed(2)} Applied.`;
+                        
+                        // // require exact amount (EMI + Late Fee)
+                        // btn.dataset.prefillAmount = required.toFixed(2);
+                        // btn.dataset.requiredExact = '1';
+                        // btn.dataset.requiredAmount = required.toFixed(2);
+                        // if (confirmAmount) confirmAmount.value = required.toFixed(2);
+
+                        btn.dataset.prefillAmount = emiAmountNum.toFixed(2);
                         btn.dataset.requiredExact = '1';
-                        btn.dataset.requiredAmount = required.toFixed(2);
-                        if (confirmAmount) confirmAmount.value = required.toFixed(2);
+                        btn.dataset.requiredAmount = emiAmountNum.toFixed(2);
+                        if (confirmAmount) confirmAmount.value = emiAmountNum.toFixed(2);
+
                     } else {
                         delete btn.dataset.prefillAmount;
                         delete btn.dataset.requiredExact;
@@ -663,7 +730,7 @@
 
             // Ask for confirmation via modal, then proceed (position near this button)
             // openConfirm('Confirm to mark this EMI as collected?', async (collectedAmount) => {
-            openConfirm(confirmMsg, async (collectedAmount) => {
+            openConfirm(confirmMsg, async (collectedAmount, collectedPenalty) => {
                 const originalBtnHtml = btn.innerHTML;
                 btn.disabled = true;
                 btn.textContent = 'Collecting...';
@@ -673,6 +740,7 @@
                     confirmAmount.value = toFixed2(confirmAmount.value);
                 }
 
+                console.log('collectedPenalty-', toFixed2(collectedPenalty));
                 // ---- Validation rules on collected amount ----
                 const amount = toTwoDecimals(collectedAmount);
                 const amountNum = Number(amount);
@@ -707,7 +775,7 @@
                         btn.innerHTML = originalBtnHtml || 'Collect';
                         // show error in confirm modal
                         if (confirmAmountError) {
-                            confirmAmountError.textContent = `This EMI is overdue. You must collect exactly ₹${toFixed2(requiredAmount)} (EMI + Late Fee).`;
+                            confirmAmountError.textContent = `This EMI is overdue. You must collect ₹${toFixed2(requiredAmount)} (EMI) + Penalty.`;
                             confirmAmountError.classList.remove('hidden');
                         }
                         if (confirmAmount) confirmAmount.focus();
@@ -799,6 +867,7 @@
                             amount_received: toTwoDecimals(collectedAmount),
                             principal_received: toTwoDecimals(totalPrincipal),
                             interest_received: toTwoDecimals(totalInterest),
+                            penalty_received: toTwoDecimals(collectedPenalty),
                             payment_mode: 'Cash'
                         })
                     });
@@ -1022,7 +1091,7 @@
 
                 // Ask for collected amount first, then proceed like normal collect
                 // openConfirm('Confirm to re-collect this EMI?', async (collectedAmount) => {
-                openConfirm(confirmMsg, async (collectedAmount) => {
+                openConfirm(confirmMsg, async (collectedAmount, collectedPenalty) => {
                     // Normalize input display to two decimals
                     if (confirmAmount) {
                         confirmAmount.value = toFixed2(confirmAmount.value);
@@ -1133,6 +1202,7 @@
                                 amount_received: toTwoDecimals(collectedAmount),
                                 principal_received: toTwoDecimals(totalPrincipal),
                                 interest_received: toTwoDecimals(totalInterest),
+                                penalty_received: toTwoDecimals(collectedPenalty),
                                 payment_mode: 'Cash'
                             })
                         });
