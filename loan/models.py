@@ -745,6 +745,7 @@ class ChartOfAccount(models.Model):
     head_of_account = models.CharField(max_length=255, help_text="Name of the head account")
     code = models.CharField(max_length=10, help_text="Account code number")
     description = models.TextField(blank=True, null=True, help_text="Nature of receipts and payments")
+    is_editable = models.BooleanField(default=True, help_text="If False, this account row is locked from edits (e.g., seeded by migration)")
 
     class Meta:
         db_table = "chart_of_accounts"

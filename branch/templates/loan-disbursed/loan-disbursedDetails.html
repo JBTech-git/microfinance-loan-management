@@ -78,7 +78,7 @@
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Disbursement Details</h3>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <!-- Disbursement Mode -->
-                <div>
+                <!-- <div>
                     <label for="disbursement_mode" class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">Disbursement Mode</label>
                     <select id="disbursement_mode" name="disbursement_mode"
                         class="block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white sm:text-sm">
@@ -87,6 +87,18 @@
                         <option value="Bank Transfer">Bank Transfer</option>
                         <option value="UPI">UPI</option>
                         <option value="Cheque">Cheque</option>
+                    </select>
+                </div> -->
+                <div>
+                    <label for="chart_of_accounts" class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">Disbursement Accounts</label>
+                    <select id="chart_of_accounts" name="chart_of_accounts"
+                        class="block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white sm:text-sm">
+                        <option value="">Select Disbursement Accounts</option>
+                        {% for account in chart_of_accounts %}
+                        <option value="{{ account.id }}" data-head-of-account="{{ account.head_of_account }}">
+                            {{ account.head_of_account }}
+                        </option>
+                        {% endfor %}
                     </select>
                 </div>
                 <!-- Bank Name -->
@@ -143,9 +155,40 @@
 </div>
 
 <script>
+
 function getLoanIdFromUrl() {
     const parts = window.location.pathname.split('/');
     return parts[parts.length - 2] || '';
+}
+
+// Function to check if selected account is "Cash in Hand" (only cash in hand, not cash in bank)
+function isCashInHandAccount() {
+    const chartOfAccountsSelect = document.getElementById('chart_of_accounts');
+    const selectedOption = chartOfAccountsSelect.options[chartOfAccountsSelect.selectedIndex];
+    
+    if (selectedOption && selectedOption.value) {
+        const headOfAccount = selectedOption.getAttribute('data-head-of-account') || selectedOption.textContent;
+        // Only return true for exact "Cash in hand", not for "Cash in bank"
+        return headOfAccount.toLowerCase() === 'cash in hand';
+    }
+    return false;
+}
+
+// Function to check if selected account is "Cash in Bank" 
+function isCashInBankAccount() {
+    const chartOfAccountsSelect = document.getElementById('chart_of_accounts');
+    const selectedOption = chartOfAccountsSelect.options[chartOfAccountsSelect.selectedIndex];
+    
+    if (selectedOption && selectedOption.value) {
+        const headOfAccount = selectedOption.getAttribute('data-head-of-account') || selectedOption.textContent;
+        return headOfAccount.toLowerCase() === 'cash in bank';
+    }
+    return false;
+}
+
+// Function to check if account requires validation (all accounts except "Cash in hand")
+function requiresBankValidation() {
+    return !isCashInHandAccount();
 }
 
 // Function to calculate net amount
@@ -183,7 +226,8 @@ function handleDisbursementSubmit(event) {
     // Clear previous error messages
     document.querySelectorAll('.field-error').forEach(el => el.remove());
 
-    const disbursementMode = formData.get('disbursement_mode');
+    // const disbursementMode = formData.get('disbursement_mode');
+    const chartOfAccounts = formData.get('chart_of_accounts');
     const accountUpi = formData.get('account_upi').trim();
     const disbursedAmount = parseFloat(formData.get('disbursed_amount'));
     const disbursementDate = formData.get('disbursement_date');
@@ -206,18 +250,21 @@ function handleDisbursementSubmit(event) {
         isValid = false;
     }
 
-    // Validate disbursement mode
-    if (!disbursementMode) {
-        showFieldError('disbursement_mode', 'Please select disbursement mode.');
+    // // Validate disbursement mode
+    // if (!disbursementMode) {
+    //     showFieldError('disbursement_mode', 'Please select disbursement mode.');
+    // }
+    // Validate disbursement accounts
+    if (!chartOfAccounts) {
+        showFieldError('chart_of_accounts', 'Please select disbursement account.');
     }
 
-    // Conditional field validation
-    if (disbursementMode !== 'Cash') {
+    if (chartOfAccounts && requiresBankValidation()) {
         if (!accountUpi) {
-            showFieldError('account_upi', 'Account Number / UPI ID is required.');
+            showFieldError('account_upi', 'Account Number / UPI ID is required for non-cash disbursements.');
         }
         if (!proofOfDisbursement) {
-            showFieldError('proof_of_disbursement', 'Proof of disbursement is required.');
+            showFieldError('proof_of_disbursement', 'Proof of disbursement is required for non-cash disbursements.');
         }
     }
 
@@ -242,7 +289,8 @@ function handleDisbursementSubmit(event) {
     
     const apiData = {
         loan_ref_no: loanId,
-        disbursement_mode: disbursementMode,
+        // disbursement_mode: disbursementMode,
+        chart_of_accounts: chartOfAccounts,
         bank_name: bankName,
         account_upi: accountUpi,
         disbursed_amount: disbursedAmount,
@@ -258,122 +306,64 @@ function handleDisbursementSubmit(event) {
     submitButton.textContent = 'Processing...';
     submitButton.disabled = true;
     
-    // Call API
-    // fetch('/branch/api/disbursement-submit/', {
-    //     method: 'POST',
-    //     headers: {
-    //         'Content-Type': 'application/json',
-    //         'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-    //     },
-    //     body: JSON.stringify(apiData)
-    // })
-    // .then(async response => {
-    //     const data = await response.json();
-    //     if (!response.ok) {
-    //         // Handle HTTP error status codes
-    //         let errorMessage = 'Something went wrong';
-    //         if (response.status === 500) {
-    //             errorMessage = 'Internal server error. Please try again later.';
-    //             if (data.detail) {
-    //                 errorMessage += `\n\nError details: ${data.detail}`;
-    //             }
-    //         } else if (response.status === 400) {
-    //             if (data.detail) {
-    //                 errorMessage = data.detail;
-    //             } else {
-    //                 errorMessage = 'Validation error. Please check your input.';
-    //             }
-    //         }
-    //         throw new Error(errorMessage);
-    //     }
-    //     return data;
-    // })
-    // .then(data => {
-    //     if (data.success) {
-    //         showToast('Loan disbursed successfully - Fund Released!', 'success');
-    //         // Redirect to disbursement list after a short delay
-    //         setTimeout(() => {
-    //             window.location.href = '/branch/disbursement/';
-    //         }, 1500);
-    //     } else {
-    //         throw new Error(data.detail || 'Something went wrong');
-    //     }
-    // })
-    // .catch(error => {
-    //     console.error('Error:', error);
-    //     // Show the error message in a toast
-    //     const errorMessage = error.message || 'Failed to process your request. Please try again.';
-    //     // Clean up the message to remove any technical details if needed
-    //     const cleanMessage = errorMessage.includes('Error:') 
-    //         ? errorMessage.split('Error:')[1].trim() 
-    //         : errorMessage;
-    //     showToast(cleanMessage, 'error');
-    // })
-    // .finally(() => {
-    //     // Reset button state
-    //     submitButton.textContent = originalText;
-    //     submitButton.disabled = false;
-    // });
-
-
     // Show loader before making request
-showLoader();
-
-fetch('/branch/api/disbursement-submit/', {
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/json',
-        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-    },
-    body: JSON.stringify(apiData)
-})
-.then(async response => {
-    const data = await response.json();
-    if (!response.ok) {
-        // Handle HTTP error status codes
-        let errorMessage = 'Something went wrong';
-        if (response.status === 500) {
-            errorMessage = 'Internal server error. Please try again later.';
-            if (data.detail) {
-                errorMessage += `\n\nError details: ${data.detail}`;
+    showLoader();
+    
+    fetch('/branch/api/disbursement-submit/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify(apiData)
+    })
+    .then(async response => {
+        const data = await response.json();
+        if (!response.ok) {
+            // Handle HTTP error status codes
+            let errorMessage = 'Something went wrong';
+            if (response.status === 500) {
+                errorMessage = 'Internal server error. Please try again later.';
+                if (data.detail) {
+                    errorMessage += `\n\nError details: ${data.detail}`;
+                }
+            } else if (response.status === 400) {
+                if (data.detail) {
+                    errorMessage = data.detail;
+                } else {
+                    errorMessage = 'Validation error. Please check your input.';
+                }
             }
-        } else if (response.status === 400) {
-            if (data.detail) {
-                errorMessage = data.detail;
-            } else {
-                errorMessage = 'Validation error. Please check your input.';
-            }
+            throw new Error(errorMessage);
         }
-        throw new Error(errorMessage);
-    }
-    return data;
-})
-.then(data => {
-    if (data.success) {
-        showToast('Loan disbursed successfully - Fund Released!', 'success');
-        // Redirect to disbursement list after a short delay
-        setTimeout(() => {
-            window.location.href = '/branch/disbursement/';
-        }, 1500);
-    } else {
-        throw new Error(data.detail || 'Something went wrong');
-    }
-})
-.catch(error => {
-    console.error('Error:', error);
-    // Show the error message in a toast
-    const errorMessage = error.message || 'Failed to process your request. Please try again.';
-    const cleanMessage = errorMessage.includes('Error:') 
-        ? errorMessage.split('Error:')[1].trim() 
-        : errorMessage;
-    showToast(cleanMessage, 'error');
-})
-.finally(() => {
-    // Reset button state
-    submitButton.textContent = originalText;
-    submitButton.disabled = false;
-    hideLoader(); // Always hide loader when request finishes
-});
+        return data;
+    })
+    .then(data => {
+        if (data.success) {
+            showToast('Loan disbursed successfully - Fund Released!', 'success');
+            // Redirect to disbursement list after a short delay
+            setTimeout(() => {
+                window.location.href = '/branch/disbursement/';
+            }, 1500);
+        } else {
+            throw new Error(data.detail || 'Something went wrong');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        // Show the error message in a toast
+        const errorMessage = error.message || 'Failed to process your request. Please try again.';
+        const cleanMessage = errorMessage.includes('Error:') 
+            ? errorMessage.split('Error:')[1].trim() 
+            : errorMessage;
+        showToast(cleanMessage, 'error');
+    })
+    .finally(() => {
+        // Reset button state
+        submitButton.textContent = originalText;
+        submitButton.disabled = false;
+        hideLoader(); // Always hide loader when request finishes
+    });
 
 }
 
@@ -385,6 +375,19 @@ document.querySelectorAll('input, select, textarea').forEach(field => {
     });
 });
 
+// Clear bank-related field validations when cash account is selected
+function clearBankFieldValidations() {
+    const bankFields = ['bank_name', 'account_upi', 'proof_of_disbursement', 'disbursement_remarks'];
+    bankFields.forEach(fieldId => {
+        const field = document.getElementById(fieldId);
+        if (field) {
+            field.classList.remove('border-red-500');
+            const error = field.parentNode.querySelector('.field-error');
+            if (error) error.remove();
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     const loanId = getLoanIdFromUrl();
     
@@ -392,19 +395,31 @@ document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('disbursement-details-form');
     form.addEventListener('submit', handleDisbursementSubmit);
 
-    const disbursementMode = document.getElementById('disbursement_mode');
-    // Clear bank-related field validations when mode changes to Cash
-    disbursementMode.addEventListener('change', function() {
-        if (this.value === 'Cash') {
-            const bankFields = ['bank_name', 'account_upi', 'proof_of_disbursement', 'disbursement_remarks', 'disbursement_date', 'disbursed_amount', 'net_amount'];
-            bankFields.forEach(fieldId => {
-                const field = document.getElementById(fieldId);
-                if (field) {
-                    field.classList.remove('border-red-500');
-                    const error = field.parentNode.querySelector('.field-error');
-                    if (error) error.remove();
-                }
-            });
+    // const disbursementMode = document.getElementById('disbursement_mode');
+    // // Clear bank-related field validations when mode changes to Cash
+    // disbursementMode.addEventListener('change', function() {
+    //     if (this.value === 'Cash') {
+    //         const bankFields = ['bank_name', 'account_upi', 'proof_of_disbursement', 'disbursement_remarks', 'disbursement_date', 'disbursed_amount', 'net_amount'];
+    //         bankFields.forEach(fieldId => {
+    //             const field = document.getElementById(fieldId);
+    //             if (field) {
+    //                 field.classList.remove('border-red-500');
+    //                 const error = field.parentNode.querySelector('.field-error');
+    //                 if (error) error.remove();
+    //             }
+    //         });
+    //     }
+    // });
+
+    // Add event listener for chart of accounts change
+    const chartOfAccountsSelect = document.getElementById('chart_of_accounts');
+    chartOfAccountsSelect.addEventListener('change', function() {
+        // Clear validation errors when account changes
+        clearBankFieldValidations();
+        
+        // If cash account selected, clear some validations
+        if (isCashInHandAccount()) {
+            clearBankFieldValidations();
         }
     });
 

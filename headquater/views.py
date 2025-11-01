@@ -2224,32 +2224,53 @@ class HQWallet(LoginRequiredMixin, View):
     transfer_form_class = BranchTransferForm
 
     def get(self, request, *args, **kwargs):
-        # Get or create HQ wallet
-        wallet, _ = HeadquartersWallet.objects.get_or_create(
-            defaults={'balance': 0.00}
-        )
+        wallet, _ = HeadquartersWallet.objects.get_or_create(defaults={'balance': 0.00})
         
         # Get recent transactions
         hq_transactions = HeadquartersTransactions.objects.select_related('wallet') \
                                                       .order_by('-transaction_date')[:50]
         
-        # Map branch names to HQ transactions using FundTransfers (if branch_transaction exists)
+        # NEW APPROACH: Get branch names through FundTransfers -> BranchTransaction
         try:
-            from collections import defaultdict
-            transfer_qs = FundTransfers.objects.select_related('hq_transaction', 'branch_transaction__branch') \
-                                             .filter(hq_transaction__in=hq_transactions, branch_transaction__isnull=False)
-            hq_to_branch = {}
-            for ft in transfer_qs:
-                if ft.hq_transaction_id and ft.branch_transaction and ft.branch_transaction.branch:
-                    hq_to_branch[ft.hq_transaction_id] = ft.branch_transaction.branch.branch_name
-            # attach a transient attribute for template usage
+            # Get all fund transfers for these HQ transactions
+            fund_transfers = FundTransfers.objects.filter(
+                hq_transaction__in=hq_transactions
+            ).select_related('branch_transaction__branch')
+            
+            # Create a mapping of HQ transaction IDs to branch names
+            hq_to_branch_display = {}
+            for ft in fund_transfers:
+                if ft.hq_transaction_id and ft.branch_transaction:
+                    # Access branch through branch_transaction relationship
+                    branch = ft.branch_transaction.branch
+                    hq_to_branch_display[ft.hq_transaction_id] = f"{branch.branch_name} ({branch.branch_id})"
+                elif ft.hq_transaction_id and ft.transfer_to:
+                    # Fallback: use transfer_to field if branch_transaction is None
+                    try:
+                        branch = Branch.objects.get(branch_id=ft.transfer_to)
+                        hq_to_branch_display[ft.hq_transaction_id] = f"{branch.branch_name} ({branch.branch_id})"
+                    except Branch.DoesNotExist:
+                        hq_to_branch_display[ft.hq_transaction_id] = f"Unknown Branch ({ft.transfer_to})"
+            
+            # Attach branch info to transactions
             for tx in hq_transactions:
-                setattr(tx, 'branch_name', hq_to_branch.get(tx.transaction_id))
-        except Exception:
-            # Fallback: ensure attribute exists to avoid template errors
+                tx.branch_display = hq_to_branch_display.get(tx.transaction_id, "-")
+                # Also set individual attributes for filtering
+                if tx.transaction_id in hq_to_branch_display:
+                    display_text = hq_to_branch_display[tx.transaction_id]
+                    tx.branch_name = display_text.split(' (')[0]  # Extract name part
+                    tx.branch_id = display_text.split(' (')[-1].rstrip(')')  # Extract ID part
+                else:
+                    tx.branch_name = None
+                    tx.branch_id = None
+                    
+        except Exception as e:
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error mapping branch names: {str(e)}")
             for tx in hq_transactions:
-                if not hasattr(tx, 'branch_name'):
-                    setattr(tx, 'branch_name', None)
+                tx.branch_display = "-"
+                tx.branch_name = None
+                tx.branch_id = None
         
         # Initialize balance form
         balance_form = self.balance_form_class(user=request.user)
@@ -2296,8 +2317,8 @@ class HQWallet(LoginRequiredMixin, View):
             'transfer_form': transfer_form,
             'hqtransaction': hq_transactions,
             'recent_transfers': recent_transfers,
-            'monthly_income': float(monthly_income) if monthly_income else 0.00,  # Convert to float to avoid Decimal issues
-            'monthly_expenses': float(monthly_expenses) if monthly_expenses else 0.00,  # Convert to float to avoid Decimal issues
+            'monthly_income': float(monthly_income) if monthly_income else 0.00,
+            'monthly_expenses': float(monthly_expenses) if monthly_expenses else 0.00,
         }
         
         # Add any messages that might have been set
@@ -2335,7 +2356,24 @@ class HQWallet(LoginRequiredMixin, View):
             try:
                 transaction_type = form.cleaned_data['transaction_type']
                 amount = form.cleaned_data['amount']
-                description = form.cleaned_data.get('description', '')
+                description_notes = form.cleaned_data.get('description', '')
+                purpose_account = form.cleaned_data.get('purpose_account')
+                reference_number = form.cleaned_data.get('reference_number')
+                proof_document = request.FILES.get('proof_document')
+
+
+                # Get purpose from the selected Chart of Account
+                purpose = f"{purpose_account.head_of_account}" if purpose_account else "Manual transaction"
+
+                code = purpose_account.code if purpose_account else None
+
+                # Compose description using ChartOfAccount if selected
+                desc_parts = []
+                if purpose:
+                    desc_parts.append(str(purpose))
+                if description_notes:
+                    desc_parts.append(str(description_notes).strip())
+                composed_description = " - ".join(desc_parts) if desc_parts else ''
                 
                 with transaction.atomic():
                     # Update wallet balance
@@ -2363,10 +2401,11 @@ class HQWallet(LoginRequiredMixin, View):
                         wallet=wallet,
                         transaction_type=transaction_type,
                         amount=amount,
-                        description=description,
-                        source=form.cleaned_data.get('source', 'cash'),
-                        reference_number=form.cleaned_data.get('reference_number'),
-                        proof_document=request.FILES.get('proof_document'),
+                        description=composed_description or description_notes or None,
+                        purpose=purpose,
+                        code=code,
+                        reference_number=reference_number,
+                        proof_document=proof_document,
                         created_by=request.user
                     )
                     
@@ -2418,7 +2457,11 @@ class HQWallet(LoginRequiredMixin, View):
             try:
                 branch = transfer_form.cleaned_data['branch']
                 amount = transfer_form.cleaned_data['amount']
-                purpose = transfer_form.cleaned_data.get('purpose', '')
+                # purpose = transfer_form.cleaned_data.get('purpose', '')
+                purpose_account = transfer_form.cleaned_data.get('purpose_account')
+
+                # Use the Chart of Account head_of_account as the purpose
+                purpose = purpose_account.head_of_account if purpose_account else "Fund Transfer"
                 
                 with transaction.atomic():
                     # 1. Verify HQ wallet balance (double check)
@@ -2437,8 +2480,9 @@ class HQWallet(LoginRequiredMixin, View):
                         wallet=wallet,
                         transaction_type='debit',
                         amount=amount,
-                        description=f'Transfer to {branch.branch_name}: {purpose}',
-                        source='transfer_out',
+                        description=f"Transfer to {branch.branch_name}: {purpose}",
+                        purpose=purpose,
+                        code=purpose_account.code if purpose_account else None,
                         created_by=request.user
                     )
                     
@@ -2516,22 +2560,30 @@ class HQWallet(LoginRequiredMixin, View):
         hq_transactions = HeadquartersTransactions.objects.select_related('wallet') \
                                                       .order_by('-transaction_date')[:50]
         
-        # Map branch names to HQ transactions using FundTransfers (if branch_transaction exists)
+        # Apply the same branch mapping fix here
         try:
-            from collections import defaultdict
-            transfer_qs = FundTransfers.objects.select_related('hq_transaction', 'branch_transaction__branch') \
-                                             .filter(hq_transaction__in=hq_transactions, branch_transaction__isnull=False)
-            hq_to_branch = {}
-            for ft in transfer_qs:
-                if ft.hq_transaction_id and ft.branch_transaction and ft.branch_transaction.branch:
-                    hq_to_branch[ft.hq_transaction_id] = ft.branch_transaction.branch.branch_name
-            # attach a transient attribute for template usage
+            from branch.models import Branch
+            
+            fund_transfers = FundTransfers.objects.filter(
+                hq_transaction__in=hq_transactions,
+                transfer_to__isnull=False
+            )
+            
+            hq_to_branch_display = {}
+            for ft in fund_transfers:
+                if ft.hq_transaction_id and ft.transfer_to:
+                    try:
+                        branch = Branch.objects.get(branch_id=ft.transfer_to)
+                        hq_to_branch_display[ft.hq_transaction_id] = f"{branch.branch_name} ({branch.branch_id})"
+                    except Branch.DoesNotExist:
+                        hq_to_branch_display[ft.hq_transaction_id] = f"Unknown Branch ({ft.transfer_to})"
+            
             for tx in hq_transactions:
-                setattr(tx, 'branch_name', hq_to_branch.get(tx.transaction_id))
-        except Exception:
+                tx.branch_display = hq_to_branch_display.get(tx.transaction_id, "-")
+                    
+        except Exception as e:
             for tx in hq_transactions:
-                if not hasattr(tx, 'branch_name'):
-                    setattr(tx, 'branch_name', None)
+                tx.branch_display = "-"
         
         # Get recent fund transfers with related data
         recent_transfers = FundTransfers.objects.select_related(
@@ -3086,8 +3138,19 @@ def chartOf_accountmanagement(request):
     instance = None
     if edit_id:
         instance = get_object_or_404(ChartOfAccount, pk=edit_id)
-
     if request.method == 'POST':
+        # Handle delete first
+        delete_id = request.POST.get('delete_id')
+        if delete_id:
+            obj = get_object_or_404(ChartOfAccount, pk=delete_id)
+            if not obj.is_editable:
+                messages.error(request, "This account cannot be deleted.")
+            else:
+                code = obj.code
+                obj.delete()
+                messages.success(request, f"Chart of Account '{code}' has been deleted successfully.")
+            return redirect('hq:chartOf_accountmanagement')
+
         post_id = request.POST.get('account_id')
         if post_id:
             instance = get_object_or_404(ChartOfAccount, pk=post_id)
@@ -3101,24 +3164,11 @@ def chartOf_accountmanagement(request):
             obj.save()
             messages.success(request, f"Chart of Account '{obj.code}' has been {'updated' if post_id else 'created'} successfully.")
             return redirect('hq:chartOf_accountmanagement')
-        # if not valid, fall through to render modal with errors
-        show_modal = True
-        modal_title = 'Edit Chart of Account' if instance else 'Create Chart of Account'
-        modal_action = 'Update' if instance else 'Create'
-        accounts = ChartOfAccount.objects.all().order_by('main_type', 'sl_no')
-        context = {
-            'accounts': accounts,
-            'form': form,
-            'show_modal': show_modal,
-            'modal_title': modal_title,
-            'modal_action': modal_action,
-            'edit_account_id': instance.id if instance else None,
-        }
-        return render(request, 'loan-manage/chart_of_accountManagement.html', context)
 
     # GET flow
     accounts = ChartOfAccount.objects.all().order_by('main_type', 'sl_no')
     form = ChartOfAccountForm(instance=instance) if (add_mode or instance) else ChartOfAccountForm()
+
     show_modal = bool(add_mode or instance)
     modal_title = 'Edit Chart of Account' if instance else 'Create Chart of Account'
     modal_action = 'Update' if instance else 'Create'

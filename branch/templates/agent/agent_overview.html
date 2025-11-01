@@ -81,10 +81,14 @@
           </div>
         </div>
       </div>
-      <button type="button" id="open-collect-modal" class="group inline-flex items-center gap-2 px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 hover:text-indigo-800 border border-indigo-200 hover:border-indigo-300 text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 dark:bg-indigo-900 dark:text-indigo-300 dark:border-indigo-700 dark:hover:bg-indigo-800 dark:hover:border-indigo-600 dark:hover:text-indigo-200" onclick="openCollectFromAgentModal()">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path></svg>
-        Collect From Credit Officer
-      </button>
+      <div class="flex flex-col justify-between gap-4 rounded-lg sm:col-span-2">
+          <button type="button" id="open-preCollect-modal" class="group inline-flex items-center gap-2 px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 hover:text-indigo-800 border border-indigo-200 hover:border-indigo-300 text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 dark:bg-indigo-900 dark:text-indigo-300 dark:border-indigo-700 dark:hover:bg-indigo-800 dark:hover:border-indigo-600 dark:hover:text-indigo-200" onclick="openPreviousCollectModal()">
+            Previous Receive
+          </button>
+          <button type="button" id="open-collect-modal" class="group inline-flex items-center gap-2 px-3 py-2 bg-green-50 hover:bg-green-100 text-green-700 hover:text-green-800 border border-green-200 hover:border-green-300 text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 dark:bg-green-900 dark:text-green-300 dark:border-green-700 dark:hover:bg-green-800 dark:hover:border-green-600 dark:hover:text-green-200" onclick="openCollectFromAgentModal()">
+            Receive From Credit Officer
+          </button>
+      </div>
     </div>
   </div>
 
@@ -96,7 +100,7 @@
       </a>
       <a href="/branch/repayment/?agent={{ agent.agent_id }}" class="group inline-flex items-center gap-2 px-3 py-2 bg-green-50 hover:bg-green-100 text-green-700 hover:text-green-800 border border-green-200 hover:border-green-300 text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 dark:bg-green-900 dark:text-green-300 dark:border-green-700 dark:hover:bg-green-800 dark:hover:border-green-600 dark:hover:text-green-200">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path></svg>
-        Collection List
+        Collections EMI
       </a>
       <a href="/branch/agent/edit/{{ agent.agent_id }}/" class="group inline-flex items-center gap-2 px-3 py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 hover:text-purple-800 border border-purple-200 hover:border-purple-300 text-sm font-medium rounded-lg transition-all duration-200 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 dark:bg-purple-900 dark:text-purple-300 dark:border-purple-700 dark:hover:bg-purple-800 dark:hover:border-purple-600 dark:hover:text-purple-200">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
@@ -363,208 +367,14 @@
 
 
   {% else %}
-  <div class="bg-white dark:bg-boxdark rounded-xl border border-gray-200 dark:border-gray-700 p-12 text-center">
-    <div class="text-red-500 mb-4">
-      <svg class="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path></svg>
-    </div>
-    <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Agent Not Found</h2>
-    <p class="text-gray-600 dark:text-gray-400">The requested agent could not be found or you don't have permission to view it.</p>
   </div>
-  {% endif %}
+  <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Agent Not Found</h2>
+  <p class="text-gray-600 dark:text-gray-400">The requested agent could not be found or you don't have permission to view it.</p>
 </div>
+{% endif %}
 
-<!-- Collect From Agent Modal -->
-<div id="collect-from-agent-modal" class="fixed inset-0 z-[9999] hidden flex items-center justify-center">
-  <div class="absolute inset-0 bg-black/50 z-10" onclick="closeCollectFromAgentModal()"></div>
-  <div class="relative z-20 w-[95%] max-w-7xl max-h-[90vh] overflow-auto rounded-xl bg-white dark:bg-gray-900 shadow-2xl border border-gray-200 dark:border-gray-700 mx-auto">
-    <div class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-800">
-      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Confirm Collection From Credit Officer</h3>
-      <button type="button" class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800" onclick="closeCollectFromAgentModal()">
-        <svg class="w-5 h-5 text-gray-600 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-      </button>
-    </div>
-
-    <div class="p-4">
-      <div class="space-y-4">
-        <!-- <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-          <h4 class="text-sm font-semibold mb-3">Deposited by:</h4>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div>
-              <p class="text-xs text-gray-600">Name</p>
-              <p class="text-sm font-medium text-gray-900 dark:text-white">{{ agent.full_name }}</p>
-            </div>
-            <div>
-              <p class="text-xs text-gray-600">Mobile No</p>
-              <p class="text-sm font-medium text-gray-900 dark:text-white">{{ agent.phone }}</p>
-            </div>
-          </div>
-        </div> -->
-
-        <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-4 overflow-x-auto">
-          <div class="flex items-center justify-between mb-2">
-            <h4 class="text-sm font-semibold">Collected money deposit</h4>
-            <button type="button" class="px-3 py-1.5 text-xs rounded border border-gray-300 text-gray-700 hover:bg-gray-50" onclick="addCustomDenominationRow()">+ Custom denomination</button>
-          </div>
-          <table class="min-w-full text-sm text-center">
-            <thead>
-              <tr class="bg-gray-50">
-                <th class="border border-gray-200 px-2 py-1">Value</th>
-                <th class="border border-gray-200 px-2 py-1">No</th>
-                <th class="border border-gray-200 px-2 py-1">Total</th>
-                <th class="border border-gray-200 px-2 py-1">Coin</th>
-                <th class="border border-gray-200 px-2 py-1">Cash</th>
-              </tr>
-            </thead>
-            <tbody id="deposit-rows">
-              <!-- Preset fixed denomination rows -->
-              <!-- Columns: Value | No | Total | Coin | Cash -->
-              <!-- <tr>
-                <td class="border px-2 py-1"><input type="number" value="2000" readonly class="w-24 border rounded px-2 py-1 text-right bg-gray-50" /></td>
-                <td class="border px-2 py-1"><input type="number" step="1" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1 text-right"><span class="row-total">0.00</span></td>
-                <td class="border px-2 py-1"><input type="number" step="0.01" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1"><input type="number" step="0.01" class="w-24 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-              </tr> -->
-              <tr>
-                <td class="border px-2 py-1"><input type="number" value="500" readonly class="w-24 border-0 rounded px-2 py-1 text-right bg-gray-50" /></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1 text-right"><span class="row-total">0.00</span></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-24 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-              </tr>
-              <tr>
-                <td class="border px-2 py-1"><input type="number" value="200" readonly class="w-24 border-0 rounded px-2 py-1 text-right bg-gray-50" /></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1 text-right"><span class="row-total">0.00</span></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-24 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-              </tr>
-              <tr>
-                <td class="border px-2 py-1"><input type="number" value="100" readonly class="w-24 border-0 rounded px-2 py-1 text-right bg-gray-50" /></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1 text-right"><span class="row-total">0.00</span></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-24 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-              </tr>
-              <tr>
-                <td class="border px-2 py-1"><input type="number" value="50" readonly class="w-24 border-0 rounded px-2 py-1 text-right bg-gray-50" /></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1 text-right"><span class="row-total">0.00</span></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-24 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-              </tr>
-              <tr>
-                <td class="border px-2 py-1"><input type="number" value="20" readonly class="w-24 border-0 rounded px-2 py-1 text-right bg-gray-50" /></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1 text-right"><span class="row-total">0.00</span></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-24 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-              </tr>
-              <tr>
-                <td class="border px-2 py-1"><input type="number" value="10" readonly class="w-24 border-0 rounded px-2 py-1 text-right bg-gray-50" /></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1 text-right"><span class="row-total">0.00</span></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-24 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-              </tr>
-              <tr>
-                <td class="border px-2 py-1"><input type="number" value="5" readonly class="w-24 border-0 rounded px-2 py-1 text-right bg-gray-50" /></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1 text-right"><span class="row-total">0.00</span></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-24 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-              </tr>
-              <tr>
-                <td class="border px-2 py-1"><input type="number" value="2" readonly class="w-24 border-0 rounded px-2 py-1 text-right bg-gray-50" /></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1 text-right"><span class="row-total">0.00</span></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-24 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-              </tr>
-              <tr>
-                <td class="border px-2 py-1"><input type="number" value="1" readonly class="w-24 border-0 rounded px-2 py-1 text-right bg-gray-50" /></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1 text-right"><span class="row-total">0.00</span></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-                <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-24 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-              </tr>
-              <!-- Custom rows appended below -->
-            </tbody>
-          </table>
-
-          <div class="mt-3 grid grid-cols-1 md:grid-cols-5 gap-3">
-            <div class="rounded border border-gray-200 p-2 text-sm">
-              <div class="text-gray-600">Subtotal</div>
-              <div class="text-lg font-semibold" id="subtotal-amount">0.00</div>
-            </div>
-            <div class="rounded border border-gray-200 p-2 text-sm">
-              <div class="text-gray-600">Total Coin</div>
-              <div class="text-lg font-semibold" id="coin-total">0.00</div>
-            </div>
-            <div class="rounded border border-gray-200 p-2 text-sm">
-              <div class="text-gray-600">Total Cash</div>
-              <div class="text-lg font-semibold" id="cash-total">0.00</div>
-            </div>
-            <div class="rounded border border-gray-200 p-2 text-sm">
-              <label class="block text-gray-600">Online deposited</label>
-              <input id="online-deposited" type="number" step="1" min="0" class="mt-1 w-full border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()" />
-            </div>
-            <div class="rounded border border-gray-200 p-2 text-sm">
-              <div class="text-gray-600">Grand Total</div>
-              <div class="text-lg font-semibold" id="grand-total">0.00</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="mt-3 flex items-center justify-center gap-2">
-          <label for="verify-deposit-checkbox" class="text-sm text-gray-700">Check & confirm amounts match agent collected total</label>
-          <input id="verify-deposit-checkbox" type="checkbox" class="h-4 w-4" data-expected="0" onchange="fetchTodayCollectionsAndVerify()" />
-          <span id="verify-deposit-status" class="text-xs text-red-600 hidden"></span>
-        </div>
-
-        <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-4 overflow-x-auto">
-          <h4 class="text-sm font-semibold mb-2">Category totals</h4>
-          <table class="min-w-full text-sm">
-            <thead>
-              <tr class="bg-gray-50">
-                <th class="text-left border border-gray-200 px-2 py-1">Category</th>
-                <th class="text-right border border-gray-200 px-2 py-1">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="border px-2 py-1">Daily loan</td>
-                <td class="border px-2 py-1 text-right"><span id="amt-daily" data-value="{{ category_totals.daily|default:0 }}">{{ category_totals.daily|default:0|floatformat:2 }}</span></td>
-              </tr>
-              <tr>
-                <td class="border px-2 py-1">Weekly loan</td>
-                <td class="border px-2 py-1 text-right"><span id="amt-weekly" data-value="{{ category_totals.weekly|default:0 }}">{{ category_totals.weekly|default:0|floatformat:2 }}</span></td>
-              </tr>
-              <tr>
-                <td class="border px-2 py-1">Saving deposit</td>
-                <td class="border px-2 py-1 text-right"><span id="amt-saving" data-value="{{ category_totals.saving|default:0 }}">{{ category_totals.saving|default:0|floatformat:2 }}</span></td>
-              </tr>
-              <tr>
-                <td class="border px-2 py-1">Others (if any)</td>
-                <td class="border px-2 py-1 text-right"><span id="amt-others" data-value="{{ category_totals.others|default:0 }}">{{ category_totals.others|default:0|floatformat:2 }}</span></td>
-              </tr>
-              <tr class="bg-gray-50 font-semibold">
-                <td class="border px-2 py-1">Total</td>
-                <td class="border px-2 py-1 text-right"><span id="categories-total">0.00</span></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="flex items-center justify-end gap-3">
-          <button type="button" class="px-4 py-2 text-sm rounded border border-gray-300 text-gray-700 hover:bg-gray-50" onclick="closeCollectFromAgentModal()">Cancel</button>
-          <button id="confirm-receive-btn" type="button" class="px-4 py-2 text-sm rounded bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed" onclick="confirmCollectFromAgent()" disabled>Confirm & Receive</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
+{% include "agent/cash_deposit_modal.html" %}
+{% include "agent/previousCash_deposite_modal.html" %}
 <script>
   function showTab(tabId) {
     // Hide all tab contents
@@ -582,165 +392,6 @@
     // Add active class to the clicked button
     event.target.classList.add('active', 'border-blue-500', 'text-blue-600', 'dark:text-blue-400');
     event.target.classList.remove('border-transparent', 'text-gray-500', 'hover:text-gray-700', 'dark:text-gray-400', 'dark:hover:text-white');
-  }
-
-  async function fetchTodayCollectionsAndVerify(){
-    const cb = document.getElementById('verify-deposit-checkbox');
-    if (!cb) return;
-    if (!cb.checked) { verifyDepositAgainstAgentTotal(); return; }
-
-    try {
-      const res = await fetch(`/branch/api/agent/{{ agent.agent_id }}/today-collections/`, { headers: { 'Accept': 'application/json' } });
-      if (!res.ok) throw new Error('Failed to fetch');
-      const data = await res.json();
-      console.log(data);
-      
-      cb.dataset.expected = String(data.total_amount || 0);
-      verifyDepositAgainstAgentTotal();
-    } catch (e) {
-      cb.dataset.expected = '0';
-      verifyDepositAgainstAgentTotal();
-    }
-  }
-
-  function openCollectFromAgentModal(){
-    const m = document.getElementById('collect-from-agent-modal');
-    if (m) {
-      m.classList.remove('hidden');
-      recalcDepositTotals();
-      setIntegerStepForModal();
-      const cb = document.getElementById('verify-deposit-checkbox');
-      if (cb) { cb.checked = false; }
-      const confirmBtn = document.getElementById('confirm-receive-btn');
-      if (confirmBtn) confirmBtn.disabled = true;
-      // On open, categories should be hidden (0) until verified
-      verifyDepositAgainstAgentTotal(false);
-    }
-  }
-  function closeCollectFromAgentModal(){
-    const m = document.getElementById('collect-from-agent-modal');
-    if (m) m.classList.add('hidden');
-  }
-  function addCustomDenominationRow(){
-    const tbody = document.getElementById('deposit-rows');
-    if (!tbody) return;
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-24 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-      <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-      <td class="border px-2 py-1 text-right"><span class="row-total">0.00</span></td>
-      <td class="border px-2 py-1"><input type="number" step="1" min="0" class="w-20 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/></td>
-      <td class="border px-2 py-1">
-        <div class="flex items-center gap-2">
-          <input type="number" step="1" min="0" class="w-24 border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals()"/>
-          <button type="button" class="text-red-600 hover:text-red-700" title="Delete row" onclick="removeCustomDenominationRow(this)">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7h6m-7 0h8a1 1 0 001-1V5a1 1 0 00-1-1h-3.5l-.707-.707A1 1 0 0010.586 3H9a1 1 0 00-1 1v2z"/></svg>
-          </button>
-        </div>
-      </td>
-    `;
-    tbody.appendChild(tr);
-    setIntegerStepForModal();
-    recalcDepositTotals();
-  }
-  function removeCustomDenominationRow(el){
-    const tr = el && el.closest('tr');
-    if (tr && tr.parentNode) {
-      tr.parentNode.removeChild(tr);
-      recalcDepositTotals();
-    }
-  }
-  function verifyDepositAgainstAgentTotal(){
-    const cb = document.getElementById('verify-deposit-checkbox');
-    const status = document.getElementById('verify-deposit-status');
-    const expected = parseFloat(cb?.dataset.expected || '0') || 0;
-
-    // Always recalc first
-    recalcDepositTotals();
-
-    const grandText = document.getElementById('grand-total')?.textContent || '0';
-    const grand = parseFloat(grandText.replace(/,/g, '')) || 0;
-
-    const setCatsTo = (val) => {
-      ['amt-daily','amt-weekly','amt-saving','amt-others'].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        if (val === null) {
-          const v = parseFloat(el.dataset?.value || '0') || 0;
-          el.textContent = v.toFixed(2);
-        } else {
-          el.textContent = Number(val).toFixed(2);
-        }
-      });
-      recalcDepositTotals();
-    };
-
-    const confirmBtn = document.getElementById('confirm-receive-btn');
-
-    if (cb && cb.checked) {
-      if (Math.round(grand) === Math.round(expected)) {
-        if (status) { status.textContent = ''; status.classList.add('hidden'); }
-        setCatsTo(null); // restore from data-value
-      } else {
-        if (status) { status.textContent = 'Amount mismatch'; status.classList.remove('hidden'); }
-        setCatsTo(0);
-      }
-      if (confirmBtn) confirmBtn.disabled = false;
-    } else {
-      if (status) status.classList.add('hidden');
-      setCatsTo(0);
-      if (confirmBtn) confirmBtn.disabled = true;
-    }
-  }
-
-  function recalcDepositTotals(){
-    const rows = Array.from(document.querySelectorAll('#deposit-rows tr'));
-    let subtotal = 0;
-    let coinTotal = 0;
-    let cashTotal = 0;
-    rows.forEach(r => {
-      const val = parseFloat((r.querySelector('td:nth-child(1) input')?.value||'0')) || 0;
-      const qty = parseFloat((r.querySelector('td:nth-child(2) input')?.value||'0')) || 0;
-      const coin = parseFloat((r.querySelector('td:nth-child(4) input')?.value||'0')) || 0;
-      const cash = parseFloat((r.querySelector('td:nth-child(5) input')?.value||'0')) || 0;
-      const line = (val * qty);
-      const totalEl = r.querySelector('.row-total');
-      if (totalEl) totalEl.textContent = line.toFixed(2);
-      subtotal += line;
-      coinTotal += coin;
-      cashTotal += cash;
-    });
-    const online = parseFloat((document.getElementById('online-deposited')?.value||'0')) || 0;
-    const grand = subtotal + coinTotal + cashTotal + online;
-    const subtotalEl = document.getElementById('subtotal-amount');
-    const grandEl = document.getElementById('grand-total');
-    const coinEl = document.getElementById('coin-total');
-    const cashEl = document.getElementById('cash-total');
-    if (subtotalEl) subtotalEl.textContent = subtotal.toFixed(2);
-    if (grandEl) grandEl.textContent = grand.toFixed(2);
-    if (coinEl) coinEl.textContent = coinTotal.toFixed(2);
-    if (cashEl) cashEl.textContent = cashTotal.toFixed(2);
-
-    // categories total (read-only spans)
-    const readSpan = (id) => {
-      const el = document.getElementById(id);
-      if (!el) return 0;
-      const v = el.dataset?.value ?? el.textContent;
-      const n = parseFloat((v || '').toString().replace(/,/g, ''));
-      return isNaN(n) ? 0 : n;
-    };
-    const cDaily = readSpan('amt-daily');
-    const cWeekly = readSpan('amt-weekly');
-    const cSaving = readSpan('amt-saving');
-    const cOthers = readSpan('amt-others');
-    const catTotal = cDaily + cWeekly + cSaving + cOthers;
-    const catEl = document.getElementById('categories-total');
-    if (catEl) catEl.textContent = catTotal.toFixed(2);
-  }
-  function confirmCollectFromAgent(){
-    // For now just ensure totals are calculated; backend wiring can follow.
-    recalcDepositTotals();
-    closeCollectFromAgentModal();
   }
 
     // Initialize Flatpickr for date inputs

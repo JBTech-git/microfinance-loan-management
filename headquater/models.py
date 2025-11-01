@@ -214,14 +214,6 @@ class HeadquartersTransactions(models.Model):
         ('adjustment', 'Adjustment'),
     ]
     
-    SOURCE_CHOICES = [
-        ('cash', 'Cash'),
-        ('bank_transfer', 'Bank Transfer'),
-        ('upi', 'UPI Payment'),
-        ('cheque', 'Cheque'),
-        ('other', 'Other'),
-    ]
-    
     def generate_transaction_id():
         return f"HQT-{str(uuid.uuid4())[:8].upper()}"
     
@@ -230,18 +222,25 @@ class HeadquartersTransactions(models.Model):
     transaction_type = models.CharField(max_length=20, choices=TRANSACTION_TYPES)
     amount = models.DecimalField(max_digits=15, decimal_places=2)
     description = models.TextField(blank=True, null=True)
-    source = models.CharField(
-        max_length=20, 
-        choices=SOURCE_CHOICES,
-        default='cash',
-        help_text='Source of the transaction (e.g., cash, bank transfer, etc.)'
+    purpose = models.CharField(
+        max_length=255, 
+        blank=True,
+        null=True,
+        help_text='Purpose of the transaction (from Chart of Accounts)'
+    )
+
+    code = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True,
+        help_text='Account code from Chart of Accounts'
     )
     proof_document = models.FileField(
-        upload_to='',
+        upload_to='hq/transaction_proof/',
         null=True,
         blank=True,
         help_text='Upload proof document for this transaction (e.g., bank receipt, UPI screenshot)',
-        storage=FileSystemStorage(location=os.path.join(settings.MEDIA_ROOT, 'hq/transaction_proof'))
+        storage=FileSystemStorage(location=os.path.join(settings.BASE_DIR, 'static'))
     )
     reference_number = models.CharField(
         max_length=100,

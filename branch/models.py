@@ -240,33 +240,18 @@ class BranchTransaction(models.Model):
     transaction_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
     branch = models.ForeignKey('headquater.Branch', on_delete=models.CASCADE, related_name='transactions')
     disbursement_log = models.ForeignKey('loan.DisbursementLog', on_delete=models.SET_NULL, null=True, blank=True, related_name='branch_transactions')
-    payment_mode = models.CharField(
-        max_length=20,
-        choices=[
-            ('Cash', 'Cash'),
-            ('Bank Transfer', 'Bank Transfer'),
-            ('UPI', 'UPI'),
-            ('Cheque', 'Cheque'),
-            ('Other', 'Other'),
-        ],
-        null=True,
-        blank=True,
-    )
     transaction_type = models.CharField(max_length=10, choices=[
         ('CREDIT', 'Credit'),
         ('DEBIT', 'Debit')
     ], null=False)
-    purpose = models.CharField(max_length=20, choices=[
-        ('LOAN_PAYMENT', 'Loan Payment'),
-        ('EMI_PAYMENT', 'Emi Payment'),
-        ('BRANCH_RENOVATION', 'Branch Renovation'),
-        ('EMPLOYEE_PAYMENT', 'Employee Payment'),
-        ('OTHER', 'Other')
-    ], null=False)
+    purpose = models.CharField(max_length=255, null=False)
+    code = models.CharField(max_length=20, null=True, blank=True)
     amount = models.DecimalField(max_digits=15, decimal_places=2, null=False)
+    transfer_to_from = models.CharField(max_length=255, null=True, blank=True)
     description = models.CharField(max_length=255, blank=True, null=True)
     transaction_date = models.DateTimeField(auto_now_add=True, null=False)
-    created_by = models.ForeignKey('headquater.Branch', on_delete=models.CASCADE, related_name='transactions_created')
+    created_by = models.ForeignKey('branch.BranchEmployee', on_delete=models.CASCADE, related_name='transactions_created')
+
 
     def __str__(self):
         return f"Transaction {self.transaction_id} - {self.branch} - {self.transaction_type} - {self.amount}"
@@ -280,3 +265,58 @@ class BranchTransaction(models.Model):
             short_uuid = str(uuid.uuid4())[:8].upper()
             self.transaction_id = f"BTID-{short_uuid}"
         super().save(*args, **kwargs)
+
+
+
+# Cash deposited by Agent to Branch office 
+class AgentDeposit(models.Model):
+    deposit_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
+
+    # Who/where/when
+    agent = models.ForeignKey('agent.Agent', on_delete=models.PROTECT, related_name='deposits')
+    branch = models.ForeignKey('headquater.Branch', on_delete=models.PROTECT, related_name='agent_deposits')
+    received_by = models.ForeignKey('branch.BranchEmployee', on_delete=models.PROTECT, related_name='deposits_received')
+    received_at = models.DateTimeField(auto_now_add=True)
+
+    # Amounts (all Decimal(12,2))
+    subtotal_amount = models.DecimalField(max_digits=12, decimal_places=2)   # sum of denomination line_totals
+    coin_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    cash_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    online_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    grand_total = models.DecimalField(max_digits=12, decimal_places=2)       # subtotal + online
+    expected_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)  # from API: today’s agent collections
+    mismatch = models.BooleanField(default=False)  # true if grand_total != expected_total and online_amount == 0
+
+    # Categories (from EMI frequency)
+    daily_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    weekly_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    saving_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    others_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+
+    # Lifecycle
+    STATUS_CHOICES = [('pending','Pending'), ('verified','Verified'), ('rejected','Rejected')]
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    remarks = models.TextField(blank=True, null=True)
+
+    # Audit
+    created_by = models.ForeignKey('branch.BranchEmployee', on_delete=models.SET_NULL, null=True, related_name='agent_deposits_created')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        if not self.deposit_id:
+            import uuid
+            self.deposit_id = f"DEP-{str(uuid.uuid4())[:8].upper()}"
+        super().save(*args, **kwargs)
+
+
+class AgentDepositDenomination(models.Model):
+    deposit = models.ForeignKey('AgentDeposit', on_delete=models.CASCADE, related_name='denominations')
+    value = models.PositiveIntegerField()     # e.g., 2000, 500, 100...
+    qty = models.PositiveIntegerField()       # integer only
+    line_total = models.DecimalField(max_digits=12, decimal_places=2)  # value * qty
+    coin = models.PositiveIntegerField(default=0)  # integer only, clamped to <= line_total
+    cash = models.PositiveIntegerField(default=0)  # line_total - coin (integer)
+
+    class Meta:
+        indexes = [models.Index(fields=['deposit'])]
