@@ -246,6 +246,8 @@ class BranchTransaction(models.Model):
     ], null=False)
     purpose = models.CharField(max_length=255, null=False)
     code = models.CharField(max_length=20, null=True, blank=True)
+    mode = models.CharField(max_length=20, null=True, blank=True)
+    bank_payment_method = models.CharField(max_length=20, null=True, blank=True)
     amount = models.DecimalField(max_digits=15, decimal_places=2, null=False)
     transfer_to_from = models.CharField(max_length=255, null=True, blank=True)
     description = models.CharField(max_length=255, blank=True, null=True)
@@ -266,6 +268,36 @@ class BranchTransaction(models.Model):
             self.transaction_id = f"BTID-{short_uuid}"
         super().save(*args, **kwargs)
 
+
+class BranchAccount(models.Model):
+    id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
+    branch = models.ForeignKey('headquater.Branch', on_delete=models.CASCADE, related_name='accounts')
+    type = models.CharField(max_length=10, choices=[
+        ('CASH', 'Cash'),
+        ('BANK', 'Bank')
+    ], null=False)
+    name = models.CharField(max_length=255, null=False)
+    bank_name = models.CharField(max_length=255, null=False)
+    account_number = models.CharField(max_length=255, null=False)
+    # transaction_id = models.CharField(max_length=50, editable=False, unique=True)
+    current_balance = models.DecimalField(max_digits=12, decimal_places=2, null=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey('branch.BranchEmployee', on_delete=models.CASCADE, related_name='funds_created')
+    updated_by = models.ForeignKey('branch.BranchEmployee', on_delete=models.CASCADE, related_name='funds_updated')
+
+    def __str__(self):
+        return f"Funds {self.amount} - {self.branch}"
+
+    class Meta:
+        db_table = 'branch_accounts'
+        ordering = ['-created_at']
+    
+    def save(self, *args, **kwargs):
+        if not self.id:
+            short_uuid = str(uuid.uuid4())[:8].upper()
+            self.id = f"BFID-{short_uuid}"
+        super().save(*args, **kwargs)
 
 
 # Cash deposited by Agent to Branch office 

@@ -41,6 +41,8 @@ from .views import (
     WalletView,
     MoneyTransferToHQAPI,
     MoneyTransfer,
+    AddAccount,
+    # UpdateAccountBalance,
     ### for repayment ###
     RepaymentView,
     EmiStatementAPIView,
@@ -183,6 +185,9 @@ urlpatterns +=[
     path('wallet/', WalletView.as_view(), name='branch_wallet'),
     path('api/money-transfer-to-hq/', MoneyTransferToHQAPI.as_view(), name='api_money_Transfer_to_branch'),
     path('api/money-transfer/', MoneyTransfer.as_view(), name='api_money_tranfer'),
+    # add account api #
+    path('api/add-account/', AddAccount.as_view(), name='api_add_account'),
+    # path('api/update-account-balance/<str:account_id>/', UpdateAccountBalance.as_view(), name='api_update_account_balance'),
 ]
 
 # repayment #
