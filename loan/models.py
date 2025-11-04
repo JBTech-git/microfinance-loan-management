@@ -605,6 +605,7 @@ class EmiCollectionDetail(models.Model):
     amount_received = models.DecimalField(max_digits=12, decimal_places=2)
     principal_received = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
     interest_received = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+    penalty_received = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
     payment_mode = models.CharField(max_length=20, choices=PAYMENT_MODES, default='Cash')
     payment_reference = models.CharField(max_length=100, blank=True, null=True)
 

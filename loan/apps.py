@@ -7,7 +7,7 @@ class LoanConfig(AppConfig):
 
     def ready(self):
         # Auto-run a lightweight updater only in development server
-        # This will run every 120 seconds to update overdue EMI flags/late fees.
+        # This will run every 120 seconds to update overdue EMI flags.
         # It is guarded to avoid double start with Django's autoreloader.
         import os
         from django.conf import settings
@@ -21,29 +21,42 @@ class LoanConfig(AppConfig):
         import time
         from django.utils import timezone
         from zoneinfo import ZoneInfo
-        from decimal import Decimal, ROUND_HALF_UP
         from datetime import timedelta
-        from loan.models import LoanEMISchedule, LateFeeSetting
+        from loan.models import LoanEMISchedule
 
         def _update_once():
             try:
                 tz = ZoneInfo(getattr(settings, 'TIME_ZONE', 'Asia/Kolkata'))
                 now = timezone.now().astimezone(tz)
                 today = now.date()
-                setting = LateFeeSetting.get_active()
-                if not setting:
-                    return
-                grace_days = setting.grace_days
-                fee_value = Decimal(str(setting.percentage))
-                frequency = setting.frequency
-                fee_type = setting.fee_type
+                
+                # Find all unpaid EMIs with due date before today
                 qs = (
                     LoanEMISchedule.objects
                     .select_related('loan_application')
                     .filter(paid=False, installment_date__lt=today)
                     .order_by('installment_date')
                 )
+                
+                updated = 0
                 for emi in qs:
+                    overdue_days = (today - emi.installment_date).days
+                    is_overdue = overdue_days > 0
+                    
+                    # Skip if already paid (defensive check)
+                    if emi.paid:
+                        continue
+                        
+                    # Only update if values have changed
+                    if (emi.overdue_days or 0) != overdue_days or bool(emi.is_overdue) != is_overdue:
+                        emi.overdue_days = overdue_days
+                        emi.is_overdue = is_overdue
+                        emi.save(update_fields=['overdue_days', 'is_overdue'])
+                        updated += 1
+                
+                if updated > 0:
+                    print(f"[Auto-Update] Updated {updated} EMIs with overdue status")
+                    
                     overdue_days = (today - emi.installment_date).days
                     is_overdue = overdue_days > 0
                     # Apply late fee from first day beyond grace: threshold = grace_days + 1
