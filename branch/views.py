@@ -2625,6 +2625,17 @@ class receiveEmiDetailAPI(APIView):
                 collection.status = 'verified'
                 collection.save()
 
+                if emi.frequency ==  'days':
+                    HOA = ChartOfAccount.objects.filter(code='122').first()
+                elif emi.frequency ==  'weekly':
+                    HOA = ChartOfAccount.objects.filter(code='123').first()
+                
+                branch_account = BranchAccount.objects.select_for_update().get(branch=branch_manager.branch, type='CASH')
+                if branch_account:
+                    branch_account.current_balance += (collection.amount_received + collection.penalty_received)
+                    branch_account.updated_at = timezone.now().date()
+                branch_account.save()
+
                 if getattr(collection, 'collected', False):
                     # Record branch CREDIT transaction for this EMI receipt
                     BranchTransaction.objects.create(
@@ -2632,10 +2643,10 @@ class receiveEmiDetailAPI(APIView):
                         disbursement_log=None,
                         mode=getattr(collection, 'payment_mode', None),
                         transaction_type='CREDIT',
-                        purpose='EMI Payment',
-                        code=None,
+                        purpose=HOA.head_of_account,
+                        code=HOA.code,
                         amount=(collection.amount_received + collection.penalty_received),
-                        description=f"EMI received for {emi.loan_application.loan_ref_no} (Collection ID: {collection.collected_id})",
+                        description=f"{HOA.description} - EMI received for {emi.loan_application.loan_ref_no} (Collection ID: {collection.collected_id})",
                         created_by=branch_manager
                     )
 
