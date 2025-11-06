@@ -3345,6 +3345,10 @@ select {
   text-align: right;
 }
 
+.text-end {
+  text-align: end;
+}
+
 .align-bottom {
   vertical-align: bottom;
 }
@@ -4524,6 +4528,11 @@ body {
 .hover\:bg-white:hover {
   --tw-bg-opacity: 1;
   background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
+}
+
+.hover\:bg-red-800:hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(153 27 27 / var(--tw-bg-opacity, 1));
 }
 
 .hover\:bg-\[linear-gradient\(151deg\2c rgb\(0\2c 64\2c 255\)_0\%\2c rgba\(0\2c 183\2c 255\2c 0\.66\)_100\%\)\]:hover {

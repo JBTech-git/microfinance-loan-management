@@ -6,6 +6,16 @@
 
 {% block content %}
 
+<!-- Add this style in the head section -->
+<style>
+    .details-row {
+        display: none;
+    }
+    .details-row.expanded {
+        display: table-row;
+    }
+</style>
+
 <div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
     <!-- Breadcrumb Start -->
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -218,7 +228,31 @@ document.addEventListener('DOMContentLoaded', function() {
     const noEmiMessage = document.getElementById('no-emi-collect');
     const apiUrl = '{{ api_url }}';
 
-    // Function to fetch and display overdue EMIs
+     // Add this after your existing loadOverdueEMIs function
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.view-emi-btn')) {
+            const button = e.target.closest('.view-emi-btn');
+            const emiId = button.dataset.emiId;
+            const row = button.closest('tr');
+            const detailsRow = row.nextElementSibling;
+            
+            // Close all other open details
+            document.querySelectorAll('.details-row').forEach(row => {
+                if (!row.contains(button)) {
+                    row.classList.remove('expanded');
+                    row.previousElementSibling.querySelector('.view-emi-btn').textContent = 'View';
+                }
+            });
+
+            // Toggle current details
+            if (detailsRow && detailsRow.classList.contains('details-row')) {
+                detailsRow.classList.toggle('expanded');
+                button.textContent = detailsRow.classList.contains('expanded') ? 'Close' : 'View';
+            }
+        }
+    });
+
+    // Update your existing loadOverdueEMIs function
     function loadOverdueEMIs() {
         fetch(apiUrl, {
             method: 'GET',
@@ -248,24 +282,59 @@ document.addEventListener('DOMContentLoaded', function() {
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600 font-medium">${daysOverdue} days</td>
                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                             <button data-emi-id="${emi.emi_id}" 
-                                    class="inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-200 collect-emi-btn">
+                                    class="view-emi-btn inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600">
                                 View
                             </button>
                         </td>
                     `;
-                    emiTableBody.appendChild(row);
-                });
-                
-                // Add event listeners to collect buttons
-                document.querySelectorAll('.collect-emi-btn').forEach(btn => {
-                    btn.addEventListener('click', function() {
-                        const emiId = this.dataset.emiId;
-                        // Implement your collection logic here
-                        console.log('Collect EMI:', emiId);
+                    
+                    // Create details row
+                    const detailsRow = document.createElement('tr');
+                    detailsRow.className = 'details-row bg-gray-50';
+                    detailsRow.innerHTML = `
+                        <td colspan="8" class="px-6 py-4">
+                            <div class="bg-white shadow rounded-lg p-4">
+                                <div class="mb-3 flex justify-between items-center">
+                                    <h4 class="font-semibold text-gray-900">EMI Details</h4>
+                                    <button class="close-details-btn text-sm font-medium bg-red-600 text-white hover:bg-red-800 px-3 py-1 rounded">
+                                        Close Details
+                                    </button>
+                                </div>
+                                <div class="grid items-center grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                                    <div>
+                                        <p class="text-sm text-gray-500">Principal Amount</p>
+                                        <p class="font-medium">${emi.principal_amount || '0.00'}</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-gray-500">Interest Amount</p>
+                                        <p class="font-medium">${emi.interest_amount || '0.00'}</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-gray-500">Assigned Date</p>
+                                        <p class="font-medium">${emi.assigned_date || 'N/A'}</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-gray-500">Status</p>
+                                        <p class="font-medium">${emi.is_active ? 'Active' : 'Inactive'}</p>
+                                    </div>
+                                    <div>
+                                        <button class="text-sm font-medium bg-green-600 hover:bg-green-800 text-white px-3 py-1 rounded">Collect</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    `;
+                    
+                    // Add close button functionality
+                    detailsRow.querySelector('.close-details-btn').addEventListener('click', function() {
+                        detailsRow.classList.remove('expanded');
+                        row.querySelector('.view-emi-btn').textContent = 'View';
                     });
+                    
+                    emiTableBody.appendChild(row);
+                    emiTableBody.appendChild(detailsRow);
                 });
             } else {
-                emiTableBody.innerHTML = '';
                 noEmiMessage.classList.remove('hidden');
             }
         })
