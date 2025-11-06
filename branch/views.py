@@ -2173,7 +2173,7 @@ class GenerateLoanPDFAPI(APIView):
 
 
 # for repayment #
-# @method_decorator(branch_manager_required, name='dispatch')
+# @method_decorator(branch_permission_required('branch.repayment'))
 class RepaymentView(TemplateView):
     template_name = 'loanPaymentAndCollection/emi-payment.html'
 
@@ -2629,6 +2629,11 @@ class receiveEmiDetailAPI(APIView):
                 emi.paid = True
                 if not emi.paid_date:
                     emi.paid_date = timezone.now().date()
+                
+                # Update late fee if not already set and it's decided during collection 
+                if not emi.late_fee or emi.late_fee == 0:
+                    emi.late_fee = collection.penalty_received
+
                 # Fill payment_reference from collection if available and not already set
                 if not emi.payment_reference and collection.payment_reference:
                     emi.payment_reference = collection.payment_reference
@@ -2640,19 +2645,32 @@ class receiveEmiDetailAPI(APIView):
                 collection.status = 'verified'
                 collection.save()
 
+                if emi.frequency ==  'days':
+                    HOA = ChartOfAccount.objects.filter(code='122').first()
+                elif emi.frequency ==  'weekly':
+                    HOA = ChartOfAccount.objects.filter(code='123').first()
+                
+                branch_account = BranchAccount.objects.select_for_update().get(branch=branch_manager.branch, type='CASH')
+                if branch_account:
+                    branch_account.current_balance += (collection.amount_received + collection.penalty_received)
+                    branch_account.updated_at = timezone.now().date()
+                branch_account.save()
+
                 if getattr(collection, 'collected', False):
                     # Record branch CREDIT transaction for this EMI receipt
                     BranchTransaction.objects.create(
                         branch=branch_manager.branch,
                         disbursement_log=None,
-                        payment_mode=getattr(collection, 'payment_mode', None),
+                        mode=getattr(collection, 'payment_mode', None),
                         transaction_type='CREDIT',
-                        purpose='EMI Payment',
-                        code=None,
-                        amount=collection.amount_received,
-                        description=f"EMI received for {emi.loan_application.loan_ref_no} (Collection ID: {collection.collected_id})",
-                        created_by=branch_manager.branch
+                        purpose=HOA.head_of_account,
+                        code=HOA.code,
+                        amount=(collection.amount_received + collection.penalty_received),
+                        description=f"{HOA.description} - EMI received for {emi.loan_application.loan_ref_no} (Collection ID: {collection.collected_id})",
+                        created_by=branch_manager
                     )
+
+                    # add collection.penalty_received into transection details if more then 0 or actually collected
 
                 # Update branch wallet balance with the received amount
                 with transaction.atomic():
