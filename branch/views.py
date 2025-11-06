@@ -1530,6 +1530,25 @@ class WalletView(TemplateView):
         
         # Add fund transfers
         for ft in fund_transfers_in:
+            # Try to get linked branch account details (if the HQ->Branch transfer created a BranchTransaction)
+            ft_account_name = ""
+            ft_account_number = ""
+            ft_bank_name = ""
+            try:
+                if ft.branch_transaction and ft.branch_transaction.branch_account:
+                    acc = ft.branch_transaction.branch_account
+                    ft_account_name = acc.name or ""
+                    ft_account_number = acc.account_number or ""
+                    ft_bank_name = acc.bank_name or ""
+                elif getattr(ft, 'branch_account', None):
+                    acc = ft.branch_account
+                    ft_account_name = getattr(acc, 'name', "") or ""
+                    ft_account_number = getattr(acc, 'account_number', "") or ""
+                    ft_bank_name = getattr(acc, 'bank_name', "") or ""
+            except Exception:
+                # Be defensive: if relationships are missing, leave fields blank
+                pass
+
             all_combined_transactions.append({
                 'type': 'fund_transfer',
                 'object': ft,
@@ -1538,8 +1557,12 @@ class WalletView(TemplateView):
                 'amount': ft.amount,
                 'purpose': ft.purpose or 'Fund Transfer from HQ',
                 'code': ft.hq_transaction.code if ft.hq_transaction and ft.hq_transaction.code else '',
+                'payment_mode': ft.payment_mode if ft.payment_mode else '',
                 'description': ft.hq_transaction.description if ft.hq_transaction else ft.branch_transaction.description if ft.branch_transaction else '',
                 'id': ft.transfer_id,
+                'account_name': ft_account_name,
+                'account_number': ft_account_number,
+                'bank_name': ft_bank_name,
             })
         
         # Sort all transactions by date (most recent first)
@@ -1571,7 +1594,7 @@ class WalletView(TemplateView):
         # Get Chart of Accounts for the purpose dropdown
         from loan.models import ChartOfAccount
         context['chart_of_accounts'] = ChartOfAccount.objects.all().order_by('main_type', 'sl_no', 'head_of_account')
-
+        context['hq_wallets'] = HeadquartersWallet.objects.all().order_by('type', 'bank_name', 'account_number')
         context['accounts'] = BranchAccount.objects.filter(branch_id=branch_id, type='BANK').order_by('account_number', 'bank_name')
         context['branch_employees'] = BranchEmployee.objects.filter(branch_id=branch_id).order_by('employee_id')
         context['total_cash'] = BranchAccount.objects.filter(branch_id=branch_id, type='CASH').aggregate(total_cash=Sum('current_balance'))['total_cash'] or Decimal('0.00')
@@ -1646,6 +1669,8 @@ class MoneyTransferToHQAPI(APIView):
                         # Deduct from cash account
                         cash_account.current_balance = (Decimal(cash_account.current_balance) - amount).quantize(Decimal('0.01'))
                         cash_account.save(update_fields=['current_balance', 'updated_at'])
+                        # Track selected account for transaction linking
+                        selected_account = cash_account
                         
                     except BranchAccount.DoesNotExist:
                         return Response({'detail': 'Cash account not found for this branch.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -1665,6 +1690,8 @@ class MoneyTransferToHQAPI(APIView):
                         # Deduct from bank account
                         bank_account.current_balance = (Decimal(bank_account.current_balance) - amount).quantize(Decimal('0.01'))
                         bank_account.save(update_fields=['current_balance', 'updated_at'])
+                        # Track selected account for transaction linking
+                        selected_account = bank_account
                         
                     except BranchAccount.DoesNotExist:
                         return Response({'detail': 'Bank account not found or does not belong to this branch.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -1674,6 +1701,7 @@ class MoneyTransferToHQAPI(APIView):
                 # Create BranchTransaction as DEBIT with purpose OTHER and description
                 bt = BranchTransaction.objects.create(
                     branch=branch,
+                    branch_account=selected_account if 'selected_account' in locals() else None,
                     disbursement_log=None,
                     mode=payment_mode,
                     bank_payment_method=bank_payment_method,
@@ -1739,144 +1767,6 @@ class MoneyTransferToHQAPI(APIView):
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-# class MoneyTransfer(APIView):
-#     def post(self, request, *args, **kwargs):
-#         logged_user_id = request.session.get('logged_user_id')
-
-#         if not logged_user_id:
-#             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
-        
-#         try:
-#             branch_employee = BranchEmployee.objects.get(id=logged_user_id)
-#             branch = branch_employee.branch
-            
-#             data = request.data if hasattr(request, 'data') else request.POST
-
-#             transaction_type = data.get('transaction_type')
-#             amount = data.get('amount')
-#             purpose = data.get('purpose')
-#             transfer_to_from = data.get('transfer_to_from')
-#             note = data.get('note')
-#             payment_mode = data.get('paymentMode')
-#             bank_payment_method = data.get('bankPaymentMethod')
-#             account_id = data.get('account_id')
-            
-#             if amount is None or str(amount).strip() == '':
-#                 return Response({'detail': 'Amount is required.'}, status=status.HTTP_400_BAD_REQUEST)
-#             try:
-#                 amount = Decimal(str(amount)).quantize(Decimal('0.01'))
-#             except Exception:
-#                 return Response({'detail': 'Invalid amount.'}, status=status.HTTP_400_BAD_REQUEST)
-#             if amount <= Decimal('0.00'):
-#                 return Response({'detail': 'Amount must be greater than 0.'}, status=status.HTTP_400_BAD_REQUEST)
-            
-#             if purpose is None or str(purpose).strip() == '':
-#                 return Response({'detail': 'Purpose is required.'}, status=status.HTTP_400_BAD_REQUEST)
-#             try:
-#                 purpose_account = ChartOfAccount.objects.get(id=purpose)
-#             except ChartOfAccount.DoesNotExist:
-#                 return Response({'detail': 'Invalid purpose selected.'}, status=status.HTTP_400_BAD_REQUEST)
-
-#             if transfer_to_from is None or str(transfer_to_from).strip() == '':
-#                 return Response({'detail': 'Transfer to/from is required.'}, status=status.HTTP_400_BAD_REQUEST)
-            
-#             if transaction_type is None or str(transaction_type).strip() == '':
-#                 return Response({'detail': 'Transaction type is required.'}, status=status.HTTP_400_BAD_REQUEST)
-            
-#             if transaction_type not in ['debit', 'credit']:
-#                 return Response({'detail': 'Invalid transaction type.'}, status=status.HTTP_400_BAD_REQUEST)
-
-#             if not payment_mode:
-#                 return Response({'detail': 'Payment mode is required.'}, status=status.HTTP_400_BAD_REQUEST)
-            
-#             # Only require bank_payment_method for bank transactions
-#             if payment_mode.lower() == 'bank' and not bank_payment_method:
-#                 return Response({'detail': 'Bank payment method is required for bank transactions.'}, status=status.HTTP_400_BAD_REQUEST)
-            
-#             with transaction.atomic():
-#                 branch.refresh_from_db()
-#                 if transaction_type == 'debit' and branch.wallet_balance < amount:
-#                     return Response({'detail': 'Insufficient wallet balance.'}, status=status.HTTP_400_BAD_REQUEST) 
-                
-#                 BranchTransaction.objects.create(
-#                     branch=branch,
-#                     transaction_type=transaction_type,
-#                     amount=amount,
-#                     purpose=purpose_account.head_of_account,
-#                     code=purpose_account.code,
-#                     mode=payment_mode,
-#                     bank_payment_method=bank_payment_method,
-#                     # transfer_to_from=transfer_to_from,
-#                     description=f"{purpose_account.head_of_account} - " + (note),
-#                     created_by=branch_employee,
-#                 )
-                
-#                 if transaction_type == 'debit':
-#                     branch.wallet_balance = (Decimal(branch.wallet_balance) - amount).quantize(Decimal('0.01'))
-#                 elif transaction_type == 'credit':
-#                     branch.wallet_balance = (Decimal(branch.wallet_balance) + amount).quantize(Decimal('0.01'))
-#                 branch.save(update_fields=['wallet_balance', 'wallet_updated'])
-                
-#                 # --- Handle Cash or Bank Transactions ---
-#                 if payment_mode.lower() == 'cash':
-#                     cash_payment_method = 'cash'
-#                     # FIX: Check if cash account already exists and update it, otherwise create new
-#                     cash_account, created = BranchAccount.objects.get_or_create(
-#                         branch=branch,
-#                         type='CASH',
-#                         account_number='CASH',
-#                         defaults={
-#                             'name': 'Cash Account',
-#                             'bank_name': '-',
-#                             'current_balance': Decimal('0.00'),
-#                             'created_by': branch_employee,
-#                             'updated_by': branch_employee
-#                         }
-#                     )
-
-#                     # Update the existing cash account balance
-#                     if transaction_type == 'credit':
-#                         cash_account.current_balance = (cash_account.current_balance + amount).quantize(Decimal('0.01'))
-#                     elif transaction_type == 'debit':
-#                         cash_account.current_balance = (cash_account.current_balance - amount).quantize(Decimal('0.01'))
-                    
-#                     # Update transaction ID and timestamp
-#                     cash_account.updated_by = branch_employee
-#                     cash_account.save(update_fields=['current_balance', 'updated_at', 'updated_by'])
-
-#                 elif payment_mode.lower() == 'bank':
-#                     if not account_id:
-#                         return Response({'detail': 'Account ID required for bank transaction.'}, status=status.HTTP_400_BAD_REQUEST)
-#                     try:
-#                         bank_account = BranchAccount.objects.get(id=account_id, type='BANK', branch=branch)
-#                     except BranchAccount.DoesNotExist:
-#                         return Response({'detail': 'Bank account not found.'}, status=status.HTTP_404_NOT_FOUND)
-
-#                     # Update bank account balance
-#                     if transaction_type == 'debit':
-#                         if bank_account.current_balance < amount:
-#                             return Response({'detail': 'Insufficient bank balance.'}, status=status.HTTP_400_BAD_REQUEST)
-#                         bank_account.current_balance = (bank_account.current_balance - amount).quantize(Decimal('0.01'))
-#                     elif transaction_type == 'credit':
-#                         bank_account.current_balance = (bank_account.current_balance + amount).quantize(Decimal('0.01'))
-
-#                     # Save the bank transaction method (cheque / UPI etc.)
-#                     bank_account.updated_by = branch_employee
-#                     bank_account.save(update_fields=['current_balance', 'updated_at', 'updated_by'])
-
-
-#             return Response({
-#                 'success': True,
-#                 'message': 'Transaction successful.',
-#                 'new_balance': str(branch.wallet_balance),
-#             }, status=status.HTTP_200_OK)
-            
-#         except BranchEmployee.DoesNotExist:
-#             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
-#         except Exception as e:
-#             return Response({'detail': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class MoneyTransfer(APIView):

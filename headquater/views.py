@@ -44,6 +44,7 @@ except ImportError:
 import json
 import csv
 from io import StringIO
+from decimal import Decimal
 
 User = get_user_model()
 
@@ -825,8 +826,22 @@ def register_branch(request):
                     manager.created_by = request.user.id
 
                     try:
-                        branch.save()
-                        manager.save()
+                        with transaction.atomic():
+                            branch.save()
+                            manager.save()
+                            # Ensure default CASH account for this branch
+                            BranchAccount.objects.get_or_create(
+                                branch=branch,
+                                type='CASH',
+                                defaults={
+                                    'name': 'Cash',
+                                    'bank_name': 'Cash',
+                                    'account_number': '',
+                                    'current_balance': Decimal('0.00'),
+                                    'created_by': manager,
+                                    'updated_by': manager,
+                                }
+                            )
                     except Exception as manager_error:
                         logger = logging.getLogger(__name__)
                         logger.error(f'Error saving branch manager: {manager_error}', exc_info=True)
@@ -2224,11 +2239,16 @@ class HQWallet(LoginRequiredMixin, View):
     transfer_form_class = BranchTransferForm
 
     def get(self, request, *args, **kwargs):
-        wallet, _ = HeadquartersWallet.objects.get_or_create(defaults={'balance': 0.00})
-        
+        # NOTE: Multiple HQ accounts can exist (CASH and BANK). Do not assume a singleton wallet.
+        # Ensure a default CASH HQ account exists for cash transfers
+        if not HeadquartersWallet.objects.filter(type='CASH').exists():
+            HeadquartersWallet.objects.get_or_create(type='CASH', defaults={'name': 'Cash', 'balance': 0.00})
+        # Initialize balance form
+        balance_form = self.balance_form_class(user=request.user)
+
         # Get recent transactions
         hq_transactions = HeadquartersTransactions.objects.select_related('wallet') \
-                                                      .order_by('-transaction_date')[:50]
+                                                     .order_by('-transaction_date')[:50]
         
         # NEW APPROACH: Get branch names through FundTransfers -> BranchTransaction
         try:
@@ -2272,9 +2292,6 @@ class HQWallet(LoginRequiredMixin, View):
                 tx.branch_name = None
                 tx.branch_id = None
         
-        # Initialize balance form
-        balance_form = self.balance_form_class(user=request.user)
-
         # Handle branch selection from GET parameters or session
         selected_branch = None
         branch_id = request.GET.get('branch') or request.session.get('selected_branch')
@@ -2291,10 +2308,13 @@ class HQWallet(LoginRequiredMixin, View):
         
         # Initialize transfer form with session data if available
         transfer_form_data = request.session.pop('transfer_form_data', None)
+        # Ensure a default CASH HQ account exists before initializing transfer form
+        if not HeadquartersWallet.objects.filter(type='CASH').exists():
+            HeadquartersWallet.objects.get_or_create(type='CASH', defaults={'name': 'Cash', 'balance': 0.00})
         transfer_form = self.transfer_form_class(
             data=transfer_form_data,
             request=request,
-            wallet=wallet,
+            wallet=None,
             selected_branch=selected_branch 
         )
 
@@ -2319,13 +2339,16 @@ class HQWallet(LoginRequiredMixin, View):
         ).order_by('-transfer_date')[:10]
         
         # Calculate monthly income and expenses
-        from django.db.models import Sum
+        from django.db.models import Sum, Max, Min
         from datetime import datetime, timedelta
         
         # Get the first day of current month
         today = datetime.now().date()
         first_day_of_month = today.replace(day=1)
         
+        # Total balances by account type
+        cash_balance = HeadquartersWallet.objects.filter(type='CASH').aggregate(total=Sum('balance'))['total'] or 0.00
+        account_balance = HeadquartersWallet.objects.filter(type='BANK').aggregate(total=Sum('balance'))['total'] or 0.00
         # Calculate monthly income (credits)
         monthly_income = HeadquartersTransactions.objects.filter(
             transaction_type='credit',
@@ -2337,18 +2360,47 @@ class HQWallet(LoginRequiredMixin, View):
             transaction_type='debit',
             transaction_date__date__gte=first_day_of_month
         ).aggregate(total=Sum('amount'))['total'] or 0.00
+
+        # Compute wallet summary across all HQ accounts
+        aggregates = HeadquartersWallet.objects.aggregate(
+            total_balance=Sum('balance'),
+            last_updated=Max('last_updated'),
+            created_at=Min('created_at'),
+        )
+        wallet_summary = {
+            'wallet_id': 'SUMMARY',
+            'balance': float(aggregates['total_balance'] or 0.00),
+            'last_updated': aggregates['last_updated'],
+            'created_at': aggregates['created_at'],
+        }
         
+        # Build HQ BANK accounts payload
+        bank_qs = HeadquartersWallet.objects.filter(type='BANK')
+        bank_accounts = []
+        for acc in bank_qs:
+            bank_accounts.append({
+                'wallet_id': str(acc.wallet_id),
+                'name': acc.name or '',
+                'bank_name': acc.bank_name or '',
+                'account_number': acc.account_number or '',
+                'balance': float(acc.balance or 0),
+                'last_updated': acc.last_updated.isoformat() if acc.last_updated else ''
+            })
+
         # Prepare context
         context = {
-            'wallet': wallet,
+            'wallet': wallet_summary,
             'form': balance_form,
             'transfer_form': transfer_form,
             'hqtransaction': hq_transactions,
             'recent_transfers': recent_transfers,
+            'cash_balance': float(cash_balance),
+            'account_balance': float(account_balance),
             'monthly_income': float(monthly_income) if monthly_income else 0.00,
             'monthly_expenses': float(monthly_expenses) if monthly_expenses else 0.00,
             'selected_branch_id': selected_branch.branch_id if selected_branch else None, 
             'all_accounts_json': json.dumps(accounts_data), 
+            'hq_bank_accounts_json': json.dumps(bank_accounts),
             'hq_wallet_form': HeadquartersWalletForm(),
         }
         
@@ -2368,15 +2420,62 @@ class HQWallet(LoginRequiredMixin, View):
             messages.error(request, 'You do not have permission to perform this action.')
             return redirect('hq:wallet')
 
-        wallet, _ = HeadquartersWallet.objects.get_or_create(
-            defaults={'balance': 0.00}
-        )
+        wallet = None  # No singleton wallet; operations will use the selected hq_account
 
         # Check which form was submitted
+        if 'hq_add_account' in request.POST:
+            return self._handle_add_account(request)
         if 'transfer_submit' in request.POST:
             return self._handle_transfer(request, wallet)
         else:
             return self._handle_balance_update(request, wallet)
+    
+    def _handle_add_account(self, request):
+        is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        form = HeadquartersWalletForm(request.POST)
+        if form.is_valid():
+            try:
+                name = form.cleaned_data.get('name')
+                bank_name = form.cleaned_data.get('bank_name')
+                account_number = form.cleaned_data.get('account_number')
+                # Infer type: if bank fields present -> BANK else CASH
+                inferred_type = 'BANK' if (bank_name or account_number) else 'CASH'
+
+                wallet = HeadquartersWallet.objects.create(
+                    type=inferred_type,
+                    name=name,
+                    bank_name=bank_name if inferred_type == 'BANK' else None,
+                    account_number=account_number if inferred_type == 'BANK' else None,
+                    balance=0.00
+                )
+
+                msg = f"HQ account created: {wallet.name or wallet.get_type_display()} ({wallet.wallet_id})"
+                if is_ajax:
+                    return JsonResponse({
+                        'success': True,
+                        'message': msg,
+                        'wallet': {
+                            'wallet_id': wallet.wallet_id,
+                            'type': wallet.type,
+                            'label': f"{wallet.bank_name} - {wallet.account_number}" if wallet.type == 'BANK' else 'Cash'
+                        }
+                    })
+                messages.success(request, msg)
+                return redirect('hq:wallet')
+            except Exception as e:
+                logger = logging.getLogger(__name__)
+                logger.error(f"Error creating HQ account: {str(e)}")
+                err = 'Failed to create HQ account. Please try again.'
+                if is_ajax:
+                    return JsonResponse({'success': False, 'message': err}, status=500)
+                messages.error(request, err)
+                return redirect('hq:wallet')
+        else:
+            err = 'Invalid account data. Please check inputs.'
+            if is_ajax:
+                return JsonResponse({'success': False, 'message': err, 'errors': form.errors}, status=400)
+            messages.error(request, err)
+            return redirect('hq:wallet')
     
     def _handle_balance_update(self, request, wallet):
         """Handle wallet balance update (deposit/withdraw)"""
@@ -2391,7 +2490,10 @@ class HQWallet(LoginRequiredMixin, View):
                 purpose_account = form.cleaned_data.get('purpose_account')
                 reference_number = form.cleaned_data.get('reference_number')
                 proof_document = request.FILES.get('proof_document')
+                hq_account = form.cleaned_data.get('hq_account')
 
+                # Fallback to default wallet if none selected (should not happen due to required=True)
+                target_wallet = hq_account or wallet
 
                 # Get purpose from the selected Chart of Account
                 purpose = f"{purpose_account.head_of_account}" if purpose_account else "Manual transaction"
@@ -2407,12 +2509,12 @@ class HQWallet(LoginRequiredMixin, View):
                 composed_description = " - ".join(desc_parts) if desc_parts else ''
                 
                 with transaction.atomic():
-                    # Update wallet balance
+                    # Update selected wallet balance
                     if transaction_type == 'credit':
-                        wallet.balance += amount
-                        success_message = f'Successfully deposited ₹{amount:,.2f} to HQ wallet.'
+                        target_wallet.balance += amount
+                        success_message = f'Successfully deposited ₹{amount:,.2f} to HQ account.'
                     else:  # debit
-                        if wallet.balance < amount:
+                        if target_wallet.balance < amount:
                             error_msg = 'Insufficient balance for this transaction.'
                             if is_ajax:
                                 return JsonResponse({
@@ -2420,16 +2522,16 @@ class HQWallet(LoginRequiredMixin, View):
                                     'message': error_msg
                                 }, status=400)
                             messages.error(request, error_msg)
-                            return self._render_wallet_page(request, wallet, form=form)
-                        wallet.balance -= amount
-                        success_message = f'Successfully withdrew ₹{amount:,.2f} from HQ wallet.'
+                            return self._render_wallet_page(request, target_wallet, form=form)
+                        target_wallet.balance -= amount
+                        success_message = f'Successfully withdrew ₹{amount:,.2f} from HQ account.'
                     
                     # Save wallet with updated balance
-                    wallet.save()
+                    target_wallet.save()
                     
                     # Create transaction record
                     hq_transaction = HeadquartersTransactions.objects.create(
-                        wallet=wallet,
+                        wallet=target_wallet,
                         transaction_type=transaction_type,
                         amount=amount,
                         description=composed_description or description_notes or None,
@@ -2440,13 +2542,13 @@ class HQWallet(LoginRequiredMixin, View):
                         created_by=request.user
                     )
                     
-                    full_message = f'{success_message} New balance: ₹{wallet.balance:,.2f}'
+                    full_message = f'{success_message} New balance: ₹{target_wallet.balance:,.2f}'
                     
                     if is_ajax:
                         return JsonResponse({
                             'success': True,
                             'message': full_message,
-                            'new_balance': str(wallet.balance)
+                            'new_balance': str(target_wallet.balance)
                         })
                         
                     messages.success(request, full_message)
@@ -2469,7 +2571,7 @@ class HQWallet(LoginRequiredMixin, View):
         if is_ajax:
             return JsonResponse({
                 'success': False,
-                'message': 'Invalid form data. Please check your input.',
+                'message': 'Please check your input.',
                 'errors': form.errors
             }, status=400)
             
@@ -2488,6 +2590,9 @@ class HQWallet(LoginRequiredMixin, View):
             except Branch.DoesNotExist:
                 selected_branch = None
 
+        # Ensure a default CASH HQ account exists before binding transfer form
+        if not HeadquartersWallet.objects.filter(type='CASH').exists():
+            HeadquartersWallet.objects.get_or_create(type='CASH', defaults={'name': 'Cash', 'balance': 0.00})
         transfer_form = self.transfer_form_class(
             request.POST,
             request=request,
@@ -2503,6 +2608,7 @@ class HQWallet(LoginRequiredMixin, View):
                 payment_mode = transfer_form.cleaned_data.get('payment_mode')
                 bank_method = transfer_form.cleaned_data.get('transfer_bank_payment_method')
                 purpose_account = transfer_form.cleaned_data.get('purpose_account')
+                hq_account = transfer_form.cleaned_data.get('hq_account')
 
                 # Use the Chart of Account head_of_account as the purpose
                 purpose = purpose_account.head_of_account if purpose_account else "Fund Transfer"
@@ -2515,8 +2621,8 @@ class HQWallet(LoginRequiredMixin, View):
                 description_text = f"Transfer to {branch.branch_name}: {mode_desc}: {purpose}"
                 
                 with transaction.atomic():
-                    # 1. Verify HQ wallet balance (double check)
-                    if wallet.balance < amount:
+                    # 1. Verify selected HQ account balance (double check)
+                    if not hq_account or hq_account.balance < amount:
                         error_msg = 'Insufficient balance for this transfer.'
                         if is_ajax:
                             return JsonResponse({
@@ -2526,9 +2632,9 @@ class HQWallet(LoginRequiredMixin, View):
                         messages.error(request, error_msg)
                         return redirect('hq:wallet')
                     
-                    # 2. Create HQ transaction record (debit)
+                    # 2. Create HQ transaction record (debit) on selected HQ account
                     hq_transaction = HeadquartersTransactions.objects.create(
-                        wallet=wallet,
+                        wallet=hq_account,
                         transaction_type='debit',
                         amount=amount,
                         description=description_text,
@@ -2537,9 +2643,9 @@ class HQWallet(LoginRequiredMixin, View):
                         created_by=request.user
                     )
                     
-                    # 3. Update HQ wallet balance
-                    wallet.balance -= amount
-                    wallet.save(update_fields=['balance'])
+                    # 3. Update selected HQ account balance
+                    hq_account.balance -= amount
+                    hq_account.save(update_fields=['balance'])
                     
                     # 4. Update branch wallet balance
                     branch.wallet_balance = (branch.wallet_balance or 0) + amount
@@ -2589,13 +2695,13 @@ class HQWallet(LoginRequiredMixin, View):
                     if request.session.get('transfer_form_data'):
                         del request.session['transfer_form_data']
                     
-                    success_msg = f'Successfully transferred ₹{amount:,.2f} to {branch.branch_name}. New balance: ₹{wallet.balance:,.2f}'
+                    success_msg = f'Successfully transferred ₹{amount:,.2f} to {branch.branch_name}. New balance: ₹{hq_account.balance:,.2f}'
                     
                     if is_ajax:
                         return JsonResponse({
                             'success': True,
                             'message': success_msg,
-                            'new_balance': str(wallet.balance)
+                            'new_balance': str(hq_account.balance)
                         })
                         
                     messages.success(request, success_msg)
@@ -2625,7 +2731,7 @@ class HQWallet(LoginRequiredMixin, View):
         if is_ajax:
             return JsonResponse({
                 'success': False,
-                'message': 'Invalid form data. Please check your input.',
+                'message': 'Please check your input.',
                 'errors': transfer_form.errors
             }, status=400)
             
@@ -2685,7 +2791,7 @@ class HQWallet(LoginRequiredMixin, View):
         ).order_by('-transfer_date')[:10]
         
         # Calculate monthly income and expenses
-        from django.db.models import Sum
+        from django.db.models import Sum, Max, Min
         from datetime import datetime
         
         # Get the first day of current month
@@ -2703,21 +2809,57 @@ class HQWallet(LoginRequiredMixin, View):
             transaction_type='debit',
             transaction_date__date__gte=first_day_of_month
         ).aggregate(total=Sum('amount'))['total'] or 0.00
+
+        # Totals for CASH and BANK wallets
+        cash_balance = HeadquartersWallet.objects.filter(type='CASH').aggregate(total=Sum('balance'))['total'] or 0.00
+        account_balance = HeadquartersWallet.objects.filter(type='BANK').aggregate(total=Sum('balance'))['total'] or 0.00
             
-        context = {
-            'wallet': {
+        # Build wallet context: if a concrete wallet passed, use it; else compute summary
+        if wallet is not None:
+            wallet_ctx = {
                 'wallet_id': wallet.wallet_id,
                 'balance': float(wallet.balance) if wallet.balance is not None else 0.00,
                 'last_updated': wallet.last_updated,
                 'created_at': wallet.created_at
-            },
+            }
+        else:
+            aggregates = HeadquartersWallet.objects.aggregate(
+                total_balance=Sum('balance'),
+                last_updated=Max('last_updated'),
+                created_at=Min('created_at'),
+            )
+            wallet_ctx = {
+                'wallet_id': 'SUMMARY',
+                'balance': float(aggregates['total_balance'] or 0.00),
+                'last_updated': aggregates['last_updated'],
+                'created_at': aggregates['created_at'],
+            }
+        
+        # Build HQ BANK accounts payload
+        bank_qs = HeadquartersWallet.objects.filter(type='BANK')
+        bank_accounts = []
+        for acc in bank_qs:
+            bank_accounts.append({
+                'wallet_id': str(acc.wallet_id),
+                'name': acc.name or '',
+                'bank_name': acc.bank_name or '',
+                'account_number': acc.account_number or '',
+                'balance': float(acc.balance or 0),
+                'last_updated': acc.last_updated.isoformat() if acc.last_updated else ''
+            })
+
+        context = {
+            'wallet': wallet_ctx,
             'form': form,
             'transfer_form': transfer_form,
             'hqtransaction': hq_transactions,
             'recent_transfers': recent_transfers,
+            'cash_balance': float(cash_balance),
+            'account_balance': float(account_balance),
             'monthly_income': float(monthly_income) if monthly_income else 0.00,
             'monthly_expenses': float(monthly_expenses) if monthly_expenses else 0.00,
             'selected_branch_id': selected_branch.branch_id if selected_branch else None,
+            'hq_bank_accounts_json': json.dumps(bank_accounts),
         }
         return render(request, self.template_name, context)
 

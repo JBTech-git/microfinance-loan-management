@@ -786,6 +786,21 @@ class HeadquartersWalletForm(forms.ModelForm):
             }),
         }
 
+# Choice field to render HQ accounts nicely in selects
+class HQAccountChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        if getattr(obj, 'type', '') == 'BANK':
+            bank = (obj.bank_name or '').strip()
+            acc = (obj.account_number or '').strip()
+            if bank and acc:
+                return f"{bank} - {acc}"
+            if bank:
+                return bank
+            if acc:
+                return acc
+            return "Bank Account"
+        return "Cash"
+
 class WalletBalanceForm(forms.ModelForm):
     TRANSACTION_TYPES = [
         ('credit', 'Credit'),
@@ -796,6 +811,17 @@ class WalletBalanceForm(forms.ModelForm):
         choices=TRANSACTION_TYPES,
         widget=forms.Select(attrs={
             'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+        })
+    )
+
+    # Select which HQ account to credit (Cash or specific Bank)
+    hq_account = HQAccountChoiceField(
+        queryset=HeadquartersWallet.objects.all().order_by('type', 'bank_name', 'account_number'),
+        required=True,
+        label='HQ Account',
+        widget=forms.Select(attrs={
+            'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            'id': 'id_hq_balance_account',
         })
     )
     
@@ -885,6 +911,21 @@ class WalletBalanceForm(forms.ModelForm):
         return cleaned_data
 
 
+# class HQAccountChoiceField(forms.ModelChoiceField):
+#     def label_from_instance(self, obj):
+#         if getattr(obj, 'type', '') == 'BANK':
+#             bank = (obj.bank_name or '').strip()
+#             acc = (obj.account_number or '').strip()
+#             if bank and acc:
+#                 return f"{bank} - {acc}"
+#             if bank:
+#                 return bank
+#             if acc:
+#                 return acc
+#             return "Bank Account"
+#         # Default for CASH or others
+#         return "Cash"
+
 class BranchTransferForm(forms.ModelForm):
     branch = forms.ModelChoiceField(
         queryset=Branch.objects.none(),  # Will be set in __init__
@@ -893,6 +934,17 @@ class BranchTransferForm(forms.ModelForm):
             'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
         }),
         empty_label="Select a branch"
+    )
+
+    # New: HQ account selection (with formatted labels)
+    hq_account = HQAccountChoiceField(
+        queryset=HeadquartersWallet.objects.all().order_by('type', 'bank_name', 'account_number'),
+        required=True,
+        label='HQ Account',
+        widget=forms.Select(attrs={
+            'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            'id': 'id_hq_account',
+        })
     )
 
     # Payment mode select
@@ -963,6 +1015,11 @@ class BranchTransferForm(forms.ModelForm):
         if 'branch' in self.fields:
             self.fields['branch'].queryset = Branch.objects.filter(status=True).order_by('branch_id', 'branch_name')
         
+        # Keep all HQ accounts available in the select to avoid invalid choice errors.
+        # We will enforce alignment with payment mode in clean().
+        if 'hq_account' in self.fields:
+            self.fields['hq_account'].queryset = HeadquartersWallet.objects.all().order_by('type', 'bank_name', 'account_number')
+        
         # Set accounts based on selected branch
         if 'accounts' in self.fields:
             if selected_branch:
@@ -975,8 +1032,7 @@ class BranchTransferForm(forms.ModelForm):
                     
                 self.fields['accounts'].queryset = BranchAccount.objects.filter(
                     branch_id=branch_identifier,
-                    type='BANK'
-                ).order_by('bank_name', 'account_number')
+                ).order_by('type', 'bank_name', 'account_number')
             else:
                 self.fields['accounts'].queryset = BranchAccount.objects.none()
             
@@ -993,22 +1049,29 @@ class BranchTransferForm(forms.ModelForm):
         amount = self.cleaned_data.get('amount')
         if amount is not None and amount <= 0:
             raise forms.ValidationError("Transfer amount must be greater than zero.")
-            
-        if self.wallet and amount > self.wallet.balance:
-            raise forms.ValidationError("Insufficient balance in HQ wallet.")
-            
         return amount
         
     def clean(self):
         cleaned_data = super().clean()
         if not self.wallet:
-            raise forms.ValidationError("Wallet information is missing.")
+            # Keep for consistency with existing code; not strictly required anymore
+            pass
 
         # Conditional validation based on payment mode
         branch = cleaned_data.get('branch')
         account = cleaned_data.get('accounts')
         payment_mode = cleaned_data.get('payment_mode')
         bank_method = cleaned_data.get('transfer_bank_payment_method')
+        hq_account = cleaned_data.get('hq_account')
+        amount = cleaned_data.get('amount')
+
+        # Validate HQ account is present
+        if not hq_account:
+            self.add_error('hq_account', 'Please select an HQ account.')
+        else:
+            # Balance check only; allow any HQ account type with any payment mode
+            if amount is not None and hq_account and hq_account.balance is not None and amount > hq_account.balance:
+                self.add_error('amount', 'Insufficient balance in the selected HQ account.')
 
         # Validate that account belongs to selected branch when provided
         if branch and account:
