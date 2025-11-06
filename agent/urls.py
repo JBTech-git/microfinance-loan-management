@@ -13,12 +13,12 @@ from loan.views import ( LoanApplicationView, NewLoanApplication,
  LoanApplicationEdit, NewLoanApplicationAPI, AgentApplicationDetailView, DocumentReuploadAPI,
  LoanRejectApplication, LoanApproveApplication, LoanDocumentRequest, LoanApplicationAPI,
 LoanDocumentRequestAPI, LoanRejectApplicationAPI, LoanApproveApplicationAPI, AgentApplicationDetailAPI, 
-ApplicationTrackingAPI, LoanCategoryListAPI, LoanTenureListAPI, EmiCollectView, EmiCollectionListAPIView,
+ApplicationTrackingAPI, LoanCategoryListAPI, LoanTenureListAPI, OverdueEmiCollectView, EmiCollectView, EmiCollectionListAPIView,
 EmiCollectedAPIView, GetEmiCollectionDetailAPI, EmiLateFeeAPIView,
 AgentEmiStatementAPIView, AgentLoanEmiCollectedAPIView, AgentLoanRemainingAPIView,
 SaveDraftAPI, GetDraftAPI, DeleteDraftAPI,
 )
-
+from loan.viewsapi import *
 app_name = 'agent'
 
 # handler403 = permission_denied_view
@@ -72,7 +72,10 @@ urlpatterns += [
 
 # for EMI collection #
 urlpatterns += [
+    path('overdue-emi', OverdueEmiCollectView.as_view(), name='overdue_emi'),
     path('emi-collect/', EmiCollectView.as_view(), name='emi_collect_view'),
+
+    path('api/overdue-emis/', OverdueEmiList.as_view(), name='api_overdue_emis'),
     path('api/emi-collection-list/', EmiCollectionListAPIView.as_view(), name='api_emi_collection_List'),
     path('api/emi-collected/', EmiCollectedAPIView.as_view(), name='api_emi_collected'),
     path('api/emi-collected-detail/', GetEmiCollectionDetailAPI.as_view(), name='api_emi_collected_details'),
