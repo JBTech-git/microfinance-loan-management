@@ -31,6 +31,27 @@
                     </svg>
                     Transfer to Branch
                 </button>
+                <div class="relative">
+                    <button id="menuButton" type="button" onclick="toggleMenu()"
+                      class="p-2 rounded-lg bg-gray-200 hover:bg-gray-300 dark:bg-gray-800 dark:hover:bg-gray-700 transition flex items-center justify-center">
+                      <!-- Larger Vertical Ellipsis Icon -->
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-700 dark:text-gray-300" viewBox="0 0 24 24"
+                        fill="currentColor">
+                        <path
+                          d="M12 5a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm0 9a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm0 9a1.5 1.5 0 110-3 1.5 1.5 0 010 3z" />
+                      </svg>
+                    </button>
+                
+                    <!-- Dropdown Menu -->
+                    <div id="menuDropdown"
+                      class="hidden absolute right-0 mt-2 w-max-content bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-100 dark:border-gray-700 z-50">
+                      <ul class="py-1 text-sm text-gray-700 dark:text-gray-200">
+                        <li><a href="#" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700" onclick="openAddAccountModal()">Add Account</a></li>
+                        <!-- <li><a href="#" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700">Export Data</a></li>
+                        <li><a href="#" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700">Settings</a></li> -->
+                      </ul>
+                    </div>
+                </div>
             </div>
         </div>
         
@@ -379,6 +400,39 @@
                         <p class="mt-1 text-sm text-red-600">{{ transfer_form.branch.errors.0 }}</p>
                     {% endif %}
                 </div>
+
+                <!-- Payment Mode -->
+                <div id="paymentModeContainer">
+                    <label for="{{ transfer_form.payment_mode.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {{ transfer_form.payment_mode.label }}
+                    </label>
+                    {{ transfer_form.payment_mode }}
+                    {% if transfer_form.payment_mode.errors %}
+                        <p class="mt-1 text-sm text-red-600">{{ transfer_form.payment_mode.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Bank Method (only when Bank) -->
+                <div id="bankMethodContainer" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {{ transfer_form.transfer_bank_payment_method.label }}
+                    </label>
+                    {{ transfer_form.transfer_bank_payment_method }}
+                    {% if transfer_form.transfer_bank_payment_method.errors %}
+                        <p class="mt-1 text-sm text-red-600">{{ transfer_form.transfer_bank_payment_method.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                
+                <!-- Accounts (hidden on Cash) -->
+                <div id="accountsContainer" class="hidden">
+                    <label for="{{ transfer_form.accounts.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        {{ transfer_form.accounts.label }}
+                    </label>
+                    {{ transfer_form.accounts }}
+                    {% if transfer_form.accounts.errors %}
+                        <p class="mt-1 text-sm text-red-600">{{ transfer_form.accounts.errors.0 }}</p>
+                    {% endif %}
+                </div>
                 
                 <!-- Amount -->
                 <div>
@@ -420,104 +474,205 @@
 </div>
 
     <!-- Add Balance Modal -->
-<div id="balanceModal" class="hidden fixed inset-0 z-99999 bg-gray-400/50 backdrop-blur-[32px] overflow-y-auto h-full w-full flex items-center justify-center">
-    <div class="relative p-5 border w-full max-w-md shadow-lg rounded-2xl bg-white dark:bg-gray-800">
-        <div class="flex justify-between items-center mb-4">
-            <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Add/Update Balance</h3>
-            <button type="button" onclick="closeBalanceModal()" class="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-2xl">&times;</button>
-        </div>
+        <div id="balanceModal" class="hidden fixed inset-0 z-99999 bg-gray-400/50 backdrop-blur-[32px] overflow-y-auto h-full w-full flex items-center justify-center">
+            <div class="relative p-5 border w-full max-w-md shadow-lg rounded-2xl bg-white dark:bg-gray-800">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Add/Update Balance</h3>
+                    <button type="button" onclick="closeBalanceModal()" class="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-2xl">&times;</button>
+                </div>
+                
+                <!-- Form with CSRF and prevent double submission -->
+                <form method="post" action="{% url 'hq:wallet' %}" id="balanceForm" onsubmit="return handleFormSubmit(this);" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <!-- Form Errors -->
+                    {% if form.non_field_errors %}
+                        <div class="mb-4 p-4 bg-red-50 text-red-700 rounded-lg">
+                            {% for error in form.non_field_errors %}
+                                <p>{{ error }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    
+                    <div class="space-y-4">
+                        <!-- Transaction Type -->
+                        <div>
+                            <label for="id_transaction_type" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Transaction Type *
+                            </label>
+                            {{ form.transaction_type }}
+                            {% if form.transaction_type.errors %}
+                                <p class="mt-1 text-sm text-red-600">{{ form.transaction_type.errors.0 }}</p>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Amount -->
+                        <div>
+                            <label for="id_amount" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Amount *
+                            </label>
+                            {{ form.amount }}
+                            {% if form.amount.errors %}
+                                <p class="mt-1 text-sm text-red-600">{{ form.amount.errors.0 }}</p>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Purpose (Chart of Account) - Required -->
+                        <div>
+                            <label for="{{ form.purpose_account.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                {{ form.purpose_account.label }} *
+                            </label>
+                            {{ form.purpose_account }}
+                            {% if form.purpose_account.errors %}
+                                <p class="mt-1 text-sm text-red-600">{{ form.purpose_account.errors.0 }}</p>
+                            {% endif %}
+                        </div>
         
-        <!-- Form with CSRF and prevent double submission -->
-        <form method="post" action="{% url 'hq:wallet' %}" id="balanceForm" onsubmit="return handleFormSubmit(this);" enctype="multipart/form-data">
-            {% csrf_token %}
-            
-            <!-- Form Errors -->
-            {% if form.non_field_errors %}
-                <div class="mb-4 p-4 bg-red-50 text-red-700 rounded-lg">
-                    {% for error in form.non_field_errors %}
-                        <p>{{ error }}</p>
-                    {% endfor %}
-                </div>
-            {% endif %}
-            
-            <div class="space-y-4">
-                <!-- Transaction Type -->
-                <div>
-                    <label for="id_transaction_type" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                        Transaction Type *
-                    </label>
-                    {{ form.transaction_type }}
-                    {% if form.transaction_type.errors %}
-                        <p class="mt-1 text-sm text-red-600">{{ form.transaction_type.errors.0 }}</p>
-                    {% endif %}
-                </div>
-                
-                <!-- Amount -->
-                <div>
-                    <label for="id_amount" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                        Amount *
-                    </label>
-                    {{ form.amount }}
-                    {% if form.amount.errors %}
-                        <p class="mt-1 text-sm text-red-600">{{ form.amount.errors.0 }}</p>
-                    {% endif %}
-                </div>
-                
-                <!-- Purpose (Chart of Account) - Required -->
-                <div>
-                    <label for="{{ form.purpose_account.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                        {{ form.purpose_account.label }} *
-                    </label>
-                    {{ form.purpose_account }}
-                    {% if form.purpose_account.errors %}
-                        <p class="mt-1 text-sm text-red-600">{{ form.purpose_account.errors.0 }}</p>
-                    {% endif %}
-                </div>
-
-                <!-- Optional Reference Number -->
-                <div>
-                    <label for="id_reference_number" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                        Reference Number (Optional)
-                    </label>
-                    {{ form.reference_number }}
-                    {% if form.reference_number.errors %}
-                        <p class="mt-1 text-sm text-red-600">{{ form.reference_number.errors.0 }}</p>
-                    {% endif %}
-                </div>
-                
-                <!-- Optional Proof Document -->
-                <div>
-                    <label for="id_proof_document" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                        Proof Document (Optional)
-                    </label>
-                    {{ form.proof_document }}
-                    <p class="mt-1 text-xs text-gray-500">{{ form.proof_document.help_text }}</p>
-                    {% if form.proof_document.errors %}
-                        <p class="mt-1 text-sm text-red-600">{{ form.proof_document.errors.0 }}</p>
-                    {% endif %}
-                </div>
-                
-                <!-- Description (Additional notes) -->
-                <div>
-                    <label for="id_description" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                        Description (Optional)
-                    </label>
-                    {{ form.description }}
-                    {% if form.description.errors %}
-                        <p class="mt-1 text-sm text-red-600">{{ form.description.errors.0 }}</p>
-                    {% endif %}
-                </div>
-                
-                <!-- Submit Button -->
-                <div class="pt-2">
-                    <button type="submit" class="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-brand-500 hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500">
-                        Process Transaction
-                    </button>
-                </div>
+                        <!-- Optional Reference Number -->
+                        <div>
+                            <label for="id_reference_number" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Reference Number (Optional)
+                            </label>
+                            {{ form.reference_number }}
+                            {% if form.reference_number.errors %}
+                                <p class="mt-1 text-sm text-red-600">{{ form.reference_number.errors.0 }}</p>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Optional Proof Document -->
+                        <div>
+                            <label for="id_proof_document" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Proof Document (Optional)
+                            </label>
+                            {{ form.proof_document }}
+                            <p class="mt-1 text-xs text-gray-500">{{ form.proof_document.help_text }}</p>
+                            {% if form.proof_document.errors %}
+                                <p class="mt-1 text-sm text-red-600">{{ form.proof_document.errors.0 }}</p>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Description (Additional notes) -->
+                        <div>
+                            <label for="id_description" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Description (Optional)
+                            </label>
+                            {{ form.description }}
+                            {% if form.description.errors %}
+                                <p class="mt-1 text-sm text-red-600">{{ form.description.errors.0 }}</p>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Submit Button -->
+                        <div class="pt-2">
+                            <button type="submit" class="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-brand-500 hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500">
+                                Process Transaction
+                            </button>
+                        </div>
+                    </div>
+                </form>
             </div>
-        </form>
-    </div>
-</div>
+        </div>
+
+
+      <!-- Add HQ Account Modal -->
+      <div id="hqAddAccountModal" class="hidden">
+          <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center backdrop-blur-[32px] transition-opacity z-99999 overflow-y-auto"> 
+              <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 w-full max-w-md">
+                  <div class="flex items-center justify-between py-4 border-b border-gray-200 dark:border-gray-700">
+                      <h3 class="text-lg font-medium text-gray-900 dark:text-white">Add Account</h3>
+                      <button type="button" onclick="closeAddAccountModal()"
+                          class="rounded-md bg-white dark:bg-gray-800 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                          <span class="sr-only">Close</span>
+                          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                      </button>
+                  </div>
+                  
+                  <form id="addAccountForm" method="post" action="{% url 'hq:wallet' %}">
+                      {% csrf_token %}
+                      <div class="py-4 max-h-[70vh] overflow-y-auto">
+                          <div class="space-y-4">
+                              {% if hq_wallet_form %}
+                            <!-- HeadquartersWalletForm Fields -->
+                            <div>
+                                <label for="{{ hq_wallet_form.name.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+                                    Account Name *
+                                </label>
+                                {{ hq_wallet_form.name }}
+                                {% if hq_wallet_form.name.errors %}
+                                    <p class="mt-2 text-sm text-red-600 dark:text-red-400">{{ hq_wallet_form.name.errors.0 }}</p>
+                                {% endif %}
+                            </div>
+
+                            <div>
+                                <label for="{{ hq_wallet_form.account_number.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+                                    Account Number *
+                                </label>
+                                {{ hq_wallet_form.account_number }}
+                                {% if hq_wallet_form.account_number.errors %}
+                                    <p class="mt-2 text-sm text-red-600 dark:text-red-400">{{ hq_wallet_form.account_number.errors.0 }}</p>
+                                {% endif %}
+                            </div>
+
+                            <div>
+                                <label for="{{ hq_wallet_form.bank_name.id_for_label }}" class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+                                    Bank Name *
+                                </label>
+                                {{ hq_wallet_form.bank_name }}
+                                {% if hq_wallet_form.bank_name.errors %}
+                                    <p class="mt-2 text-sm text-red-600 dark:text-red-400">{{ hq_wallet_form.bank_name.errors.0 }}</p>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <!-- Fallback to existing markup until form is passed in context -->
+                            <!-- Account Name (fallback) -->
+                            <div>
+                                <label for="accountName" class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+                                    Account Name *
+                                </label>
+                                <input type="text" id="accountName" name="name" required
+                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+                                    placeholder="Enter account name" />
+                            </div>
+
+                            <!-- Account Number (fallback) -->
+                            <div>
+                                <label for="accountNumber" class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+                                    Account Number *
+                                </label>
+                                <input type="text" id="accountNumber" name="account_number" required
+                                    placeholder="Enter account number"
+                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white" />
+                            </div>
+
+                            <!-- Bank Name (fallback) -->
+                            <div>
+                                <label for="bankName" class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+                                    Bank Name *
+                                </label>
+                                <input type="text" id="bankName" name="bank_name" required
+                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+                                    placeholder="Enter bank name" />
+                            </div>
+                            {% endif %}
+                          </div>
+                      </div>
+                      
+                      <div class="flex justify-end gap-2 pt-4">
+                          <button type="button" onclick="closeAddAccountModal()"
+                              class="rounded-md px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 dark:bg-gray-700 dark:text-white dark:border-gray-600">
+                              Cancel
+                          </button>
+                          <button type="submit" id="submitBtn"
+                              class="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800">
+                              Submit
+                          </button>
+                      </div>
+                  </form>
+              </div>
+          </div>
+      </div>
     
     <script>
         // Track if form has been submitted to prevent double submission
@@ -533,6 +688,66 @@
                         this.value = value.toFixed(2);
                     }
                 });
+            }
+
+            // Populate Accounts select based on selected Branch
+            try {
+                const accountsMap = JSON.parse('{{ all_accounts_json|default:"{}"|escapejs }}');
+                const branchSelect = document.getElementById('id_branch');
+                const accountsSelect = document.getElementById('id_accounts');
+                const paymentModeSelect = document.getElementById('id_payment_mode');
+                const accountsContainer = document.getElementById('accountsContainer');
+                const bankMethodContainer = document.getElementById('bankMethodContainer');
+
+                function updatePaymentModeUI() {
+                    const mode = paymentModeSelect ? paymentModeSelect.value : '';
+                    const isBank = mode === 'bank';
+                    if (accountsContainer) accountsContainer.classList.toggle('hidden', !isBank);
+                    if (bankMethodContainer) bankMethodContainer.classList.toggle('hidden', !isBank);
+                    if (accountsSelect && !isBank) {
+                        accountsSelect.value = '';
+                    }
+                }
+
+                function populateAccounts(branchId) {
+                    if (!accountsSelect) return;
+                    const currentVal = accountsSelect.value;
+                    while (accountsSelect.firstChild) accountsSelect.removeChild(accountsSelect.firstChild);
+                    const placeholder = document.createElement('option');
+                    placeholder.value = '';
+                    placeholder.textContent = 'Select an account';
+                    accountsSelect.appendChild(placeholder);
+
+                    const list = accountsMap[String(branchId)] || [];
+                    list.forEach(item => {
+                        const opt = document.createElement('option');
+                        opt.value = item.id;
+                        opt.textContent = item.label;
+                        accountsSelect.appendChild(opt);
+                    });
+
+                    if (currentVal) {
+                        const exists = Array.from(accountsSelect.options).some(o => o.value === currentVal);
+                        if (exists) accountsSelect.value = currentVal;
+                    }
+                }
+
+                if (branchSelect && accountsSelect) {
+                    if (branchSelect.value) {
+                        populateAccounts(branchSelect.value);
+                    } else if ('{{ selected_branch_id|default:"" }}') {
+                        populateAccounts('{{ selected_branch_id|default:"" }}');
+                    }
+                    branchSelect.addEventListener('change', function() {
+                        populateAccounts(this.value);
+                    });
+                }
+
+                if (paymentModeSelect) {
+                    updatePaymentModeUI();
+                    paymentModeSelect.addEventListener('change', updatePaymentModeUI);
+                }
+            } catch (e) {
             }
         });
         
@@ -707,10 +922,18 @@ async function handleTransferSubmit(form) {
         // Client-side validations
         const amountVal = parseFloat((amountInput?.value || '').toString().replace(/,/g, '')) || 0;
         const purposeAccountVal = purposeAccount?.value || '';
-        
+        const branchVal = form.querySelector('select[name="branch"]')?.value || '';
+        const modeVal = form.querySelector('select[name="payment_mode"]')?.value || '';
+        const accountVal = form.querySelector('select[name="accounts"]')?.value || '';
+        const bankMethodVal = form.querySelector('input[name="transfer_bank_payment_method"]:checked')?.value || '';
+
         if (available <= 0) {
             if (amountErr) { amountErr.textContent = 'Insufficient HQ wallet balance.'; amountErr.classList.remove('hidden'); }
             window.showToast('Insufficient HQ wallet balance. Please add funds before transferring.', 'error');
+            return false;
+        }
+        if (!branchVal) {
+            window.showToast('Please select a branch.', 'error');
             return false;
         }
         if (!amountVal || amountVal <= 0) {
@@ -726,6 +949,20 @@ async function handleTransferSubmit(form) {
         if (!purposeAccountVal) {
             window.showToast('Please select a purpose account for this transfer.', 'error');
             return false;
+        }
+        if (!modeVal) {
+            window.showToast('Please select a payment mode.', 'error');
+            return false;
+        }
+        if (modeVal === 'bank') {
+            if (!accountVal) {
+                window.showToast('Please select an account for Bank payment mode.', 'error');
+                return false;
+            }
+            if (!bankMethodVal) {
+                window.showToast('Please select a bank payment method.', 'error');
+                return false;
+            }
         }
         
         // Show loading state
@@ -766,8 +1003,20 @@ async function handleTransferSubmit(form) {
             // Reload the page to update recent transactions
             setTimeout(() => window.location.reload(), 1500);
         } else {
-            // Show error toast
-            window.showToast(data.message || 'Failed to complete transfer. Please try again.', 'error');
+            // Show detailed error toast if available
+            let msg = data.message || 'Failed to complete transfer. Please try again.';
+            if (data.errors) {
+                try {
+                    const parts = [];
+                    Object.entries(data.errors).forEach(([field, errs]) => {
+                        const label = field.replace(/_/g, ' ');
+                        const text = Array.isArray(errs) ? errs.join('; ') : String(errs);
+                        parts.push(`${label}: ${text}`);
+                    });
+                    if (parts.length) msg += `\n` + parts.join('\n');
+                } catch {}
+            }
+            window.showToast(msg, 'error');
             
             // Re-enable submit button
             if (submitBtn) {
@@ -825,6 +1074,36 @@ async function handleTransferSubmit(form) {
                 });
             }
         });
+
+
+        // -------------------Three dot button toggle-------------------///
+        function toggleMenu() {
+          const menu = document.getElementById('menuDropdown');
+          menu.classList.toggle('hidden');
+        }
+
+        window.addEventListener('click', function (e) {
+          const menu = document.getElementById('menuDropdown');
+          const button = document.getElementById('menuButton');
+          if (!button.contains(e.target) && !menu.contains(e.target)) {
+            menu.classList.add('hidden');
+          }
+        });
+
+        // Open/Close Add Account modal
+        function openAddAccountModal() {
+            document.getElementById('hqAddAccountModal').classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            // Clear previous values and errors when opening
+            try {
+                document.getElementById('hqAddAccountForm').reset();
+                clearAddAccountError();
+            } catch (e) {}
+        }
+        function closeAddAccountModal() {
+            document.getElementById('hqAddAccountModal').classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
     </script>
 
 

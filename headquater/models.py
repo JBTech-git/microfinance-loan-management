@@ -5,6 +5,9 @@ from django.conf import settings
 from django.core.files.storage import FileSystemStorage
 import os
 import uuid
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
 # from branch.models import BranchTransaction
 
 class Role(models.Model):
@@ -188,12 +191,31 @@ class Branch(models.Model):
         verbose_name_plural = 'Branches'
 
 
+# Auto-create a CASH HQ wallet when a superuser or HQ admin account is created
+@receiver(post_save, sender=HeadquarterEmployee)
+def ensure_hq_cash_wallet_on_superuser_create(sender, instance, created, **kwargs):
+    if not created:
+        return
+    if instance.is_superuser or getattr(instance, 'is_headquater_admin', False):
+        HeadquartersWallet.objects.get_or_create(
+            type='CASH',
+            defaults={'name': 'Cash', 'balance': 0.00}
+        )
+
+
 class HeadquartersWallet(models.Model):
     def generate_wallet_id():
         return f"HQW-{str(uuid.uuid4())[:8].upper()}"
-    
+
     wallet_id = models.CharField(primary_key=True, max_length=12, default=generate_wallet_id, editable=False)
-    balance = models.DecimalField(max_digits=15, decimal_places=2, default=0.00)
+    type = models.CharField(max_length=10, choices=[
+        ('CASH', 'Cash'),
+        ('BANK', 'Bank')
+    ], default='CASH', null=False)
+    name = models.CharField(max_length=255, null=True)
+    bank_name = models.CharField(max_length=255, null=True)
+    account_number = models.CharField(max_length=255, null=True)
+    balance = models.DecimalField(max_digits=15, decimal_places=2, default=0.00, null=False)
     last_updated = models.DateTimeField(auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -285,6 +307,15 @@ class FundTransfers(models.Model):
         blank=True,
         related_name='fund_transfers'
     )
+    # Optional destination BranchAccount for HQ→Branch transfers (BANK or CASH)
+    branch_account = models.ForeignKey(
+        'branch.BranchAccount',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='fund_transfers',
+        help_text='Destination BranchAccount when applicable (e.g., HQ→Branch cash/bank transfers)'
+    )
     created_by = models.CharField(
         max_length=100,
         blank=True,
@@ -301,6 +332,17 @@ class FundTransfers(models.Model):
     )
     amount = models.DecimalField(max_digits=15, decimal_places=2)
     transfer_date = models.DateTimeField(auto_now_add=True)
+    # Optional mode and bank method for richer audit trails
+    payment_mode = models.CharField(
+        max_length=10,
+        blank=True,
+        null=True
+    )
+    bank_method = models.CharField(
+        max_length=20,
+        blank=True,
+        null=True
+    )
     purpose = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

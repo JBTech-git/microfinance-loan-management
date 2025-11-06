@@ -239,6 +239,7 @@ class BranchEmployee(models.Model):
 class BranchTransaction(models.Model):
     transaction_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
     branch = models.ForeignKey('headquater.Branch', on_delete=models.CASCADE, related_name='transactions')
+    branch_account = models.ForeignKey('branch.BranchAccount', on_delete=models.SET_NULL, null=True, blank=True, related_name='transactions')
     disbursement_log = models.ForeignKey('loan.DisbursementLog', on_delete=models.SET_NULL, null=True, blank=True, related_name='branch_transactions')
     transaction_type = models.CharField(max_length=10, choices=[
         ('CREDIT', 'Credit'),
@@ -287,7 +288,7 @@ class BranchAccount(models.Model):
     updated_by = models.ForeignKey('branch.BranchEmployee', on_delete=models.CASCADE, related_name='funds_updated')
 
     def __str__(self):
-        return f"Funds {self.amount} - {self.branch}"
+        return f"{self.bank_name} - {self.account_number}"
 
     class Meta:
         db_table = 'branch_accounts'

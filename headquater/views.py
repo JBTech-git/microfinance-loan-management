@@ -12,12 +12,12 @@ from django.contrib import messages
 from django.http import JsonResponse, HttpResponseRedirect, HttpResponse
 from django.contrib.auth.hashers import make_password
 from django.db import transaction
-from branch.models import BranchEmployee
+from branch.models import BranchEmployee, BranchAccount
 from .models import HeadquarterEmployee, Role, Branch, HeadquartersWallet, HeadquartersTransactions, FundTransfers
 from .forms import (HQEmployeeRegistrationForm, HQPasswordChangeForm, RoleUserRegistrationForm, 
                    HQAuthenticationForm, RoleForm, UserEditForm, BranchForm, BranchManagerForm, 
                    LoanCategoryForm, LoanInterestForm, LoanTenureForm, DeductionForm, 
-                   WalletBalanceForm, BranchTransferForm, ChartOfAccountForm)
+                   WalletBalanceForm, BranchTransferForm, ChartOfAccountForm, HeadquartersWalletForm)
 
 # BranchTransferForm
 
@@ -2274,14 +2274,42 @@ class HQWallet(LoginRequiredMixin, View):
         
         # Initialize balance form
         balance_form = self.balance_form_class(user=request.user)
+
+        # Handle branch selection from GET parameters or session
+        selected_branch = None
+        branch_id = request.GET.get('branch') or request.session.get('selected_branch')
+        
+        if branch_id:
+            try:
+                selected_branch = Branch.objects.get(branch_id=branch_id)
+                # Store in session for form re-rendering
+                request.session['selected_branch'] = branch_id
+            except Branch.DoesNotExist:
+                selected_branch = None
+                if 'selected_branch' in request.session:
+                    del request.session['selected_branch']
         
         # Initialize transfer form with session data if available
         transfer_form_data = request.session.pop('transfer_form_data', None)
         transfer_form = self.transfer_form_class(
             data=transfer_form_data,
             request=request,
-            wallet=wallet
+            wallet=wallet,
+            selected_branch=selected_branch 
         )
+
+        # Build accounts map for client-side population (branch_id -> list of accounts)
+        try:
+            from branch.models import BranchAccount
+            accounts_data = {}
+            for acc in BranchAccount.objects.select_related('branch').filter(type='BANK'):
+                bid = str(acc.branch.branch_id)
+                accounts_data.setdefault(bid, []).append({
+                    'id': acc.id,
+                    'label': f"{acc.bank_name} - {acc.account_number}"
+                })
+        except Exception:
+            accounts_data = {}
         
         # Get recent fund transfers with related data
         recent_transfers = FundTransfers.objects.select_related(
@@ -2319,6 +2347,9 @@ class HQWallet(LoginRequiredMixin, View):
             'recent_transfers': recent_transfers,
             'monthly_income': float(monthly_income) if monthly_income else 0.00,
             'monthly_expenses': float(monthly_expenses) if monthly_expenses else 0.00,
+            'selected_branch_id': selected_branch.branch_id if selected_branch else None, 
+            'all_accounts_json': json.dumps(accounts_data), 
+            'hq_wallet_form': HeadquartersWalletForm(),
         }
         
         # Add any messages that might have been set
@@ -2447,21 +2478,41 @@ class HQWallet(LoginRequiredMixin, View):
     def _handle_transfer(self, request, wallet):
         """Handle branch transfer"""
         is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+
+        # Get selected branch from POST data for form initialization
+        selected_branch = None
+        branch_id = request.POST.get('branch')
+        if branch_id:
+            try:
+                selected_branch = Branch.objects.get(branch_id=branch_id)
+            except Branch.DoesNotExist:
+                selected_branch = None
+
         transfer_form = self.transfer_form_class(
             request.POST,
             request=request,
-            wallet=wallet
+            wallet=wallet,
+            selected_branch=selected_branch
         )
         
         if transfer_form.is_valid():
             try:
                 branch = transfer_form.cleaned_data['branch']
                 amount = transfer_form.cleaned_data['amount']
-                # purpose = transfer_form.cleaned_data.get('purpose', '')
+                accounts = transfer_form.cleaned_data.get('accounts')
+                payment_mode = transfer_form.cleaned_data.get('payment_mode')
+                bank_method = transfer_form.cleaned_data.get('transfer_bank_payment_method')
                 purpose_account = transfer_form.cleaned_data.get('purpose_account')
 
                 # Use the Chart of Account head_of_account as the purpose
                 purpose = purpose_account.head_of_account if purpose_account else "Fund Transfer"
+
+                # Compose description depending on mode
+                if payment_mode == 'bank' and accounts:
+                    mode_desc = f"Bank - {bank_method.upper() if bank_method else ''} - {accounts.bank_name} ({accounts.account_number})"
+                else:
+                    mode_desc = "Cash"
+                description_text = f"Transfer to {branch.branch_name}: {mode_desc}: {purpose}"
                 
                 with transaction.atomic():
                     # 1. Verify HQ wallet balance (double check)
@@ -2480,7 +2531,7 @@ class HQWallet(LoginRequiredMixin, View):
                         wallet=wallet,
                         transaction_type='debit',
                         amount=amount,
-                        description=f"Transfer to {branch.branch_name}: {purpose}",
+                        description=description_text,
                         purpose=purpose,
                         code=purpose_account.code if purpose_account else None,
                         created_by=request.user
@@ -2494,6 +2545,24 @@ class HQWallet(LoginRequiredMixin, View):
                     branch.wallet_balance = (branch.wallet_balance or 0) + amount
                     branch.wallet_updated = timezone.now()
                     branch.save(update_fields=['wallet_balance', 'wallet_updated'])
+
+                    # Update BranchAccount balance depending on mode and capture destination account
+                    dest_account = None
+                    if payment_mode == 'bank' and accounts:
+                        accounts.current_balance += amount
+                        accounts.save(update_fields=['current_balance'])
+                        dest_account = accounts
+                    elif payment_mode == 'cash':
+                        try:
+                            from branch.models import BranchAccount
+                            cash_acc = BranchAccount.objects.filter(branch=branch, type='CASH').first()
+                            if cash_acc:
+                                cash_acc.current_balance += amount
+                                cash_acc.updated_at = timezone.now()
+                                cash_acc.save(update_fields=['current_balance', 'updated_at'])
+                                dest_account = cash_acc
+                        except Exception:
+                            pass
                     
                     # Create the fund transfer record
                     fund_transfer = FundTransfers.objects.create(
@@ -2502,12 +2571,19 @@ class HQWallet(LoginRequiredMixin, View):
                         transfer_to=str(branch.branch_id),
                         amount=amount,
                         purpose=purpose,
+                        payment_mode=payment_mode,
+                        bank_method=bank_method if payment_mode == 'bank' else None,
                         transfer_date=timezone.now(),
-                        created_by=str(request.user.id)
+                        created_by=str(request.user.id),
+                        branch_account=dest_account
                     )
                     
                     # Refresh branch data
                     branch.refresh_from_db()
+
+                    # Clear session data
+                    if 'selected_branch' in request.session:
+                        del request.session['selected_branch']
                     
                     # Clear the form data from the session
                     if request.session.get('transfer_form_data'):
@@ -2539,6 +2615,12 @@ class HQWallet(LoginRequiredMixin, View):
                 messages.error(request, error_msg)
                 return redirect('hq:wallet')
         
+        # If form is invalid, store the data in session for re-rendering
+        if not is_ajax:
+            request.session['transfer_form_data'] = request.POST.dict()
+            if selected_branch:
+                request.session['selected_branch'] = selected_branch.branch_id
+
         # If form is invalid or error occurred
         if is_ajax:
             return JsonResponse({
@@ -2553,8 +2635,18 @@ class HQWallet(LoginRequiredMixin, View):
         """Helper method to render the wallet page with forms"""
         if form is None:
             form = self.balance_form_class(user=request.user)
+        
+        # Handle branch selection for transfer form
+        selected_branch = None
+        branch_id = request.session.get('selected_branch')
+        if branch_id:
+            try:
+                selected_branch = Branch.objects.get(branch_id=branch_id)
+            except Branch.DoesNotExist:
+                selected_branch = None
+
         if transfer_form is None:
-            transfer_form = self.transfer_form_class(request=request, wallet=wallet)
+            transfer_form = self.transfer_form_class(request=request, wallet=wallet, selected_branch=selected_branch)
         
         # Get recent transactions and convert Decimal values to float
         hq_transactions = HeadquartersTransactions.objects.select_related('wallet') \
@@ -2625,6 +2717,7 @@ class HQWallet(LoginRequiredMixin, View):
             'recent_transfers': recent_transfers,
             'monthly_income': float(monthly_income) if monthly_income else 0.00,
             'monthly_expenses': float(monthly_expenses) if monthly_expenses else 0.00,
+            'selected_branch_id': selected_branch.branch_id if selected_branch else None,
         }
         return render(request, self.template_name, context)
 

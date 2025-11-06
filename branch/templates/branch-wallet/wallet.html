@@ -212,7 +212,7 @@
                         <div class="w-full lg:w-40">
                             <select id="txPurpose"
                                 class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-800 dark:border-gray-700 dark:text-white">
-                                <option value="">Account</option>
+                                <option value="">Head Of Account</option>
                                 {% for tx in transactions %}
                                     {% if tx.purpose %}
                                         <option value="{{ tx.purpose }}">{{ tx.purpose }}</option>
@@ -293,6 +293,7 @@
                             <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Type</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Code</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Account</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Head Of Account</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Amount</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Description</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Actions</th>
@@ -324,6 +325,10 @@
                                 {% else %}
                                     -
                                 {% endif %}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">{{ item.bank_name }} - <span class="text-xs">({{ item.account_name }})</span>
+                                <br>
+                                <span class="text-xs text-blue-400">{{ item.account_number }}</span>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">{{ item.purpose }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold {% if item.transaction_type == 'CREDIT' or item.transaction_type == 'credit' %} text-green-700 dark:text-green-200 {% else %} text-red-600 dark:text-red-200 {% endif %}">
@@ -369,7 +374,7 @@
                     
                                     <!-- Amount Section -->
                                     <div class="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg">
-                                        <div class="flex items-center justify-between gap-6">
+                                        <div class="flex items-center justify-between gap-6 mb-4">
                                             <div>
                                                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Amount:</p>
                                                 <p class="text-lg font-bold text-gray-900 dark:text-white">₹ {{ item.object.amount|floatformat:2 }}</p>
@@ -385,12 +390,12 @@
                                                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Purpose:</p>
                                                 <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ item.object.purpose }}</p>
                                             </div>
-                                            <!-- <div>
+                                            <div>
                                                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Mode:</p>
                                                 <p class="text-sm text-gray-900 dark:text-gray-100">
                                                     <span class="px-3 text-sm font-semibold rounded-full bg-gray-200 text-gray-900 dark:bg-blue-900/50 ">
-                                                {% if item.object.payment_mode %}
-                                                    {{ item.object.payment_mode }}
+                                                {% if item.object.mode %}
+                                                    {{ item.object.mode }}
                                                 {% elif item.object.disbursement_log %}
                                                     {{ item.object.disbursement_log.get_disb_mode_display }}
                                                 {% else %}
@@ -398,10 +403,20 @@
                                                 {% endif %}
                                                     </span>
                                                 </p>
-                                            </div> -->
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-6">
+                                            <div>
+                                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 border-b border-gray-200">Transfer To/From:</p>
+                                                <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ item.object.transfer_to_from }}</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 border-b border-gray-200">Payment Method:</p>
+                                                <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ item.object.bank_payment_method }}</p>
+                                            </div>
                                         </div>
                                     </div>
-                    
+                                    
                                     <!-- Optional Disbursement Info -->
                                     {% if item.object.disbursement_log %}
                                     <div class="space-y-2">
@@ -638,11 +653,12 @@
                                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white">
                                     <option value="">Select account</option>
                                     {% for account in accounts %}
-                                        <option value="{{ account.account_number }}">{{ account.account_number }} - {{ account.bank_name }}
+                                        <option value="{{ account.account_number }}" data-account-id="{{ account.id }}">
+                                            {{ account.account_number }} - {{ account.bank_name }}
                                         </option>
                                     {% endfor %}
                                 </select>
-                                <input type="hidden" name="account_id" id="transfer_account_id" value="{{ accounts.0.id }}">
+                                <input type="hidden" name="account_id" id="transfer_account_id" value="">
                             </div>
                               <div>
                                   <label for="transferPurpose" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Purpose *</label>
@@ -742,11 +758,12 @@
                                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white">
                                     <option value="">Select account</option>
                                     {% for account in accounts %}
-                                        <option value="{{ account.account_number }}">{{ account.account_number }} - {{ account.bank_name }}
+                                        <option value="{{ account.account_number }}" data-account-id="{{ account.id }}">
+                                            {{ account.account_number }} - {{ account.bank_name }}
                                         </option>
                                     {% endfor %}
                                 </select>
-                                <input type="hidden" name="account_id" id="account_id" value="{{ accounts.0.id }}">
+                                <input type="hidden" name="account_id" id="account_id" value="">
                             </div>
                             <div>
                                 <label for="transactionPurpose" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Purpose *</label>
@@ -909,6 +926,7 @@
             // Clear previous values and errors when opening
             try {
                 document.getElementById('transferForm').reset();
+                document.getElementById('transfer_account_id').value = '';
                 clearTransferError();
                 // updateRefVisibility();
             } catch (e) {}
@@ -920,6 +938,28 @@
 
         //  Show / hide extra fields when Payment Mode changes
         // --------------------------------------------------------------
+         document.getElementById('transferPaymentMode')?.addEventListener('change', function () {
+            const mode = this.value;
+        
+            // Reset all containers
+            document.getElementById('transferAccountNumberContainer').classList.add('hidden');
+            document.getElementById('transferPaymentModeBank').classList.add('hidden');
+        
+            // Clear previous values
+            document.getElementById('transferAccountNumber').value = '';
+            
+            // Clear bank payment method selections
+            document.querySelectorAll('input[name="transfer_bank_payment_method"]').forEach(radio => {
+                radio.checked = false;
+            });
+        
+            // Show fields based on selection
+            if (mode === 'bank') {
+                document.getElementById('transferAccountNumberContainer').classList.remove('hidden');
+                document.getElementById('transferPaymentModeBank').classList.remove('hidden');
+            }
+        });
+
         document.getElementById('paymentMode')?.addEventListener('change', function () {
             const mode = this.value;
         
@@ -944,25 +984,20 @@
             // For cash, no additional fields needed
         });
 
-        document.getElementById('transferPaymentMode')?.addEventListener('change', function () {
-            const mode = this.value;
+        // Update account ID when account number selection changes
+        document.getElementById('transferAccountNumber')?.addEventListener('change', function() {
+            const selectedOption = this.options[this.selectedIndex];
+            const accountId = selectedOption.getAttribute('data-account-id');
+            if (accountId) {
+                document.getElementById('transfer_account_id').value = accountId;
+            }
+        });
         
-            // Reset all containers
-            document.getElementById('transferAccountNumberContainer').classList.add('hidden');
-            document.getElementById('transferPaymentModeBank').classList.add('hidden');
-        
-            // Clear previous values
-            document.getElementById('transferAccountNumber').value = '';
-            
-            // Clear bank payment method selections
-            document.querySelectorAll('input[name="transfer_bank_payment_method"]').forEach(radio => {
-                radio.checked = false;
-            });
-        
-            // Show fields based on selection
-            if (mode === 'bank') {
-                document.getElementById('transferAccountNumberContainer').classList.remove('hidden');
-                document.getElementById('transferPaymentModeBank').classList.remove('hidden');
+        document.getElementById('accountNumber')?.addEventListener('change', function() {
+            const selectedOption = this.options[this.selectedIndex];
+            const accountId = selectedOption.getAttribute('data-account-id');
+            if (accountId) {
+                document.getElementById('account_id').value = accountId;
             }
         });
 
@@ -984,6 +1019,7 @@
             // Clear previous values and errors when opening
             try {
                 document.getElementById('recordTransactionForm').reset();
+                document.getElementById('account_id').value = '';
                 document.getElementById('paymentMode').dispatchEvent(new Event('change'));
                 clearRecordTransactionError();
                 // updateRefVisibility();
@@ -1014,7 +1050,6 @@
         }
         function clearRecordTransactionError() { setRecordTransactionError(''); }
 
-        // Submit handler with validation
         function moneyTransferToHQ(event) {
             if (event) event.preventDefault();
             clearTransferError();
@@ -1027,28 +1062,13 @@
             }
         
             const amount = parseFloat((document.getElementById('transferAmount').value || '0').trim());
-            console.log('amount',amount);
-            
             const paymentMode = document.getElementById('transferPaymentMode').value;
-            console.log('paymentMode',paymentMode);
-            
             const accountNumber = document.getElementById('transferAccountNumber').value;
-            console.log('accountNumber',accountNumber);
-            
             const bankPaymentMethod = document.querySelector('input[name="transfer_bank_payment_method"]:checked')?.value;
-            console.log('bankPaymentMethod',bankPaymentMethod);
-            
             const purpose = (document.getElementById('transferPurpose').value || '').trim();
-            console.log('purpose',purpose);
-            
             const note = (document.getElementById('transferNote').value || '').trim();
-            console.log('note',note);
-            
             const balance = parseFloat(form.dataset.balance || '0');
-            console.log('balance',balance);
-            
             const accountID = document.getElementById('transfer_account_id').value;
-            console.log('accountID',accountID);
         
             if (isNaN(amount) || amount <= 0) {
                 setTransferError('Enter a valid amount greater than 0.');
@@ -1070,7 +1090,6 @@
             const finalBankPaymentMethod = paymentMode === 'cash' ? 'cash' : bankPaymentMethod;
             console.log('finalBankPaymentMethod',finalBankPaymentMethod);
 
-            // Send API request
             const submitBtn = document.querySelector('button[form="transferForm"][type="submit"]');
             const prevText = submitBtn ? submitBtn.textContent : '';
             if (submitBtn) {
@@ -1093,7 +1112,7 @@
                     bank_payment_method: finalBankPaymentMethod,
                     account_number: accountNumber,
                     account_id: accountID,
-                    purpose: purpose,  // Send the purpose ID
+                    purpose: purpose,  
                     note: note,
                 }),
             })
@@ -1105,7 +1124,6 @@
                 return data;
             })
             .then((data) => {
-                // Success: notify, close modal, then refresh so user sees the toast
                 if (typeof window.showToast === 'function') {
                     window.showToast('Transfer to Headquarter submitted successfully.', 'success');
                 }
@@ -1141,26 +1159,16 @@
             }
         
             const transactionType = (document.getElementById('transactionType').value || '').trim();
-            console.log('transactionType',transactionType);
             const amount = parseFloat((document.getElementById('transactionAmount').value || '0').trim());
-            console.log('amount',amount);
             const accountNumber = (document.getElementById('accountNumber').value || '').trim();
-            console.log('accountNumber',accountNumber);
             const purpose = (document.getElementById('transactionPurpose').value || '').trim();
-            console.log('purpose',purpose);
             const transferToFrom = (document.getElementById('transferToFrom').value || '').trim();
-            console.log('transferToFrom',transferToFrom);
             const note = (document.getElementById('transactionNote').value || '').trim();
-            console.log('note',note);
             const paymentMode = (document.getElementById('paymentMode').value || '').trim();
-            console.log('paymentMode',paymentMode);
             const bankPaymentMethod = (document.querySelector('input[name="bank_payment_method"]:checked') || {}).value;
-            console.log('bankPaymentMethod',bankPaymentMethod);
             const balance = parseFloat(form.dataset.balance || '0');
-            console.log('balance',balance);
-            
+            const accountId = form.querySelector('input[name="account_id"]').value;
         
-            // Validation
             if (!transactionType) {
                 setRecordTransactionError('transactionTypeError', 'Please select a transaction type.');
                 return;
@@ -1187,7 +1195,6 @@
 
              const finalBankPaymentMethod = paymentMode === 'cash' ? 'cash' : bankPaymentMethod;
         
-            // Send API request
             const submitBtn = document.querySelector('button[form="recordTransactionForm"][type="submit"]');
             const prevText = submitBtn ? submitBtn.textContent : '';
             if (submitBtn) {
@@ -1197,12 +1204,9 @@
         
             const csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
             const csrfToken = csrfInput ? csrfInput.value : '';
-
-            const accountId = form.querySelector('input[name="account_id"]').value;
-            console.log('accountId',accountId);
     
         
-            fetch('/branch/api/money-transfer/', { // Update this endpoint if needed
+            fetch('/branch/api/money-transfer/', { 
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1227,7 +1231,6 @@
                 return data;
             })
             .then((data) => {
-                // Success: notify, close modal, then refresh so user sees the toast
                 if (typeof window.showToast === 'function') {
                     window.showToast('Transaction recorded successfully.', 'success');
                 }

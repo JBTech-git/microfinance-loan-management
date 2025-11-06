@@ -1482,7 +1482,7 @@ class WalletView(TemplateView):
         # Get all transactions (both debit and credit), including those without a disbursement_log
         tx_qs = BranchTransaction.objects.filter(
             branch_id=branch_id
-        ).select_related('disbursement_log').order_by('-transaction_date')
+        ).select_related('disbursement_log', 'branch_account').order_by('-transaction_date')
         
         context['transactions'] = tx_qs
         context['transactions_debit'] = tx_qs.filter(transaction_type='DEBIT')
@@ -1502,6 +1502,16 @@ class WalletView(TemplateView):
         
         # Add branch transactions
         for tx in tx_qs:
+            # Get account details from branch_account relationship
+            account_name = ""
+            account_number = ""
+            bank_name = ""
+            
+            if tx.branch_account:
+                account_name = tx.branch_account.name
+                account_number = tx.branch_account.account_number
+                bank_name = tx.branch_account.bank_name
+
             all_combined_transactions.append({
                 'type': 'branch_transaction',
                 'object': tx,
@@ -1512,6 +1522,10 @@ class WalletView(TemplateView):
                 'code': tx.code,
                 'description': tx.description,
                 'id': tx.transaction_id,
+                'account_name': account_name,
+                'account_number': account_number,
+                'bank_name': bank_name,
+                'payment_mode': tx.mode,
             })
         
         # Add fund transfers
@@ -1668,6 +1682,7 @@ class MoneyTransferToHQAPI(APIView):
                     code=purpose_account.code,
                     amount=amount,
                     description=f"{purpose_account.head_of_account} - " + (note or 'Transfer to Headquarters'),
+                    transfer_to_from='Headquarters',
                     created_by=branch_employee,
                 )
 
@@ -1935,6 +1950,8 @@ class MoneyTransfer(APIView):
                         }
                     )
 
+                    branch_account = cash_account
+
                     # Validate cash account balance for debit transactions
                     if transaction_type == 'debit' and cash_account.current_balance < amount:
                         return Response({
@@ -1959,6 +1976,8 @@ class MoneyTransfer(APIView):
                     except BranchAccount.DoesNotExist:
                         return Response({'detail': 'Bank account not found.'}, status=status.HTTP_404_NOT_FOUND)
 
+                    branch_account = bank_account
+
                     # Validate bank account balance for debit transactions
                     if transaction_type == 'debit' and bank_account.current_balance < amount:
                         return Response({
@@ -1980,6 +1999,7 @@ class MoneyTransfer(APIView):
                 # Create BranchTransaction record
                 branch_transaction = BranchTransaction.objects.create(
                     branch=branch,
+                    branch_account=branch_account,
                     transaction_type=transaction_type.upper(),  # Convert to uppercase for consistency
                     amount=amount,
                     purpose=purpose_account.head_of_account,

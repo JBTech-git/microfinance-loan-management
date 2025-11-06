@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm, PasswordChangeForm, AuthenticationForm
 from django.contrib.auth import authenticate
 from .models import HeadquarterEmployee, Role, Branch, HeadquartersTransactions, HeadquartersWallet, FundTransfers
-from branch.models import BranchEmployee
+from branch.models import BranchEmployee, BranchAccount
 from django.contrib.auth.hashers import make_password
 from loan.models import LoanCategory, LoanInterest, LoanTenure, Deductions, ChartOfAccount
 
@@ -744,6 +744,48 @@ class DeductionForm(forms.ModelForm):
 
 
 
+class HeadquartersWalletForm(forms.ModelForm):
+    ACCOUNT_NAME_CHOICES = [
+        ('Savings Account', 'Savings Account'),
+        ('Current Account', 'Current Account'),
+        ('Fixed Deposit Account', 'Fixed Deposit Account'),
+        ('Recurring Deposit Account', 'Recurring Deposit Account'),
+        ('Salary Account', 'Salary Account'),
+        ('Student Account', 'Student Account'),
+        ('Joint Account', 'Joint Account'),
+        ('NRI Account', 'NRI Account'),
+        ('Business Account', 'Business Account'),
+        ('Merchant Account', 'Merchant Account'),
+        ('Corporate Account', 'Corporate Account'),
+        ('Money Market Account', 'Money Market Account'),
+        ('Pension Account', 'Pension Account'),
+        ('Trust Account', 'Trust Account'),
+        ('Escrow Account', 'Escrow Account'),
+        ('Foreign Currency Account', 'Foreign Currency Account'),
+        ('Offshore Account', 'Offshore Account'),
+    ]
+
+    name = forms.ChoiceField(
+        choices=[('', 'Select account type')] + ACCOUNT_NAME_CHOICES,
+        required=True,
+        widget=forms.Select(attrs={
+            'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            'id': 'accountName',
+        })
+    )
+
+    class Meta:
+        model = HeadquartersWallet
+        fields = ['name', 'account_number', 'bank_name']
+        widgets = {
+            'account_number': forms.TextInput(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            }),
+            'bank_name': forms.TextInput(attrs={
+                'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus-border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            }),
+        }
+
 class WalletBalanceForm(forms.ModelForm):
     TRANSACTION_TYPES = [
         ('credit', 'Credit'),
@@ -852,7 +894,35 @@ class BranchTransferForm(forms.ModelForm):
         }),
         empty_label="Select a branch"
     )
+
+    # Payment mode select
+    payment_mode = forms.ChoiceField(
+        choices=[('cash', 'Cash'), ('bank', 'Bank')],
+        required=True,
+        label='Payment Mode',
+        widget=forms.Select(attrs={
+            'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+            'id': 'id_payment_mode',
+        })
+    )
     
+    # Accounts select (populated by selected branch)
+    accounts = forms.ModelChoiceField(
+        queryset=BranchAccount.objects.none(),
+        required=False,
+        label='Accounts',
+        widget=forms.Select(attrs={
+            'class': 'dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30',
+        })
+    )
+
+    # Bank method radios (only when payment_mode == 'bank')
+    transfer_bank_payment_method = forms.ChoiceField(
+        choices=[('cheque', 'Cheque'), ('neft', 'NEFT / RTGS'), ('upi', 'UPI')],
+        required=False,
+        label='Bank Payment Method',
+        widget=forms.RadioSelect(attrs={'class': 'inline-flex gap-3', 'id': 'id_transfer_bank_payment_method'})
+    )
     purpose_account = forms.ModelChoiceField(
         queryset=ChartOfAccount.objects.all().order_by('main_type', 'sl_no', 'head_of_account'),
         required=True,
@@ -886,14 +956,37 @@ class BranchTransferForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.request = kwargs.pop('request', None)
         self.wallet = kwargs.pop('wallet', None)
+        selected_branch = kwargs.pop('selected_branch', None)
         super().__init__(*args, **kwargs)
         
         # Set the branch queryset to active branches only
         if 'branch' in self.fields:
-            self.fields['branch'].queryset = Branch.objects.filter(status=True).order_by('branch_name')
+            self.fields['branch'].queryset = Branch.objects.filter(status=True).order_by('branch_id', 'branch_name')
+        
+        # Set accounts based on selected branch
+        if 'accounts' in self.fields:
+            if selected_branch:
+                # Handle both branch instance and branch ID
+                if isinstance(selected_branch, Branch):
+                    # branch_id = selected_branch.id
+                    branch_identifier = selected_branch.branch_id
+                else:
+                    branch_identifier = selected_branch
+                    
+                self.fields['accounts'].queryset = BranchAccount.objects.filter(
+                    branch_id=branch_identifier,
+                    type='BANK'
+                ).order_by('bank_name', 'account_number')
+            else:
+                self.fields['accounts'].queryset = BranchAccount.objects.none()
             
         # Set required attribute for amount
         self.fields['amount'].required = True
+        # Accounts and bank method are conditionally required based on payment mode
+        if 'accounts' in self.fields:
+            self.fields['accounts'].required = False
+        if 'transfer_bank_payment_method' in self.fields:
+            self.fields['transfer_bank_payment_method'].required = False
         # self.fields['purpose'].required = False
         
     def clean_amount(self):
@@ -910,6 +1003,29 @@ class BranchTransferForm(forms.ModelForm):
         cleaned_data = super().clean()
         if not self.wallet:
             raise forms.ValidationError("Wallet information is missing.")
+
+        # Conditional validation based on payment mode
+        branch = cleaned_data.get('branch')
+        account = cleaned_data.get('accounts')
+        payment_mode = cleaned_data.get('payment_mode')
+        bank_method = cleaned_data.get('transfer_bank_payment_method')
+
+        # Validate that account belongs to selected branch when provided
+        if branch and account:
+            if account.branch_id != branch.branch_id:
+                raise forms.ValidationError("Selected account does not belong to the selected branch.")
+
+        # If BANK, account is mandatory and bank method is mandatory
+        if payment_mode == 'bank':
+            if not account:
+                self.add_error('accounts', 'Please select an account for Bank payment mode.')
+            if not bank_method:
+                self.add_error('transfer_bank_payment_method', 'Please select a bank payment method.')
+        # If CASH, ensure account is not required
+        elif payment_mode == 'cash':
+            cleaned_data['accounts'] = None
+            cleaned_data['transfer_bank_payment_method'] = None
+
         return cleaned_data
         
     def save(self, commit=True):

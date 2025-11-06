@@ -14,6 +14,7 @@ from .views import (
     # loan_interest_list, loan_interest_create, loan_interest_edit,
     # loan_tenure_list, loan_tenure_create, loan_tenure_edit,
     loan_management, loan_monitoring, chartOf_accountmanagement, LoanDisbursementList, LoanDisbursementDetail, DisbursementHold, DisbursementHoldDetail, DisbursedAndFundRelease, HQWallet, generate_loan_pdf,
+    # HQAddAccount,
     # BranchTransferView
     EmiLoanListView,
     EmiScheduleView,
@@ -113,6 +114,7 @@ urlpatterns += [
 # for wallet 
 urlpatterns += [
     path('wallet/', HQWallet.as_view(), name='wallet'),
+    # path('wallet/add-account/', HQAddAccount.as_view(), name='add_hq_account'),
     # path('wallet/branch-transfer/', BranchTransferView.as_view(), name='branch_transfer'),
 ]
 
