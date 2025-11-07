@@ -177,7 +177,7 @@ class Branch(models.Model):
     email = models.EmailField(unique=True)
     manager_id = models.CharField(max_length=100, blank=True, null=True)  # You may want to use a ForeignKey to Headquarters or User if needed
     status = models.BooleanField(default=True)
-    wallet_balance = models.DecimalField(max_digits=15, decimal_places=2, default=0.00)
+    # wallet_balance = models.DecimalField(max_digits=15, decimal_places=2, default=0.00)
     wallet_updated = models.DateTimeField(auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

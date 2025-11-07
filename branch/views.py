@@ -875,9 +875,7 @@ class DisbursedDetailByHQView(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['chart_of_accounts'] = ChartOfAccount.objects.filter(
-            code__in=['140', '141', '142']
-        )
+        context['bank_account'] = BranchAccount.objects.all()
         return context
 
 
@@ -919,32 +917,22 @@ class DisbursementSubmitAPIView(APIView):
             branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             branch = branch_manager.branch
             
-            # Check wallet balance before proceeding
-            if branch.wallet_balance <= 0:
-                return Response(
-                    {'detail': 'Cannot process disbursement. Wallet balance is zero or insufficient.'}, 
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-                
+            # Note: Branch.wallet_balance removed; using account-based balances only.
             data = request.data
             
             # Validate required fields
-            required_fields = ['loan_ref_no', 'chart_of_accounts', 'disbursed_amount', 'net_amount', 'disbursement_date']
+            required_fields = ['loan_ref_no', 'account_id', 'disbursed_amount', 'net_amount', 'disbursement_date']
             for field in required_fields:
                 if field not in data:
                     return Response({'detail': f'{field} is required.'}, status=status.HTTP_400_BAD_REQUEST)
             
-            # Validate disbursed amount against wallet balance
+            # Parse disbursed amount
             try:
                 disbursed_amount = Decimal(str(data['disbursed_amount']))
-                if disbursed_amount > branch.wallet_balance:
-                    return Response(
-                        {'detail': f'Insufficient wallet balance. Available: {branch.wallet_balance}'},
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
+                net_amount = Decimal(str(data['net_amount']))
             except (ValueError, TypeError):
                 return Response(
-                    {'detail': 'Invalid disbursed amount format.'},
+                    {'detail': 'Invalid amount format.'},
                     status=status.HTTP_400_BAD_REQUEST
                 )
             
@@ -957,19 +945,15 @@ class DisbursementSubmitAPIView(APIView):
             except ValueError:
                 return Response({'detail': 'Invalid disbursement date format.'}, status=status.HTTP_400_BAD_REQUEST)
             
-            # Validate amounts
+            # Get BranchAccount (source of funds for disbursement)
             try:
-                disbursed_amount = Decimal(str(data['disbursed_amount']))
-                net_amount = Decimal(str(data['net_amount']))
-                if disbursed_amount <= Decimal('0'):
-                    return Response({'detail': 'Disbursed amount must be greater than 0.'}, status=status.HTTP_400_BAD_REQUEST)
-                if net_amount < Decimal('0'):
-                    return Response({'detail': 'Net amount cannot be negative.'}, status=status.HTTP_400_BAD_REQUEST)
-                if net_amount > disbursed_amount:
-                    return Response({'detail': 'Net amount cannot be greater than disbursed amount.'}, status=status.HTTP_400_BAD_REQUEST)
-            except ValueError:
-                return Response({'detail': 'Invalid amount values.'}, status=status.HTTP_400_BAD_REQUEST)
-            
+                from branch.models import BranchAccount
+                account_id = data.get('account_id') or data.get('chart_of_accounts')
+                branch_account = BranchAccount.objects.get(id=account_id, branch=branch)
+                disbursement_mode =  branch_account.type
+            except BranchAccount.DoesNotExist:
+                return Response({'detail': 'Invalid source account selected.'}, status=status.HTTP_400_BAD_REQUEST)
+
             # Get loan application
             from loan.models import LoanApplication, DisbursementLog
             try:
@@ -982,18 +966,6 @@ class DisbursementSubmitAPIView(APIView):
                 return Response({'detail': 'Loan is already disbursed.'}, status=status.HTTP_400_BAD_REQUEST)
             
 
-            # Get ChartOfAccount for disbursement
-            try:
-                chart_of_account = ChartOfAccount.objects.get(id=data['chart_of_accounts'])
-                # Store only the head_of_account name
-                disbursement_account_name = chart_of_account.head_of_account  # e.g., "Cash in hand"
-            except ChartOfAccount.DoesNotExist:
-                return Response({'detail': 'Invalid chart of account selected.'}, status=status.HTTP_400_BAD_REQUEST)
-
-            # # Check if loan is approved for disbursement
-            # if loan_application.status != 'hq_approved':
-            #     return Response({'detail': 'Loan is not approved for disbursement.'}, status=status.HTTP_400_BAD_REQUEST)
-            
             # Calculate tax charges
             tax_charges = disbursed_amount - net_amount
             
@@ -1001,7 +973,7 @@ class DisbursementSubmitAPIView(APIView):
             disbursement_log = DisbursementLog.objects.create(
                 loan_id=loan_application,
                 amount=disbursed_amount,
-                disb_mode=disbursement_account_name,
+                disb_mode=disbursement_mode,
                 bank_name=data.get('bank_name', ''),
                 account_number=data.get('account_upi', ''),
                 net_amount_cust=net_amount,
@@ -1012,20 +984,50 @@ class DisbursementSubmitAPIView(APIView):
                 disbursed_to=loan_application
             )
             
-            # Create BranchTransaction record for the disbursement
+            # Debit the selected BranchAccount and create BranchTransaction for the disbursement
             from .models import BranchTransaction
-            BranchTransaction.objects.create(
-                branch=branch_manager.branch,
-                disbursement_log=disbursement_log,
-                # payment_mode=getattr(disbursement_log, 'disb_mode', None),
-                transaction_type='DEBIT',
-                purpose=disbursement_account_name,
-                code=chart_of_account.code,
-                amount=disbursed_amount,
-                description=f"Loan disbursement for {loan_application.loan_ref_no}",
-                created_by=branch_manager, 
-                transaction_date=timezone.now()
-            )
+            with transaction.atomic():
+                # Validate sufficient balance in selected account (net amount leaves the account)
+                if branch_account.current_balance < net_amount:
+                    return Response({
+                        'detail': f'Insufficient balance in {branch_account.bank_name} ({branch_account.account_number}). Available: ₹{branch_account.current_balance:.2f}'
+                    }, status=status.HTTP_400_BAD_REQUEST)
+
+                # Deduct only the net amount (deductions remain in branch)
+                branch_account.current_balance = (Decimal(branch_account.current_balance) - net_amount).quantize(Decimal('0.01'))
+                branch_account.save(update_fields=['current_balance', 'updated_at'])
+
+                # Determine ChartOfAccount (COA) based on loan EMI frequency
+                from loan.models import LoanEMISchedule, ChartOfAccount
+                first_emi = (
+                    LoanEMISchedule.objects
+                    .filter(loan_application=loan_application)
+                    .order_by('installment_date')
+                    .first()
+                )
+                freq = (first_emi.frequency if first_emi else '').lower()
+                # Map: daily -> 120, weekly (group) -> 121; default to daily if unknown
+                coa_code = '120' if freq == 'daily' else ('121' if freq == 'weekly' else '120')
+                coa = ChartOfAccount.objects.filter(code=coa_code).first()
+                coa_head = coa.head_of_account if coa else 'Loan disbursement'
+                coa_desc = (coa.description if coa and coa.description else f"Loan disbursement for {freq or 'daily'} collection")
+                coa_code_val = coa.code if coa else None
+
+                BranchTransaction.objects.create(
+                    branch=branch_manager.branch,
+                    branch_account=branch_account,
+                    disbursement_log=disbursement_log,
+                    transaction_type='DEBIT',
+                    purpose=coa_head,
+                    code=coa_code_val,
+                    mode=disbursement_mode,
+                    bank_payment_method=data.get('bank_payment_method'),
+                    amount=net_amount,
+                    transfer_to_from=(loan_application.customer.full_name if loan_application.customer else None),
+                    description=f"{coa_head} - {coa_desc}",
+                    created_by=branch_manager,
+                    transaction_date=timezone.now()
+                )
             
             # Update loan application status to "disbursed - fund release"
             loan_application.status = 'disbursed_fund_released'
@@ -1347,13 +1349,7 @@ class DisbursementSubmitAPIView(APIView):
                 print(traceback.format_exc())
             #--- End Email Notification ---
 
-            # Update branch wallet balance
-            with transaction.atomic():
-                branch_wallet = Branch.objects.select_for_update().get(branch_id=branch_manager.branch_id)
-                branch_wallet.wallet_balance -= Decimal(str(net_amount))
-                branch_wallet.wallet_updated = timezone.now()
-                branch_wallet.save()
-            
+            # Account-based balances are already updated above via BranchAccount; no wallet_balance field to update
             return Response({
                 'success': True,
                 'message': 'Loan disbursed successfully - Fund Released',
@@ -1599,6 +1595,7 @@ class WalletView(TemplateView):
         context['branch_employees'] = BranchEmployee.objects.filter(branch_id=branch_id).order_by('employee_id')
         context['total_cash'] = BranchAccount.objects.filter(branch_id=branch_id, type='CASH').aggregate(total_cash=Sum('current_balance'))['total_cash'] or Decimal('0.00')
         context['total_bank'] = BranchAccount.objects.filter(branch_id=branch_id, type='BANK').aggregate(total_bank=Sum('current_balance'))['total_bank'] or Decimal('0.00')
+        context['total_balance'] = context['total_cash'] + context['total_bank']
 
         return context
 
@@ -1643,7 +1640,11 @@ class MoneyTransferToHQAPI(APIView):
             
             if payment_mode == 'bank':
                 if not bank_payment_method or not account_number or not account_id:
-                    return Response({'detail': 'Bank payment method, account number, and account ID are required.'}, status=status.HTTP_400_BAD_REQUEST)
+                    return Response({'detail': 'Bank payment method is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            if payment_mode == 'bank':
+                if not account_number:
+                    return Response({'detail': 'Account number is required.'}, status=status.HTTP_400_BAD_REQUEST)
 
             try:
                 from loan.models import ChartOfAccount
@@ -1654,8 +1655,6 @@ class MoneyTransferToHQAPI(APIView):
             # Balance check and create transaction atomically
             with transaction.atomic():
                 branch.refresh_from_db()
-                # if branch.wallet_balance < amount:
-                #     return Response({'detail': 'Insufficient wallet balance.'}, status=status.HTTP_400_BAD_REQUEST)
 
                 if payment_mode == 'cash':
                     # Check cash account balance
@@ -1714,9 +1713,8 @@ class MoneyTransferToHQAPI(APIView):
                     created_by=branch_employee,
                 )
 
-                # Deduct wallet (branch)
-                branch.wallet_balance = (Decimal(branch.wallet_balance) - amount).quantize(Decimal('0.01'))
-                branch.save(update_fields=['wallet_balance', 'wallet_updated'])
+                # Note: Branch.wallet_balance field removed. Using account-based balances only.
+                account_balance_after = selected_account.current_balance
 
                 # Credit HQ wallet and create HQ transaction
                 hq_wallet = HeadquartersWallet.objects.first()
@@ -1761,7 +1759,7 @@ class MoneyTransferToHQAPI(APIView):
                 'transaction_id': bt.transaction_id,
                 'hq_transaction_id': hq_tx.transaction_id,
                 'transfer_id': ft.transfer_id,
-                'new_balance': str(branch.wallet_balance),
+                'account_balance': str(account_balance_after),
             }, status=status.HTTP_200_OK)
         except BranchEmployee.DoesNotExist:
             return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
@@ -1901,18 +1899,14 @@ class MoneyTransfer(APIView):
                     created_by=branch_employee,
                 )
                 
-                # Also update branch wallet balance (optional - if you want to maintain both)
-                branch.refresh_from_db()
-                if transaction_type == 'debit':
-                    branch.wallet_balance = (Decimal(branch.wallet_balance) - amount).quantize(Decimal('0.01'))
-                elif transaction_type == 'credit':
-                    branch.wallet_balance = (Decimal(branch.wallet_balance) + amount).quantize(Decimal('0.01'))
-                branch.save(update_fields=['wallet_balance', 'wallet_updated'])
+                # Note: Branch.wallet_balance removed; balances are account-based.
+                account_balance_after = branch_account.current_balance
 
             return Response({
                 'success': True,
                 'message': 'Transaction successful.',
-                'new_balance': str(branch.wallet_balance),
+                'account_balance': str(account_balance_after),
+
                 'transaction_id': branch_transaction.transaction_id,
             }, status=status.HTTP_200_OK)
             

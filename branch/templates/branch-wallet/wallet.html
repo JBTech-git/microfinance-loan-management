@@ -46,11 +46,9 @@
             
                 <!-- Dropdown Menu -->
                 <div id="menuDropdown"
-                  class="hidden absolute right-0 mt-2 w-max-content bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-100 dark:border-gray-700 z-50">
+                  class="hidden w-max p-2 absolute right-0 mt-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-100 dark:border-gray-700 z-50">
                   <ul class="py-1 text-sm text-gray-700 dark:text-gray-200">
                     <li><a href="#" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700" onclick="openAddAccountModal()">Add Account</a></li>
-                    <!-- <li><a href="#" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700">Export Data</a></li>
-                    <li><a href="#" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700">Settings</a></li> -->
                   </ul>
                 </div>
             </div>
@@ -67,7 +65,7 @@
                     <div>
                         <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Balance</p>
                         <p class="mt-1 text-2xl font-semibold text-blue-600 dark:text-blue-400">
-                            ₹{{ wallet.wallet_balance|default:"0.00"|floatformat:2 }}
+                            ₹{{ total_balance|default:"0.00"|floatformat:2 }}
                         </p>
                     </div>
                     <div class="p-3 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
@@ -132,7 +130,7 @@
                 </div>
             </div>
 
-            <div id="allAccountsModal" class="hidden w-full fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center backdrop-blur-[32px] transition-opacity z-99999 overflow-y-auto">
+            <div id="allAccountsModal" class="hidden w-full fixed inset-0 bg-white bg-opacity-50 flex items-center justify-center backdrop-blur-[32px] transition-opacity z-99999 overflow-y-auto">
                 <div class="absolute inset-0 bg-black/50" onclick="closeAllAccountModal()"></div>
                 <div class="relative z-10 mx-auto mt-24 w-[90%] max-w-3xl bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
                     <div class="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-700">
@@ -405,13 +403,13 @@
                                   {% elif item.payment_mode == 'cash' %}
                                    
                                   {% else %}
-                                    -
+                                    
                                   {% endif %}
                                 </span>
                               {% elif item.payment_mode == 'cash' %}
                                 Cash
                               {% else %}
-                                <span class="text-xs text-gray-500">-</span>
+                                <span class="text-xs text-gray-500"></span>
                               {% endif %}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">{{ item.purpose }}</td>
@@ -494,10 +492,12 @@
                                                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400 border-b border-gray-200">Transfer To/From:</p>
                                                 <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ item.object.transfer_to_from }}</p>
                                             </div>
+                                            {% if item.object.bank_payment_method %}
                                             <div>
                                                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400 border-b border-gray-200">Payment Method:</p>
-                                                <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ item.object.bank_payment_method }}</p>
+                                                <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ item.object.bank_payment_method.upper }}</p>
                                             </div>
+                                            {% endif %}
                                         </div>
                                     </div>
                                     
@@ -557,18 +557,6 @@
                                                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Purpose:</p>
                                                 <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ item.object.purpose|default:'Fund Transfer' }}</p>
                                             </div>
-                                            <!-- <div>
-                                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Mode:</p>
-                                                <p class="text-sm text-gray-900 dark:text-gray-100">
-                                                    <span class="px-3 text-sm font-semibold rounded-full bg-gray-200 text-gray-900 dark:bg-blue-900/50">
-                                                        {% if item.object.hq_transaction %}
-                                                            {{ item.object.hq_transaction.get_source_display|default:'Bank Transfer' }}
-                                                        {% else %}
-                                                            Bank Transfer
-                                                        {% endif %}
-                                                    </span>
-                                                </p>
-                                            </div> -->
                                         </div>
                                     </div>
                             
@@ -719,6 +707,7 @@
                                 <div id="transferPaymentModeError" class="mt-2 text-sm text-red-600 dark:text-red-400 hidden"></div>
                             </div>
                             <div id="transferPaymentModeBank" class="flex items-center gap-2 hidden">
+                                <label for="transfer_bank_payment_method" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Payment Method : </label>
                                 <input type="radio" name="transfer_bank_payment_method" id="bank_cheque" value="cheque">
                                 <label for="bank_cheque">Cheque</label>
                             
@@ -744,23 +733,6 @@
                                 </select>
                                 <input type="hidden" name="account_id" id="transfer_account_id" value="">
                             </div>
-                            <!-- <div>
-                                <label for="hqWallet" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Headquarters Account (To)*</label>
-                                <select id="hqWallet" name="hq_wallet_id" required
-                                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white">
-                                    <option value="">Select HQ account</option>
-                                    {% for w in hq_wallets %}
-                                        <option value="{{ w.wallet_id }}">
-                                            {% if w.type == 'CASH' %}
-                                                Cash ({{ w.type|title }})
-                                            {% else %}
-                                                {{ w.bank_name|default:'-' }} - {{ w.account_number|default:'-' }}
-                                            {% endif %}
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                                <div id="hqWalletError" class="mt-2 text-sm text-red-600 dark:text-red-400 hidden"></div>
-                            </div> -->
                             <div>
                                 <label for="hq_wallet_id" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Headquarters Account (To)*</label>
                                 <select name="hq_wallet_id" id="hq_wallet_id" class="form-select mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white" required>
@@ -865,8 +837,8 @@
                                 <input type="radio" name="bank_payment_method" id="bank_upi" value="upi">
                                 <label for="bank_upi">UPI</label>
                             
-                                <input type="radio" name="bank_payment_method" id="bank_transfer" value="transfer">
-                                <label for="bank_transfer">Bank Transfer</label>
+                                <!-- <input type="radio" name="bank_payment_method" id="bank_transfer" value="transfer">
+                                <label for="bank_transfer">Bank Transfer</label> -->
                             </div>
                             <div id="accountNumberContainer" class="hidden">
                                 <label for="accountNumber" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Account Number</label>
@@ -1191,14 +1163,14 @@
                 setTransferError('Enter a valid amount greater than 0.');
                 return;
             }
-            if (!isNaN(balance) && amount > balance) {
-                const msg = `Amount exceeds wallet balance (₹${balance.toFixed(2)}).`;
-                setTransferError(msg);
-                if (typeof window.showToast === 'function') {
-                    window.showToast(msg, 'error');
-                }
-                return;
-            }
+            // if (!isNaN(balance) && amount > balance) {
+            //     const msg = `Amount exceeds wallet balance (₹${balance.toFixed(2)}).`;
+            //     setTransferError(msg);
+            //     if (typeof window.showToast === 'function') {
+            //         window.showToast(msg, 'error');
+            //     }
+            //     return;
+            // }
             if (!purpose) {
                 setTransferError('Please select a purpose.');
                 return;
