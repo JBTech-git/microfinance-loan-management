@@ -46,11 +46,9 @@
             
                 <!-- Dropdown Menu -->
                 <div id="menuDropdown"
-                  class="hidden absolute right-0 mt-2 w-max-content bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-100 dark:border-gray-700 z-50">
+                  class="hidden w-max p-2 absolute right-0 mt-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-100 dark:border-gray-700 z-50">
                   <ul class="py-1 text-sm text-gray-700 dark:text-gray-200">
                     <li><a href="#" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700" onclick="openAddAccountModal()">Add Account</a></li>
-                    <!-- <li><a href="#" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700">Export Data</a></li>
-                    <li><a href="#" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700">Settings</a></li> -->
                   </ul>
                 </div>
             </div>
@@ -66,8 +64,8 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Balance</p>
-                        <p class="mt-1 text-2xl font-semibold text-gray-900 dark:text-white">
-                            ₹{{ wallet.wallet_balance|default:"0.00"|floatformat:2 }}
+                        <p class="mt-1 text-2xl font-semibold text-blue-600 dark:text-blue-400">
+                            ₹{{ total_balance|default:"0.00"|floatformat:2 }}
                         </p>
                     </div>
                     <div class="p-3 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
@@ -120,9 +118,61 @@
                         </svg>
                     </div>
                 </div>
-                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                    Across all bank accounts
-                </p>
+                <div class="flex items-center">
+                    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                        Across all bank accounts
+                    </p>
+                    <button type="button" onclick="AllAccountModal()" title="All Account" class="flex items-center justify-center gap-8 px-2 pt-2 text-purple-600 dark:text-purple-400 text-sm font-medium rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="currentColor" class="w-5">
+                            <path d="M528 320C528 434.9 434.9 528 320 528C205.1 528 112 434.9 112 320C112 205.1 205.1 112 320 112C434.9 112 528 205.1 528 320zM64 320C64 461.4 178.6 576 320 576C461.4 576 576 461.4 576 320C576 178.6 461.4 64 320 64C178.6 64 64 178.6 64 320zM451.3 331.3C457.5 325.1 457.5 314.9 451.3 308.7L347.3 204.7C342.7 200.1 335.8 198.8 329.9 201.2C324 203.6 320 209.5 320 216L320 288L216 288C202.7 288 192 298.7 192 312L192 328C192 341.3 202.7 352 216 352L320 352L320 424C320 430.5 323.9 436.3 329.9 438.8C335.9 441.3 342.8 439.9 347.3 435.3z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div id="allAccountsModal" class="hidden w-full fixed inset-0 bg-white bg-opacity-50 flex items-center justify-center backdrop-blur-[32px] transition-opacity z-99999 overflow-y-auto">
+                <div class="absolute inset-0 bg-black/50" onclick="closeAllAccountModal()"></div>
+                <div class="relative z-10 mx-auto mt-24 w-[90%] max-w-3xl bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-700">
+                        <h3 class="text-base font-semibold text-gray-900 dark:text-white">Branch Bank Accounts</h3>
+                        <button type="button" class="p-2 rounded-md text-gray-500 hover:text-gray-700 dark:text-gray-300 dark:hover:text-white" onclick="closeAllAccountModal()" aria-label="Close">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+                                <path fill-rule="evenodd" d="M5.47 5.47a.75.75 0 011.06 0L12 10.94l5.47-5.47a.75.75 0 111.06 1.06L13.06 12l5.47 5.47a.75.75 0 11-1.06 1.06L12 13.06l-5.47 5.47a.75.75 0 11-1.06-1.06L10.94 12 5.47 6.53a.75.75 0 010-1.06z" clip-rule="evenodd" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="px-5 py-4 overflow-x-auto">
+                        {% if accounts %}
+                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                            <thead class="bg-gray-50 dark:bg-gray-800">
+                                <tr>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Name</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Bank</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Account No.</th>
+                                    <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Balance</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Updated</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
+                                {% for acc in accounts %}
+                                <tr>
+                                    <td class="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">{{ acc.name|default:"-" }}</td>
+                                    <td class="px-3 py-2 text-sm text-gray-900 dark:text-gray-100">{{ acc.bank_name|default:"-" }}</td>
+                                    <td class="px-3 py-2 text-sm text-blue-600 dark:text-blue-400 font-mono">{{ acc.account_number|default:"-" }}</td>
+                                    <td class="px-3 py-2 text-sm text-right font-semibold text-purple-600 dark:text-purple-400">₹{{ acc.current_balance|default:"0.00"|floatformat:2 }}</td>
+                                    <td class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">{{ acc.updated_at|date:"M d, Y H:i" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        {% else %}
+                        <div class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">No bank accounts found.</div>
+                        {% endif %}
+                    </div>
+                    <div class="flex justify-end px-6 py-4 border-t border-gray-200 dark:border-gray-700">
+                        <!-- <button type="button" onclick="closeAllAccountModal()" class="px-4 py-2 rounded-md bg-gray-100 hover:bg-gray-200 text-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-100">Close</button> -->
+                    </div>
+                </div>
             </div>
 
             <!-- Quick Stats -->
@@ -208,11 +258,21 @@
                             </select>
                         </div>
                 
+                        <!-- Mode Filter -->
+                        <div class="w-full lg:w-36">
+                            <select id="txMode"
+                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+                                <option value="">Mode</option>
+                                <option value="bank">Bank</option>
+                                <option value="cash">Cash</option>
+                            </select>
+                        </div>
+                
                         <!-- Purpose Filter -->
                         <div class="w-full lg:w-40">
                             <select id="txPurpose"
                                 class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md dark:bg-gray-800 dark:border-gray-700 dark:text-white">
-                                <option value="">Account</option>
+                                <option value="">Head Of Account</option>
                                 {% for tx in transactions %}
                                     {% if tx.purpose %}
                                         <option value="{{ tx.purpose }}">{{ tx.purpose }}</option>
@@ -293,8 +353,9 @@
                             <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Type</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Code</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Account</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Head Of Account</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Amount</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Description</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider w-64">Description</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Actions</th>
                         </tr>
                     </thead>
@@ -304,7 +365,8 @@
                             data-type="{{ item.transaction_type }}"
                             data-code="{{ item.code|default:'' }}"
                             data-purpose="{{ item.purpose|default:'' }}"
-                            data-date="{{ item.date|date:'Y-m-d' }}">
+                            data-date="{{ item.date|date:'Y-m-d' }}"
+                            data-mode="{{ item.payment_mode|default:'' }}">
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">{{ item.date|date:"M d, Y H:i" }}</td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
@@ -325,6 +387,31 @@
                                     -
                                 {% endif %}
                             </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                              {% if item.bank_name or item.account_name or item.account_number %}
+                                {{ item.bank_name|default:"-" }} -
+                                <span class="text-xs">
+                                  {% if item.account_name %}
+                                    ({{ item.account_name }})
+                                  {% elif item.payment_mode == 'cash' %}
+                                  {% else %}-{% endif %}
+                                </span>
+                                <br>
+                                <span class="text-xs text-blue-400">
+                                  {% if item.account_number %}
+                                    {{ item.account_number }}
+                                  {% elif item.payment_mode == 'cash' %}
+                                   
+                                  {% else %}
+                                    
+                                  {% endif %}
+                                </span>
+                              {% elif item.payment_mode == 'cash' %}
+                                Cash
+                              {% else %}
+                                <span class="text-xs text-gray-500"></span>
+                              {% endif %}
+                            </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">{{ item.purpose }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold {% if item.transaction_type == 'CREDIT' or item.transaction_type == 'credit' %} text-green-700 dark:text-green-200 {% else %} text-red-600 dark:text-red-200 {% endif %}">
                                 {% if item.transaction_type == 'CREDIT' or item.transaction_type == 'credit' %}
@@ -333,7 +420,7 @@
                                     - ₹  {{ item.amount|floatformat:2 }}
                                 {% endif %}
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">{{ item.description|default:'-' }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-600 dark:text-gray-300 whitespace-normal break-words max-w-[24rem]">{{ item.description|default:'-' }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                 {% if item.type == 'branch_transaction' %}
                                     <button data-transaction-id="{{ item.object.transaction_id }}" class="view-transaction p-2 rounded text-blue-600 hover:text-white bg-blue-50 hover:bg-blue-600 border border-blue-500 dark:text-white dark:bg-blue-600 dark:hover:text-blue-300">View</button>
@@ -369,7 +456,7 @@
                     
                                     <!-- Amount Section -->
                                     <div class="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg">
-                                        <div class="flex items-center justify-between gap-6">
+                                        <div class="flex items-center justify-between gap-6 mb-4">
                                             <div>
                                                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Amount:</p>
                                                 <p class="text-lg font-bold text-gray-900 dark:text-white">₹ {{ item.object.amount|floatformat:2 }}</p>
@@ -385,12 +472,12 @@
                                                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Purpose:</p>
                                                 <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ item.object.purpose }}</p>
                                             </div>
-                                            <!-- <div>
+                                            <div>
                                                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Mode:</p>
                                                 <p class="text-sm text-gray-900 dark:text-gray-100">
                                                     <span class="px-3 text-sm font-semibold rounded-full bg-gray-200 text-gray-900 dark:bg-blue-900/50 ">
-                                                {% if item.object.payment_mode %}
-                                                    {{ item.object.payment_mode }}
+                                                {% if item.object.mode %}
+                                                    {{ item.object.mode }}
                                                 {% elif item.object.disbursement_log %}
                                                     {{ item.object.disbursement_log.get_disb_mode_display }}
                                                 {% else %}
@@ -398,10 +485,22 @@
                                                 {% endif %}
                                                     </span>
                                                 </p>
-                                            </div> -->
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-6">
+                                            <div>
+                                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 border-b border-gray-200">Transfer To/From:</p>
+                                                <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ item.object.transfer_to_from }}</p>
+                                            </div>
+                                            {% if item.object.bank_payment_method %}
+                                            <div>
+                                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 border-b border-gray-200">Payment Method:</p>
+                                                <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ item.object.bank_payment_method.upper }}</p>
+                                            </div>
+                                            {% endif %}
                                         </div>
                                     </div>
-                    
+                                    
                                     <!-- Optional Disbursement Info -->
                                     {% if item.object.disbursement_log %}
                                     <div class="space-y-2">
@@ -458,18 +557,6 @@
                                                 <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Purpose:</p>
                                                 <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ item.object.purpose|default:'Fund Transfer' }}</p>
                                             </div>
-                                            <!-- <div>
-                                                <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Mode:</p>
-                                                <p class="text-sm text-gray-900 dark:text-gray-100">
-                                                    <span class="px-3 text-sm font-semibold rounded-full bg-gray-200 text-gray-900 dark:bg-blue-900/50">
-                                                        {% if item.object.hq_transaction %}
-                                                            {{ item.object.hq_transaction.get_source_display|default:'Bank Transfer' }}
-                                                        {% else %}
-                                                            Bank Transfer
-                                                        {% endif %}
-                                                    </span>
-                                                </p>
-                                            </div> -->
                                         </div>
                                     </div>
                             
@@ -610,7 +697,7 @@
                                      class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white" />
                              </div>
                              <div>
-                                <label for="transferPaymentMode" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Payment Mode *</label>
+                                <label for="transferPaymentMode" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Payment Mode (From)*</label>
                                 <select id="transferPaymentMode" name="payment_mode" required
                                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white">
                                     <option value="">Select payment mode</option>
@@ -620,6 +707,7 @@
                                 <div id="transferPaymentModeError" class="mt-2 text-sm text-red-600 dark:text-red-400 hidden"></div>
                             </div>
                             <div id="transferPaymentModeBank" class="flex items-center gap-2 hidden">
+                                <label for="transfer_bank_payment_method" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Payment Method : </label>
                                 <input type="radio" name="transfer_bank_payment_method" id="bank_cheque" value="cheque">
                                 <label for="bank_cheque">Cheque</label>
                             
@@ -629,8 +717,8 @@
                                 <input type="radio" name="transfer_bank_payment_method" id="bank_upi" value="upi">
                                 <label for="bank_upi">UPI</label>
                             
-                                <input type="radio" name="transfer_bank_payment_method" id="bank_transfer" value="bank transfer">
-                                <label for="bank_transfer">Bank Transfer</label>
+                                <!-- <input type="radio" name="transfer_bank_payment_method" id="bank_transfer" value="bank transfer">
+                                <label for="bank_transfer">Bank Transfer</label> -->
                             </div>
                             <div id="transferAccountNumberContainer" class="hidden">
                                 <label for="transferAccountNumber" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Account Number</label>
@@ -638,12 +726,28 @@
                                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white">
                                     <option value="">Select account</option>
                                     {% for account in accounts %}
-                                        <option value="{{ account.account_number }}">{{ account.account_number }} - {{ account.bank_name }}
+                                        <option value="{{ account.account_number }}" data-account-id="{{ account.id }}">
+                                            {{ account.account_number }} - {{ account.bank_name }}
                                         </option>
                                     {% endfor %}
                                 </select>
-                                <input type="hidden" name="account_id" id="transfer_account_id" value="{{ accounts.0.id }}">
+                                <input type="hidden" name="account_id" id="transfer_account_id" value="">
                             </div>
+                            <div>
+                                <label for="hq_wallet_id" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Headquarters Account (To)*</label>
+                                <select name="hq_wallet_id" id="hq_wallet_id" class="form-select mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white" required>
+                                  <option value="">Select HQ Account</option>
+                                  {% for w in hq_wallets %}
+                                    <option value="{{ w.wallet_id }}">
+                                      {% if w.type == 'BANK' %}
+                                        {{ w.bank_name|default:"-" }} ({{ w.name|default:"-" }}) - {{ w.account_number|default:"-" }}
+                                      {% else %}
+                                        Cash - {{ w.name|default:"Cash" }}
+                                      {% endif %}
+                                    </option>
+                                  {% endfor %}
+                                </select>
+                              </div>
                               <div>
                                   <label for="transferPurpose" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Purpose *</label>
                                   <select id="transferPurpose" name="purpose" required
@@ -733,8 +837,8 @@
                                 <input type="radio" name="bank_payment_method" id="bank_upi" value="upi">
                                 <label for="bank_upi">UPI</label>
                             
-                                <input type="radio" name="bank_payment_method" id="bank_transfer" value="transfer">
-                                <label for="bank_transfer">Bank Transfer</label>
+                                <!-- <input type="radio" name="bank_payment_method" id="bank_transfer" value="transfer">
+                                <label for="bank_transfer">Bank Transfer</label> -->
                             </div>
                             <div id="accountNumberContainer" class="hidden">
                                 <label for="accountNumber" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Account Number</label>
@@ -742,11 +846,12 @@
                                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white">
                                     <option value="">Select account</option>
                                     {% for account in accounts %}
-                                        <option value="{{ account.account_number }}">{{ account.account_number }} - {{ account.bank_name }}
+                                        <option value="{{ account.account_number }}" data-account-id="{{ account.id }}">
+                                            {{ account.account_number }} - {{ account.bank_name }}
                                         </option>
                                     {% endfor %}
                                 </select>
-                                <input type="hidden" name="account_id" id="account_id" value="{{ accounts.0.id }}">
+                                <input type="hidden" name="account_id" id="account_id" value="">
                             </div>
                             <div>
                                 <label for="transactionPurpose" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Purpose *</label>
@@ -909,6 +1014,7 @@
             // Clear previous values and errors when opening
             try {
                 document.getElementById('transferForm').reset();
+                document.getElementById('transfer_account_id').value = '';
                 clearTransferError();
                 // updateRefVisibility();
             } catch (e) {}
@@ -920,6 +1026,28 @@
 
         //  Show / hide extra fields when Payment Mode changes
         // --------------------------------------------------------------
+         document.getElementById('transferPaymentMode')?.addEventListener('change', function () {
+            const mode = this.value;
+        
+            // Reset all containers
+            document.getElementById('transferAccountNumberContainer').classList.add('hidden');
+            document.getElementById('transferPaymentModeBank').classList.add('hidden');
+        
+            // Clear previous values
+            document.getElementById('transferAccountNumber').value = '';
+            
+            // Clear bank payment method selections
+            document.querySelectorAll('input[name="transfer_bank_payment_method"]').forEach(radio => {
+                radio.checked = false;
+            });
+        
+            // Show fields based on selection
+            if (mode === 'bank') {
+                document.getElementById('transferAccountNumberContainer').classList.remove('hidden');
+                document.getElementById('transferPaymentModeBank').classList.remove('hidden');
+            }
+        });
+
         document.getElementById('paymentMode')?.addEventListener('change', function () {
             const mode = this.value;
         
@@ -944,25 +1072,20 @@
             // For cash, no additional fields needed
         });
 
-        document.getElementById('transferPaymentMode')?.addEventListener('change', function () {
-            const mode = this.value;
+        // Update account ID when account number selection changes
+        document.getElementById('transferAccountNumber')?.addEventListener('change', function() {
+            const selectedOption = this.options[this.selectedIndex];
+            const accountId = selectedOption.getAttribute('data-account-id');
+            if (accountId) {
+                document.getElementById('transfer_account_id').value = accountId;
+            }
+        });
         
-            // Reset all containers
-            document.getElementById('transferAccountNumberContainer').classList.add('hidden');
-            document.getElementById('transferPaymentModeBank').classList.add('hidden');
-        
-            // Clear previous values
-            document.getElementById('transferAccountNumber').value = '';
-            
-            // Clear bank payment method selections
-            document.querySelectorAll('input[name="transfer_bank_payment_method"]').forEach(radio => {
-                radio.checked = false;
-            });
-        
-            // Show fields based on selection
-            if (mode === 'bank') {
-                document.getElementById('transferAccountNumberContainer').classList.remove('hidden');
-                document.getElementById('transferPaymentModeBank').classList.remove('hidden');
+        document.getElementById('accountNumber')?.addEventListener('change', function() {
+            const selectedOption = this.options[this.selectedIndex];
+            const accountId = selectedOption.getAttribute('data-account-id');
+            if (accountId) {
+                document.getElementById('account_id').value = accountId;
             }
         });
 
@@ -984,6 +1107,7 @@
             // Clear previous values and errors when opening
             try {
                 document.getElementById('recordTransactionForm').reset();
+                document.getElementById('account_id').value = '';
                 document.getElementById('paymentMode').dispatchEvent(new Event('change'));
                 clearRecordTransactionError();
                 // updateRefVisibility();
@@ -1014,7 +1138,6 @@
         }
         function clearRecordTransactionError() { setRecordTransactionError(''); }
 
-        // Submit handler with validation
         function moneyTransferToHQ(event) {
             if (event) event.preventDefault();
             clearTransferError();
@@ -1027,50 +1150,39 @@
             }
         
             const amount = parseFloat((document.getElementById('transferAmount').value || '0').trim());
-            console.log('amount',amount);
-            
             const paymentMode = document.getElementById('transferPaymentMode').value;
-            console.log('paymentMode',paymentMode);
-            
+            const hqWalletId = (document.getElementById('hq_wallet_id')?.value || '').trim();
             const accountNumber = document.getElementById('transferAccountNumber').value;
-            console.log('accountNumber',accountNumber);
-            
             const bankPaymentMethod = document.querySelector('input[name="transfer_bank_payment_method"]:checked')?.value;
-            console.log('bankPaymentMethod',bankPaymentMethod);
-            
             const purpose = (document.getElementById('transferPurpose').value || '').trim();
-            console.log('purpose',purpose);
-            
             const note = (document.getElementById('transferNote').value || '').trim();
-            console.log('note',note);
-            
             const balance = parseFloat(form.dataset.balance || '0');
-            console.log('balance',balance);
-            
             const accountID = document.getElementById('transfer_account_id').value;
-            console.log('accountID',accountID);
         
             if (isNaN(amount) || amount <= 0) {
                 setTransferError('Enter a valid amount greater than 0.');
                 return;
             }
-            if (!isNaN(balance) && amount > balance) {
-                const msg = `Amount exceeds wallet balance (₹${balance.toFixed(2)}).`;
-                setTransferError(msg);
-                if (typeof window.showToast === 'function') {
-                    window.showToast(msg, 'error');
-                }
-                return;
-            }
+            // if (!isNaN(balance) && amount > balance) {
+            //     const msg = `Amount exceeds wallet balance (₹${balance.toFixed(2)}).`;
+            //     setTransferError(msg);
+            //     if (typeof window.showToast === 'function') {
+            //         window.showToast(msg, 'error');
+            //     }
+            //     return;
+            // }
             if (!purpose) {
                 setTransferError('Please select a purpose.');
+                return;
+            }
+            if (!hqWalletId) {
+                setTransferError('Please select a Headquarters account.');
                 return;
             }
          
             const finalBankPaymentMethod = paymentMode === 'cash' ? 'cash' : bankPaymentMethod;
             console.log('finalBankPaymentMethod',finalBankPaymentMethod);
 
-            // Send API request
             const submitBtn = document.querySelector('button[form="transferForm"][type="submit"]');
             const prevText = submitBtn ? submitBtn.textContent : '';
             if (submitBtn) {
@@ -1093,8 +1205,9 @@
                     bank_payment_method: finalBankPaymentMethod,
                     account_number: accountNumber,
                     account_id: accountID,
-                    purpose: purpose,  // Send the purpose ID
+                    purpose: purpose,  
                     note: note,
+                    hq_wallet_id: hqWalletId,
                 }),
             })
             .then(async (res) => {
@@ -1105,7 +1218,6 @@
                 return data;
             })
             .then((data) => {
-                // Success: notify, close modal, then refresh so user sees the toast
                 if (typeof window.showToast === 'function') {
                     window.showToast('Transfer to Headquarter submitted successfully.', 'success');
                 }
@@ -1141,26 +1253,16 @@
             }
         
             const transactionType = (document.getElementById('transactionType').value || '').trim();
-            console.log('transactionType',transactionType);
             const amount = parseFloat((document.getElementById('transactionAmount').value || '0').trim());
-            console.log('amount',amount);
             const accountNumber = (document.getElementById('accountNumber').value || '').trim();
-            console.log('accountNumber',accountNumber);
             const purpose = (document.getElementById('transactionPurpose').value || '').trim();
-            console.log('purpose',purpose);
             const transferToFrom = (document.getElementById('transferToFrom').value || '').trim();
-            console.log('transferToFrom',transferToFrom);
             const note = (document.getElementById('transactionNote').value || '').trim();
-            console.log('note',note);
             const paymentMode = (document.getElementById('paymentMode').value || '').trim();
-            console.log('paymentMode',paymentMode);
             const bankPaymentMethod = (document.querySelector('input[name="bank_payment_method"]:checked') || {}).value;
-            console.log('bankPaymentMethod',bankPaymentMethod);
             const balance = parseFloat(form.dataset.balance || '0');
-            console.log('balance',balance);
-            
+            const accountId = form.querySelector('input[name="account_id"]').value;
         
-            // Validation
             if (!transactionType) {
                 setRecordTransactionError('transactionTypeError', 'Please select a transaction type.');
                 return;
@@ -1187,7 +1289,6 @@
 
              const finalBankPaymentMethod = paymentMode === 'cash' ? 'cash' : bankPaymentMethod;
         
-            // Send API request
             const submitBtn = document.querySelector('button[form="recordTransactionForm"][type="submit"]');
             const prevText = submitBtn ? submitBtn.textContent : '';
             if (submitBtn) {
@@ -1197,12 +1298,9 @@
         
             const csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
             const csrfToken = csrfInput ? csrfInput.value : '';
-
-            const accountId = form.querySelector('input[name="account_id"]').value;
-            console.log('accountId',accountId);
     
         
-            fetch('/branch/api/money-transfer/', { // Update this endpoint if needed
+            fetch('/branch/api/money-transfer/', { 
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1227,7 +1325,6 @@
                 return data;
             })
             .then((data) => {
-                // Success: notify, close modal, then refresh so user sees the toast
                 if (typeof window.showToast === 'function') {
                     window.showToast('Transaction recorded successfully.', 'success');
                 }
@@ -1299,6 +1396,7 @@
             const $$ = (sel) => Array.from(document.querySelectorAll(sel));
             const search = $('#txSearch');
             const type = $('#txType');
+            const mode = $('#txMode');
             const purpose = $('#txPurpose');
             const code = $('#txCode'); // Add code variable
             const dateFrom = $('#txDateFrom');
@@ -1371,6 +1469,7 @@
             function filterRows() {
                 const q = normalize(search?.value);
                 const t = (type?.value || '').trim();
+                const m = (mode?.value || '').trim().toLowerCase();
                 const c = (code?.value || '').trim(); // Code filter
                 const p = (purpose?.value || '').trim();
                 const df = dateFrom?.value || '';
@@ -1383,6 +1482,7 @@
                     const rCode = (tr.dataset.code || '').trim(); // Get code from data attribute
                     const rPurpose = (tr.dataset.purpose || '').trim();
                     const rDate = (tr.dataset.date || '').trim();
+                    const rMode = (tr.dataset.mode || '').trim().toLowerCase();
             
                     const matchSearch = !q || rowText.includes(q);
                     // const matchType = !t || rType === t;
@@ -1390,8 +1490,9 @@
                     const matchCode = !c || rCode === c; // Code filter condition
                     const matchPurpose = !p || rPurpose === p;
                     const matchDate = inDateRange(rDate, df, dt);
+                    const matchMode = !m || rMode === m;
             
-                    const show = matchSearch && matchType && matchCode && matchPurpose && matchDate;
+                    const show = matchSearch && matchType && matchCode && matchPurpose && matchDate && matchMode;
                     tr.style.display = show ? '' : 'none';
                     if (show) visibleCount++;
                 });
@@ -1411,6 +1512,7 @@
             ['input', 'change'].forEach(evt => {
                 search?.addEventListener(evt, filterRows);
                 type?.addEventListener(evt, filterRows);
+                mode?.addEventListener(evt, filterRows);
                 code?.addEventListener(evt, filterRows); // Add code filter
                 purpose?.addEventListener(evt, filterRows);
             });
@@ -1419,6 +1521,7 @@
             function resetFilters() {
                 if (search) search.value = '';
                 if (type) type.value = '';
+                if (mode) mode.value = '';
                 if (purpose) purpose.value = '';
                 if (code) code.value = ''; // Reset code filter
                 if (fpFrom) {
@@ -1802,6 +1905,26 @@
           if (!button.contains(e.target) && !menu.contains(e.target)) {
             menu.classList.add('hidden');
           }
+        });
+
+        function AllAccountModal() {
+            const modal = document.getElementById('allAccountsModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                document.body.classList.add('overflow-hidden');
+            }
+        }
+        function closeAllAccountModal() {
+            const modal = document.getElementById('allAccountsModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+            }
+        }
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeAllAccountModal();
+            }
         });
 
         // -------------------Add Account-------------------///

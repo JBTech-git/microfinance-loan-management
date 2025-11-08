@@ -77,26 +77,14 @@
             {% csrf_token %}
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Disbursement Details</h3>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <!-- Disbursement Mode -->
-                <!-- <div>
-                    <label for="disbursement_mode" class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">Disbursement Mode</label>
-                    <select id="disbursement_mode" name="disbursement_mode"
-                        class="block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white sm:text-sm">
-                        <option value="">Select mode</option>
-                        <option value="Cash">Cash</option>
-                        <option value="Bank Transfer">Bank Transfer</option>
-                        <option value="UPI">UPI</option>
-                        <option value="Cheque">Cheque</option>
-                    </select>
-                </div> -->
                 <div>
-                    <label for="chart_of_accounts" class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">Disbursement Accounts</label>
-                    <select id="chart_of_accounts" name="chart_of_accounts"
+                    <label for="branch_account" class="block mb-1 text-sm font-medium text-gray-700 dark:text-gray-300">Disbursement Source Account</label>
+                    <select id="branch_account" name="branch_account"
                         class="block w-full rounded-md border border-gray-300 bg-white py-2 px-3 text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white sm:text-sm">
-                        <option value="">Select Disbursement Accounts</option>
-                        {% for account in chart_of_accounts %}
-                        <option value="{{ account.id }}" data-head-of-account="{{ account.head_of_account }}">
-                            {{ account.head_of_account }}
+                        <option value="">Select Source Account</option>
+                        {% for account in bank_account %}
+                        <option value="{{ account.id }}" data-type="{{ account.type }}" data-account-name="{{ account.name }}" data-bank-name="{{ account.bank_name }}" data-account-number="{{ account.account_number }}">
+                            {% if account.type == 'CASH' %} {{ account.name|default:'Cash' }} {% else %} {{ account.bank_name }} - ({{ account.account_number }}) {% endif %}
                         </option>
                         {% endfor %}
                     </select>
@@ -161,27 +149,26 @@ function getLoanIdFromUrl() {
     return parts[parts.length - 2] || '';
 }
 
-// Function to check if selected account is "Cash in Hand" (only cash in hand, not cash in bank)
+// Function to check if selected account is Cash (using BranchAccount.type)
 function isCashInHandAccount() {
-    const chartOfAccountsSelect = document.getElementById('chart_of_accounts');
+    const chartOfAccountsSelect = document.getElementById('branch_account');
     const selectedOption = chartOfAccountsSelect.options[chartOfAccountsSelect.selectedIndex];
     
     if (selectedOption && selectedOption.value) {
-        const headOfAccount = selectedOption.getAttribute('data-head-of-account') || selectedOption.textContent;
-        // Only return true for exact "Cash in hand", not for "Cash in bank"
-        return headOfAccount.toLowerCase() === 'cash in hand';
+        const type = (selectedOption.getAttribute('data-type') || '').toUpperCase();
+        return type === 'CASH';
     }
     return false;
 }
 
-// Function to check if selected account is "Cash in Bank" 
+// Function to check if selected account is Bank (using BranchAccount.type)
 function isCashInBankAccount() {
-    const chartOfAccountsSelect = document.getElementById('chart_of_accounts');
+    const chartOfAccountsSelect = document.getElementById('branch_account');
     const selectedOption = chartOfAccountsSelect.options[chartOfAccountsSelect.selectedIndex];
     
     if (selectedOption && selectedOption.value) {
-        const headOfAccount = selectedOption.getAttribute('data-head-of-account') || selectedOption.textContent;
-        return headOfAccount.toLowerCase() === 'cash in bank';
+        const type = (selectedOption.getAttribute('data-type') || '').toUpperCase();
+        return type === 'BANK';
     }
     return false;
 }
@@ -227,7 +214,7 @@ function handleDisbursementSubmit(event) {
     document.querySelectorAll('.field-error').forEach(el => el.remove());
 
     // const disbursementMode = formData.get('disbursement_mode');
-    const chartOfAccounts = formData.get('chart_of_accounts');
+    const branchAccount = formData.get('branch_account');
     const accountUpi = formData.get('account_upi').trim();
     const disbursedAmount = parseFloat(formData.get('disbursed_amount'));
     const disbursementDate = formData.get('disbursement_date');
@@ -235,6 +222,14 @@ function handleDisbursementSubmit(event) {
     const proofOfDisbursement = formData.get('proof_of_disbursement').trim();
     const remarks = formData.get('disbursement_remarks').trim();
     const bankName = formData.get('bank_name').trim();
+
+    // Read selected BranchAccount metadata
+    const branchAccountSelect = document.getElementById('branch_account');
+    const selectedOption = branchAccountSelect.options[branchAccountSelect.selectedIndex];
+    const sourceAccountType = selectedOption ? (selectedOption.getAttribute('data-type') || '') : '';
+    const sourceAccountName = selectedOption ? (selectedOption.getAttribute('data-account-name') || '') : '';
+    const sourceBankName = selectedOption ? (selectedOption.getAttribute('data-bank-name') || '') : '';
+    const sourceAccountNumber = selectedOption ? (selectedOption.getAttribute('data-account-number') || '') : '';
 
     let isValid = true;
 
@@ -255,11 +250,11 @@ function handleDisbursementSubmit(event) {
     //     showFieldError('disbursement_mode', 'Please select disbursement mode.');
     // }
     // Validate disbursement accounts
-    if (!chartOfAccounts) {
-        showFieldError('chart_of_accounts', 'Please select disbursement account.');
+    if (!branchAccount) {
+        showFieldError('branch_account', 'Please select disbursement account.');
     }
 
-    if (chartOfAccounts && requiresBankValidation()) {
+    if (branchAccount && requiresBankValidation()) {
         if (!accountUpi) {
             showFieldError('account_upi', 'Account Number / UPI ID is required for non-cash disbursements.');
         }
@@ -289,16 +284,20 @@ function handleDisbursementSubmit(event) {
     
     const apiData = {
         loan_ref_no: loanId,
-        // disbursement_mode: disbursementMode,
-        chart_of_accounts: chartOfAccounts,
         bank_name: bankName,
         account_upi: accountUpi,
         disbursed_amount: disbursedAmount,
         net_amount: netAmount,
         disbursement_date: disbursementDate,
         proof_of_disbursement: proofOfDisbursement,
-        disbursement_remarks: remarks
+        disbursement_remarks: remarks,
+        account_id: branchAccount,
+        account_type: sourceAccountType,
+        source_bank_name: sourceBankName,
+        account_name: sourceAccountName,
+        source_account_number: sourceAccountNumber
     };
+    console.log(apiData);
     
     // Show loading state
     const submitButton = form.querySelector('button[type="submit"]');
@@ -412,7 +411,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // });
 
     // Add event listener for chart of accounts change
-    const chartOfAccountsSelect = document.getElementById('chart_of_accounts');
+    const chartOfAccountsSelect = document.getElementById('branch_account');
     chartOfAccountsSelect.addEventListener('change', function() {
         // Clear validation errors when account changes
         clearBankFieldValidations();
