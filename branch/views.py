@@ -3561,6 +3561,16 @@ class AgentDepositReceiveAPIView(APIView):
             denominations = data.get('denominations') or []
             categories = data.get('categories') or {}
             online_amount = Decimal(str(data.get('online_amount') or 0)).quantize(Decimal('0.00'))
+
+            # Get branch account ID from request if online amount is present
+            branch_account_id = data.get('branch_account_id')
+            selected_account = None
+            if online_amount > 0 and not branch_account_id:
+                return Response(
+                    {'detail': 'branch_account_id is required when online_amount > 0'}, 
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
             # Compute expected from server: sum of agent's pending ('collected') rows only
             server_expected = (
                 EmiCollectionDetail.objects
@@ -3606,6 +3616,32 @@ class AgentDepositReceiveAPIView(APIView):
                 return Response({'detail': 'Receiver is not assigned to a branch'}, status=400)
             branch = received_by.branch
 
+            # Get the branch's cash account
+            try:
+                cash_account = BranchAccount.objects.get(
+                    branch=branch,
+                    type='CASH'
+                )
+            except BranchAccount.DoesNotExist:
+                return Response(
+                    {'detail': 'No active cash account found for this branch'}, 
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # If online amount is provided, validate the selected account
+            if online_amount > 0:
+                try:
+                    selected_account = BranchAccount.objects.get(
+                        id=branch_account_id,
+                        branch=branch,
+                        type='BANK'
+                    )
+                except BranchAccount.DoesNotExist:
+                    return Response(
+                        {'detail': 'Invalid or inactive branch account selected'}, 
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
             # Recompute server-side totals from denominations
             subtotal = Decimal('0.00')
             coin_total = 0
@@ -3638,6 +3674,13 @@ class AgentDepositReceiveAPIView(APIView):
                 denom_lines.append((value, qty, line_total, coin, cash))
 
             grand_total = (subtotal + online_amount).quantize(Decimal('0.00'))
+            # Backend validation
+            # 1) Reject when branch-entered Grand Total exceeds agent's collected amount
+            if grand_total > expected_total:
+                return Response({'detail': 'Grand Total amount is greater than collected amount'}, status=status.HTTP_400_BAD_REQUEST)
+            # 2) Optionally reject when collected exceeds entered Grand Total (kept for safety)
+            if expected_total > grand_total:
+                return Response({'detail': 'Collected amount exceeds Grand Total entered'}, status=status.HTTP_400_BAD_REQUEST)
             # Mismatch only matters if online is 0 (your UI logic)
             mismatch = (online_amount == 0 and grand_total != expected_total)
 
@@ -3707,7 +3750,7 @@ class AgentDepositReceiveAPIView(APIView):
                         coll.verified_by = received_by
                         coll.verified_at = timezone.now()
                         coll.save(update_fields=['status', 'verified_by', 'verified_at'])
-                except Exception:
+                except Exception as e:
                     # Do not fail the deposit if marking EMIs fails; this can be reconciled later
                     # pass
                     # Log this error but don't fail the transaction
@@ -3724,73 +3767,88 @@ class AgentDepositReceiveAPIView(APIView):
                         else:
                             payment_mode = 'Online'
 
-                    # def _desc_from_coa(code):
-                    #     coa = ChartOfAccount.objects.filter(code=str(code)).first()
-                    #     if coa:
-                    #         if coa.description:
-                    #             return f"{coa.head_of_account} - {coa.description}"
-                    #         return f"{coa.head_of_account}"
-                    #     return None
-                    def _desc_from_coa(code):
-                        try:
-                            coa = ChartOfAccount.objects.filter(code=str(code)).first()
-                            if coa:
-                                if coa.description:
-                                    return f"{coa.head_of_account} - {coa.description}"
-                                return f"{coa.head_of_account}"
-                        except Exception:
-                            pass
-                        return None
-
-                    # pay_mode = _pay_mode(dep)
-
-                    # Daily -> COA 122
-                    if dep.daily_amount and dep.daily_amount > 0:
-                        desc = _desc_from_coa(122) or f"Daily EMI deposit received from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})"
-                        coa_daily = ChartOfAccount.objects.filter(code='122').first()
+                    if payment_mode == 'Mixed':
+                        # Mixed: create two summary transactions, avoid category double-counting
+                        # Cash portion -> branch CASH account
                         BranchTransaction.objects.create(
                             branch=branch,
+                            branch_account=cash_account,
                             disbursement_log=None,
-                            # payment_mode=pay_mode,
+                            mode='Cash',
                             transaction_type='CREDIT',
-                            purpose=(coa_daily.head_of_account if coa_daily else 'Daily EMI'),
-                            code=(coa_daily.code if coa_daily else '122'),
-                            amount=dep.daily_amount,
-                            description=desc,
+                            purpose='Agent deposit - Cash',
+                            code=None,
+                            amount=Decimal(str(cash_total)).quantize(Decimal('0.00')),
+                            description=f"Agent deposit (cash) from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})",
                             created_by=received_by,
                         )
+                        # Online portion -> selected bank account
+                        BranchTransaction.objects.create(
+                            branch=branch,
+                            branch_account=selected_account,
+                            disbursement_log=None,
+                            mode='Online',
+                            transaction_type='CREDIT',
+                            purpose='Agent deposit - Online',
+                            code=None,
+                            amount=online_amount,
+                            description=f"Agent deposit (online) from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})",
+                            created_by=received_by,
+                        )
+                    else:
+                        # Only cash or only online: keep category breakdown to appropriate account
+                        account_for_txn = selected_account if payment_mode == 'Online' else cash_account
 
-                    # Weekly -> COA 123
-                    if dep.weekly_amount and dep.weekly_amount > 0:
-                        desc = _desc_from_coa(123) or f"Weekly EMI deposit received from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})"
-                        coa_weekly = ChartOfAccount.objects.filter(code='123').first()
-                        BranchTransaction.objects.create(
-                            branch=branch,
-                            disbursement_log=None,
-                            # payment_mode=pay_mode,
-                            transaction_type='CREDIT',
-                            purpose=(coa_weekly.head_of_account if coa_weekly else 'Weekly EMI'),
-                            code=(coa_weekly.code if coa_weekly else '123'),
-                            amount=dep.weekly_amount,
-                            description=desc,
-                            created_by=received_by,
-                        )
-                    
-                    # Saving -> COA 204
-                    if dep.saving_amount and dep.saving_amount > 0:
-                        desc = _desc_from_coa(204) or f"Saving deposit received from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})"
-                        coa_saving = ChartOfAccount.objects.filter(code='204').first()
-                        BranchTransaction.objects.create(
-                            branch=branch,
-                            disbursement_log=None,
-                            # payment_mode=pay_mode,
-                            transaction_type='CREDIT',
-                            purpose=(coa_saving.head_of_account if coa_saving else 'Saving Deposit'),
-                            code=(coa_saving.code if coa_saving else '204'),
-                            amount=dep.saving_amount,
-                            description=desc,
-                            created_by=received_by,
-                        )
+                        # Daily -> COA 122
+                        if dep.daily_amount and dep.daily_amount > 0:
+                            desc = _desc_from_coa(122) or f"Daily EMI deposit received from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})"
+                            coa_daily = ChartOfAccount.objects.filter(code='122').first()
+                            BranchTransaction.objects.create(
+                                branch=branch,
+                                branch_account=account_for_txn,
+                                disbursement_log=None,
+                                mode=payment_mode,
+                                transaction_type='CREDIT',
+                                purpose=(coa_daily.head_of_account if coa_daily else 'Daily EMI'),
+                                code=(coa_daily.code if coa_daily else '122'),
+                                amount=dep.daily_amount,
+                                description=desc,
+                                created_by=received_by,
+                            )
+
+                        # Weekly -> COA 123
+                        if dep.weekly_amount and dep.weekly_amount > 0:
+                            desc = _desc_from_coa(123) or f"Weekly EMI deposit received from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})"
+                            coa_weekly = ChartOfAccount.objects.filter(code='123').first()
+                            BranchTransaction.objects.create(
+                                branch=branch,
+                                branch_account=account_for_txn,
+                                disbursement_log=None,
+                                mode=payment_mode,
+                                transaction_type='CREDIT',
+                                purpose=(coa_weekly.head_of_account if coa_weekly else 'Weekly EMI'),
+                                code=(coa_weekly.code if coa_weekly else '123'),
+                                amount=dep.weekly_amount,
+                                description=desc,
+                                created_by=received_by,
+                            )
+                        
+                        # Saving -> COA 204
+                        if dep.saving_amount and dep.saving_amount > 0:
+                            desc = _desc_from_coa(204) or f"Saving deposit received from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})"
+                            coa_saving = ChartOfAccount.objects.filter(code='204').first()
+                            BranchTransaction.objects.create(
+                                branch=branch,
+                                branch_account=account_for_txn,
+                                disbursement_log=None,
+                                mode=payment_mode,
+                                transaction_type='CREDIT',
+                                purpose=(coa_saving.head_of_account if coa_saving else 'Saving Deposit'),
+                                code=(coa_saving.code if coa_saving else '204'),
+                                amount=dep.saving_amount,
+                                description=desc,
+                                created_by=received_by,
+                            )
 
                     # Log the creation for debugging
                     import logging

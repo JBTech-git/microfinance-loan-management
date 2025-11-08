@@ -109,12 +109,23 @@
             </div>
             <div class="rounded border border-gray-200 p-2 text-sm">
               <label class="block text-gray-600">Online deposited</label>
-              <input id="online-deposited" type="number" step="1" min="0" class="mt-1 w-full border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals(); verifyDepositAgainstAgentTotal();" />
+              <input id="online-deposited" type="number" step="1" min="0" class="mt-1 w-full border rounded px-2 py-1 text-right" placeholder="0" oninput="recalcDepositTotals(); verifyDepositAgainstAgentTotal(); toggleOnlineAccountSelect();" />
             </div>
             <div class="rounded border border-gray-200 p-2 text-sm">
               <div class="text-gray-600">Grand Total</div>
               <div class="text-lg font-semibold" id="grand-total">0.00</div>
             </div>
+          </div>
+          <div id="online-account-wrapper" class="flex items-center justify-end gap-2 pt-2 text-sm hidden">
+              <label for="online-branch-account" class="text-end block text-gray-600 w-[50%]">Select branch bank account for online amount: </label>
+              <select id="online-branch-account" class="mt-1 w-[50%] border rounded px-2 py-1">
+                <option value="">-- Select account --</option>
+                {% if branch_accounts %}
+                  {% for acc in branch_accounts %}
+                    <option value="{{ acc.id }}">{{ acc.bank_name }} - {{ acc.account_number }}</option>
+                  {% endfor %}
+                {% endif %}
+              </select>
           </div>
         </div>
 
@@ -309,6 +320,12 @@
     let enable = false;
     if (cb && cb.checked) {
       const online = parseFloat((document.getElementById('online-deposited')?.value||'0')) || 0;
+      // Block when branch-entered Grand Total exceeds agent collected amount
+      if (grand > expected) {
+        if (status) { status.textContent = 'Grand Total amount is greater than collected amount'; status.classList.remove('hidden'); }
+        setCatsTo(null);
+        enable = false;
+      } else 
 
       // New rule: if agent collected total is 0 but online > 0, it's a mismatch
       if (Math.round(expected) === 0 && online > 0) {
@@ -316,9 +333,17 @@
         setCatsTo(0);
         enable = false;
       } else if (online > 0) {
-        if (status) { status.textContent = ''; status.classList.add('hidden'); }
-        setCatsTo(null);
-        enable = true;
+        const sel = document.getElementById('online-branch-account');
+        const hasAccount = !!(sel && sel.value);
+        if (!hasAccount) {
+          if (status) { status.textContent = 'Select branch account for online amount'; status.classList.remove('hidden'); }
+          setCatsTo(null);
+          enable = false;
+        } else {
+          if (status) { status.textContent = ''; status.classList.add('hidden'); }
+          setCatsTo(null);
+          enable = true;
+        }
       } else if (Math.round(grand) === Math.round(expected)) {
         if (status) { status.textContent = ''; status.classList.add('hidden'); }
         setCatsTo(null);
@@ -386,6 +411,19 @@
     updateCheckboxAvailability();
   }
 
+  function toggleOnlineAccountSelect(){
+    const online = parseFloat((document.getElementById('online-deposited')?.value||'0')) || 0;
+    const wrap = document.getElementById('online-account-wrapper');
+    if (!wrap) return;
+    if (online > 0) {
+      wrap.classList.remove('hidden');
+    } else {
+      wrap.classList.add('hidden');
+      const sel = document.getElementById('online-branch-account');
+      if (sel) sel.value = '';
+    }
+  }
+
   function updateCheckboxAvailability(){
     const cb = document.getElementById('verify-deposit-checkbox');
     if (!cb) return;
@@ -445,12 +483,24 @@
     const cb = document.getElementById('verify-deposit-checkbox');
     const expected_total = parseFloat(cb?.dataset.expected || '0') || 0;
 
+    // Front-end guard: Grand Total must not exceed collected amount
+    if (grand_total > expected_total) {
+      window.showToast('Grand Total amount is greater than collected amount', 'error');
+      if (btn) { btn.disabled = false; btn.textContent = 'Confirm & Receive'; }
+      return;
+    }
+
     const payload = {
       expected_total,
       online_amount,
       categories: cats,
       denominations
     };
+
+    const sel = document.getElementById('online-branch-account');
+    if (online_amount > 0 && sel && sel.value) {
+      payload.branch_account_id = sel.value;
+    }
 
     // If backend cannot infer receiver from session, include it explicitly
     const receivedBy = "{{ request.user.branchemployee.employee_id|default:'' }}";

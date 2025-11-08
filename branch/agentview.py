@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from .serializers import AgentSerializer
 from loan.models import LoanApplication, EmiCollectionDetail, LoanEMISchedule, EmiAgentAssign
-from branch.models import BranchEmployee
+from branch.models import BranchEmployee, BranchAccount
 from rest_framework.parsers import MultiPartParser, FormParser
 from .decorators import branch_permission_required
 from django.utils.decorators import method_decorator
@@ -74,6 +74,11 @@ class AgentOverviewView(TemplateView):
             })
             return context
         context['agent'] = agent
+        # Provide branch bank accounts for online deposit selection
+        try:
+            context['branch_accounts'] = BranchAccount.objects.filter(branch=branch_manager.branch, type='BANK').only('id','bank_name','account_number')
+        except Exception:
+            context['branch_accounts'] = []
 
         now = timezone.now()
         thirty_days_ago = now - timedelta(days=30)
