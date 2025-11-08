@@ -1,0 +1,357 @@
+{% extends "agent/base.html" %}
+{% load static %}
+{% block title %}Overdue EMIs{% endblock %}
+
+{% block page_id %}overdueEmis{% endblock %}
+
+{% block content %}
+
+<!-- Add this style in the head section -->
+<style>
+    .details-row {
+        display: none;
+    }
+    .details-row.expanded {
+        display: table-row;
+    }
+</style>
+
+<div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
+    <!-- Breadcrumb Start -->
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 class="text-title-md2 font-bold text-black dark:text-white">
+            Overdue EMIs
+        </h2>
+        <nav>
+            <ol class="flex items-center gap-2">
+                <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+                        href="{% url 'agent:dashboard' %}">Dashboard <svg class="stroke-current" width="17" height="16"
+                            viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                            </path>
+                        </svg></a></li>
+                <li class="text-sm text-gray-800 dark:text-white/90">EMI Collect</li>
+            </ol>
+        </nav>
+    </div>
+
+    <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="flex flex-wrap gap-4 p-5 border-t border-gray-100 dark:border-gray-800 sm:p-6">
+            <!-- Loan Search -->
+            <div class="flex-1 min-w-[200px]">
+                <div class="relative w-full">
+                    <div class="relative">
+                        <input type="text" id="loanSearch" placeholder="Search by Loan Number"
+                            class="w-full p-2 pl-3 pr-10 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            autocomplete="off">
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-3">
+                            <!-- Clear button (initially hidden) -->
+                            <button id="clearSearchBtn" type="button" 
+                                class="hidden absolute right-3 text-red-400 hover:text-red-600 focus:outline-none pointer-events-auto">
+                                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" 
+                                        d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" 
+                                        clip-rule="evenodd" />
+                                </svg>
+                            </button>
+                            <svg id="searchIcon" class="h-5 w-5 text-gray-400 pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
+                                fill="currentColor">
+                                <path fill-rule="evenodd"
+                                    d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                                    clip-rule="evenodd" />
+                            </svg>
+                        </div>
+                    </div>
+                    <div id="loanSuggestions"
+                        class="hidden absolute z-10 w-64 mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Date Filter -->
+            <div class="flex-1 min-w-[150px]">
+                <input type="text" id="dateFilter" placeholder="Filter by Date"
+                       class="w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                       style="appearance: none; -webkit-appearance: none; -moz-appearance: textfield;">
+            </div>
+
+            <!-- Status Filter -->
+            <div class="flex-1 min-w-[150px]">
+                <select id="statusFilter"
+                        class="w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">All EMIs</option>
+                    <option value="pending">Pending Collection</option>
+                    <option value="collected">Collected</option>
+                </select>
+            </div>
+
+            <!-- Clear Filters Button -->
+            <div class="flex-shrink-0">
+                <button id="clearFiltersBtn" type="button"
+                        class="px-3 py-2 text-sm bg-red-500 text-white rounded-md hover:bg-gray-600 focus:outline-none">
+                    Clear Filters
+                </button>
+            </div>
+        </div>
+        <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6 overflow-auto">
+            <div class="">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Assigned ID
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Loan No
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Customer Name
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Branch
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                EMI Amount
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Installment Date
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Days Overdue
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Action
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="emi-collect-tbody" class="bg-white divide-y divide-gray-200">
+                    </tbody>
+                </table>
+            </div>
+            <div id="no-emi-collect" class="hidden p-6 text-center text-red-500">
+                No EMIs Collection Found
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm Modal -->
+<div id="confirm-modal" class="fixed inset-0 z-99999 hidden">
+    <div class="absolute inset-0 bg-black/50"></div>
+    <div id="confirm-panel" class="absolute w-[320px] rounded-lg bg-white p-5 shadow-xl border border-gray-200">
+        <button id="confirm-cancel" type="button"
+            class="absolute right-5 top-5 text-sm font-medium text-gray-400 transition hover:text-gray-600 focus:outline-none">
+            Cancel
+        </button>
+        <h3 class="text-lg font-semibold text-gray-800 pr-12">Confirm</h3>
+        <p id="confirm-modal-text" class="mt-2 text-sm text-gray-600">Confirm to mark this EMI as collected?</p>
+        
+        <!-- Overdue Penalty Input (initially hidden) -->
+        <div id="penalty-container" class="mt-3 hidden">
+            <div class="flex items-center justify-between">
+                <label for="penalty-amount" class="block text-sm font-medium text-red-600">Overdue Penalty</label>
+                <span id="overdue-days" class="text-xs text-red-500"></span>
+            </div>
+            <input id="penalty-amount" type="number" step="0.01" inputmode="decimal"
+                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                   placeholder="0.00" value="0" />
+            <p id="penalty-amount-error" class="hidden mt-1 text-xs text-red-600"></p>
+        </div>
+
+        <!-- Main EMI Amount -->
+        <div class="mt-2">
+            <label for="confirm-amount" class="block text-sm text-gray-700">Enter Collected amount</label>
+            <input id="confirm-amount" type="number" step="0.01" inputmode="decimal"
+                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                   placeholder="0.00" value="0" />
+            <p id="confirm-amount-error" class="hidden mt-1 text-xs text-red-600"></p>
+        </div>
+        
+        <!-- Total Amount Display -->
+        <!-- <div id="total-container" class="mt-3 pt-2 border-t border-gray-100 hidden">
+            <div class="flex justify-between font-medium">
+                <span>Total Amount:</span>
+                <span id="total-amount" class="text-brand-600">0.00</span>
+            </div>
+        </div> -->
+
+        <div class="mt-6 flex items-center justify-between">
+            <button id="confirm-reject" type="button"
+                class="px-4 py-2 rounded border border-red-500 text-sm font-medium text-red-600 transition hover:bg-red-50">
+                Reject
+            </button>
+            <button id="confirm-ok" type="button"
+                class="px-4 py-2 rounded bg-brand-500 text-sm text-white hover:bg-brand-600">Collected</button>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Modal -->
+<div id="reject-modal" class="fixed inset-0 z-99999 hidden">
+    <div class="absolute inset-0 bg-black/50"></div>
+    <div id="reject-panel" class="absolute w-[360px] rounded-lg bg-white p-6 shadow-xl border border-gray-200">
+        <button id="reject-cancel" type="button"
+            class="absolute right-6 top-6 text-sm font-medium text-gray-400 transition hover:text-gray-600 focus:outline-none">
+            Cancel
+        </button>
+        <h3 class="text-lg font-semibold text-gray-800 pr-12">Reject EMI Collection</h3>
+        <p class="mt-2 text-sm text-gray-600">Provide a reason for rejecting this EMI collection.</p>
+        <div class="mt-4">
+            <label for="reject-reason" class="block text-sm font-medium text-gray-700">Reject Reason</label>
+            <textarea id="reject-reason" rows="4"
+                class="mt-2 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                placeholder="Enter the rejection reason"></textarea>
+            <p id="reject-reason-error" class="hidden mt-1 text-xs text-red-600"></p>
+        </div>
+        <div class="mt-6 flex justify-end gap-3">
+            <button id="reject-submit" type="button"
+                class="px-4 py-2 rounded bg-red-500 text-sm font-medium text-white transition hover:bg-red-600">
+                Submit
+            </button>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const emiTableBody = document.getElementById('emi-collect-tbody');
+    const noEmiMessage = document.getElementById('no-emi-collect');
+    const apiUrl = '{{ api_url }}';
+
+     // Add this after your existing loadOverdueEMIs function
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.view-emi-btn')) {
+            const button = e.target.closest('.view-emi-btn');
+            const emiId = button.dataset.emiId;
+            const row = button.closest('tr');
+            const detailsRow = row.nextElementSibling;
+            
+            // Close all other open details
+            document.querySelectorAll('.details-row').forEach(row => {
+                if (!row.contains(button)) {
+                    row.classList.remove('expanded');
+                    row.previousElementSibling.querySelector('.view-emi-btn').textContent = 'View';
+                }
+            });
+
+            // Toggle current details
+            if (detailsRow && detailsRow.classList.contains('details-row')) {
+                detailsRow.classList.toggle('expanded');
+                button.textContent = detailsRow.classList.contains('expanded') ? 'Close' : 'View';
+            }
+        }
+    });
+
+    // Update your existing loadOverdueEMIs function
+    function loadOverdueEMIs() {
+        fetch(apiUrl, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            credentials: 'same-origin'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success' && data.results.length > 0) {
+                emiTableBody.innerHTML = ''; // Clear existing rows
+                noEmiMessage.classList.add('hidden');
+                
+                data.results.forEach(emi => {
+                    const row = document.createElement('tr');
+                    const daysOverdue = emi.days_overdue;
+                    
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${emi.assignment_id}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${emi.loan_id}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${emi.customer_name || 'N/A'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${emi.branch || 'N/A'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${emi.installment_amount || '0.00'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${emi.due_date}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600 font-medium">${daysOverdue} days</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <button data-emi-id="${emi.emi_id}" 
+                                    class="view-emi-btn inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600">
+                                View
+                            </button>
+                        </td>
+                    `;
+                    
+                    // Create details row
+                    const detailsRow = document.createElement('tr');
+                    detailsRow.className = 'details-row bg-gray-50';
+                    detailsRow.innerHTML = `
+                        <td colspan="8" class="px-6 py-4">
+                            <div class="bg-white shadow rounded-lg p-4">
+                                <div class="mb-3 flex justify-between items-center">
+                                    <h4 class="font-semibold text-gray-900">EMI Details</h4>
+                                    <button class="close-details-btn text-sm font-medium bg-red-600 text-white hover:bg-red-800 px-3 py-1 rounded">
+                                        Close Details
+                                    </button>
+                                </div>
+                                <div class="grid items-center grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                                    <div>
+                                        <p class="text-sm text-gray-500">Principal Amount</p>
+                                        <p class="font-medium">${emi.principal_amount || '0.00'}</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-gray-500">Interest Amount</p>
+                                        <p class="font-medium">${emi.interest_amount || '0.00'}</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-gray-500">Assigned Date</p>
+                                        <p class="font-medium">${emi.assigned_date || 'N/A'}</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-gray-500">Status</p>
+                                        <p class="font-medium">${emi.is_active ? 'Active' : 'Inactive'}</p>
+                                    </div>
+                                    <div>
+                                        <button class="text-sm font-medium bg-green-600 hover:bg-green-800 text-white px-3 py-1 rounded">Collect</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    `;
+                    
+                    // Add close button functionality
+                    detailsRow.querySelector('.close-details-btn').addEventListener('click', function() {
+                        detailsRow.classList.remove('expanded');
+                        row.querySelector('.view-emi-btn').textContent = 'View';
+                    });
+                    
+                    emiTableBody.appendChild(row);
+                    emiTableBody.appendChild(detailsRow);
+                });
+            } else {
+                noEmiMessage.classList.remove('hidden');
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching overdue EMIs:', error);
+            noEmiMessage.textContent = 'Error loading overdue EMIs. Please try again.';
+            noEmiMessage.classList.remove('hidden');
+        });
+    }
+
+    // Initial load
+    loadOverdueEMIs();
+
+    // Optional: Auto-refresh every 5 minutes
+    setInterval(loadOverdueEMIs, 5 * 60 * 1000);
+});
+</script>
+{% endblock %}
+
+{% endblock %}

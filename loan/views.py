@@ -4,6 +4,8 @@ from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render
 from django.views import View
 from rest_framework.views import APIView
+from django.urls import reverse
+from django.views.generic import ListView
 from rest_framework.response import Response
 from rest_framework import status
 from headquater.models import Branch
@@ -1212,7 +1214,16 @@ class AgentLoanRemainingAPIView(APIView):
             'remaining_principal': period.remaining_principal,
             'remaining_interest': period.remaining_interest,
         }, status=status.HTTP_200_OK)
-        
+
+class OverdueEmiCollectView(AgentSessionRequiredMixin, TemplateView):
+    template_name = 'emi/overdue-emis.html'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['api_url'] = reverse('agent:api_overdue_emis')
+        return context
+
+
 # EMI Collect view #
 
 class EmiCollectView(AgentSessionRequiredMixin, TemplateView):
