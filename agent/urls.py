@@ -13,10 +13,10 @@ from loan.views import ( LoanApplicationView, NewLoanApplication,
  LoanApplicationEdit, NewLoanApplicationAPI, AgentApplicationDetailView, DocumentReuploadAPI,
  LoanRejectApplication, LoanApproveApplication, LoanDocumentRequest, LoanApplicationAPI,
 LoanDocumentRequestAPI, LoanRejectApplicationAPI, LoanApproveApplicationAPI, AgentApplicationDetailAPI, 
-ApplicationTrackingAPI, LoanCategoryListAPI, LoanTenureListAPI, OverdueEmiCollectView, EmiCollectView, EmiCollectionListAPIView,
-EmiCollectedAPIView, GetEmiCollectionDetailAPI, EmiLateFeeAPIView,
+ApplicationTrackingAPI, LoanCategoryListAPI, LoanTenureListAPI, OverdueEmiCollectView, EmiCollectView, CollectedEMIView, EmiCollectionListAPIView,
+EmiCollectedAPIView, GetEmiCollectionDetailAPI, EmiLateFeeAPIView, AssignedEMIView, AssignedEmiListAPIView,
 AgentEmiStatementAPIView, AgentLoanEmiCollectedAPIView, AgentLoanRemainingAPIView,
-SaveDraftAPI, GetDraftAPI, DeleteDraftAPI,
+SaveDraftAPI, GetDraftAPI, DeleteDraftAPI, GetEmiCollectedDetailAPI, NextEmiForLoanAPIView,
 )
 from loan.viewsapi import *
 app_name = 'agent'
@@ -47,7 +47,7 @@ urlpatterns = [
     path('approve-application/', LoanApproveApplication.as_view(), name='loan_approve_application'),
     path('application-detail/<str:customer_id>/', AgentApplicationDetailView.as_view(), name='application_detail'),
 
-    
+    # API views
     path('api/application/', NewLoanApplicationAPI.as_view(), name='api_loan_application'),
     path('api/loan-applications/', LoanApplicationAPI.as_view(), name='api_loan_applications'),
     path('api/document-requests/', LoanDocumentRequestAPI.as_view(), name='api_document_requests'),
@@ -58,7 +58,6 @@ urlpatterns = [
     path('api/application-tracking/<str:loan_ref_no>/', ApplicationTrackingAPI.as_view(), name='api_application_tracking'),
     path('api/loan-category', LoanCategoryListAPI.as_view(), name='loan_category_list_api'),
     path('api/loan-tenure', LoanTenureListAPI.as_view(), name='loan_tenure_list_api'),
-
 
     # In your main urls.py or loan/urls.py
     path('api/save-draft/', SaveDraftAPI.as_view(), name='save_draft'),
@@ -74,14 +73,19 @@ urlpatterns += [
 urlpatterns += [
     path('overdue-emi', OverdueEmiCollectView.as_view(), name='overdue_emi'),
     path('emi-collect/', EmiCollectView.as_view(), name='emi_collect_view'),
+    path('collected-emi/', CollectedEMIView.as_view(), name='collect_emi_view'),
+    path('assigned-emi/', AssignedEMIView.as_view(), name='assigned_emi_view'),
 
     path('api/overdue-emis/', OverdueEmiList.as_view(), name='api_overdue_emis'),
     path('api/emi-collection-list/', EmiCollectionListAPIView.as_view(), name='api_emi_collection_List'),
     path('api/emi-collected/', EmiCollectedAPIView.as_view(), name='api_emi_collected'),
     path('api/emi-collected-detail/', GetEmiCollectionDetailAPI.as_view(), name='api_emi_collected_details'),
+    path('api/collect-emi-detail/<str:collected_id>/', GetEmiCollectedDetailAPI.as_view(), name='api_collect_emi_detail'),
+    path('api/assigned-emis/', AssignedEmiListAPIView.as_view(), name='api_assigned_emis'),
     # path('api/emi-collection-reject/', AgentEmiRejectAPIView.as_view(), name='api_emi_collection_reject'),
     path('api/emi-late-fee/<int:emi_id>/', EmiLateFeeAPIView.as_view(), name='api_emi_late_fee'),
     path('api/emi-statement/', AgentEmiStatementAPIView.as_view(), name='agent_api_emi_statement'),
     path('api/loan-emi-collected/<str:loan_ref_no>/', AgentLoanEmiCollectedAPIView.as_view(), name='agent_api_loan_emi_collected'),
     path('api/loan-emi-remaining/<str:loan_ref_no>/', AgentLoanRemainingAPIView.as_view(), name='agent_api_loan_emi_remaining'),
+    path('api/next-emi/<str:loan_ref_no>/', NextEmiForLoanAPIView.as_view(), name='api_next_emi_for_loan'),
 ]

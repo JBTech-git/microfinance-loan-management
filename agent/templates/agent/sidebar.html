@@ -26,8 +26,10 @@ x-data="{
       'confirmReleaseFunds': 'DisbursementManagement',
       'onHoldDisbursements': 'DisbursementManagement',
       'emiCollect': 'EMICollectManage',
+      'CollectedEmi': 'EMICollectManage',
       'pendingVerifications': 'EMICollectManage',
       'overdueLoans': 'EMICollectManage',
+      'AssignedEmi': 'EMICollectManage',
       'lateFeeApplications': 'EMICollectManage',
       'lateFeeWaiverRequests': 'ExceptionHandling',
       'approvedExceptions': 'ExceptionHandling',
@@ -221,7 +223,9 @@ x-data="{
             <div class="overflow-hidden transform translate" :class="(selected === 'EMICollectManage') ? 'block' :'hidden'">
               <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'" class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
                 <li><a href="{% url 'agent:emi_collect_view' %}" class="menu-dropdown-item group" :class="page === 'emiCollect' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">EMI Collect</a></li>
+                <li><a href="{% url 'agent:collect_emi_view' %}" class="menu-dropdown-item group" :class="page === 'CollectedEmi' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Collected EMI</a></li>
                 <li><a href="{% url 'agent:overdue_emi' %}" class="menu-dropdown-item group" :class="page === 'overdueEmis' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Overdue EMIs</a></li>
+                <li><a href="{% url 'agent:assigned_emi_view' %}" class="menu-dropdown-item group" :class="page === 'AssignedEmi' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Assigned EMI</a></li>
                 <!--<li><a href="#" class="menu-dropdown-item group" :class="page === 'overdueLoans' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Overdue Loans</a></li>
                 <li><a href="#" class="menu-dropdown-item group" :class="page === 'lateFeeApplications' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">Late Fee Applications</a></li> -->
               </ul>

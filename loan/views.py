@@ -1,4 +1,4 @@
-from django.db.models import manager, Q
+from django.db.models import Q, OuterRef, Subquery
 from django.http import response
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render
@@ -1086,7 +1086,8 @@ class EmiCollectView(AgentSessionRequiredMixin, TemplateView):
 class EmiCollectionListAPIView(APIView):
     def get(self, request):
         agent_id = request.session.get('agent_id')
-       
+        first_only = request.GET.get('first') in ('1', 'true', 'yes', 'y', 'True')
+
         emi_collect_qs = (
             EmiAgentAssign.objects
             .select_related(
@@ -1097,14 +1098,221 @@ class EmiCollectionListAPIView(APIView):
                 'assigned_by',
                 'assigned_by__branch'
             )
-            .order_by('installment_date')
+            .order_by('emi__loan_application__loan_ref_no', 'installment_date', 'emi__id')
         )
-        
+
         if agent_id:
             emi_collect_qs = emi_collect_qs.filter(agent__agent_id=agent_id)
 
-        serializer = EMICollectSerializer(emi_collect_qs, many=True)
+        if not first_only:
+            serializer = EMICollectSerializer(emi_collect_qs, many=True)
+            return Response(serializer.data)
+
+        # Build a set of EMI ids that are already collected/verified
+        emi_ids = list(emi_collect_qs.values_list('emi__id', flat=True))
+        collected_emis = set(
+            EmiCollectionDetail.objects
+            .filter(emi_id__in=emi_ids)
+            .filter(Q(collected=True) | Q(status__in=['collected', 'verified']))
+            .values_list('emi_id', flat=True)
+        )
+
+        # Pick first pending per loan
+        first_by_loan = []
+        seen_loans = set()
+        for assign in emi_collect_qs:
+            loan = getattr(assign.emi.loan_application, 'loan_ref_no', None) if assign.emi and assign.emi.loan_application else None
+            if not loan or loan in seen_loans:
+                continue
+            if assign.emi_id in collected_emis:
+                # skip collected ones, continue to look for first not collected within this loan
+                continue
+            first_by_loan.append(assign)
+            seen_loans.add(loan)
+        
+        # Edge case: if all EMIs for a loan are collected, nothing for that loan is included
+        serializer = EMICollectSerializer(first_by_loan, many=True)
         return Response(serializer.data)
+
+class CollectedEMIView(AgentSessionRequiredMixin, TemplateView):
+    template_name = 'emi/collected-emi.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        agent_id = self.request.session.get('agent_id')
+        if not agent_id:
+            return context
+
+        collections = (
+            EmiCollectionDetail.objects
+            .select_related(
+                'emi',
+                'emi__loan_application',
+                'emi__loan_application__customer',
+                'assignment',
+                'assignment__assigned_by',
+                'assignment__assigned_by__branch',
+            )
+            .filter(collected_by_agent__agent_id=agent_id, status='collected')
+            .order_by('-collected_at')
+        )
+
+        rows = []
+        for c in collections:
+            emi = getattr(c, 'emi', None)
+            loan_app = getattr(emi, 'loan_application', None)
+            customer = getattr(loan_app, 'customer', None)
+            assigned_by = getattr(c.assignment, 'assigned_by', None) if c.assignment else None
+            branch = getattr(assigned_by, 'branch', None) if assigned_by else getattr(loan_app, 'branch', None)
+            rows.append({
+                'collected_id': getattr(c, 'collected_id', None),
+                'assignment_id': getattr(c.assignment, 'assignment_id', None),
+                'loan_ref_no': getattr(loan_app, 'loan_ref_no', None),
+                'customer_name': getattr(customer, 'full_name', None),
+                'branch_name': getattr(branch, 'branch_name', None) if branch else None,
+                'emi_amount': getattr(emi, 'installment_amount', None),
+                'principal_amount': getattr(emi, 'principal_amount', None),
+                'interest_amount': getattr(emi, 'interest_amount', None),
+                'installment_date': getattr(emi, 'installment_date', None),
+                'collected_amount': getattr(c, 'amount_received', None),
+                'penalty_received': getattr(c, 'penalty_received', None),
+                'collected_at': getattr(c, 'collected_at', None),
+                'status': getattr(c, 'status', None),
+            })
+
+        context['collections'] = rows
+        return context
+
+class GetEmiCollectedDetailAPI(AgentSessionRequiredMixin, APIView):
+    def get(self, request, collected_id=None, *args, **kwargs):
+        agent_id = request.session.get('agent_id')
+        if not agent_id or not collected_id:
+            return Response(
+                {'error': 'Agent ID and Collection ID are required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            coll = (
+                EmiCollectionDetail.objects
+                .select_related(
+                    'emi',
+                    'emi__loan_application',
+                    'emi__loan_application__customer',
+                    'emi__loan_application__branch',
+                    'assignment',
+                    'assignment__assigned_by',
+                    'collected_by_agent',
+                    'collected_by_branch',
+                )
+                .get(collected_id=collected_id, collected_by_agent__agent_id=agent_id)
+            )
+        except EmiCollectionDetail.DoesNotExist:
+            return Response(
+                {'error': 'Collection not found or access denied'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        emi = coll.emi
+        loan_app = emi.loan_application if emi else None
+        customer = getattr(loan_app, 'customer', None)
+        branch = getattr(loan_app, 'branch', None)
+        assigned_by = getattr(coll.assignment, 'assigned_by', None)
+
+        # Determine collector info
+        collector = {}
+        if coll.collected_by_agent:
+            collector = {
+                'name': coll.collected_by_agent.get_full_name(),
+                'type': 'agent'
+            }
+        elif coll.collected_by_branch:
+            collector = {
+                'name': str(coll.collected_by_branch),
+                'type': 'branch'
+            }
+
+        response_data = {
+            'collected_id': coll.collected_id,
+            'loan_ref_no': loan_app.loan_ref_no if loan_app else None,
+            'customer_name': customer.full_name if customer else None,
+            'branch_name': branch.branch_name if branch else None,
+            'amount_received': float(coll.amount_received) if coll.amount_received is not None else None,
+            'principal_received': float(coll.principal_received) if coll.principal_received is not None else None,
+            'interest_received': float(coll.interest_received) if coll.interest_received is not None else None,
+            'late_fee': float(coll.penalty_received) if coll.penalty_received is not None else 0.0,
+            'payment_mode': coll.payment_mode,
+            'payment_reference': coll.payment_reference,
+            'collector': collector,
+            'collected_at': coll.collected_at.isoformat() if coll.collected_at else None,
+            'status': coll.status,
+            'remarks': coll.remarks,
+        }
+
+        return Response(response_data)
+class AssignedEMIView(AgentSessionRequiredMixin, TemplateView):
+    template_name = 'emi/assigned-emi.html'    
+
+class AssignedEmiListAPIView(APIView):
+    def get(self, request, *args, **kwargs):
+        agent_id = request.session.get('agent_id')
+        if not agent_id:
+            return Response({'detail': 'Agent authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            agent = Agent.objects.select_related('branch').get(agent_id=agent_id)
+        except Agent.DoesNotExist:
+            return Response({'detail': 'Agent not found.'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Fetch active assignments for this agent and annotate latest collection status
+        status_sq = (
+            EmiCollectionDetail.objects
+            .filter(assignment__assignment_id=OuterRef('assignment_id'))
+            .order_by('-collected_at')
+            .values('status')[:1]
+        )
+        collected_at_sq = (
+            EmiCollectionDetail.objects
+            .filter(assignment__assignment_id=OuterRef('assignment_id'))
+            .order_by('-collected_at')
+            .values('collected_at')[:1]
+        )
+        qs = (
+            EmiAgentAssign.objects
+            .select_related(
+                'emi',
+                'emi__loan_application',
+                'emi__loan_application__customer',
+                'emi__loan_application__branch',
+                'assigned_by',
+                'agent'
+            )
+            .filter(agent=agent, is_active=True)
+            .annotate(latest_status=Subquery(status_sq), collected_at=Subquery(collected_at_sq))
+            .order_by('-assigned_at')
+        )
+
+        # Build a lightweight JSON payload suitable for the Assigned EMI template
+        results = []
+        for a in qs:
+            loan_app = getattr(a.emi, 'loan_application', None)
+            customer = getattr(loan_app, 'customer', None)
+            branch = getattr(loan_app, 'branch', None)
+            results.append({
+                'assignment_id': a.assignment_id,
+                'loan_ref_no': getattr(loan_app, 'loan_ref_no', None),
+                'customer_name': getattr(customer, 'full_name', None),
+                'branch_name': getattr(branch, 'branch_name', None),
+                'emi_amount': float(a.installment_amount) if a.installment_amount is not None else 0.0,
+                'principal_amount': float(a.principal_amount) if a.principal_amount is not None else 0.0,
+                'interest_amount': float(a.interest_amount) if a.interest_amount is not None else 0.0,
+                'installment_date': a.installment_date.isoformat() if a.installment_date else None,
+                # 'collected_id': getattr(a, 'collected_id', None),
+                'collected_at': a.collected_at.isoformat() if a.collected_at else None,
+                'status': getattr(a, 'latest_status', None) or 'pending',
+            })
+
+        return Response({'count': len(results), 'results': results}, status=status.HTTP_200_OK)
 
 
 # loan/views.py (add just after EmiCollectionListAPIView)
@@ -1232,7 +1440,8 @@ class EmiCollectView(AgentSessionRequiredMixin, TemplateView):
 class EmiCollectionListAPIView(APIView):
     def get(self, request):
         agent_id = request.session.get('agent_id')
-       
+        first_only = request.GET.get('first') in ('1', 'true', 'yes', 'y', 'True')
+
         emi_collect_qs = (
             EmiAgentAssign.objects
             .select_related(
@@ -1243,15 +1452,74 @@ class EmiCollectionListAPIView(APIView):
                 'assigned_by',
                 'assigned_by__branch'
             )
-            .order_by('installment_date')
+            .order_by('emi__loan_application__loan_ref_no', 'installment_date', 'emi__id')
         )
-        
+
         if agent_id:
             emi_collect_qs = emi_collect_qs.filter(agent__agent_id=agent_id)
 
-        serializer = EMICollectSerializer(emi_collect_qs, many=True)
+        if not first_only:
+            serializer = EMICollectSerializer(emi_collect_qs, many=True)
+            return Response(serializer.data)
+
+        # Build a set of EMI ids that are already collected/verified
+        emi_ids = list(emi_collect_qs.values_list('emi__id', flat=True))
+        collected_emis = set(
+            EmiCollectionDetail.objects
+            .filter(emi_id__in=emi_ids)
+            .filter(Q(collected=True) | Q(status__in=['collected', 'verified']))
+            .values_list('emi_id', flat=True)
+        )
+
+        # Pick first pending per loan
+        first_by_loan = []
+        seen_loans = set()
+        for assign in emi_collect_qs:
+            loan = getattr(assign.emi.loan_application, 'loan_ref_no', None) if assign.emi and assign.emi.loan_application else None
+            if not loan or loan in seen_loans:
+                continue
+            if assign.emi_id in collected_emis:
+                # skip collected ones, continue to look for first not collected within this loan
+                continue
+            first_by_loan.append(assign)
+            seen_loans.add(loan)
+        
+        # Edge case: if all EMIs for a loan are collected, nothing for that loan is included
+        serializer = EMICollectSerializer(first_by_loan, many=True)
         return Response(serializer.data)
 
+class NextEmiForLoanAPIView(APIView):
+    def get(self, request, loan_ref_no):
+        agent_id = request.session.get('agent_id')
+        if not agent_id:
+            return Response({'detail': 'Authentication required'}, status=status.HTTP_403_FORBIDDEN)
+
+        # All assignments for this loan and agent ordered by schedule
+        qs = (
+            EmiAgentAssign.objects
+            .select_related(
+                'agent', 'emi', 'emi__loan_application', 'emi__loan_application__customer', 'assigned_by', 'assigned_by__branch'
+            )
+            .filter(agent__agent_id=agent_id, emi__loan_application__loan_ref_no=loan_ref_no)
+            .order_by('installment_date', 'emi__id')
+        )
+        if not qs.exists():
+            return Response({'detail': 'No EMIs found for this loan'}, status=status.HTTP_404_NOT_FOUND)
+
+        emi_ids = list(qs.values_list('emi__id', flat=True))
+        collected_emis = set(
+            EmiCollectionDetail.objects
+            .filter(emi_id__in=emi_ids)
+            .filter(Q(collected=True) | Q(status__in=['collected', 'verified']))
+            .values_list('emi_id', flat=True)
+        )
+
+        for assign in qs:
+            if assign.emi_id not in collected_emis:
+                serializer = EMICollectSerializer(assign)
+                return Response(serializer.data)
+
+        return Response({'detail': 'No pending EMI for this loan'}, status=status.HTTP_404_NOT_FOUND)
 
 
 class EmiCollectedAPIView(APIView):

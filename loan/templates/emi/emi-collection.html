@@ -66,16 +66,6 @@
                        style="appearance: none; -webkit-appearance: none; -moz-appearance: textfield;">
             </div>
 
-            <!-- Status Filter -->
-            <div class="flex-1 min-w-[150px]">
-                <select id="statusFilter"
-                        class="w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                    <option value="">All EMIs</option>
-                    <option value="pending">Pending Collection</option>
-                    <option value="collected">Collected</option>
-                </select>
-            </div>
-
             <!-- Clear Filters Button -->
             <div class="flex-shrink-0">
                 <button id="clearFiltersBtn" type="button"
@@ -271,8 +261,6 @@
 
         
 
-        
-
 
         function getCSRFToken() {
             const name = 'csrftoken=';
@@ -437,14 +425,46 @@
         // Make OK handler async so we can await callback result
         confirmOk.addEventListener('click', async () => {
             // validate amount
-            const chargeAmount = Number(penaltyAmount?.value || '0');
-            if (chargeAmount <= 0) {
-                if (penaltyAmountError) {
-                    penaltyAmountError.textContent = 'Please enter a valid penalty amount greater than 0.';
+            // const chargeAmount = Number(penaltyAmount?.value || '0');
+            // if (chargeAmount <= 0) {
+            //     if (penaltyAmountError) {
+            //         penaltyAmountError.textContent = 'Please enter a valid penalty amount greater than 0.';
+            //         penaltyAmountError.classList.remove('hidden');
+            //     }
+            //     penaltyAmount?.focus();
+            //     return;
+            // }
+            // if (penaltyAmountError) penaltyAmountError.classList.add('hidden');
+
+            // validate penalty only when mandatory (overdue with enforced penalty)
+            const penaltyContainerEl = document.getElementById('penalty-container');
+            const penaltySectionVisible = !!(penaltyContainerEl && !penaltyContainerEl.classList.contains('hidden'));
+            const penaltyIsMandatory = penaltySectionVisible && penaltyAmount && penaltyAmount.disabled === true;
+            const penaltyValRaw = (penaltyAmount?.value ?? '').toString().trim();
+            const chargeAmount = Number(penaltyValRaw || '0');
+
+            if (penaltySectionVisible) {
+              if (penaltyIsMandatory) {
+                // mandatory penalty (auto-applied overdue fee): must be > 0
+                if (!Number.isFinite(chargeAmount) || chargeAmount <= 0) {
+                  if (penaltyAmountError) {
+                    penaltyAmountError.textContent = 'Penalty is mandatory for overdue EMI.';
                     penaltyAmountError.classList.remove('hidden');
+                  }
+                  penaltyAmount?.focus();
+                  return;
                 }
-                penaltyAmount?.focus();
-                return;
+              } else {
+                // overdue but not mandatory: require an explicit entry (0 allowed) to avoid accidental empty submissions
+                if (penaltyValRaw === '') {
+                  if (penaltyAmountError) {
+                    penaltyAmountError.textContent = 'Please enter penalty amount (enter 0 if none).';
+                    penaltyAmountError.classList.remove('hidden');
+                  }
+                  penaltyAmount?.focus();
+                  return;
+                }
+              }
             }
             if (penaltyAmountError) penaltyAmountError.classList.add('hidden');
 
@@ -881,59 +901,125 @@
                         if (row) row.classList.add('bg-green-50');
                         window.showToast('EMI collected successfully', 'success');
 
-                        // Instantly enable the next available 'Collect' button and disable the rest
-                        const allButtons = Array.from(document.querySelectorAll('.btn-collect'));
-                        const collectButtons = allButtons.filter(b => b.textContent && b.textContent.trim() === 'Collect');
-                        collectButtons.forEach((b, idx) => {
-                            if (idx === 0) {
-                                b.disabled = false;
-                                b.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
-                                if (!b.classList.contains('bg-brand-500')) {
-                                    b.classList.add('bg-brand-500', 'hover:bg-brand-600', 'text-white');
-                                }
-                            } else {
-                                b.disabled = true;
-                                b.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
-                            }
-                        });
+                        // After collection: remove this row and fetch the next pending EMI for the same loan
+                        const loanRefNo = btn.dataset.loanRefNo;
+                        if (row) {
+                            row.parentElement && row.parentElement.removeChild(row);
+                        }
+
+                        if (loanRefNo) {
+                            fetch(`/agent/api/next-emi/${encodeURIComponent(loanRefNo)}/`)
+                                .then(nres => {
+                                    if (!nres.ok) throw new Error(`HTTP ${nres.status}`);
+                                    return nres.json();
+                                })
+                                .then(nextEmi => {
+                                    if (!nextEmi || !nextEmi.assignment_id) return;
+                                    const rowHtml = `
+                                        <tr>
+                                            <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${nextEmi.assignment_id}</p></td>
+                                            <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${nextEmi.loan_ref_no ?? ''}</p></td>
+                                            <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${nextEmi.customer_name ?? ''}</p></td>
+                                            <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${nextEmi.branch_name ?? ''}</p></td>
+                                            <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">₹${nextEmi.installment_amount}</p></td>
+                                            <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${nextEmi.principal_amount}</p></td>
+                                            <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${nextEmi.interest_amount}</p></td>
+                                            <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${formatDateDisplay(nextEmi.installment_date)}</p></td>
+                                            <td class="px-6 py-2">
+                                                <a href="#" class="btn-collect inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600"
+                                                   data-assignment-id="${nextEmi.assignment_id}"
+                                                   data-emi-id="${nextEmi.emi}"
+                                                   data-installment-amount="${nextEmi.installment_amount}"
+                                                   data-principal-amount="${nextEmi.principal_amount}"
+                                                   data-interest-amount="${nextEmi.interest_amount}"
+                                                   data-loan-ref-no="${nextEmi.loan_ref_no}">Collect</a>
+                                            </td>
+                                        </tr>`;
+                                    const tbodyEl = document.getElementById('emi-collect-tbody');
+                                    if (tbodyEl) tbodyEl.insertAdjacentHTML('beforeend', rowHtml);
+
+                                    // Keep suggestions up to date after inserting next row
+                                    try {
+                                        const tds3 = Array.from(document.querySelectorAll('#emi-collect-tbody tr td:nth-child(2)'));
+                                        window.loanRefs = [...new Set(tds3.map(td => (td.textContent || '').trim()).filter(Boolean))];
+                                    } catch (e) { /* noop */ }
+
+                                    // Ensure only the first pending per loan is enabled (now this is the only one for this loan)
+                                    updateCollectButtonStates && updateCollectButtonStates();
+                                })
+                                .catch(() => {
+                                    // No next EMI pending or API error: nothing to append
+                                });
+                        }
                     } else {
+                        window.showToast && window.showToast((json && (json.message || json.detail)) || 'Failed to collect EMI', 'error');
                         btn.disabled = false;
-                        btn.textContent = 'Collect';
-                        window.showToast(json.message || 'Failed to save collection', 'error');
+                        btn.innerHTML = originalBtnHtml || 'Collect';
                     }
                 } catch (err) {
+                    console.error('Collection failed:', err);
+                    window.showToast && window.showToast('Network error while collecting EMI', 'error');
                     btn.disabled = false;
-                    btn.textContent = 'Collect';
-                    window.showToast('Network error while saving collection', 'error');
+                    btn.innerHTML = originalBtnHtml || 'Collect';
                 }
             }, btn, async (reason) => {
+                // Rejection handler
                 if (!reason?.trim()) {
                     window.showToast && window.showToast('Rejection reason is required.', 'error');
                     return false;
                 }
-                // TODO: Hook up actual rejection API request here.
-                window.showToast && window.showToast('EMI collection rejected.', 'info');
-                return true;
+                
+                const originalBtnHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.textContent = 'Rejecting...';
+                
+                try {
+                    const res = await fetch('/agent/api/emi-reject/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCSRFToken(),
+                        },
+                        body: JSON.stringify({
+                            assignment_id: btn.dataset.assignmentId,
+                            remarks: reason
+                        })
+                    });
+                    
+                    const json = await res.json();
+                    if (res.ok && json.success) {
+                        btn.textContent = 'Rejected';
+                        btn.classList.remove('bg-brand-500', 'hover:bg-brand-600', 'text-white');
+                        btn.classList.add('cursor-not-allowed', 'bg-red-100', 'border', 'border-red-500', 'text-red-700');
+                        window.showToast('EMI rejected successfully', 'success');
+                        return true;
+                    } else {
+                        window.showToast && window.showToast((json && (json.message || json.detail)) || 'Failed to reject EMI', 'error');
+                        btn.disabled = false;
+                        btn.innerHTML = originalBtnHtml || 'Collect';
+                        return false;
+                    }
+                } catch (err) {
+                    window.showToast && window.showToast('Network error while rejecting EMI', 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = originalBtnHtml || 'Collect';
+                    return false;
+                }
             });
         });
 
-        /// -------- for fetching the emi collection data -------- ///
-        fetch('/agent/api/emi-collection-list/')
+        /// -------- Initial load: fetch only first pending EMI per loan -------- ///
+        fetch('/agent/api/emi-collection-list/?first=1')
             .then(response => response.json())
             .then(data => {
-                console.log('assigned data-', data);
-
                 tbody.innerHTML = '';
-                if (data.length === 0) {
-                    noMsg.classList.remove('hidden')
-                    return
-                } else {
-                    noMsg.classList.add('hidden')
+                if (!Array.isArray(data) || data.length === 0) {
+                    noMsg.classList.remove('hidden');
+                    return;
                 }
+                noMsg.classList.add('hidden');
 
                 data.forEach(collectEMI => {
-                    // console.log('collect emi-', collectEMI.loan_ref_no);
-
                     tbody.innerHTML += `
                     <tr>
                         <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.assignment_id}</p></td>
@@ -943,121 +1029,69 @@
                         <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">₹${collectEMI.installment_amount}</p></td>
                         <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.principal_amount}</p></td>
                         <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.interest_amount}</p></td>
-                        <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${collectEMI.installment_date}</p></td>
+                        <td class="px-6 py-2"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${formatDateDisplay(collectEMI.installment_date)}</p></td>
                         <td class="px-6 py-2">
-                                <a href="#" class="btn-collect inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600 " 
-                                  
-                                   data-assignment-id="${collectEMI.assignment_id}"
-                                   data-emi-id="${collectEMI.emi}"
-                                   data-installment-amount="${collectEMI.installment_amount}"
-                                   data-principal-amount="${collectEMI.principal_amount}"
-                                   data-interest-amount="${collectEMI.interest_amount}"
-                                   data-loan-ref-no="${collectEMI.loan_ref_no}">Collect</a> 
+                            <a href="#" class="btn-collect inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600"
+                               data-assignment-id="${collectEMI.assignment_id}"
+                               data-emi-id="${collectEMI.emi}"
+                               data-installment-amount="${collectEMI.installment_amount}"
+                               data-principal-amount="${collectEMI.principal_amount}"
+                               data-interest-amount="${collectEMI.interest_amount}"
+                               data-loan-ref-no="${collectEMI.loan_ref_no}">Collect</a>
                         </td>
-                    </tr>
-                    `
-                })
+                    </tr>`
+                });
 
-                // transition${btnExtraClasses}
-                // ${btnDisabledAttr}
-                // ${btnText}
+                // Rebuild suggestions list now that rows are present
+                try {
+                    const tds2 = Array.from(document.querySelectorAll('#emi-collect-tbody tr td:nth-child(2)'));
+                    window.loanRefs = [...new Set(tds2.map(td => (td.textContent || '').trim()).filter(Boolean))];
+                } catch (e) { /* noop */ }
 
                 // After rendering, fetch collection statuses and update buttons
-                fetch('/agent/api/emi-collected-detail/')
-                    .then(res => res.json())
-                    .then(statusList => {
-                        console.log('statusList-', statusList);
-
-                        const collectedSet = new Set(
-                            (statusList || [])
-                                .filter(item => item.status === 'collected' || item.status === 'verified')
-                                .map(item => String(item.assignment_id))
-                        );
-
-                        const collectedReject = new Set(
-                            (statusList || [])
-                                .filter(item => item.status === 'rejected')
-                                .map(item => String(item.assignment_id))
-                        );
-                        console.log('collected status-', collectedReject);
-
-                        document.querySelectorAll('.btn-collect').forEach(btn => {
-                            const aid = btn.dataset.assignmentId;
-                            if (collectedSet.has(String(aid))) {
-                                // btn.textContent = 'Collected';
-                                const statusItem = (statusList || []).find(item => String(item.assignment_id) === String(aid));
-                                const isBranchCollected = statusItem && statusItem.collected_by_branch;
-                                
-                                btn.textContent = isBranchCollected ? 'Collected by Branch' : 'Collected';
-                                btn.disabled = true;
-                                // Remove conflicting brand/hover styles
-                                btn.classList.remove('bg-brand-500', 'hover:bg-brand-600', 'text-white', 'bg-green-500');
-                                // Add subtle green background and border
-                                btn.classList.add('cursor-not-allowed', 'bg-green-100', 'border', 'border-green-500', 'text-green-700');
-                                const row = btn.closest('tr');
-                                if (row) row.classList.add('bg-green-50');
-                            }
-                            if (collectedReject.has(String(aid))){
-                                btn.textContent = 'Re-collect';
-                                btn.disabled = false;
-                                btn.classList.remove('bg-brand-500', 'hover:bg-brand-600', 'text-white', 'bg-green-500');
-                                btn.classList.add('bg-orange-600', 'border', 'border-orange-900', 'text-white');
-                                btn.setAttribute('title', ''); // remove native title
-
-                                const row = btn.closest('tr');
-                                if (row) row.classList.add('bg-orange-50');
-
-                                // Modern tooltip with Tailwind
-                                const parent = btn.parentElement;
-                                if (parent) {
-                                    parent.classList.add('relative', 'inline-block', 'group');
-                                    // Avoid duplicate tooltip
-                                    if (!parent.querySelector('.recollect-tooltip')) {
-                                        // Find corresponding rejected item to fetch emi_id
-                                        const rejectedItem = (statusList || []).find(item => String(item.assignment_id) === String(aid) && item.status === 'rejected');
-                                        const emiIdForTip = rejectedItem && rejectedItem.emi_id ? String(rejectedItem.emi_id) : null;
-                                        const reasonText = rejectedItem && rejectedItem.remarks ? String(rejectedItem.remarks) : null;
-                                        const base = emiIdForTip ? `Re-collect the emi (EMI: ${emiIdForTip}).` : 'Re-collect the emi.';
-                                        const tip = document.createElement('span');
-                                        tip.className = 'recollect-tooltip pointer-events-none absolute z-20 left-1/2 -translate-x-1/2 bottom-full mb-2 whitespace-nowrap rounded-md bg-orange-50 border border-orange-700 px-2 py-2 text-xs text-gray-800 opacity-0 transition-opacity duration-200 group-hover:opacity-100 shadow-lg';
-                                        tip.textContent = reasonText ? `${base}  Reason: ${reasonText}.` : base;
-
-                                        const arrow = document.createElement('span');
-                                        arrow.className = 'recollect-tooltip-arrow pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-[calc(100%-2px)] w-0 h-0 border-x-6 border-x-transparent border-t-6 border-t-gray-900 opacity-0 transition-opacity duration-200 group-hover:opacity-100';
-
-                                        parent.appendChild(tip);
-                                        parent.appendChild(arrow);
-                                        // Intentionally not using a static aria-describedby id to avoid duplicates
-                                    }
-                                }
-
-                            }
-                        });
-
-                        // After applying statuses, allow only the first available 'Collect' button
-                        const allButtons = Array.from(document.querySelectorAll('.btn-collect'));
-                        // Filter buttons that are still in 'Collect' state (not disabled and label is 'Collect')
-                        const availableCollectButtons = allButtons.filter(btn => !btn.disabled && btn.textContent.trim() === 'Collect');
-
-                        availableCollectButtons.forEach((btn, idx) => {
-                            if (idx === 0) {
-                                // Ensure first available is enabled and styled as primary action
-                                btn.disabled = false;
-                                btn.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
-                                if (!btn.classList.contains('bg-brand-500')) {
-                                    btn.classList.add('bg-brand-500', 'hover:bg-brand-600', 'text-white');
-                                }
-                            } else {
-                                // Disable any further 'Collect' buttons
-                                btn.disabled = true;
-                                btn.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
-                            }
-                        });
-                    })
-                    .catch(() => {
-                        // Non-blocking: do nothing if status fetch fails
-                    });
+                return fetch('/agent/api/emi-collected-detail/').then(res => res.json());
             })
+            .then(statusList => {
+                if (!statusList) return;
+                const collectedSet = new Set(
+                    (statusList || [])
+                        .filter(item => item.status === 'collected' || item.status === 'verified')
+                        .map(item => String(item.assignment_id))
+                );
+                const collectedReject = new Set(
+                    (statusList || [])
+                        .filter(item => item.status === 'rejected')
+                        .map(item => String(item.assignment_id))
+                );
+
+                document.querySelectorAll('.btn-collect').forEach(btn => {
+                    const aid = btn.dataset.assignmentId;
+                    if (collectedSet.has(String(aid))) {
+                        const statusItem = (statusList || []).find(item => String(item.assignment_id) === String(aid));
+                        const isBranchCollected = statusItem && statusItem.collected_by_branch;
+                        btn.textContent = isBranchCollected ? 'Collected by Branch' : 'Collected';
+                        btn.disabled = true;
+                        btn.classList.remove('bg-brand-500', 'hover:bg-brand-600', 'text-white', 'bg-green-500');
+                        btn.classList.add('cursor-not-allowed', 'bg-green-100', 'border', 'border-green-500', 'text-green-700');
+                        const row = btn.closest('tr');
+                        if (row) row.classList.add('bg-green-50');
+                    }
+                    if (collectedReject.has(String(aid))){
+                        btn.textContent = 'Re-collect';
+                        btn.disabled = false;
+                        btn.classList.remove('bg-brand-500', 'hover:bg-brand-600', 'text-white', 'bg-green-500');
+                        btn.classList.add('bg-orange-600', 'border', 'border-orange-900', 'text-white');
+                        const row = btn.closest('tr');
+                        if (row) row.classList.add('bg-orange-50');
+                    }
+                });
+
+                // Enable only the first pending per loan
+                updateCollectButtonStates && updateCollectButtonStates();
+            })
+            .catch(() => {
+                // Non-blocking
+            });
 
             // Dedicated handler for Re-collect action
             async function recollectEmi(btn, emiId) {
@@ -1239,414 +1273,76 @@
                     return true;
                 });
             }
-    })
 
-    // Update collect button states for visible EMIs (sequential logic)
+    // Update collect button states per-loan for visible EMIs (sequential logic)
     function updateCollectButtonStates() {
-        // Get all collect buttons that are in visible rows
         const allButtons = Array.from(document.querySelectorAll('.btn-collect'));
-        const visibleButtons = [];
-    
-        // Filter to only include buttons in visible rows and collect EMI data
+        const byLoan = new Map();
         allButtons.forEach(btn => {
             const row = btn.closest('tr');
-            if (row && row.style.display !== 'none') {
-                visibleButtons.push({
-                    button: btn,
-                    emiId: btn.dataset.emiId,
-                    assignmentId: btn.dataset.assignmentId,
-                    isCollected: btn.disabled && (btn.textContent.trim() === 'Collected' || btn.textContent.trim() === 'Collected by Branch'),
-                    isRejected: btn.textContent.trim() === 'Re-collect'
-                });
-            }
-        });
-    
-        // Sort by EMI ID to get proper sequence
-        visibleButtons.sort((a, b) => parseInt(a.emiId) - parseInt(b.emiId));
-    
-        // Find the first uncollected EMI in sequence
-        let nextEMIIndex = -1;
-        for (let i = 0; i < visibleButtons.length; i++) {
-            const emi = visibleButtons[i];
-            if (!emi.isCollected && !emi.isRejected) {
-                // This EMI is available for collection
-                nextEMIIndex = i;
-                break;
-            }
-        }
-    
-        // Update button states
-        visibleButtons.forEach((emi, idx) => {
-            const btn = emi.button;
-    
-            if (idx === nextEMIIndex) {
-                // Enable the next EMI for collection
-                btn.disabled = false;
-                btn.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
-                // Ensure proper styling for enabled state
-                if (!btn.classList.contains('bg-brand-500')) {
-                    btn.classList.remove('bg-green-100', 'border', 'border-green-500', 'text-green-700', 'bg-orange-600', 'border-orange-900');
-                    btn.classList.add('bg-brand-500', 'hover:bg-brand-600', 'text-white');
-                }
-            } else {
-                // Disable all other EMIs
-                btn.disabled = true;
-                btn.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
-            }
-        });
-    }
-    
-    // Enhanced search functionality with autocomplete dropdown for loan numbers
-    const loanSearchInput = document.getElementById('loanSearch');
-    const emiTableBody = document.getElementById('emi-collect-tbody');
-    const loanSuggestions = document.getElementById('loanSuggestions');
-    
-    // Collect unique loan numbers from the current table data
-    function getUniqueLoanNumbers() {
-        const loanNumbers = new Set();
-        const rows = emiTableBody.querySelectorAll('tr');
-        rows.forEach(row => {
-            const loanNoCell = row.querySelector('td:nth-child(2)');
-            if (loanNoCell) {
-                const loanNo = loanNoCell.textContent.trim();
-                if (loanNo) loanNumbers.add(loanNo);
-            }
-        });
-        return Array.from(loanNumbers).sort();
-    }
-    
-    // Create dropdown item
-    function createDropdownItem(loanNo) {
-        const item = document.createElement('div');
-        item.className = 'px-3 py-2 hover:bg-gray-100 cursor-pointer text-sm dark:hover:bg-gray-700 dark:text-white ';
-        item.textContent = loanNo;
-        item.addEventListener('click', () => {
-            loanSearchInput.value = loanNo;
-            filterTableByLoanNumber(loanNo);
-            hideDropdown();
-        });
-        return item;
-    }
-    
-    // Show dropdown with filtered loan numbers
-    function showDropdown(searchTerm = '') {
-        if (!loanSuggestions) return;
-    
-        const uniqueLoans = getUniqueLoanNumbers();
-        const filteredLoans = uniqueLoans.filter(loan =>
-            loan.toLowerCase().includes(searchTerm.toLowerCase())
-        );
-    
-        loanSuggestions.innerHTML = '';
-        loanSuggestions.classList.remove('hidden');
-    
-        if (filteredLoans.length === 0) {
-            const noResult = document.createElement('div');
-            noResult.className = 'px-3 py-2 text-sm text-gray-500';
-            noResult.textContent = 'No loan numbers found';
-            loanSuggestions.appendChild(noResult);
-        } else {
-            filteredLoans.forEach(loan => {
-                loanSuggestions.appendChild(createDropdownItem(loan));
+            if (!(row && row.style.display !== 'none')) return;
+            const loan = btn.dataset.loanRefNo || '';
+            if (!byLoan.has(loan)) byLoan.set(loan, []);
+            byLoan.get(loan).push({
+                button: btn,
+                emiId: parseInt(btn.dataset.emiId || '0'),
+                label: (btn.textContent || '').trim()
             });
-        }
-    }
-    
-    // Hide dropdown
-    function hideDropdown() {
-        if (loanSuggestions) {
-            loanSuggestions.classList.add('hidden');
-        }
-    }
-    
-    // Filter table by selected loan number (now uses combined filtering)
-    function filterTableByLoanNumber(loanNumber) {
-        // Set the loan search value and trigger combined filtering
-        if (loanSearchInput) {
-            loanSearchInput.value = loanNumber;
-        }
-
-        // Apply all filters (including the loan number filter)
-        applyAllFilters();
-    }
-    
-    if (loanSearchInput && emiTableBody) {
-        // Show dropdown on focus/click
-        loanSearchInput.addEventListener('focus', () => {
-            showDropdown(loanSearchInput.value);
         });
-    
-        loanSearchInput.addEventListener('click', () => {
-            showDropdown(loanSearchInput.value);
-        });
-    
-        // Filter dropdown as user types (now handled by clear button functionality)
-        // loanSearchInput.addEventListener('input', function() {
-        //     const searchTerm = this.value;
-        //     showDropdown(searchTerm);
-        // });
-
-        // Handle keyboard navigation
-        loanSearchInput.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                hideDropdown();
-            }
-        });
-    }
-
-    // Hide dropdown when clicking outside
-    document.addEventListener('click', function(e) {
-        if (loanSearchInput && loanSuggestions) {
-            if (!loanSearchInput.contains(e.target) && !loanSuggestions.contains(e.target)) {
-                hideDropdown();
-            }
-        }
-    });
-
-    // Global filter variables
-    let currentDateFilter = '';
-    let currentStatusFilter = '';
-
-    // Initialize flatpickr for date filtering (if available)
-    document.addEventListener('DOMContentLoaded', function () {
-        if (typeof flatpickr !== 'undefined') {
-            // Detect if mobile device
-            const isMobile = window.innerWidth < 768;
-
-            flatpickr("#dateFilter", {
-                dateFormat: "Y-m-d",
-                allowInput: true,
-                placeholder: "Select Date",
-                // Force popup on mobile devices
-                clickOpens: true,
-                // Disable native mobile date picker
-                disableMobile: true,
-                // Mobile-specific positioning
-                position: isMobile ? "auto center" : "auto left",
-                positionElement: isMobile ? document.body : undefined,
-                // Ensure popup shows on all devices
-                static: false,
-                // Show popup even on mobile
-                mobile: true,
-                // Additional mobile-specific options
-                onOpen: function(selectedDates, dateStr, instance) {
-                    if (isMobile) {
-                        // Center the popup on mobile
-                        instance.calendarContainer.style.position = "fixed";
-                        instance.calendarContainer.style.top = "50%";
-                        instance.calendarContainer.style.left = "50%";
-                        instance.calendarContainer.style.transform = "translate(-0%, -160%)";
-                        instance.calendarContainer.style.zIndex = "99999";
-                        instance.calendarContainer.style.width = "90vw";
-                        instance.calendarContainer.style.maxWidth = "320px";
-                    } else {
-                        // Ensure proper z-index for desktop
-                        instance.calendarContainer.style.zIndex = "99999";
+        byLoan.forEach(items => {
+            items.sort((a, b) => a.emiId - b.emiId);
+            let firstPendingEnabled = false;
+            items.forEach(({ button: btn, label }) => {
+                const isCollected = btn.disabled && (label === 'Collected' || label === 'Collected by Branch');
+                const isRecollect = label === 'Re-collect';
+                if (isCollected) return;
+                if (isRecollect) {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+                    btn.classList.remove('bg-brand-500', 'hover:bg-brand-600', 'text-white');
+                    btn.classList.add('bg-orange-600', 'border', 'border-orange-900', 'text-white');
+                    return;
+                }
+                if (!firstPendingEnabled && label === 'Collect') {
+                    firstPendingEnabled = true;
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none', 'bg-green-100', 'border', 'border-green-500', 'text-green-700');
+                    if (!btn.classList.contains('bg-brand-500')) {
+                        btn.classList.add('bg-brand-500', 'hover:bg-brand-600', 'text-white');
                     }
-                },
-                // Handle window resize
-                onReady: function(selectedDates, dateStr, instance) {
-                    // Re-center if window is resized to mobile
-                    const handleResize = function() {
-                        if (window.innerWidth < 768 && instance.isOpen) {
-                            instance.close();
-                            setTimeout(() => instance.open(), 10);
-                        }
-                    };
-                    window.addEventListener('resize', handleResize);
-
-                    // Cleanup on destroy
-                    instance.config.onDestroy = function() {
-                        window.removeEventListener('resize', handleResize);
-                    };
+                } else if (label === 'Collect') {
+                    btn.disabled = true;
+                    btn.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
                 }
             });
-        }
+        });
+    }
 
-        // Initially hide Clear Filters button since no filters are active
-        updateClearFiltersButtonVisibility();
+
+    // Build loanRefs from current table rows (Loan No is column 2)
+      const tds = Array.from(document.querySelectorAll('#emi-collect-tbody tr td:nth-child(2)'));
+      window.loanRefs = [...new Set(tds.map(td => (td.textContent || '').trim()).filter(Boolean))];
+    
+      if (window.AgentFilters && !window._collectionFiltersInit) {
+        window.AgentFilters.init({
+          tableBodySelector: '#emi-collect-tbody',
+          noDataSelector: '#no-emi-collect',
+          dateInputSelector: '#dateFilter',
+          loanInputSelector: '#loanSearch',
+          statusSelectSelector: null,
+          clearBtnSelector: '#clearFiltersBtn',
+          searchIconSelector: '#searchIcon',
+          clearSearchBtnSelector: '#clearSearchBtn',
+          suggestionsBoxSelector: '#loanSuggestions',
+          getLoanRefs: () => window.loanRefs || [],
+          columnIndex: { loan: 2, date: 8, status: 0 },
+          enableDatePicker: true,
+        });
+        window._collectionFiltersInit = true;
+      }
     });
-
-    // Function to check if any filters are active and update Clear Filters button visibility
-    function updateClearFiltersButtonVisibility() {
-        const hasDateFilter = currentDateFilter.trim() !== '';
-        const hasStatusFilter = currentStatusFilter.trim() !== '';
-
-        if (clearFiltersBtn) {
-            if (hasDateFilter || hasStatusFilter) {
-                clearFiltersBtn.classList.remove('hidden');
-            } else {
-                clearFiltersBtn.classList.add('hidden');
-            }
-        }
-    }
-
-    // Combined filtering function - applies all filters together
-    function applyAllFilters() {
-        const rows = emiTableBody.querySelectorAll('tr');
-        let visibleCount = 0;
-
-        rows.forEach(row => {
-            const showRow = shouldShowRow(row);
-            row.style.display = showRow ? '' : 'none';
-            if (showRow) visibleCount++;
-        });
-
-        // Update no data message
-        updateNoDataMessage(visibleCount);
-        // Update collect button states for visible rows
-        updateCollectButtonStates();
-        // Update clear filters button visibility
-        updateClearFiltersButtonVisibility();
-    }
-
-    // Check if row should be visible based on all filters
-    function shouldShowRow(row) {
-        // Loan number filter (existing logic)
-        const loanNoCell = row.querySelector('td:nth-child(2)');
-        if (loanNoCell) {
-            const loanNo = loanNoCell.textContent.toLowerCase();
-            const searchTerm = (loanSearchInput?.value || '').toLowerCase().trim();
-            if (searchTerm && !loanNo.includes(searchTerm)) {
-                return false;
-            }
-        }
-
-        // Date filter
-        if (currentDateFilter) {
-            const dateCell = row.querySelector('td:nth-child(8)'); // Installment Date column
-            if (dateCell) {
-                const rowDate = dateCell.textContent.trim();
-                if (rowDate !== currentDateFilter) {
-                    return false;
-                }
-            }
-        }
-
-        // Status filter
-        if (currentStatusFilter) {
-            const collectBtn = row.querySelector('.btn-collect');
-            if (collectBtn) {
-                const isCollected = collectBtn.disabled &&
-                                  (collectBtn.textContent.trim() === 'Collected' ||
-                                   collectBtn.textContent.trim() === 'Collected by Branch');
-
-                if (currentStatusFilter === 'collected' && !isCollected) {
-                    return false;
-                }
-                if (currentStatusFilter === 'pending' && isCollected) {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
-    // Update no data message based on current filters
-    function updateNoDataMessage(visibleCount) {
-        const noDataMsg = document.getElementById('no-emi-collect');
-        const searchTerm = (loanSearchInput?.value || '').trim();
-        const hasDateFilter = currentDateFilter;
-        const hasStatusFilter = currentStatusFilter;
-
-        if (visibleCount === 0) {
-            let message = 'No EMI collections found';
-
-            if (searchTerm) {
-                message += ` for loan number: ${searchTerm}`;
-            }
-            if (hasDateFilter) {
-                message += ` on date: ${currentDateFilter}`;
-            }
-            if (hasStatusFilter) {
-                const statusText = currentStatusFilter === 'collected' ? 'collected' : 'pending';
-                message += ` with status: ${statusText}`;
-            }
-
-            if (noDataMsg) {
-                noDataMsg.textContent = message;
-                noDataMsg.classList.remove('hidden');
-            }
-        } else {
-            if (noDataMsg) {
-                noDataMsg.classList.add('hidden');
-            }
-        }
-    }
-
-    // Event listeners for new filters
-    const dateFilter = document.getElementById('dateFilter');
-    const statusFilter = document.getElementById('statusFilter');
-    const clearFiltersBtn = document.getElementById('clearFiltersBtn');
-
-    if (dateFilter) {
-        dateFilter.addEventListener('change', function() {
-            currentDateFilter = this.value;
-            applyAllFilters();
-        });
-    }
-
-    if (statusFilter) {
-        statusFilter.addEventListener('change', function() {
-            currentStatusFilter = this.value;
-            applyAllFilters();
-        });
-    }
-
-    if (clearFiltersBtn) {
-        clearFiltersBtn.addEventListener('click', function() {
-            // Refresh the entire page to clear all filters
-            window.location.reload();
-        });
-    }
-
-    // Enhanced clear button functionality
-    const clearSearchBtn = document.getElementById('clearSearchBtn');
-
-    // Function to show all EMIs (clear search) - now refreshes the page
-    function clearSearchAndShowAll() {
-        // Refresh the entire page to show all EMIs
-        window.location.reload();
-    }
-
-    // Show/hide clear button based on input content
-    function toggleClearButton() {
-        const searchIcon = document.getElementById('searchIcon');
-        if (clearSearchBtn) {
-            if (loanSearchInput.value.trim()) {
-                clearSearchBtn.classList.remove('hidden');
-                // Hide search icon when clear button is visible
-                if (searchIcon) searchIcon.classList.add('hidden');
-            } else {
-                clearSearchBtn.classList.add('hidden');
-                // Show search icon when clear button is hidden
-                if (searchIcon) searchIcon.classList.remove('hidden');
-            }
-        }
-    }
-
-    // Add event listeners for clear button functionality
-    if (loanSearchInput && clearSearchBtn) {
-        // Show/hide clear button as user types
-        loanSearchInput.addEventListener('input', function() {
-            toggleClearButton();
-            const searchTerm = this.value;
-            if (searchTerm) {
-                showDropdown(searchTerm);
-            } else {
-                hideDropdown();
-            }
-        });
-
-        // Clear search when clear button is clicked
-        clearSearchBtn.addEventListener('click', clearSearchAndShowAll);
-
-        // Also hide clear button when input loses focus and is empty
-        loanSearchInput.addEventListener('blur', function() {
-            setTimeout(() => toggleClearButton(), 100);
-        });
-    }
 </script>
+
+<script src="{% static 'agent/js/table-filters.js' %}"></script>
 
 {% endblock %}

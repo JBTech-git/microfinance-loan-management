@@ -207,12 +207,21 @@
   async function fetchTodayCollectionsAndVerify(){
     const cb = document.getElementById('verify-deposit-checkbox');
     if (!cb) return;
+    setDepositInputsDisabled(!!cb.checked);
     if (!cb.checked) {
       ['amt-daily','amt-weekly','amt-saving','amt-others'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.dataset.value = '0';
+        if (el) {
+          el.dataset.penalty = '0';
+          el.textContent = '0.00';
+          const n = el.nextElementSibling;
+          if (n && n.classList && n.classList.contains('pen-badge') && n.parentNode) {
+            n.parentNode.removeChild(n);
+          }
+        }
       });
       verifyDepositAgainstAgentTotal();
+      if (typeof recalcDepositTotals === 'function') recalcDepositTotals();
       return;
     }
 
@@ -222,26 +231,72 @@
       const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
       if (!res.ok) throw new Error('Failed to fetch');
       const data = await res.json();
+      const penalty = Number(data.penalty_received || 0);
+      const total = Number(data.total_amount || 0);
+      const expectedWithPenalty = total + penalty;
 
       const cats = data.categories || {};
+      const pCats = data.penalty_categories || {};
+
+      const ensurePenBadge = (id, create=false) => {
+        const el = document.getElementById(id);
+        if (!el || !el.parentNode) return null;
+        let badge = el.nextElementSibling;
+        if (badge && (!badge.classList || !badge.classList.contains('pen-badge'))) {
+          badge = null;
+        }
+        if (!badge && create) {
+          badge = document.createElement('span');
+          badge.className = 'pen-badge ml-2 text-xs text-gray-500';
+          el.parentNode.insertBefore(badge, el.nextSibling);
+        }
+        return badge;
+      };
+
       const setCatVal = (id, v) => {
         const el = document.getElementById(id);
-        if (el) el.dataset.value = String(Number(v || 0).toFixed(2));
+        if (!el) return;
+        const val = Number(v || 0).toFixed(2);
+        el.dataset.value = val;
+        el.textContent = val; // show base visibly; setPenVal will adjust for daily/weekly
       };
-      setCatVal('amt-daily', cats.daily);
-      setCatVal('amt-weekly', cats.weekly);
-      setCatVal('amt-saving', cats.saving);
-      setCatVal('amt-others', cats.others);
+      const setPenVal = (id, v) => {
+        const allow = (id === 'amt-daily' || id === 'amt-weekly');
+        const pen = Number(v || 0);
+        const baseEl = document.getElementById(id);
+        const base = baseEl ? Number(baseEl.dataset.value || baseEl.textContent || 0) : 0;
+        if (baseEl) baseEl.dataset.penalty = Number(allow ? pen : 0).toFixed(2);
+        if (allow && pen > 0) {
+          const badge = ensurePenBadge(id, true);
+          const total = (base + pen).toFixed(2);
+          if (badge) badge.textContent = ` + Penalty ${pen.toFixed(2)} = ${total}`;
+          if (baseEl) baseEl.textContent = total; // reflect base+penalty visibly
+        } else {
+          const badge = ensurePenBadge(id, false);
+          if (badge && badge.parentNode) badge.parentNode.removeChild(badge);
+          if (baseEl) baseEl.textContent = Number(base || 0).toFixed(2); // show base only
+        }
+      };
 
-      cb.dataset.expected = String(data.total_amount || 0);
+      setCatVal('amt-daily', cats.daily);   setPenVal('amt-daily', pCats.daily);
+      setCatVal('amt-weekly', cats.weekly); setPenVal('amt-weekly', pCats.weekly);
+      setCatVal('amt-saving', cats.saving); setPenVal('amt-saving', pCats.saving);
+      setCatVal('amt-others', cats.others); setPenVal('amt-others', pCats.others);
+
+      cb.dataset.expected = String(expectedWithPenalty || 0);
       verifyDepositAgainstAgentTotal();
+      if (typeof recalcDepositTotals === 'function') recalcDepositTotals();
     } catch (e) {
       cb.dataset.expected = '0';
       ['amt-daily','amt-weekly','amt-saving','amt-others'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.dataset.value = '0';
+        if (el) { el.dataset.value = '0'; el.dataset.penalty = '0'; el.textContent = '0.00'; }
+        // clear penalty badge if present
+        const n = el ? el.nextElementSibling : null;
+        if (n && n.classList && n.classList.contains('pen-badge')) n.textContent = '';
       });
       verifyDepositAgainstAgentTotal();
+      if (typeof recalcDepositTotals === 'function') recalcDepositTotals();
     }
   }
 
@@ -253,6 +308,7 @@
       setIntegerStepForModal();
       const cb = document.getElementById('verify-deposit-checkbox');
       if (cb) { cb.checked = false; }
+      setDepositInputsDisabled(false);
       const confirmBtn = document.getElementById('confirm-receive-btn');
       if (confirmBtn) confirmBtn.disabled = true;
       verifyDepositAgainstAgentTotal(false);
@@ -283,6 +339,8 @@
     tbody.appendChild(tr);
     setIntegerStepForModal();
     recalcDepositTotals();
+    const cb = document.getElementById('verify-deposit-checkbox');
+    if (cb && cb.checked) setDepositInputsDisabled(true);
   }
   function removeCustomDenominationRow(el){
     const tr = el && el.closest('tr');
@@ -306,10 +364,16 @@
         const el = document.getElementById(id);
         if (!el) return;
         if (val === null) {
-          const v = parseFloat(el.dataset?.value || '0') || 0;
-          el.textContent = v.toFixed(2);
+          const base = parseFloat(el.dataset?.value || el.textContent || 0) || 0;
+          const pen = parseFloat(el.dataset?.penalty || '0') || 0;
+          if ((id === 'amt-daily' || id === 'amt-weekly') && pen > 0) {
+            el.textContent = (base + pen).toFixed(2);
+          } else {
+            el.textContent = base.toFixed(2);
+          }
         } else {
           el.textContent = Number(val).toFixed(2);
+          el.dataset.penalty = '0';
         }
       });
       recalcDepositTotals();
@@ -338,6 +402,10 @@
         if (!hasAccount) {
           if (status) { status.textContent = 'Select branch account for online amount'; status.classList.remove('hidden'); }
           setCatsTo(null);
+          enable = false;
+        } else if (Math.round(grand) !== Math.round(expected)) {
+          if (status) { status.textContent = 'Amount mismatch'; status.classList.remove('hidden'); }
+          setCatsTo(0);
           enable = false;
         } else {
           if (status) { status.textContent = ''; status.classList.add('hidden'); }
@@ -441,11 +509,19 @@
     cb.disabled = !shouldEnable;
     if (!shouldEnable) {
       cb.checked = false;
+      setDepositInputsDisabled(false);
       const status = document.getElementById('verify-deposit-status');
       if (status) { status.textContent = ''; status.classList.add('hidden'); }
       ['amt-daily','amt-weekly','amt-saving','amt-others'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.textContent = '0.00';
+        if (el) {
+          el.dataset.penalty = '0';
+          el.textContent = '0.00';
+          const n = el.nextElementSibling;
+          if (n && n.classList && n.classList.contains('pen-badge') && n.parentNode) {
+            n.parentNode.removeChild(n);
+          }
+        }
       });
       const catEl = document.getElementById('categories-total');
       if (catEl) catEl.textContent = '0.00';
@@ -486,6 +562,12 @@
     // Front-end guard: Grand Total must not exceed collected amount
     if (grand_total > expected_total) {
       window.showToast('Grand Total amount is greater than collected amount', 'error');
+      if (btn) { btn.disabled = false; btn.textContent = 'Confirm & Receive'; }
+      return;
+    }
+    // Also guard when Grand Total is less than collected amount (mismatch)
+    if (grand_total < expected_total) {
+      window.showToast('Amount mismatch', 'error');
       if (btn) { btn.disabled = false; btn.textContent = 'Confirm & Receive'; }
       return;
     }
@@ -536,6 +618,13 @@
     const v = `; ${document.cookie}`;
     const parts = v.split(`; ${name}=`);
     if (parts.length === 2) return parts.pop().split(';').shift();
+  }
+
+  function setDepositInputsDisabled(disabled){
+    const inputs = document.querySelectorAll('#deposit-rows input');
+    inputs.forEach(inp => { inp.disabled = !!disabled; });
+    const onlineInp = document.getElementById('online-deposited');
+    if (onlineInp) onlineInp.disabled = !!disabled;
   }
 </script>
 {% endwith %}

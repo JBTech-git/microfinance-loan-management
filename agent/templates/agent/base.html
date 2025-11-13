@@ -62,6 +62,10 @@
         }
     </style> -->
 
+    <!-- flatpickr date picker -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
     {% block extra_head %}{% endblock %}
   </head>
 
@@ -185,6 +189,32 @@
         toast.classList.add("opacity-0");
         setTimeout(() => toast.remove(), 500);
       }
+    </script>
+
+    <script>
+      // Global helper: format a date-like value as 'DD Mon YYYY' (e.g., '11 Nov 2025')
+      window.formatDateDisplay = function(value) {
+        if (!value) return '';
+        const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const s = String(value);
+        // Prefer YYYY-MM-DD if present at the start
+        const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) {
+          const y = m[1];
+          const mo = Math.max(0, Math.min(11, parseInt(m[2], 10) - 1));
+          const d = parseInt(m[3], 10);
+          return `${String(d).padStart(2,'0')} ${MONTHS[mo]} ${y}`;
+        }
+        // Fallback: try Date parsing
+        const dt = new Date(s);
+        if (!isNaN(dt)) {
+          const d = String(dt.getDate()).padStart(2,'0');
+          const mo = MONTHS[dt.getMonth()];
+          const y = dt.getFullYear();
+          return `${d} ${mo} ${y}`;
+        }
+        return s;
+      };
     </script>
 
     {% block extra_js %}

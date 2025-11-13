@@ -3525,11 +3525,14 @@ class AgentTodayCollectionsView(APIView):
                 status='collected',
             )
 
-            agg = qs.aggregate(total_amount=Sum('amount_received'))
+            agg = qs.aggregate(total_amount=Sum('amount_received'), penalty_total=Sum('penalty_received'))
             total = agg['total_amount'] or 0
+            penalty_total = agg['penalty_total'] or 0
 
             # Categories from EMI frequency
             categories = {'daily': 0, 'weekly': 0, 'saving': 0, 'others': 0}
+            penalty_categories = {'daily': 0, 'weekly': 0, 'saving': 0, 'others': 0}
+
             freq_rows = qs.values('emi__frequency').annotate(amount=Sum('amount_received'))
             for r in freq_rows:
                 freq = (r.get('emi__frequency') or '').lower()
@@ -3543,11 +3546,27 @@ class AgentTodayCollectionsView(APIView):
                 else:
                     categories['others'] += amt
 
+            # Penalty totals per frequency
+            penalty_rows = qs.values('emi__frequency').annotate(penalty=Sum('penalty_received'))
+            for r in penalty_rows:
+                freq = (r.get('emi__frequency') or '').lower()
+                pen = float(r.get('penalty') or 0)
+                if freq == 'daily':
+                    penalty_categories['daily'] += pen
+                elif freq == 'weekly':
+                    penalty_categories['weekly'] += pen
+                elif freq == 'saving':
+                    penalty_categories['saving'] += pen
+                else:
+                    penalty_categories['others'] += pen
+
             return Response({
                 'date': None,
                 'agent_id': agent_id,
                 'total_amount': float(total),
+                'penalty_received': float(penalty_total),
                 'categories': categories,
+                'penalty_categories': penalty_categories,
                 'count': qs.count(),
             }, status=status.HTTP_200_OK)
         except Exception as e:
@@ -3572,12 +3591,13 @@ class AgentDepositReceiveAPIView(APIView):
                 )
 
             # Compute expected from server: sum of agent's pending ('collected') rows only
-            server_expected = (
+            # Include penalties in expected so it equals cash in hand + online actually brought by agent
+            agg = (
                 EmiCollectionDetail.objects
                 .filter(collected_by_agent__agent_id=agent_id, status='collected')
-                .aggregate(total=Sum('amount_received'))
-                .get('total') or Decimal('0')
+                .aggregate(amount_total=Sum('amount_received'), penalty_total=Sum('penalty_received'))
             )
+            server_expected = (agg.get('amount_total') or Decimal('0')) + (agg.get('penalty_total') or Decimal('0'))
             expected_total = (server_expected if isinstance(server_expected, Decimal) else Decimal(str(server_expected))).quantize(Decimal('0.00'))
 
             # Block case: agent has no collected EMIs but online amount is provided
@@ -3744,7 +3764,8 @@ class AgentDepositReceiveAPIView(APIView):
                             # optionally persist a reference
                             if not emi.payment_reference:
                                 emi.payment_reference = getattr(coll, 'collected_id', None) or f"DEP-{dep.deposit_id}"
-                            emi.save(update_fields=['paid', 'paid_date', 'payment_reference'])
+                            emi.late_fee = getattr(coll, 'penalty_received', Decimal('0.00')) or Decimal('0.00')
+                            emi.save(update_fields=['paid', 'paid_date', 'payment_reference', 'late_fee'])
                         # mark collection as verified
                         coll.status = 'verified'
                         coll.verified_by = received_by
@@ -3855,7 +3876,7 @@ class AgentDepositReceiveAPIView(APIView):
                     logger = logging.getLogger(__name__)
                     logger.info(f"Created BranchTransaction entries for deposit {dep.deposit_id}")
 
-                except Exception:
+                except Exception as e:
                     # Do not block main flow on transaction logging failure
                     # pass
                     # Log the error but don't rollback the main transaction

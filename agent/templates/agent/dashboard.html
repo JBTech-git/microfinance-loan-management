@@ -271,7 +271,7 @@ function dashboardData() {
       window.location.href = '/agent/new-application/';
     },
     openCollect() {
-      window.location.href = '/agent/emi-collect/';
+      window.location.href = '/agent/collected-emi/';
     },
     sendToBranch() {
       if (!confirm('Send collected funds to branch?')) return;
@@ -282,7 +282,7 @@ function dashboardData() {
     openPending() { window.location.href = '/agent/application/'; },
     openApproved() { window.location.href = '/agent/application/'; },
     openRejected() { window.location.href = '/agent/application/'; },
-    openActivity() { window.location.href = '/agent/application/'; },
+    openActivity() { window.location.href = '/agent/assigned-emi/'; },
 
     applyCustomRange() {
       const el = document.querySelector('.distribution-range');
