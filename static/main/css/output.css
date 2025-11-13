@@ -1248,6 +1248,10 @@ select {
   margin: 0px;
 }
 
+.m-auto {
+  margin: auto;
+}
+
 .-mx-2\.5 {
   margin-left: -0.625rem;
   margin-right: -0.625rem;
@@ -1445,6 +1449,10 @@ select {
 
 .mt-\[17px\] {
   margin-top: 17px;
+}
+
+.ms-auto {
+  margin-inline-start: auto;
 }
 
 .\!block {
@@ -2021,6 +2029,11 @@ select {
 
 .max-w-xs {
   max-width: 20rem;
+}
+
+.max-w-fit {
+  max-width: -moz-fit-content;
+  max-width: fit-content;
 }
 
 .flex-1 {
