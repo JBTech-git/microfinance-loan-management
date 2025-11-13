@@ -27,9 +27,9 @@
     </div>
 
     <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-        <div class="flex flex-wrap gap-4 p-5 border-t border-gray-100 dark:border-gray-800 sm:p-6">
+        <div class="flex flex-wrap justify-between gap-2 xl:gap-0 p-5 border-t border-gray-100 dark:border-gray-800 sm:p-6">
             <!-- Loan Search -->
-            <div class="flex-1 min-w-[200px]">
+            <div class="w-full xl:w-[35%]">
                 <div class="relative w-full">
                     <div class="relative">
                         <input type="text" id="loanSearch" placeholder="Search by Loan Number"
@@ -59,29 +59,44 @@
                 </div>
             </div>
 
-            <!-- Date Filter -->
-            <div class="flex-1 min-w-[150px]">
-                <input type="text" id="dateFilter" placeholder="Filter by Date"
-                       class="w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                       style="appearance: none; -webkit-appearance: none; -moz-appearance: textfield;">
+            <div class="w-full xl:w-[60%] flex flex-col md:flex-row gap-2 justify-end">
+
+                <!-- Date Filter -->
+                <div class="w-full xl:w-[40%]">
+                    <input type="text" id="dateFilter" placeholder="Filter by Date"
+                        class="w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        style="appearance: none; -webkit-appearance: none; -moz-appearance: textfield;">
+                </div>
+
+                <div class="w-full xl:w-[25%]">
+                    <select id="statusFilter" class="w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">All Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="collected">Collected</option>
+                        <option value="verified">Verified</option>
+                    </select>
+                </div>
+
+                <div class="w-full xl:w-[50%] 2xl:w-fit flex gap-2 justify-end">
+                    <!-- Clear Filters Button -->
+                    <div class="flex-1/8 flex-shrink-0">
+                        <button id="applyFiltersBtn" type="button"
+                                class="px-3 py-2 text-sm bg-blue-500 text-white rounded-md hover:bg-gray-600 focus:outline-none">
+                            Apply Filters
+                        </button>
+                    </div>
+
+                    <!-- Clear Filters Button -->
+                    <div class="flex-1/8 flex-shrink-0">
+                        <button id="clearFiltersBtn" type="button"
+                                class="px-3 py-2 text-sm bg-red-500 text-white rounded-md hover:bg-gray-600 focus:outline-none">
+                            Clear Filters
+                        </button>
+                    </div>
+                </div>
             </div>
 
-            <div class="w-40 min-w-[150px]">
-                <select id="statusFilter" class="w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                    <option value="">All Status</option>
-                    <option value="pending">Pending</option>
-                    <option value="collected">Collected</option>
-                    <option value="verified">Verified</option>
-                </select>
-            </div>
 
-            <!-- Clear Filters Button -->
-            <div class="flex-shrink-0">
-                <button id="clearFiltersBtn" type="button"
-                        class="px-3 py-2 text-sm bg-red-500 text-white rounded-md hover:bg-gray-600 focus:outline-none">
-                    Clear Filters
-                </button>
-            </div>
         </div>
         <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6 overflow-auto">
             <div class="">
