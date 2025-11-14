@@ -1,4 +1,4 @@
-from django.db.models import Q, OuterRef, Subquery
+from django.db.models import Q
 from django.http import response
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render
@@ -1272,74 +1272,6 @@ class GetEmiCollectedDetailAPI(AgentSessionRequiredMixin, APIView):
         return Response(response_data)
 class AssignedEMIView(AgentSessionRequiredMixin, TemplateView):
     template_name = 'emi/assigned-emi.html'    
-
-class AssignedEmiListAPIView(APIView):
-    pagination_class = AgentPagination
-
-    def get(self, request, *args, **kwargs):
-        agent_id = request.session.get('agent_id')
-        if not agent_id:
-            return Response({'detail': 'Agent authentication required.'}, status=status.HTTP_403_FORBIDDEN)
-
-        try:
-            agent = Agent.objects.select_related('branch').get(agent_id=agent_id)
-        except Agent.DoesNotExist:
-            return Response({'detail': 'Agent not found.'}, status=status.HTTP_403_FORBIDDEN)
-
-        # Fetch active assignments for this agent and annotate latest collection status
-        status_sq = (
-            EmiCollectionDetail.objects
-            .filter(assignment__assignment_id=OuterRef('assignment_id'))
-            .order_by('-collected_at')
-            .values('status')[:1]
-        )
-        collected_at_sq = (
-            EmiCollectionDetail.objects
-            .filter(assignment__assignment_id=OuterRef('assignment_id'))
-            .order_by('-collected_at')
-            .values('collected_at')[:1]
-        )
-        qs = (
-            EmiAgentAssign.objects
-            .select_related(
-                'emi',
-                'emi__loan_application',
-                'emi__loan_application__customer',
-                'emi__loan_application__branch',
-                'assigned_by',
-                'agent'
-            )
-            .filter(agent=agent, is_active=True)
-            .annotate(latest_status=Subquery(status_sq), collected_at=Subquery(collected_at_sq))
-            .order_by('-assigned_at')
-        )
-
-        # Apply pagination
-        paginator = self.pagination_class()
-        page = paginator.paginate_queryset(qs, request)
-
-        # Build a lightweight JSON payload suitable for the Assigned EMI template
-        results = []
-        for a in page:
-            loan_app = getattr(a.emi, 'loan_application', None)
-            customer = getattr(loan_app, 'customer', None)
-            branch = getattr(loan_app, 'branch', None)
-            results.append({
-                'assignment_id': a.assignment_id,
-                'loan_ref_no': getattr(loan_app, 'loan_ref_no', None),
-                'customer_name': getattr(customer, 'full_name', None),
-                'branch_name': getattr(branch, 'branch_name', None),
-                'emi_amount': float(a.installment_amount) if a.installment_amount is not None else 0.0,
-                'principal_amount': float(a.principal_amount) if a.principal_amount is not None else 0.0,
-                'interest_amount': float(a.interest_amount) if a.interest_amount is not None else 0.0,
-                'installment_date': a.installment_date.isoformat() if a.installment_date else None,
-                # 'collected_id': getattr(a, 'collected_id', None),
-                'collected_at': a.collected_at.isoformat() if a.collected_at else None,
-                'status': getattr(a, 'latest_status', None) or 'pending',
-            })
-
-        return paginator.get_paginated_response(results)
-        # return Response({'count': len(results), 'results': results}, status=status.HTTP_200_OK)
 
 # loan/views.py (add just after EmiCollectionListAPIView)
 class AgentEmiStatementAPIView(APIView):
