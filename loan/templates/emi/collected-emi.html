@@ -97,14 +97,14 @@
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">
                         <tr>
-                            <!-- <th scope="col"
-                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Assigned ID
-                            </th> -->
                             <th scope="col"
                                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Loan No
+                                Assigned ID
                             </th>
+                            <!-- <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Loan No
+                            </th> -->
                             <th scope="col"
                                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Customer Name
@@ -117,17 +117,21 @@
                                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 EMI Amount
                             </th>
-                            <th scope="col"
+                            <!-- <th scope="col"
                                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Principal
                             </th>
                             <th scope="col"
                                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Interest
-                            </th>
+                            </th> -->
                             <th scope="col"
                                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Installment Date
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Penalty
                             </th>
                             <th scope="col"
                                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -143,19 +147,31 @@
                         {% if collections %}
                             {% for r in collections %}
                                 <tr>
-                                    <!-- <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.assignment_id|default:"-" }}</td> -->
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.loan_ref_no|default:"-" }}</td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.customer_name|default:"-" }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.assignment_id|default:"-" }}</td>
+                                    <!-- <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.loan_ref_no|default:"-" }}</td> -->
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 flex flex-col gap-1 ">
+                                        {{ r.customer_name|default:"-" }}
+                                        <span class="text-xs text-gray-500">
+                                            {{ r.loan_ref_no|default:"-" }}
+                                        </span>
+                                    </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.branch_name|default:"-" }}</td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.emi_amount|floatformat:2 }}</td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.principal_amount|floatformat:2 }}</td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.interest_amount|floatformat:2 }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 flex flex-col gap-1">₹
+                                        {{ r.emi_amount|floatformat:2 }}
+                                        <span class="text-xs text-gray-500">
+                                            ({{ r.principal_amount|floatformat:2 }} + {{ r.interest_amount|floatformat:2 }})
+                                        </span>
+                                    </td>
+                                    <!-- <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.principal_amount|floatformat:2 }}</td> -->
+                                    <!-- <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.interest_amount|floatformat:2 }}</td> -->
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700"><span class="js-date" data-date="{{ r.installment_date }}">{{ r.installment_date }}</span></td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.penalty_received|floatformat:2 }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 flex flex-col gap-1 font-bold">₹
                                         {% with ca=r.collected_amount|default_if_none:0 pr=r.penalty_received|default_if_none:0 %}
                                         {{ ca|add:pr|floatformat:2 }}
                                         {% endwith %}
-                                        <span class="js-date text-xs text-gray-500 font-medium" data-date="{{ r.collected_at }}">{{ r.collected_at }}</span></td>
+                                        <span class="js-date text-xs text-gray-500 font-medium" data-date="{{ r.collected_at }}">{{ r.collected_at }}</span>
+                                    </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm">
                                         {% if r.collected_id %}
                                         <button onclick="showEmiDetails('{{ r.collected_id }}')" class="inline-flex items-center px-3 py-1 rounded bg-brand-500 text-white text-xs hover:bg-brand-600">View</button>
