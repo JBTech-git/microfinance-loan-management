@@ -1181,6 +1181,25 @@ class CollectedEMIView(AgentSessionRequiredMixin, TemplateView):
             })
 
         context['collections'] = rows
+
+        # Compute summary totals for cards
+        # total_emi = Decimal('0')
+        total_collected = Decimal('0')
+        total_emi_collected = Decimal('0')
+        total_penalty = Decimal('0')
+        for r in rows:
+            coll_amt = Decimal(str(r.get('collected_amount') or 0))
+            emi_amt = Decimal(str(r.get('emi_amount') or 0))
+            penalty = Decimal(str(r.get('penalty_received') or 0))
+            total_collected += (coll_amt + penalty)
+            total_emi_collected += emi_amt
+            total_penalty += penalty
+
+        context['summary'] = {
+            'collected': float(total_collected),
+            'emi_collected': float(total_emi_collected),
+            'penalty_collected': float(total_penalty),
+        }
         return context
 
 class GetEmiCollectedDetailAPI(AgentSessionRequiredMixin, APIView):
