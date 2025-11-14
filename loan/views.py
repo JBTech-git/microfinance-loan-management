@@ -40,7 +40,8 @@ import subprocess
 import sys
 from django.shortcuts import get_object_or_404
 from django.template.loader import render_to_string
-
+from main.pagination import AgentPagination
+    
 # Loan Application Views
 class NewLoanApplication(AgentSessionRequiredMixin, TemplateView):
     template_name = 'loan/new-application.html'
@@ -1273,6 +1274,8 @@ class AssignedEMIView(AgentSessionRequiredMixin, TemplateView):
     template_name = 'emi/assigned-emi.html'    
 
 class AssignedEmiListAPIView(APIView):
+    pagination_class = AgentPagination
+
     def get(self, request, *args, **kwargs):
         agent_id = request.session.get('agent_id')
         if not agent_id:
@@ -1311,9 +1314,13 @@ class AssignedEmiListAPIView(APIView):
             .order_by('-assigned_at')
         )
 
+        # Apply pagination
+        paginator = self.pagination_class()
+        page = paginator.paginate_queryset(qs, request)
+
         # Build a lightweight JSON payload suitable for the Assigned EMI template
         results = []
-        for a in qs:
+        for a in page:
             loan_app = getattr(a.emi, 'loan_application', None)
             customer = getattr(loan_app, 'customer', None)
             branch = getattr(loan_app, 'branch', None)
@@ -1331,8 +1338,8 @@ class AssignedEmiListAPIView(APIView):
                 'status': getattr(a, 'latest_status', None) or 'pending',
             })
 
-        return Response({'count': len(results), 'results': results}, status=status.HTTP_200_OK)
-
+        return paginator.get_paginated_response(results)
+        # return Response({'count': len(results), 'results': results}, status=status.HTTP_200_OK)
 
 # loan/views.py (add just after EmiCollectionListAPIView)
 class AgentEmiStatementAPIView(APIView):
