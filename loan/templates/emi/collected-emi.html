@@ -8,7 +8,7 @@
 
 <div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
     <!-- Breadcrumb Start -->
-    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div class="mb-6 flex justify-between gap-3 sm:items-center sm:justify-between">
         <h2 class="text-title-md2 font-bold text-black dark:text-white">
            Collected EMI
         </h2>
@@ -27,9 +27,9 @@
     </div>
 
     <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-        <div class="flex flex-wrap gap-4 p-5 border-t border-gray-100 dark:border-gray-800 sm:p-6">
+        <div class="flex justify-between gap-3 p-5 border-t border-gray-100 dark:border-gray-800">
             <!-- Loan Search -->
-            <div class="flex-1 min-w-[200px]">
+            <div class="flex-1 w-full">
                 <div class="relative w-full">
                     <div class="relative">
                         <input type="text" id="loanSearch" placeholder="Search by Loan Number"
@@ -60,18 +60,36 @@
             </div>
 
             <!-- Date Filter -->
-            <div class="flex-1 min-w-[150px]">
+            <div class="flex-1">
                 <input type="text" id="dateFilter" placeholder="Filter by Date"
                        class="w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                        style="appearance: none; -webkit-appearance: none; -moz-appearance: textfield;">
             </div>
 
             <!-- Clear Filters Button -->
-            <div class="flex-shrink-0">
+            <div class="flex-1">
                 <button id="clearFiltersBtn" type="button"
                         class="px-3 py-2 text-sm bg-red-500 text-white rounded-md hover:bg-gray-600 focus:outline-none">
-                    Clear Filters
+                    <span class="block sm:hidden ">Clear</span>
+                    <span class="hidden sm:block">Clear Filters</span>
                 </button>
+            </div>
+        </div>
+        <div class="flex gap-2 px-5 pb-2">
+            <div class="flex-1 rounded-lg border border-gray-200 bg-white p-3">
+                <div class="text-sm sm:text-theme-xs tracking-wide text-gray-500 block sm:hidden ">Total</div>
+                <div class="text-sm sm:text-theme-xs tracking-wide text-gray-500 hidden sm:block">Total Collected</div>
+                <div class="mt-0.5 text-xl sm:text-theme-sm font-semibold text-gray-900 leading-tight" id="sum-collected">₹{{ summary.collected|default:0|floatformat:2 }}</div>
+            </div>
+            <div class="flex-1 rounded-lg border border-gray-200 bg-white p-3">
+                <div class="text-sm sm:text-theme-xs tracking-wide text-gray-500 block sm:hidden">EMI</div>
+                <div class="text-sm sm:text-theme-xs tracking-wide text-gray-500 hidden sm:block">EMI Collected</div>
+                <div class="mt-0.5 text-xl sm:text-theme-sm font-semibold text-gray-900 leading-tight" id="sum-emi-collected">₹{{ summary.emi_collected|default:0|floatformat:2 }}</div>
+            </div>
+            <div class="flex-1 rounded-lg border border-gray-200 bg-white p-3">
+                <div class="text-sm sm:text-theme-xs tracking-wide text-gray-500 block sm:hidden">Penalty</div>
+                <div class="text-sm sm:text-theme-xs tracking-wide text-gray-500 hidden sm:block">Penalty Collected</div>
+                <div class="mt-0.5 text-xl sm:text-theme-sm font-semibold text-gray-900 leading-tight" id="sum-penalty-collected">₹{{ summary.penalty_collected|default:0|floatformat:2 }}</div>
             </div>
         </div>
         <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6 overflow-auto">
@@ -79,10 +97,10 @@
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">
                         <tr>
-                            <th scope="col"
+                            <!-- <th scope="col"
                                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Assigned ID
-                            </th>
+                            </th> -->
                             <th scope="col"
                                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Loan No
@@ -113,6 +131,10 @@
                             </th>
                             <th scope="col"
                                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Collected 
+                            </th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Action
                             </th>
                         </tr>
@@ -121,7 +143,7 @@
                         {% if collections %}
                             {% for r in collections %}
                                 <tr>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.assignment_id|default:"-" }}</td>
+                                    <!-- <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.assignment_id|default:"-" }}</td> -->
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.loan_ref_no|default:"-" }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.customer_name|default:"-" }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.branch_name|default:"-" }}</td>
@@ -129,6 +151,11 @@
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.principal_amount|floatformat:2 }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.interest_amount|floatformat:2 }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700"><span class="js-date" data-date="{{ r.installment_date }}">{{ r.installment_date }}</span></td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 flex flex-col gap-1 font-bold">₹
+                                        {% with ca=r.collected_amount|default_if_none:0 pr=r.penalty_received|default_if_none:0 %}
+                                        {{ ca|add:pr|floatformat:2 }}
+                                        {% endwith %}
+                                        <span class="js-date text-xs text-gray-500 font-medium" data-date="{{ r.collected_at }}">{{ r.collected_at }}</span></td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm">
                                         {% if r.collected_id %}
                                         <button onclick="showEmiDetails('{{ r.collected_id }}')" class="inline-flex items-center px-3 py-1 rounded bg-brand-500 text-white text-xs hover:bg-brand-600">View</button>
@@ -380,7 +407,7 @@
                 clearSearchBtnSelector: '#clearSearchBtn',
                 suggestionsBoxSelector: '#loanSuggestions',
                 getLoanRefs: () => window.loanRefs || [],
-                columnIndex: { loan: 2, date: 8, status: 0 },
+                columnIndex: { loan: 2, date: 7, status: 0 },
                 enableDatePicker: true,
             });
             window._collectedFiltersInit = true;

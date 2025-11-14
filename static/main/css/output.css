@@ -3681,6 +3681,10 @@ select {
   line-height: 1.625;
 }
 
+.leading-tight {
+  line-height: 1.25;
+}
+
 .-tracking-\[0\.2px\] {
   letter-spacing: -0.2px;
 }
@@ -5767,6 +5771,10 @@ body {
 
   .sm\:grid {
     display: grid;
+  }
+
+  .sm\:hidden {
+    display: none;
   }
 
   .sm\:h-10 {
