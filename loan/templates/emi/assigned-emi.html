@@ -59,13 +59,18 @@
                 </div>
             </div>
 
-            <div class="w-full xl:w-[60%] flex flex-col md:flex-row gap-2 justify-end">
+            <form id="filterform" class="w-full xl:w-[60%] flex flex-col md:flex-row gap-2 justify-end" method="get">
 
                 <!-- Date Filter -->
                 <div class="w-full xl:w-[40%]">
-                    <input type="text" id="dateFilter" placeholder="Filter by Date"
-                        class="w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        style="appearance: none; -webkit-appearance: none; -moz-appearance: textfield;">
+                    <div class="relative">
+                        <div class="relative">
+                            <input type="text" id="dateRangeFilter" placeholder="Select date range" 
+                                   class="w-full p-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                   style="appearance: none; -webkit-appearance: none; -moz-appearance: textfield;"
+                                   autocomplete="off" autofill="off" data-lpignore="true" data-form-type="other" />
+                        </div>
+                    </div>
                 </div>
 
                 <div class="w-full xl:w-[25%]">
@@ -80,7 +85,7 @@
                 <div class="w-full xl:w-[50%] 2xl:w-fit flex gap-2 justify-end">
                     <!-- Clear Filters Button -->
                     <div class="flex-1/8 flex-shrink-0">
-                        <button id="applyFiltersBtn" type="button"
+                        <button id="applyFiltersBtn" type="submit"
                                 class="px-3 py-2 text-sm bg-blue-500 text-white rounded-md hover:bg-gray-600 focus:outline-none">
                             Apply Filters
                         </button>
@@ -88,13 +93,13 @@
 
                     <!-- Clear Filters Button -->
                     <div class="flex-1/8 flex-shrink-0">
-                        <button id="clearFiltersBtn" type="button"
+                        <button type="button" onclick="window.location.reload()"
                                 class="px-3 py-2 text-sm bg-red-500 text-white rounded-md hover:bg-gray-600 focus:outline-none">
                             Clear Filters
                         </button>
                     </div>
                 </div>
-            </div>
+            </form>
 
 
         </div>
@@ -144,21 +149,23 @@
                     <tbody id="emi-collect-tbody" class="bg-white divide-y divide-gray-200">
                     </tbody>
                 </table>
-                <div id="pagination-container"></div>
             </div>
             <div id="no-emi-collect" class="{% if collections %}hidden{% endif %} p-6 text-center text-red-500">
                 No Collected EMI Found
             </div>
+            
+            <div id="pagination-container"></div>
+
         </div>
     </div>
 </div>
 
-
-
 <script>
 
     document.addEventListener('DOMContentLoaded', function() {
+
        allassignedEmi()
+       const dateRangeFilter = document.getElementById('dateRangeFilter');
 
     });
 
@@ -167,213 +174,123 @@
         return '₹' + parseFloat(amount).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
     }
 
-    // function allassignedEmi() {
-    //     fetch('/agent/api/assigned-emis/')
-    //     .then(response => response.json())
-    //     .then(data => {
-    //         console.log(data);
-    //         const tbody = document.getElementById('emi-collect-tbody');
-    //         tbody.innerHTML = '';
-    //         if (data.results.length === 0) {
-    //             const noDataEl = document.getElementById('no-emi-collect');
-    //             noDataEl.classList.remove('hidden');
-    //         } else {
-    //             const noDataEl = document.getElementById('no-emi-collect');
-    //             noDataEl.classList.add('hidden');
-    //         }
-    //         data.results.forEach(item => {
-    //             const row = document.createElement('tr');
-    //             row.innerHTML = `
-    //                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${item.assignment_id}</td>
-    //                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${item.loan_ref_no}</td>
-    //                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${item.customer_name}</td>
-    //                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${item.branch_name}</td>
-    //                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${formatCurrency(item.emi_amount)}</td>
-    //                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${formatCurrency(item.principal_amount)}</td>
-    //                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${formatCurrency(item.interest_amount)}</td>
-    //                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700"><span class="js-date" data-date="${item.installment_date}">${item.installment_date}</span></td>
-    //                 <td class="px-6 py-4 whitespace-nowrap text-sm">
-    //                    <span class="px-2 py-1 rounded-full text-sm ${item.status === 'collected' ? 'bg-green-100 text-green-800' : item.status === 'verified' ? 'bg-blue-100 text-blue-800' : 'bg-orange-100 text-orange-800'}">${item.status}</span>
-    //                 </td>
-    //             `;
-    //             tbody.appendChild(row);
-    //         });
-            
-            
-    //         // Store unique loan refs globally for suggestions
-    //         window.loanRefs = [...new Set((data.results || []).map(it => it.loan_ref_no).filter(Boolean))];
-
-    //         // Initialize shared filters once
-    //         if (window.AgentFilters && !window._assignedFiltersInit) {
-    //             window.AgentFilters.init({
-    //                 tableBodySelector: '#emi-collect-tbody',
-    //                 noDataSelector: '#no-emi-collect',
-    //                 dateInputSelector: '#dateFilter',
-    //                 loanInputSelector: '#loanSearch',
-    //                 statusSelectSelector: '#statusFilter',
-    //                 clearBtnSelector: '#clearFiltersBtn',
-    //                 searchIconSelector: '#searchIcon',
-    //                 clearSearchBtnSelector: '#clearSearchBtn',
-    //                 suggestionsBoxSelector: '#loanSuggestions',
-    //                 getLoanRefs: () => window.loanRefs || [],
-    //                 columnIndex: { loan: 2, date: 8, status: 9 },
-    //                 enableDatePicker: true,
-    //             });
-    //             window._assignedFiltersInit = true;
-    //         }
-
-    //         document.querySelectorAll('.js-date').forEach(function(el) {
-    //             var v = el.getAttribute('data-date') || el.textContent;
-    //             if (window.formatDateDisplay) {
-    //                 el.textContent = window.formatDateDisplay(v);
-    //             }
-    //         });
-
-    //     })
-    //     .catch(error => {
-    //         console.error('Error fetching assigned EMIs:', error);
-    //     })   
-    // }
-    function allassignedEmi(page = 1) {
-    fetch(`/agent/api/assigned-emis/?page=${page}`)
-    .then(response => response.json())
-    .then(data => {
-        console.log(data.results);
-        const tbody = document.getElementById('emi-collect-tbody');
-        tbody.innerHTML = '';
-        
-        if (data.results.length === 0) {
-            const noDataEl = document.getElementById('no-emi-collect');
-            noDataEl.classList.remove('hidden');
-        } else {
-            const noDataEl = document.getElementById('no-emi-collect');
-            noDataEl.classList.add('hidden');
-        }
-        
-        data.results.forEach(item => {
-            const row = document.createElement('tr');
-            row.innerHTML = `
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${item.assignment_id}</td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${item.loan_ref_no}</td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${item.customer_name}</td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${item.branch_name}</td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${formatCurrency(item.emi_amount)}</td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${formatCurrency(item.principal_amount)}</td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${formatCurrency(item.interest_amount)}</td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700"><span class="js-date" data-date="${item.installment_date}">${item.installment_date}</span></td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm">
-                   <span class="px-2 py-1 rounded-full text-sm ${item.status === 'collected' ? 'bg-green-100 text-green-800' : item.status === 'verified' ? 'bg-blue-100 text-blue-800' : 'bg-orange-100 text-orange-800'}">${item.status}</span>
-                </td>
-            `;
-            tbody.appendChild(row);
-        });
-
-        // Update pagination controls
-        updatePaginationControls(data, page);
-        
-        // Store unique loan refs globally for suggestions
-        window.loanRefs = [...new Set((data.results || []).map(it => it.loan_ref_no).filter(Boolean))];
-
-        // Initialize shared filters once
-        if (window.AgentFilters && !window._assignedFiltersInit) {
-            window.AgentFilters.init({
-                tableBodySelector: '#emi-collect-tbody',
-                noDataSelector: '#no-emi-collect',
-                dateInputSelector: '#dateFilter',
-                loanInputSelector: '#loanSearch',
-                statusSelectSelector: '#statusFilter',
-                clearBtnSelector: '#clearFiltersBtn',
-                searchIconSelector: '#searchIcon',
-                clearSearchBtnSelector: '#clearSearchBtn',
-                suggestionsBoxSelector: '#loanSuggestions',
-                getLoanRefs: () => window.loanRefs || [],
-                columnIndex: { loan: 2, date: 8, status: 9 },
-                enableDatePicker: true,
-            });
-            window._assignedFiltersInit = true;
-        }
-
-        document.querySelectorAll('.js-date').forEach(function(el) {
-            var v = el.getAttribute('data-date') || el.textContent;
-            if (window.formatDateDisplay) {
-                el.textContent = window.formatDateDisplay(v);
+    function allassignedEmi(page = 1, status = 'all', date_from = '', date_to = '') {
+        fetch(`/agent/api/assigned-emis/?page=${page}&status=${status}&date_from=${date_from}&date_to=${date_to}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                console.log(data.error);
+                return 
             }
-        });
-    })
-    .catch(error => {
-        console.error('Error fetching assigned EMIs:', error);
-    });   
-}
+            const tbody = document.getElementById('emi-collect-tbody');
+            tbody.innerHTML = '';
+            
+            if (data.results.length === 0) {
+                const noDataEl = document.getElementById('no-emi-collect');
+                noDataEl.classList.remove('hidden');
+            } else {
+                const noDataEl = document.getElementById('no-emi-collect');
+                noDataEl.classList.add('hidden');
+            }
+            
+            data.results.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${item.assignment_id}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${item.loan_ref_no}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${item.customer_name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${item.branch_name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${formatCurrency(item.emi_amount)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${formatCurrency(item.principal_amount)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${formatCurrency(item.interest_amount)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700"><span class="js-date" data-date="${item.installment_date}">${item.installment_date}</span></td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                    <span class="px-2 py-1 rounded-full text-sm ${item.status === 'collected' ? 'bg-green-100 text-green-800' : item.status === 'verified' ? 'bg-blue-100 text-blue-800' : 'bg-orange-100 text-orange-800'}">${item.status}</span>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
 
-// Add this function to handle pagination controls
-function updatePaginationControls(data, currentPage) {
-    const paginationContainer = document.getElementById('pagination-container');
-    if (!paginationContainer) return;
-
-    let paginationHTML = '<div class="max-w-fit m-auto flex gap-1 items-center justify-between mt-4">';
-    
-    // Previous button
-    paginationHTML += `
-        <button onclick="allassignedEmi(${currentPage - 1})" 
-                class="px-4 py-2 border rounded ${!data.previous ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100'}" 
-                ${!data.previous ? 'disabled' : ''}>
-            Previous
-        </button>
-    `;
-    
-    // Page numbers
-    const totalPages = Math.ceil(data.count / 10); // 10 is the default page size
-    const maxPages = 5; // Show max 5 page numbers
-    let startPage = Math.max(1, currentPage - 2);
-    let endPage = Math.min(totalPages, startPage + maxPages - 1);
-    
-    if (endPage - startPage < maxPages - 1) {
-        startPage = Math.max(1, endPage - maxPages + 1);
+            // Update pagination controls
+            updatePaginationControls(data, page, status, date_from, date_to);
+        })
+        .catch(error => {
+            console.error('Error fetching assigned EMIs:', error);
+        });   
     }
-    
-    for (let i = startPage; i <= endPage; i++) {
+
+    // Add this function to handle pagination controls
+    function updatePaginationControls(data, currentPage, status, date_from, date_to) {
+        const paginationContainer = document.getElementById('pagination-container');
+        if (!paginationContainer) return;
+
+        let paginationHTML = '<div class="max-w-fit m-auto flex gap-1 items-center justify-between mt-4">';
+        
+        // Previous button
         paginationHTML += `
-            <button onclick="allassignedEmi(${i})" 
-                    class="px-4 py-2 border rounded ${i === currentPage ? 'bg-blue-500 text-white' : 'hover:bg-gray-100'}">
-                ${i}
+            <button onclick="allassignedEmi(${currentPage - 1}, '${status}', '${date_from}', '${date_to}')" 
+                    class="px-4 py-2 border rounded ${!data.previous ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100'}" 
+                    ${!data.previous ? 'disabled' : ''}>
+                Previous
             </button>
         `;
+        
+        // Page numbers
+        const totalPages = Math.ceil(data.count / 10); // 10 is the default page size
+        const maxPages = 5; // Show max 5 page numbers
+        let startPage = Math.max(1, currentPage - 2);
+        let endPage = Math.min(totalPages, startPage + maxPages - 1);
+        
+        if (endPage - startPage < maxPages - 1) {
+            startPage = Math.max(1, endPage - maxPages + 1);
+        }
+        
+        for (let i = startPage; i <= endPage; i++) {
+            paginationHTML += `
+                <button onclick="allassignedEmi(${i}, '${status}', '${date_from}', '${date_to}')" 
+                        class="px-4 py-2 border rounded ${i === currentPage ? 'bg-blue-500 text-white' : 'hover:bg-gray-100'}">
+                    ${i}
+                </button>
+            `;
+        }
+        
+        // Next button
+        paginationHTML += `
+            <button onclick="allassignedEmi(${currentPage + 1}, '${status}', '${date_from}', '${date_to}')" 
+                    class="px-4 py-2 border rounded ${!data.next ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100'}" 
+                    ${!data.next ? 'disabled' : ''}>
+                Next
+            </button>
+        `;
+        
+        paginationHTML += '</div>';
+        paginationContainer.innerHTML = paginationHTML;
     }
-    
-    // Next button
-    paginationHTML += `
-        <button onclick="allassignedEmi(${currentPage + 1})" 
-                class="px-4 py-2 border rounded ${!data.next ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100'}" 
-                ${!data.next ? 'disabled' : ''}>
-            Next
-        </button>
-    `;
-    
-    paginationHTML += '</div>';
-    paginationContainer.innerHTML = paginationHTML;
-}
 
-    // Date and loan number filtering for collected EMIs
-    document.addEventListener('DOMContentLoaded', function() {
-        var dateInput = document.getElementById('dateFilter');
-        var loanNoInput = document.getElementById('loanSearch');
-        var clearSearchBtn = document.getElementById('clearSearchBtn');
-        var searchIcon = document.getElementById('searchIcon');
-        var tableBody = document.getElementById('emi-collect-tbody');
-        var noDataEl = document.getElementById('no-emi-collect');
-        var clearBtn = document.getElementById('clearFiltersBtn');
+    document.getElementById('filterform').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var dateRange = document.getElementById('dateRangeFilter');
         var statusSelect = document.getElementById('statusFilter');
-        var currentDateFilter = '';
-        var currentLoanFilter = '';
-        var currentStatusFilter = '';
-
-        // Handled by shared AgentFilters (suggestions + events)
-
-        // Handled by shared AgentFilters (applyFilters)
-
-        // Handled by shared AgentFilters (flatpickr/date/loan/status/clear events)
+        var currentDateFilter = dateRange.value;
+        var currentStatusFilter = statusSelect.value;
+        date_from = '', date_to = ''
+        
+        if (currentDateFilter) {
+            const [startDateStr, endDateStr] = currentDateFilter.split(' to ');
+            const formatDate = (dateStr) => {
+                const [day, month, year] = dateStr.split(' ');
+                const monthIndex = new Date(Date.parse(month + " 1, 2012")).getMonth() + 1;
+                return `${year}-${String(monthIndex).padStart(2, '0')}-${day.padStart(2, '0')}`;
+            };
+            
+            date_from = formatDate(startDateStr);
+            date_to = formatDate(endDateStr);
+        }
+        
+        allassignedEmi(1, currentStatusFilter, date_from, date_to);
     });
 </script>
 
 <script src="{% static 'agent/js/table-filters.js' %}"></script>
+<script src="{% static 'main/js/datepicker.js' %}"></script>
 {% endblock %}

@@ -14,11 +14,11 @@ from loan.views import ( LoanApplicationView, NewLoanApplication,
  LoanRejectApplication, LoanApproveApplication, LoanDocumentRequest, LoanApplicationAPI,
 LoanDocumentRequestAPI, LoanRejectApplicationAPI, LoanApproveApplicationAPI, AgentApplicationDetailAPI, 
 ApplicationTrackingAPI, LoanCategoryListAPI, LoanTenureListAPI, OverdueEmiCollectView, EmiCollectView, CollectedEMIView, EmiCollectionListAPIView,
-EmiCollectedAPIView, GetEmiCollectionDetailAPI, EmiLateFeeAPIView, AssignedEMIView, AssignedEmiListAPIView,
+EmiCollectedAPIView, GetEmiCollectionDetailAPI, EmiLateFeeAPIView, AssignedEMIView,
 AgentEmiStatementAPIView, AgentLoanEmiCollectedAPIView, AgentLoanRemainingAPIView,
 SaveDraftAPI, GetDraftAPI, DeleteDraftAPI, GetEmiCollectedDetailAPI, NextEmiForLoanAPIView,
 )
-from loan.viewsapi import *
+from loan.viewsapi import AssignedEmiListAPIView, OverdueEmiList
 app_name = 'agent'
 
 # handler403 = permission_denied_view
