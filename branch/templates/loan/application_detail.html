@@ -441,8 +441,14 @@ window.onerror = function(message, source, lineno, colno, error) {
 document.addEventListener('DOMContentLoaded', function () {
     const params = new URLSearchParams(window.location.search);
     window.dflag= params.get('dflag');
+    window.from_agent = params.get('from_agent');
+    console.log('from_agent==', from_agent);
     console.log('dflag==', dflag);
     if(window.dflag == 'details'){
+        document.getElementById('previousPage').classList.remove('hidden');
+        document.getElementById('breadcrumb').classList.add('hidden');    
+    }
+    if(window.from_agent == '1'){
         document.getElementById('previousPage').classList.remove('hidden');
         document.getElementById('breadcrumb').classList.add('hidden');    
     }

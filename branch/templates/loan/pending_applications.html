@@ -7,22 +7,37 @@
 {% block content %}
 <div class="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
     <!-- Breadcrumb Start -->
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" id="pending-header-default">
+            <h2 class="text-title-md2 font-bold text-black dark:text-white">
+                Pending Applications
+            </h2>
+            <nav>
+                <ol class="flex items-center gap-2">
+                    <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+                            href="{% url 'branch:dashboard' %}">Dashboard <svg class="stroke-current" width="17" height="16"
+                                viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                </path>
+                            </svg></a></li>
+                    <li class="text-sm text-gray-800 dark:text-white/90">Pending Applications</li>
+                </ol>
+            </nav>
+    </div>
+    <!-- all loan show of a particuler agent from agent overview -->
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 class="text-title-md2 font-bold text-black dark:text-white">
-            Pending Applications
-        </h2>
-        <nav>
-            <ol class="flex items-center gap-2">
-                <li><a class="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
-                        href="{% url 'branch:dashboard' %}">Dashboard <svg class="stroke-current" width="17" height="16"
-                            viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" stroke-width="1.2"
-                                stroke-linecap="round" stroke-linejoin="round">
-                            </path>
-                        </svg></a></li>
-                <li class="text-sm text-gray-800 dark:text-white/90">Pending Applications</li>
-            </ol>
-        </nav>
+        <button id="pending-header-back"
+                type="button"
+                class="hidden inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg
+                       bg-blue-50 text-blue-700 border border-blue-200
+                       hover:bg-blue-100 hover:text-blue-800 hover:border-blue-300
+                       dark:bg-blue-900 dark:text-blue-300 dark:border-blue-700 dark:hover:bg-blue-800 dark:hover:border-blue-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M15 19l-7-7 7-7" />
+                </svg>
+                <span>Back</span>
+        </button>
     </div>
 
     <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
@@ -54,7 +69,28 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    fetch('{% url "branch:api_pending_applications" %}')
+    // Forward optional agent filter from page URL to API call
+    const params = new URLSearchParams(window.location.search);
+    const agentId = params.get('agent');
+
+    // Toggle heading vs back button based on agentId
+    const defaultHeader = document.getElementById('pending-header-default');
+    const backBtn = document.getElementById('pending-header-back');
+    if (agentId && backBtn) {
+        if (defaultHeader) {
+            defaultHeader.classList.add('hidden');
+        }
+        backBtn.classList.remove('hidden');
+        backBtn.addEventListener('click', function () {
+            history.back();
+        });
+    }
+    
+    let apiUrl = '{% url "branch:api_pending_applications" %}';
+    if (agentId) {
+        apiUrl += `?agent=${encodeURIComponent(agentId)}`;
+    }
+    fetch(apiUrl)
         .then(response => response.json())
         .then(data => {
             console.log('data', data);
@@ -86,10 +122,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 else if (app.status === 'disbursed') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded-2xl bg-success-500 text-white">HQ Disbursed</span>';
                 else if (app.status === 'active' || app.status === 'success') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-green-100 text-green-800">Success</span>';
                 else if (app.status === 'reject') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-red-100 text-red-800">Rejected</span>';
+                else if (app.status === 'disbursed_fund_released') statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-green-600 text-white">Fund Released</span>';
                 else statusHtml = '<span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-gray-200 text-gray-700">Inactive</span>';
 
                 // Format submitted_at using the global function
                 const submittedAt = app.submitted_at ? formatDateTimeIST(app.submitted_at) : '-';
+
+                // Build Review URL with optional flag when coming from agent view
+                let reviewUrl = `/branch/application-detail/${app.customer_id}/`;
+                if (agentId) {
+                    reviewUrl += '?from_agent=1';
+                }
 
                 tbody.innerHTML += `
                     <tr>
@@ -115,7 +158,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         </td>
                         <td class="px-4 py-2">
                             <div class="flex gap-2">
-                                <a href="/branch/application-detail/${app.customer_id}/"
+                                <a href="${reviewUrl}"
                                     class="inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600 transition">
                                     Review
                                 </a>

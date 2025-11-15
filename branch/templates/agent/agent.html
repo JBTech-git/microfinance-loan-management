@@ -53,6 +53,7 @@
               <th class="py-3 pr-5 font-normal whitespace-nowrap sm:pr-6"><div class="flex items-center"><p class="text-gray-500 text-theme-sm dark:text-gray-400">Phone</p></div></th>
               <th class="py-3 pr-5 font-normal whitespace-nowrap sm:pr-6"><div class="flex items-center"><p class="text-gray-500 text-theme-sm dark:text-gray-400">Area</p></div></th>
               <th class="py-3 pr-5 font-normal whitespace-nowrap sm:pr-6"><div class="flex items-center"><p class="text-gray-500 text-theme-sm dark:text-gray-400">Status</p></div></th>
+              <th class="py-3 pr-5 font-normal whitespace-nowrap sm:pr-6"><div class="flex items-center"><p class="text-gray-500 text-theme-sm dark:text-gray-400">Pending Deposits</p></div></th>
               <th class="py-3 pr-5 font-normal whitespace-nowrap sm:pr-6"><div class="flex items-center"><p class="text-gray-500 text-theme-sm dark:text-gray-400">Actions</p></div></th>
             </tr>
           </thead>
@@ -89,6 +90,7 @@ function renderAgentRow(agent) {
       <td class="py-3"><div class="flex items-center"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${agent.phone}</p></div></td>
       <td class="py-3"><div class="flex items-center"><p class="text-gray-500 text-theme-sm dark:text-gray-400">${agent.area}</p></div></td>
       <td class="py-3"><p class="inline-flex rounded-full bg-${agent.status === 'active' ? 'success-50' : 'error-50'} py-1 px-3 text-sm font-medium text-${agent.status === 'active' ? 'success-500' : 'error-500'}">${agent.status.charAt(0).toUpperCase() + agent.status.slice(1)}</p></td>
+      <td class="py-3"><div class="flex items-center text-theme-sm text-gray-500">₹ <p class="text-orange-700 text-theme-sm font-bold dark:text-orange-400"> &nbsp;${agent.unverified_collected_amount}</p></div></td>
       <td class="py-3">
         <div class="flex items-center gap-2">
           <a href="/branch/agent/overview/${agent.agent_id}/" class="text-gray-500 hover:text-brand-500 dark:text-gray-400" title="View" aria-label="View">
