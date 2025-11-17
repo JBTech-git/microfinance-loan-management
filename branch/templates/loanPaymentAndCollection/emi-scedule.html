@@ -2252,16 +2252,17 @@ function updateAgentAssignmentUI(emiId, agentName) {
                 );
                 return;
             }
-        } else {
-            // Not last EMI: require collected-for-this-EMI alone to cover the EMI
-            if (toCents(collectedForThisEmi) < toCents(emiAmount)) {
-                window.showToast && showToast(
-                    'Collected amount is less than EMI amount. Please collect the full EMI before Receive.',
-                    'error'
-                );
-                return;
-            }
         }
+        //else {
+            // Not last EMI: require collected-for-this-EMI alone to cover the EMI
+            //if (toCents(collectedForThisEmi) < toCents(emiAmount)) {
+                //window.showToast && showToast(
+                    //'Collected amount is less than EMI amount. Please collect the full EMI before Receive.',
+                    //'error'
+                //);
+                //return;
+            //}
+        //}
         // if (skipToast && (collectedForThisEmi < emiAmount)) {
         //     window.showToast && showToast('Collected amount is less than EMI amount. Please collect the full EMI before Receive.', 'error');
         //     return;
