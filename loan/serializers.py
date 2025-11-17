@@ -129,11 +129,12 @@ class LoanApplicationListSerializer(serializers.ModelSerializer):
     customer_id = serializers.CharField(source='customer.customer_id', read_only=True)
     loans = serializers.SerializerMethodField()
     agent = serializers.SerializerMethodField()
+    emi_assigned_to_agent = serializers.SerializerMethodField()
 
     class Meta:
         model = LoanApplication
         fields = [
-            'loan_ref_no', 'customer_id', 'full_name', 'status', 'submitted_at', 'loans', 'agent'
+            'loan_ref_no', 'customer_id', 'full_name', 'status', 'submitted_at', 'loans', 'agent', 'emi_assigned_to_agent'
         ]
 
     def get_loans(self, obj):
@@ -146,6 +147,17 @@ class LoanApplicationListSerializer(serializers.ModelSerializer):
             from .serializers import AgentSerializer
             return AgentSerializer(obj.agent).data
         return None 
+
+    def get_emi_assigned_to_agent(self, obj):
+        """Return True if any EMI for this loan has an active assignment to this loan's agent."""
+        from .models import EmiAgentAssign
+        if not obj.agent:
+            return False
+        return EmiAgentAssign.objects.filter(
+            agent=obj.agent,
+            emi__loan_application=obj,
+            is_active=True,
+        ).exists()
 
 
 class LoanPeriodSerializer(serializers.ModelSerializer):

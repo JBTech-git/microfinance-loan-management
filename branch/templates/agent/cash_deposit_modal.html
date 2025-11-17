@@ -2,7 +2,7 @@
 <!-- Collect From Agent Modal (reusable) -->
 <div id="collect-from-agent-modal" class="fixed inset-0 z-[9999] hidden flex items-center justify-center" data-fetch-url="{{ fetch_url }}">
   <div class="absolute inset-0 bg-black/50 z-10" onclick="closeCollectFromAgentModal()"></div>
-  <div class="relative z-20 w-[95%] max-w-7xl max-h-[90vh] overflow-auto rounded-xl bg-white dark:bg-gray-900 shadow-2xl border border-gray-200 dark:border-gray-700 mx-auto">
+  <div class="relative z-20 w-[95%] max-w-7xl max-h-[90vh] overflow-auto text-gray-900 dark:text-gray-500 rounded-xl bg-white dark:bg-gray-900 shadow-2xl border border-gray-200 dark:border-gray-700 mx-auto">
     <div class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-800">
       <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ title }}</h3>
       <button type="button" class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800" onclick="closeCollectFromAgentModal()">
@@ -14,7 +14,7 @@
       <div class="space-y-4">
         <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-4 overflow-x-auto">
           <div class="flex items-center justify-between mb-2">
-            <h4 class="text-sm font-semibold">Collected money deposit</h4>
+            <h4 class="text-sm font-semibold">Collected money deposit: <span class="text-lg font-bold text-orange-700">₹ {{ unverified_collected_amount|default:0|floatformat:2 }}</span></h4>
             <button type="button" class="px-3 py-1.5 text-xs rounded border border-gray-300 text-gray-700 hover:bg-gray-50" onclick="addCustomDenominationRow()">+ Custom denomination</button>
           </div>
           <table class="min-w-full text-sm text-center">
@@ -117,7 +117,7 @@
             </div>
           </div>
           <div id="online-account-wrapper" class="flex items-center justify-end gap-2 pt-2 text-sm hidden">
-              <label for="online-branch-account" class="text-end block text-gray-600 w-[50%]">Select branch bank account for online amount: </label>
+              <label for="online-branch-account" class="text-end block text-gray-600 dark:text-gray-400 w-[50%]">Select branch bank account for online amount: </label>
               <select id="online-branch-account" class="mt-1 w-[50%] border rounded px-2 py-1">
                 <option value="">-- Select account --</option>
                 {% if branch_accounts %}

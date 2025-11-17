@@ -4,16 +4,19 @@ import os
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.templatetags.static import static
+from django.db.models import Sum
+from loan.models import EmiCollectionDetail
 
 class AgentSerializer(serializers.ModelSerializer):
     photo = serializers.SerializerMethodField()
     id_proof = serializers.SerializerMethodField()
     password = serializers.CharField(write_only=True, required=False)
     branch = serializers.PrimaryKeyRelatedField(queryset=Agent._meta.get_field('branch').related_model.objects.all(), required=False)
+    unverified_collected_amount = serializers.SerializerMethodField()
 
     class Meta:
         model = Agent
-        fields = ['agent_id', 'full_name', 'email', 'phone', 'area', 'id_proof', 'photo', 'status', 'password', 'branch']
+        fields = ['agent_id', 'full_name', 'email', 'phone', 'area', 'id_proof', 'photo', 'status', 'password', 'branch', 'unverified_collected_amount']
         read_only_fields = ['agent_id']
 
     def get_photo(self, obj):
@@ -31,6 +34,13 @@ class AgentSerializer(serializers.ModelSerializer):
                 path = path[6:]
             return f'/media/{path}'
         return None
+
+    def get_unverified_collected_amount(self, obj):
+        agg = EmiCollectionDetail.objects.filter(
+            collected_by_agent=obj,
+            status__in=['pending', 'collected']
+        ).aggregate(total=Sum('amount_received') + Sum('penalty_received'))
+        return agg['total'] or 0
 
     def create(self, validated_data):
         password = validated_data.pop('password', None)

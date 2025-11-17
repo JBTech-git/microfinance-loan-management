@@ -80,7 +80,15 @@ class AgentOverviewView(TemplateView):
         except Exception:
             context['branch_accounts'] = []
 
+        # Unverified collected amount (collected, not yet verified)
+        unverified_total = EmiCollectionDetail.objects.filter(
+            collected_by_agent=agent,
+            status__in=['collected']
+        ).aggregate(total=Sum('amount_received') + Sum('penalty_received'))['total'] or 0
+        context['unverified_collected_amount'] = unverified_total
+
         now = timezone.now()
+        today = timezone.localdate()
         thirty_days_ago = now - timedelta(days=30)
 
         # Get filter parameter (default to 30 days)
@@ -116,6 +124,18 @@ class AgentOverviewView(TemplateView):
             except ValueError:
                 pass
 
+        # Recent applied loans for this agent (for Recent Activity table)
+        recent_loans = LoanApplication.objects.filter(
+            agent=agent,
+            branch=branch_manager.branch,
+        ).order_by('-submitted_at')[:5].values(
+            id=F('loan_ref_no'),
+            customer_name=F('customer__full_name'),
+            loan_amount=F('loan_details__loan_amount'),
+            date=F('submitted_at'),
+        )
+        context['recent_loans'] = recent_loans
+
         # Portfolio metrics
         # Total loans within the filter period
         total_loans_query = LoanApplication.objects.filter(agent=agent)
@@ -149,7 +169,7 @@ class AgentOverviewView(TemplateView):
         all_collections = EmiCollectionDetail.objects.filter(collected_by_agent=agent)
         total_collections_count = all_collections.count()
         total_collections_amount = all_collections.aggregate(
-            total_amount=Sum('principal_received') + Sum('interest_received')
+            total_amount=Sum('principal_received') + Sum('interest_received') + Sum('penalty_received')
         )['total_amount'] or 0
         
         # Filtered collections for period metrics
@@ -164,17 +184,17 @@ class AgentOverviewView(TemplateView):
             collected_at__gte=thirty_days_ago,
             collected=True  # Only show successful collections
         ).order_by('-collected_at')[:5].values(
-            'collected_id', 'principal_received', 'interest_received', 'collected_at',
+            'collected_id', 'principal_received', 'interest_received', 'penalty_received', 'collected_at',
             customer_name=F('loan_application__customer__full_name'),
             loan_ref_no=F('loan_application__loan_ref_no')
-        ).annotate(collection_amount=F('principal_received') + F('interest_received'))
+        ).annotate(collection_amount=F('principal_received') + F('interest_received') + F('penalty_received'))
 
         collections = {
             'total_count': total_collections_count,
             'total_amount': total_collections_amount,
             '30d_count': collections_total.count(),
             '30d_amount': collections_total.aggregate(
-                total_amount=Sum('principal_received') + Sum('interest_received')
+                total_amount=Sum('principal_received') + Sum('interest_received') + Sum('penalty_received')
             )['total_amount'] or 0,
         }
         context['collections'] = collections
@@ -186,10 +206,9 @@ class AgentOverviewView(TemplateView):
         # Delinquency metrics (overdue EMIs assigned to agent)
         # Get EMIs assigned to this agent that are overdue and unpaid
         overdue_emis = LoanEMISchedule.objects.filter(
-            Q(agent_assignments__agent=agent) &  # Use the correct related_name 'agent_assignments'
-            Q(installment_date__lt=now) &
-            Q(paid=False)  # Check if EMI is unpaid
-        ).distinct()
+            Q(agent_assignments__agent=agent) &
+            Q(installment_date__lt=today)
+        ).exclude(collections__collected=True).distinct()
         overdue_emi_count = overdue_emis.count()
         overdue_total_amount = overdue_emis.aggregate(
             total_overdue=Sum('installment_amount')  # Use installment_amount as the scheduled amount

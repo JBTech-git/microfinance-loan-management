@@ -357,9 +357,28 @@ class PendingApplicationsAPI(APIView):
         from branch.models import BranchEmployee
         branch_manager = BranchEmployee.objects.get(id=logged_user_id)
         branch = branch_manager.branch
-        # Fetch pending loan applications for this branch
-        pending_statuses = ['pending', 'document_requested', 'resubmitted', 'rejected_by_branch', 'branch_document_accepted', 'branch_approved', 'branch_resubmitted', 'hq_resubmitted', 'hq_document_accepted', 'document_requested_by_hq', 'hq_approved', 'hq_rejected']
-        applications = LoanApplication.objects.filter(branch=branch, status__in=pending_statuses).select_related('customer', 'agent')
+        # Optional filter by agent (agent_id) when coming from Agent Overview "View Loans" button
+        agent_id = request.GET.get('agent')
+
+        # If agent filter is present, show ALL applications for that agent in this branch (any status)
+        if agent_id:
+            applications = LoanApplication.objects.filter(
+                branch=branch,
+                agent__agent_id=agent_id,
+            ).select_related('customer', 'agent')
+        else:
+            # Otherwise, fetch pending loan applications for this branch (existing behavior)
+            pending_statuses = [
+                'pending', 'document_requested', 'resubmitted', 'rejected_by_branch',
+                'branch_document_accepted', 'branch_approved', 'branch_resubmitted',
+                'hq_resubmitted', 'hq_document_accepted', 'document_requested_by_hq',
+                'hq_approved', 'hq_rejected'
+            ]
+            applications = LoanApplication.objects.filter(
+                branch=branch,
+                status__in=pending_statuses,
+            ).select_related('customer', 'agent')
+
         serializer = LoanApplicationListSerializer(applications, many=True)
         return Response(serializer.data)
     
