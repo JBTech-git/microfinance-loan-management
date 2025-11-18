@@ -6,6 +6,7 @@ from .views import (
     AgentLoginAPI,
     AgentLoginPageView,
     AgentLogoutView,
+    change_password,
     agent_info_api,
     AgentDashboardStatsAPI,
 )
@@ -35,6 +36,7 @@ urlpatterns = [
 
     # REST API login endpoint
     path('api/login/', AgentLoginAPI.as_view(), name='api_login'),
+    path('api/change-password', change_password, name='api_change_password'),
     path('api/agent-info/', agent_info_api, name='agent_info_api'),
     path('api/dashboard-stats/', AgentDashboardStatsAPI.as_view(), name='agent_dashboard_stats'),
 
