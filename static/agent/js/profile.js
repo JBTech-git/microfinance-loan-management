@@ -1,3 +1,6 @@
+let agentData = window.agentData ?? null;
+window.agentData = agentData;
+
 async function chnagepassword(e) {
     e.preventDefault();
 
@@ -74,7 +77,6 @@ function getPasswordStrength(password) {
     if (strength >= 3) return { label: "Strong", color: "text-green-600" };
 }
 
-
 async function fetchAgentData() {
       try {
         const response = await fetch("/agent/api/agent-info/");
@@ -134,3 +136,71 @@ async function fetchAgentData() {
         }
       });
     }
+
+function updatePhotoElements(src) {
+    document.querySelectorAll('[data-field="photo"]').forEach((el) => {
+        el.src = src;
+    });
+}
+
+async function uploadProfilePhoto(file) {
+    const formData = new FormData();
+    formData.append("photo", file);
+
+    const response = await fetch("/agent/api/image-update/", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": getCSRFToken(),
+        },
+        body: formData,
+    });
+
+    const result = await response.json();
+    if (!result.success) {
+        throw new Error(result.message || "Unable to update profile photo.");
+    }
+
+    if (result.photo_url) {
+        updatePhotoElements(result.photo_url);
+    }
+
+    if (typeof window.showToast === "function") {
+        window.showToast(result.message || "Profile photo updated successfully!", "success");
+    }
+}
+
+function setupProfilePhotoUploader() {
+    const fileInput = document.getElementById("profilePhotoInput");
+    if (!fileInput) {
+        return;
+    }
+
+    fileInput.addEventListener("change", async (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            if (e.target?.result) {
+                updatePhotoElements(e.target.result);
+            }
+        };
+        reader.readAsDataURL(file);
+
+        try {
+            await uploadProfilePhoto(file);
+        } catch (error) {
+            console.error("Error updating profile photo:", error);
+            if (typeof window.showToast === "function") {
+                window.showToast(error.message || "Error updating profile photo.", "error");
+            } else {
+                alert(error.message || "Error updating profile photo.");
+            }
+            if (typeof agentData !== "undefined" && agentData?.photo_url) {
+                updatePhotoElements(agentData.photo_url);
+            }
+        } finally {
+            event.target.value = "";
+        }
+    });
+}

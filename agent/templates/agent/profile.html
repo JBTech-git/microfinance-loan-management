@@ -39,11 +39,21 @@
         class="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between"
       >
         <div class="flex flex-col md:flex-row items-center w-full gap-6">
-          <figure class="relative w-48 h-48 overflow-hidden border rounded-lg border-gray-200 dark:border-gray-800 transition-all duration-300">
-              <img class="rounded-base w-full h-full object-cover" data-field="photo" src="https://flowbite.s3.amazonaws.com/blocks/marketing-ui/content/content-gallery-3.png" alt="image description">
-            <figcaption class="absolute w-full px-2 text-sm text-center text-white bottom-1">
-                <p class="capitalize text-center bg-indigo-600 rounded-lg px-2 py-1" data-field="role"></p>
-            </figcaption>
+          <figure class="relative group w-48 h-48 overflow-hidden border rounded-lg border-gray-200 dark:border-gray-800 transition-all duration-300">
+              <img class="rounded-base w-full h-full object-cover" data-field="photo" src="https://flowbite.s3.amazonaws.com/blocks/marketing-ui/content/content-gallery-3.png" alt="Agent photo">
+              <figcaption class="absolute w-full px-2 text-sm text-center text-white bottom-1">
+                  <p class="capitalize text-center bg-indigo-600 rounded-lg px-2 py-1" data-field="role"></p>
+              </figcaption>
+              <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                <p class="text-xs text-white">Update profile photo</p>
+                <label for="profilePhotoInput" class="cursor-pointer inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-1 text-sm font-medium text-gray-800 shadow hover:bg-white">
+                  <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path d="M4 5a2 2 0 00-2 2v7a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-1.586l-.707-.707A1 1 0 0013.586 4H10V3a1 1 0 00-1-1H7a1 1 0 00-1 1v1H4z" />
+                  </svg>
+                  Change
+                </label>
+              </div>
+              <input type="file" id="profilePhotoInput" name="photo" accept="image/*" class="hidden" />
           </figure>
 
           <div
@@ -216,16 +226,16 @@
   </div>
 </div>
 
+<script src="{% static 'agent/js/profile.js' %}"></script>
+
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-    let agentData = null;
-
     const changePasswordModal = document.getElementById("changePasswordModal");
     const passwordForm = document.getElementById("passwordForm");
     passwordForm.addEventListener("submit", chnagepassword);
 
     fetchAgentData();
-    
+    setupProfilePhotoUploader();
     setupModal(changePasswordModal);
 
     document.querySelectorAll('[data-target="changePasswordModal"]').forEach((btn) => {
@@ -242,26 +252,6 @@
       }
     });
   });
-
-  // Show image preview on file upload
-  // document.getElementById("photoFile").addEventListener("change", function (e) {
-  //   const file = e.target.files[0];
-  //   const preview = document.getElementById("photoPreview");
-
-  //   if (file) {
-  //     const reader = new FileReader();
-  //     reader.onload = function (event) {
-  //       preview.src = event.target.result;
-  //       preview.classList.remove("hidden");
-  //     };
-  //     reader.readAsDataURL(file);
-  //   } else {
-  //     preview.src = "";
-  //     preview.classList.add("hidden");
-  //   }
-  // });
 </script>
-
-<script src="{% static 'agent/js/profile.js' %}"></script>
 
 {% endblock %}
