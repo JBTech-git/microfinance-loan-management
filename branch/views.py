@@ -2548,39 +2548,50 @@ class receiveEmiDetailAPI(APIView):
                 collection.status = 'verified'
                 collection.save()
 
-                if emi.frequency ==  'days':
+                HOA = None
+                if emi.frequency == 'daily':
                     HOA = ChartOfAccount.objects.filter(code='122').first()
-                elif emi.frequency ==  'weekly':
+                elif emi.frequency == 'weekly':
                     HOA = ChartOfAccount.objects.filter(code='123').first()
-                
+
                 branch_account = BranchAccount.objects.select_for_update().get(branch=branch_manager.branch, type='CASH')
                 if branch_account:
                     branch_account.current_balance += (collection.amount_received + collection.penalty_received)
                     branch_account.updated_at = timezone.now().date()
-                branch_account.save()
+                    branch_account.save()
 
-                if getattr(collection, 'collected', False):
-                    # Record branch CREDIT transaction for this EMI receipt
-                    BranchTransaction.objects.create(
-                        branch=branch_manager.branch,
-                        disbursement_log=None,
-                        mode=getattr(collection, 'payment_mode', None),
-                        transaction_type='CREDIT',
-                        purpose=HOA.head_of_account,
-                        code=HOA.code,
-                        amount=(collection.amount_received + collection.penalty_received),
-                        description=f"{HOA.description} - EMI received for {emi.loan_application.loan_ref_no} (Collection ID: {collection.collected_id})",
-                        created_by=branch_manager
-                    )
+                total_amount = (collection.amount_received or Decimal('0')) + (collection.penalty_received or Decimal('0'))
 
-                    # add collection.penalty_received into transection details if more then 0 or actually collected
+                # Decide purpose/code based on HOA and frequency
+                if HOA is not None:
+                    purpose = HOA.head_of_account
+                    code = HOA.code
+                else:
+                    freq = (emi.frequency or '').lower()
 
-                # Update branch wallet balance with the received amount
-                with transaction.atomic():
-                    branch = branch_manager.branch
-                    branch.wallet_balance = (branch.wallet_balance or Decimal('0')) + (collection.amount_received or Decimal('0'))
-                    branch.save(update_fields=['wallet_balance', 'wallet_updated'])
-
+                    if freq in ('days', 'daily', 'day'):
+                        purpose = 'Installment collection daily'
+                        code = '122'
+                    elif freq in ('weekly', 'week'):
+                        purpose = 'Installment collection group'
+                        code = '123'
+                    else:
+                        purpose = 'EMI Collection'
+                        code = None
+                
+                BranchTransaction.objects.create(
+                    branch=branch_manager.branch,
+                    disbursement_log=None,
+                    mode=getattr(collection, 'payment_mode', None),
+                    transaction_type='CREDIT',
+                    purpose=purpose,
+                    code=code,
+                    amount=total_amount,
+                    description=f"EMI received for {HOA.description} {emi.loan_application.loan_ref_no} (Collection ID: {collection.collected_id})",
+                    created_by=branch_manager,
+                    branch_account=branch_account,
+                )
+                
                 # Compute next upcoming unpaid EMI for the same loan
                 try:
                     today = timezone.now().date()
@@ -3790,6 +3801,156 @@ class AgentDepositReceiveAPIView(APIView):
                         coll.verified_by = received_by
                         coll.verified_at = timezone.now()
                         coll.save(update_fields=['status', 'verified_by', 'verified_at'])
+
+                    # NEW: Cascade any excess amounts per loan to future EMIs and persist remaining in LoanPeriod
+                    # Build per-loan aggregation from the just-verified agent collections
+                    from collections import defaultdict
+                    loan_groups = defaultdict(lambda: {
+                        'total_amount': Decimal('0.00'),
+                        'total_principal': Decimal('0.00'),
+                        'total_interest': Decimal('0.00'),
+                        'scheduled_amount': Decimal('0.00'),
+                        'scheduled_principal': Decimal('0.00'),
+                        'scheduled_interest': Decimal('0.00'),
+                        'max_emi_date': None,
+                    })
+
+                    for coll in collections_qs:
+                        la = coll.loan_application
+                        if not la:
+                            continue
+                        g = loan_groups[la.loan_ref_no]
+                        g['total_amount'] += (coll.amount_received or Decimal('0.00'))
+                        g['total_principal'] += (coll.principal_received or Decimal('0.00'))
+                        g['total_interest'] += (coll.interest_received or Decimal('0.00'))
+                        if coll.emi:
+                            g['scheduled_amount'] += (coll.emi.installment_amount or Decimal('0.00'))
+                            g['scheduled_principal'] += (coll.emi.principal_amount or Decimal('0.00'))
+                            g['scheduled_interest'] += (coll.emi.interest_amount or Decimal('0.00'))
+                            if g['max_emi_date'] is None or coll.emi.installment_date > g['max_emi_date']:
+                                g['max_emi_date'] = coll.emi.installment_date
+
+                    for loan_ref, aggvals in loan_groups.items():
+                        try:
+                            loan_app = LoanApplication.objects.get(loan_ref_no=loan_ref)
+                        except LoanApplication.DoesNotExist:
+                            continue
+
+                        # Pull latest LoanPeriod to include existing remaining in this batch's pool
+                        period = loan_app.periods.order_by('-created_at').first()
+                        rem_balance = (period.remaining_balance or Decimal('0.00')) if period else Decimal('0.00')
+                        rem_principal = (period.remaining_principal or Decimal('0.00')) if period else Decimal('0.00')
+                        rem_interest = (period.remaining_interest or Decimal('0.00')) if period else Decimal('0.00')
+
+                        # Compute extras AFTER adding remaining to the collected totals to cover any shortfall first
+                        extra_amount = (aggvals['total_amount'] + rem_balance - aggvals['scheduled_amount'])
+                        extra_principal = (aggvals['total_principal'] + rem_principal - aggvals['scheduled_principal'])
+                        extra_interest = (aggvals['total_interest'] + rem_interest - aggvals['scheduled_interest'])
+                        if extra_amount < 0:
+                            extra_amount = Decimal('0.00')
+                        if extra_principal < 0:
+                            extra_principal = Decimal('0.00')
+                        if extra_interest < 0:
+                            extra_interest = Decimal('0.00')
+
+                        # Budgets available for cascading (already include previous remaining)
+                        remainingForFulls = (extra_amount).quantize(Decimal('0.00'))
+                        remainingPrincipal = (extra_principal).quantize(Decimal('0.00'))
+                        remainingInterest = (extra_interest).quantize(Decimal('0.00'))
+
+                        if remainingForFulls <= 0:
+                            # nothing to cascade; adjust LoanPeriod remaining by the cover used in this batch
+                            if period:
+                                new_rb = (rem_balance + aggvals['total_amount'] - aggvals['scheduled_amount']).quantize(Decimal('0.00'))
+                                new_rp = (rem_principal + aggvals['total_principal'] - aggvals['scheduled_principal']).quantize(Decimal('0.00'))
+                                new_ri = (rem_interest + aggvals['total_interest'] - aggvals['scheduled_interest']).quantize(Decimal('0.00'))
+                                if new_rb < 0:
+                                    new_rb = Decimal('0.00')
+                                if new_rp < 0:
+                                    new_rp = Decimal('0.00')
+                                if new_ri < 0:
+                                    new_ri = Decimal('0.00')
+                                has_unpaid = LoanEMISchedule.objects.filter(loan_application=loan_app, paid=False).exists()
+                                if not has_unpaid:
+                                    new_rb = Decimal('0.00')
+                                    new_rp = Decimal('0.00')
+                                    new_ri = Decimal('0.00')
+                                period.remaining_balance = new_rb
+                                period.remaining_principal = new_rp
+                                period.remaining_interest = new_ri
+                                period.save(update_fields=['remaining_balance', 'remaining_principal', 'remaining_interest'])
+                            continue
+
+                        # Determine EMI rows to consider: unpaid EMIs after the latest collected EMI date
+                        emi_qs = LoanEMISchedule.objects.filter(
+                            loan_application=loan_app,
+                            paid=False,
+                        ).order_by('installment_date', 'id')
+                        if aggvals['max_emi_date']:
+                            emi_qs = emi_qs.filter(installment_date__gte=aggvals['max_emi_date'])
+
+                        # Iterate and allocate budgets to full EMIs only
+                        for row in emi_qs:
+                            rowEmi = (row.installment_amount or Decimal('0.00'))
+                            rowPrincipal = (row.principal_amount or Decimal('0.00'))
+                            rowInterest = (row.interest_amount or Decimal('0.00'))
+
+                            # Require full cover (amount, principal, interest)
+                            if remainingForFulls < rowEmi or remainingPrincipal < rowPrincipal or remainingInterest < rowInterest:
+                                break
+
+                            # Create a branch-side verified collection for this EMI
+                            # Find active assignment for this EMI (prefer the same agent)
+                            assign_qs = EmiAgentAssign.objects.filter(emi=row, is_active=True)
+                            try:
+                                assign_obj = assign_qs.filter(agent=agent).order_by('-assigned_at').first() or assign_qs.order_by('-assigned_at').first()
+                            except Exception:
+                                assign_obj = None
+
+                            new_coll = EmiCollectionDetail.objects.create(
+                                assignment=assign_obj,
+                                emi=row,
+                                loan_application=loan_app,
+                                collected_by_agent=agent,
+                                # collected_by_branch intentionally left None to satisfy XOR constraint
+                                amount_received=rowEmi,
+                                principal_received=rowPrincipal,
+                                interest_received=rowInterest,
+                                penalty_received=Decimal('0.00'),
+                                payment_mode='Cash',
+                                payment_reference=f"DEP-{dep.deposit_id}",
+                                remarks='Auto-verified via branch deposit cascade',
+                                verified_by=received_by,
+                                verified_at=timezone.now(),
+                                status='verified',
+                                # collected=True,
+                            )
+
+                            # Mark EMI as paid
+                            row.paid = True
+                            row.paid_date = today
+                            if not row.payment_reference:
+                                row.payment_reference = new_coll.collected_id
+                            row.save(update_fields=['paid', 'paid_date', 'payment_reference'])
+
+                            # Deduct budgets
+                            remainingForFulls = (remainingForFulls - rowEmi).quantize(Decimal('0.00'))
+                            remainingPrincipal = (remainingPrincipal - rowPrincipal).quantize(Decimal('0.00'))
+                            remainingInterest = (remainingInterest - rowInterest).quantize(Decimal('0.00'))
+
+                        # Persist the leftover to LoanPeriod for future cascades
+                        if period:
+                            # If all EMIs are now paid, zero out remainders
+                            has_unpaid = LoanEMISchedule.objects.filter(loan_application=loan_app, paid=False).exists()
+                            if not has_unpaid:
+                                period.remaining_balance = Decimal('0.00')
+                                period.remaining_principal = Decimal('0.00')
+                                period.remaining_interest = Decimal('0.00')
+                            else:
+                                period.remaining_balance = remainingForFulls
+                                period.remaining_principal = remainingPrincipal
+                                period.remaining_interest = remainingInterest
+                            period.save(update_fields=['remaining_balance', 'remaining_principal', 'remaining_interest'])
                 except Exception as e:
                     # Do not fail the deposit if marking EMIs fails; this can be reconciled later
                     # pass

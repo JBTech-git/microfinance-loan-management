@@ -932,7 +932,8 @@
                                                    data-installment-amount="${nextEmi.installment_amount}"
                                                    data-principal-amount="${nextEmi.principal_amount}"
                                                    data-interest-amount="${nextEmi.interest_amount}"
-                                                   data-loan-ref-no="${nextEmi.loan_ref_no}">Collect</a>
+                                                   data-loan-ref-no="${nextEmi.loan_ref_no}"
+                                                   data-can-collect="${nextEmi.can_collect ? '1' : '0'}">Collect</a>
                                             </td>
                                         </tr>`;
                                     const tbodyEl = document.getElementById('emi-collect-tbody');
@@ -1037,7 +1038,8 @@
                                data-installment-amount="${collectEMI.installment_amount}"
                                data-principal-amount="${collectEMI.principal_amount}"
                                data-interest-amount="${collectEMI.interest_amount}"
-                               data-loan-ref-no="${collectEMI.loan_ref_no}">Collect</a>
+                               data-loan-ref-no="${collectEMI.loan_ref_no}"
+                               data-can-collect="${collectEMI.can_collect ? '1' : '0'}">Collect</a>
                         </td>
                     </tr>`
                 });
@@ -1286,33 +1288,55 @@
             byLoan.get(loan).push({
                 button: btn,
                 emiId: parseInt(btn.dataset.emiId || '0'),
-                label: (btn.textContent || '').trim()
+                label: (btn.textContent || '').trim(),
+                canCollect: btn.dataset.canCollect === '1',
             });
         });
         byLoan.forEach(items => {
             items.sort((a, b) => a.emiId - b.emiId);
             let firstPendingEnabled = false;
-            items.forEach(({ button: btn, label }) => {
+            items.forEach(({ button: btn, label, canCollect }) => {
                 const isCollected = btn.disabled && (label === 'Collected' || label === 'Collected by Branch');
                 const isRecollect = label === 'Re-collect';
                 if (isCollected) return;
                 if (isRecollect) {
                     btn.disabled = false;
-                    btn.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+                    btn.classList.remove('opacity-50');
                     btn.classList.remove('bg-brand-500', 'hover:bg-brand-600', 'text-white');
+                    btn.classList.remove('bg-gray-200', 'text-gray-400', 'border', 'border-gray-300');
                     btn.classList.add('bg-orange-600', 'border', 'border-orange-900', 'text-white');
                     return;
                 }
-                if (!firstPendingEnabled && label === 'Collect') {
-                    firstPendingEnabled = true;
-                    btn.disabled = false;
-                    btn.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none', 'bg-green-100', 'border', 'border-green-500', 'text-green-700');
-                    if (!btn.classList.contains('bg-brand-500')) {
-                        btn.classList.add('bg-brand-500', 'hover:bg-brand-600', 'text-white');
+                if (label === 'Collect') {
+                    if (!firstPendingEnabled && canCollect) {
+                        firstPendingEnabled = true;
+                        btn.disabled = false;
+                        btn.classList.remove(
+                            'opacity-50',
+                            'bg-green-100',
+                            'border',
+                            'border-green-500',
+                            'text-green-700',
+                            'bg-gray-200',
+                            'text-gray-400',
+                            'border-gray-300'
+                        );
+                        if (!btn.classList.contains('bg-brand-500')) {
+                            btn.classList.add('bg-brand-500', 'hover:bg-brand-600', 'text-white');
+                        }
+                        btn.removeAttribute('title');
+                    } else {
+                        btn.disabled = true;
+                        btn.classList.add('opacity-50');
+                        btn.classList.remove('bg-brand-500', 'hover:bg-brand-600', 'text-white');
+                        btn.classList.remove('bg-green-100', 'border', 'border-green-500', 'text-green-700');
+                        btn.classList.add('bg-gray-200', 'text-gray-400', 'border', 'border-gray-300');
+                        if (!canCollect) {
+                            btn.setAttribute('title', 'Previous EMI collection is not yet verified.');
+                        } else {
+                            btn.removeAttribute('title');
+                        }
                     }
-                } else if (label === 'Collect') {
-                    btn.disabled = true;
-                    btn.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
                 }
             });
         });

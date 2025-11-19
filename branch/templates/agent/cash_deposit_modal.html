@@ -607,6 +607,9 @@
     }).then((data) => {
       window.showToast(`Saved deposit: ${data.deposit_id}`, 'success');
       closeCollectFromAgentModal();
+      setTimeout(() => {
+        window.location.reload()
+      }, 3000);
     }).catch((e) => {
       window.showToast(e.message || 'Unable to save deposit', 'error');
     }).finally(() => {

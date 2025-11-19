@@ -1,9 +1,25 @@
 from dataclasses import fields
 from pyexpat import model
 from rest_framework import serializers
-from .models import ( LoanApplication, CustomerDetail, DocumentRequest, CustomerLoanDetail, CustomerAddress, 
-CustomerDocument, Agent, LoanTenure, LoanCategory, LoanPeriod, Deductions,
-DisbursementLog, LoanEMISchedule, EmiAgentAssign, CustomerAccount, ChartOfAccount,
+from django.db.models import Q
+from .models import (
+     LoanApplication,
+     CustomerDetail,
+     DocumentRequest,
+     CustomerLoanDetail,
+     CustomerAddress,
+     CustomerDocument,
+     Agent,
+     LoanTenure,
+     LoanCategory,
+     LoanPeriod,
+     Deductions,
+     DisbursementLog,
+     LoanEMISchedule,
+     EmiAgentAssign,
+     CustomerAccount,
+     ChartOfAccount,
+     EmiCollectionDetail,
 )
 
 
@@ -255,6 +271,8 @@ class EMICollectSerializer(serializers.ModelSerializer):
     loan_ref_no = serializers.SerializerMethodField()
     customer_name = serializers.SerializerMethodField()
     branch_name = serializers.SerializerMethodField()
+    can_collect = serializers.SerializerMethodField()
+
     class Meta:
         model = EmiAgentAssign
         fields = '__all__'
@@ -283,3 +301,49 @@ class EMICollectSerializer(serializers.ModelSerializer):
             return la_branch.branch_name if la_branch else None
         except Exception:
             return None
+
+    def get_can_collect(self, obj):
+        """Return True only if the immediately previous EMI for this loan is verified.
+
+        Rules:
+        - First EMI for a loan (no previous schedule) can always be collected.
+        - For later EMIs, look up the previous LoanEMISchedule for the same
+          loan (by installment_date then id) and check its latest collection
+          record. The next EMI is collectable only when that previous
+          collection has status = 'verified'.
+        """
+        emi = getattr(obj, 'emi', None)
+        loan_app = getattr(emi, 'loan_application', None) if emi else None
+        if not emi or not loan_app:
+            # If schedule/loan is missing, do not block collection from here.
+            return True
+
+        # Find the immediately previous EMI for this loan
+        prev_emi = (
+            LoanEMISchedule.objects
+            .filter(loan_application=loan_app)
+            .filter(
+                Q(installment_date__lt=emi.installment_date) |
+                Q(installment_date=emi.installment_date, id__lt=emi.id)
+            )
+            .order_by('-installment_date', '-id')
+            .first()
+        )
+
+        if not prev_emi:
+            # No previous installment exists -> this is the first EMI
+            return True
+
+        last_prev_collection = (
+            EmiCollectionDetail.objects
+            .filter(emi=prev_emi)
+            .order_by('-collected_at')
+            .first()
+        )
+
+        if not last_prev_collection:
+            # Previous EMI has never been collected; agent should not move to
+            # next EMI yet.
+            return False
+
+        return last_prev_collection.status == 'verified'
