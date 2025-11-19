@@ -59,7 +59,7 @@ function updateUIWithManagerData(manager) {
         fullName: manager.full_name,
         firstName: manager.first_name,
         lastName: manager.last_name,
-        profile_img: manager.profile_img ? `${window.location.origin}/static/${manager.profile_img}` : `${window.location.origin}/static/images/placeholder/user.webp`,
+        profile_img: manager.profile_img ? `${window.location.origin}${manager.profile_img}` : '',
         email: manager.email,
         phone: manager.phone_number,
         managerName: manager.manager.name,
@@ -148,7 +148,6 @@ async function chnagepassword(e) {
         });
 
         const result = await response.json();
-        console.log(result);
         if (result.success) {
             window.showToast(result.message || 'Password updated successfully!', 'success');
             setTimeout(() => {

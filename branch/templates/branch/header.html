@@ -837,16 +837,13 @@
         if (data.success) {
           // Initial display setup
           updateManagerDisplay(data);
-
-          if (data.manager.photo_url) {
-            document.getElementById("branch-manager-photo").src =
-              data.manager.photo_url;
+          console.log(data);
+          if (data.manager.profile_img) {
+            document.getElementById("branch-manager-photo").src = window.location.origin+data.manager.profile_img;
           }
 
           // Dropdown: show both name and email if name exists, else only email
-          var dropdownIdentity = document.getElementById(
-            "branch-dropdown-identity"
-          );
+          var dropdownIdentity = document.getElementById("branch-dropdown-identity");
           if (dropdownIdentity) {
             if (data.manager.full_name) {
               dropdownIdentity.innerHTML = `<span>${data.manager.full_name}</span><br><span class='text-theme-xs mt-0.5 block text-gray-500 dark:text-gray-400'>${data.manager.email}</span>`;

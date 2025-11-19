@@ -154,6 +154,40 @@ class BranchProfileView( TemplateView):
     #             pass
     #     return context
 
+def profile_image_update(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'Method not allowed.'}, status=405)
+
+    logged_user_id = request.session.get('logged_user_id')
+    if not logged_user_id:
+        return JsonResponse({'success': False, 'message': 'Not logged in.'}, status=401)
+
+    photo_file = request.FILES.get('photo')
+    if not photo_file:
+        return JsonResponse({'success': False, 'message': 'No photo provided.'}, status=400)
+
+    try:
+        employee = BranchEmployee.objects.get(id=logged_user_id)
+    except BranchEmployee.DoesNotExist:
+        return JsonResponse({'success': False, 'message': 'Agent not found.'}, status=404)
+
+    employee.image = photo_file
+    employee.save(update_fields=['image'])
+
+    if getattr(employee, 'image', None):
+        try:
+            photo_url = employee.image.url
+        except ValueError:
+            photo_url = None
+    else:
+        photo_url = None
+
+    return JsonResponse({
+        'success': True,
+        'message': 'Profile photo updated successfully.',
+        'photo_url': photo_url
+    })
+
 def change_password(request):
     if request.method == 'POST':
         logged_user_id = request.session.get('logged_user_id')
@@ -826,8 +860,13 @@ def branch_manager_info_api(request):
         try:
             manager = BranchEmployee.objects.select_related('branch').get(id=logged_user_id)
             full_name = f"{(manager.first_name or '').strip()} {(manager.last_name or '').strip()}".strip()
-            photo_url = manager.photo.url if hasattr(manager, 'photo') and manager.photo else 'images/placeholder/user.webp'
-
+            if getattr(manager, 'image', None):
+                try:
+                    photo_url = str(manager.image.url)
+                except ValueError:
+                    photo_url = 'images/placeholder/user.webp'
+            else:
+                photo_url = 'images/placeholder/user.webp'
             
             if manager.is_manager:
                 # For managers, set static branch manager role with all permissions
@@ -902,14 +941,14 @@ def branch_manager_info_api(request):
                     'last_name': manager.last_name or None,
                     'phone_number': manager.phone_number,
                     'address': manager.address,
-                    'date_of_birth': manager.date_of_birth.strftime('%d-%m-%Y'),
+                    'date_of_birth': manager.date_of_birth.strftime('%d-%m-%Y') if manager.date_of_birth else None,
                     'gender': manager.gender,
                     'is_active': manager.is_active,
                     'gov_id_type': manager.gov_id_type,
                     'gov_id_number': manager.gov_id_number,
-                    'created_at': manager.created_at.strftime('%d-%m-%Y'),
-                    'updated_at': manager.updated_at.strftime('%d-%m-%Y'),
-                    'created_by': getattr(manager.created_by, 'id', None),
+                    'created_at': manager.created_at.strftime('%d-%m-%Y') if manager.created_at else None,
+                    'updated_at': manager.updated_at.strftime('%d-%m-%Y') if manager.updated_at else None,
+                    'created_by': manager.created_by,
                     'profile_img': photo_url,
                     'branch': branch_data,
                 }

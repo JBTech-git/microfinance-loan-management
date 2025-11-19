@@ -17,11 +17,20 @@
     <div class="p-5 mb-6 border border-gray-200 rounded-2xl dark:border-gray-800 lg:p-6">
       <div class="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
         <div class="flex flex-col items-center w-full gap-6 xl:flex-row">
-          <div class="w-20 h-20 overflow-hidden border border-gray-200 rounded-full dark:border-gray-800">
-            <img data-field="profile_img"
-              src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80"
-              alt="user" class="w-full h-full object-cover" loading="lazy" />
-          </div>
+
+          <figure class="relative group w-20 h-20 overflow-hidden border border-gray-200 rounded-full dark:border-gray-800 transition-all duration-300">
+              <img data-field="profile_img" class="rounded-base w-full h-full object-cover" data-field="photo" src="https://flowbite.s3.amazonaws.com/blocks/marketing-ui/content/content-gallery-3.png" alt="Agent photo">
+              <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                <label for="profilePhotoInput" class="cursor-pointer inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-1 text-sm font-medium text-gray-800 shadow hover:bg-white">
+                  <svg class="w-4 h-4" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M5 8a4 4 0 1 1 7.796 1.263l-2.533 2.534A4 4 0 0 1 5 8Zm4.06 5H7a4 4 0 0 0-4 4v1a2 2 0 0 0 2 2h2.172a2.999 2.999 0 0 1-.114-1.588l.674-3.372a3 3 0 0 1 .82-1.533L9.06 13Zm9.032-5a2.907 2.907 0 0 0-2.056.852L9.967 14.92a1 1 0 0 0-.273.51l-.675 3.373a1 1 0 0 0 1.177 1.177l3.372-.675a1 1 0 0 0 .511-.273l6.07-6.07a2.91 2.91 0 0 0-.944-4.742A2.907 2.907 0 0 0 18.092 8Z"/>
+                </svg>
+
+                </label>
+              </div>
+              <input type="file" id="profilePhotoInput" name="photo" accept="image/*" class="hidden" />
+          </figure>
+
           <div class="order-3 xl:order-2">
             <h4 data-field="fullName"
               class="mb-2 text-lg font-semibold text-center text-gray-800 dark:text-white/90 xl:text-left">
@@ -275,6 +284,69 @@
         document.body.classList.remove("overflow-hidden");
       }
     });
+
+    setupProfilePhotoUploader();
+
+    function setupProfilePhotoUploader() {
+        const fileInput = document.getElementById("profilePhotoInput");
+        if (!fileInput) {
+            return;
+        }
+
+        fileInput.addEventListener("change", async (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            // reader.onload = function (e) {
+            //     if (e.target?.result) {
+            //       document.querySelectorAll('[data-field="profile_img"]').forEach((el) => {el.src = e.target.result});
+            //     }
+            // };
+            reader.readAsDataURL(file);
+
+            try {
+                await uploadProfilePhoto(file);
+            } catch (error) {
+                console.error("Error updating profile photo:", error);
+                if (typeof window.showToast === "function") {
+                    window.showToast(error.message || "Error updating profile photo.", "error");
+                } else {
+                    alert(error.message || "Error updating profile photo.");
+                }
+                fetchManagerData()
+            } finally {
+                event.target.value = "";
+            }
+        });
+        
+    }
+
+    async function uploadProfilePhoto(file) {
+        const formData = new FormData();
+        formData.append("photo", file);
+
+        const response = await fetch("/branch/profile/image-update/", {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": getCSRFToken(),
+            },
+            body: formData,
+        });
+
+        const result = await response.json();
+        if (!result.success) {
+            throw new Error(result.message || "Unable to update profile photo.");
+        }
+
+        if (result.photo_url) {
+          fetchManagerData()
+          window.showToast(result.message || "Profile photo updated successfully!", "success");
+          setTimeout(()=>{
+            window.location = '/branch/profile';
+          } ,2000)
+        }
+    }
 
   });
 </script>
