@@ -6,7 +6,9 @@ from .views import (
     AgentLoginAPI,
     AgentLoginPageView,
     AgentLogoutView,
+    change_password,
     agent_info_api,
+    agent_image_update_api,
     AgentDashboardStatsAPI,
 )
 from loan.views import ( LoanApplicationView, NewLoanApplication,
@@ -35,7 +37,9 @@ urlpatterns = [
 
     # REST API login endpoint
     path('api/login/', AgentLoginAPI.as_view(), name='api_login'),
+    path('api/change-password', change_password, name='api_change_password'),
     path('api/agent-info/', agent_info_api, name='agent_info_api'),
+    path('api/image-update/', agent_image_update_api, name='agent_image_update_api'),
     path('api/dashboard-stats/', AgentDashboardStatsAPI.as_view(), name='agent_dashboard_stats'),
 
     # customer loan #

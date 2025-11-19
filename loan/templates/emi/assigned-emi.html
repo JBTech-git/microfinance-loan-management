@@ -174,8 +174,9 @@
         return '₹' + parseFloat(amount).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
     }
 
-    function allassignedEmi(page = 1, status = 'all', date_from = '', date_to = '') {
-        fetch(`/agent/api/assigned-emis/?page=${page}&status=${status}&date_from=${date_from}&date_to=${date_to}`)
+    function allassignedEmi(page = 1, status = 'all', date_from = '', date_to = '', searchValue = '') {
+
+        fetch(`/agent/api/assigned-emis/?page=${page}&status=${status}&date_from=${date_from}&date_to=${date_to}&search=${searchValue}`)
         .then(response => response.json())
         .then(data => {
             if (data.error) {
@@ -212,7 +213,7 @@
             });
 
             // Update pagination controls
-            updatePaginationControls(data, page, status, date_from, date_to);
+            updatePaginationControls(data, page, status, date_from, date_to, searchValue);
         })
         .catch(error => {
             console.error('Error fetching assigned EMIs:', error);
@@ -220,7 +221,7 @@
     }
 
     // Add this function to handle pagination controls
-    function updatePaginationControls(data, currentPage, status, date_from, date_to) {
+    function updatePaginationControls(data, currentPage, status, date_from, date_to, searchValue) {
         const paginationContainer = document.getElementById('pagination-container');
         if (!paginationContainer) return;
 
@@ -228,7 +229,7 @@
         
         // Previous button
         paginationHTML += `
-            <button onclick="allassignedEmi(${currentPage - 1}, '${status}', '${date_from}', '${date_to}')" 
+            <button onclick="allassignedEmi(${currentPage - 1}, '${status}', '${date_from}', '${date_to}', '${searchValue}')" 
                     class="px-4 py-2 border rounded ${!data.previous ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100'}" 
                     ${!data.previous ? 'disabled' : ''}>
                 Previous
@@ -247,7 +248,7 @@
         
         for (let i = startPage; i <= endPage; i++) {
             paginationHTML += `
-                <button onclick="allassignedEmi(${i}, '${status}', '${date_from}', '${date_to}')" 
+                <button onclick="allassignedEmi(${i}, '${status}', '${date_from}', '${date_to}', '${searchValue}')" 
                         class="px-4 py-2 border rounded ${i === currentPage ? 'bg-blue-500 text-white' : 'hover:bg-gray-100'}">
                     ${i}
                 </button>
@@ -256,7 +257,7 @@
         
         // Next button
         paginationHTML += `
-            <button onclick="allassignedEmi(${currentPage + 1}, '${status}', '${date_from}', '${date_to}')" 
+            <button onclick="allassignedEmi(${currentPage + 1}, '${status}', '${date_from}', '${date_to}', '${searchValue}')" 
                     class="px-4 py-2 border rounded ${!data.next ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100'}" 
                     ${!data.next ? 'disabled' : ''}>
                 Next
@@ -266,6 +267,48 @@
         paginationHTML += '</div>';
         paginationContainer.innerHTML = paginationHTML;
     }
+
+    document.getElementById('loanSearch').addEventListener('keyup', function() {
+
+        
+        var searchValue = this.value;
+        document.getElementById('clearSearchBtn').classList.remove('hidden');
+        document.getElementById('searchIcon').classList.add('hidden');
+        
+        var dateRange = document.getElementById('dateRangeFilter');
+        var statusSelect = document.getElementById('statusFilter');
+        var currentDateFilter = dateRange.value;
+        var currentStatusFilter = statusSelect.value;
+        date_from = '', date_to = ''
+        
+        if (currentDateFilter) {
+            const [startDateStr, endDateStr] = currentDateFilter.split(' to ');
+            const formatDate = (dateStr) => {
+                const [day, month, year] = dateStr.split(' ');
+                const monthIndex = new Date(Date.parse(month + " 1, 2012")).getMonth() + 1;
+                return `${year}-${String(monthIndex).padStart(2, '0')}-${day.padStart(2, '0')}`;
+            };
+            
+            date_from = formatDate(startDateStr);
+            date_to = formatDate(endDateStr);
+        }
+        
+        if (searchValue.length >= 3) {
+            setTimeout(function() {
+                allassignedEmi(1, currentStatusFilter, date_from, date_to, searchValue);
+            }, 500);
+        }
+
+        if (searchValue.length == 0) {
+            allassignedEmi(1, currentStatusFilter, date_from, date_to);
+        }
+    })
+
+    document.getElementById('clearSearchBtn').addEventListener('click', function() {
+        document.getElementById('loanSearch').value = '';
+        document.getElementById('clearSearchBtn').classList.add('hidden');
+        document.getElementById('searchIcon').classList.remove('hidden');
+    })
 
     document.getElementById('filterform').addEventListener('submit', function(e) {
         e.preventDefault();

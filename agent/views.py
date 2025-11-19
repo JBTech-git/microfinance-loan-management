@@ -17,6 +17,8 @@ from django.http import JsonResponse
 from django.utils import timezone
 from datetime import timedelta, datetime
 from django.db.models import Count, Sum, Q
+from agent.viewsapi import ChangePassword
+import json
 import logging
 
 # Set up logging
@@ -73,6 +75,39 @@ class AgentLogoutView(View):
         request.session.flush()
         return redirect('/agent/login/')
 
+def change_password(request):
+    if request.method == 'POST':
+        agent_id = request.session.get('agent_id')
+        if not agent_id:
+            return JsonResponse({'success': False, 'message': 'Not logged in.'}, status=401)
+
+        mutable_post = request.POST.copy()
+        new_password = mutable_post.get('new-password')
+        confirm_password = mutable_post.get('confirm-password')
+
+        mutable_post['agent_id'] = agent_id
+        if new_password is not None:
+            mutable_post['new_password'] = new_password
+        if confirm_password is not None:
+            mutable_post['confirm_password'] = confirm_password
+        request._post = mutable_post
+
+        api_response = ChangePassword.as_view()(request)
+        if hasattr(api_response, 'render'):
+            api_response.render()
+
+        try:
+            payload = json.loads(api_response.content)
+        except (TypeError, ValueError):
+            payload = {'message': 'Unable to process response from password service.'}
+
+        success = api_response.status_code == 200
+        payload.setdefault('success', success)
+
+        return JsonResponse(payload, status=api_response.status_code)
+
+    return JsonResponse({'success': False, 'message': 'Method not allowed.'}, status=405)
+
 def agent_info_api(request):
     agent_id = request.session.get('agent_id')
     if agent_id:
@@ -101,6 +136,38 @@ def agent_info_api(request):
             logger.error(f"Agent with ID {agent_id} not found in agent_info_api")
             pass
     return JsonResponse({'success': False, 'error': 'Not logged in'}, status=401)
+
+def agent_image_update_api(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'Method not allowed.'}, status=405)
+
+    agent_id = request.session.get('agent_id')
+    if not agent_id:
+        return JsonResponse({'success': False, 'message': 'Not logged in.'}, status=401)
+
+    photo_file = request.FILES.get('photo')
+    if not photo_file:
+        return JsonResponse({'success': False, 'message': 'No photo provided.'}, status=400)
+
+    try:
+        agent = Agent.objects.get(agent_id=agent_id)
+    except Agent.DoesNotExist:
+        return JsonResponse({'success': False, 'message': 'Agent not found.'}, status=404)
+
+    agent.photo = photo_file
+    agent.save(update_fields=['photo'])
+
+    photo_url = agent.photo.url if agent.photo else None
+
+    return JsonResponse({
+        'success': True,
+        'message': 'Profile photo updated successfully.',
+        'photo_url': photo_url,
+        'agent': {
+            'full_name': agent.full_name,
+            'photo_url': photo_url,
+        }
+    })
 
 class AgentDashboardStatsAPI(APIView):
     def get(self, request):

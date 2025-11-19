@@ -62,6 +62,8 @@ class AssignedEmiListAPIView(APIView):
         
         date_from = request.query_params.get('date_from')
         date_to = request.query_params.get('date_to')
+        
+        search = request.query_params.get('search')
 
         # Base query
         status_sq = (
@@ -126,6 +128,16 @@ class AssignedEmiListAPIView(APIView):
                     },
                     status=status.HTTP_400_BAD_REQUEST
                 )
+
+        # Apply search filter if provided
+        if search:
+            search_term = search.strip()
+            if search_term:
+                qs = qs.filter(
+                    Q(assignment_id__icontains=search_term) |
+                    Q(emi__loan_application__loan_ref_no__icontains=search_term) |
+                    Q(emi__loan_application__customer__full_name__icontains=search_term)
+                ).distinct()
 
         # Apply pagination
         paginator = self.pagination_class()

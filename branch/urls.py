@@ -5,7 +5,8 @@ from .views import (
     BranchDashboardView,
     branch_home,
     BranchProfileView,
-    
+    profile_image_update,
+    change_password,
     BranchManagerLoginAPIView,
     branch_login_page,
     branch_logout,
@@ -117,6 +118,8 @@ urlpatterns = [
     path('api/dashboard-stats/', BranchDashboardStatsAPI.as_view(), name='api_dashboard_stats'),
     # Profile (requires authentication)
     path('profile/', BranchProfileView.as_view(), name='profile'),
+    path('profile/image-update/', profile_image_update, name='profile_image_update'),
+    path('api/change-password/', change_password, name='change_password'),
     
     # Agent pages (protected)
     path('agent/', AgentListView.as_view(), name='agent'),
