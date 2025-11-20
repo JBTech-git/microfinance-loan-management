@@ -38,7 +38,7 @@ import subprocess
 import sys
 
 from django.db.models.functions import TruncMonth, TruncYear, TruncDay
-from django.db.models import Count, Sum
+from django.db.models import Count, Sum, Q
 
 # Create your views here.
 
@@ -2191,11 +2191,15 @@ class EmiStatementAPIView(APIView):
                     if loan.agent:
                         agent_details = AgentSerializer(loan.agent).data
 
+                    # Flag: all EMIs paid for this loan
+                    all_paid = not LoanEMISchedule.objects.filter(loan_application=loan, paid=False).exists()
+
                     return Response({
                         'loan_ref_no': loan_ref_no,
                         'schedules': serializer.data,
                         'agent_list': agent_list,
-                        'agent_details': agent_details
+                        'agent_details': agent_details,
+                        'all_emi_paid': all_paid,
                     }, status=status.HTTP_200_OK)
                     
                 except LoanApplication.DoesNotExist:
@@ -2205,10 +2209,20 @@ class EmiStatementAPIView(APIView):
                     )
             
             # If no loan_ref_no, return all loans eligible for EMI with related data
-            applications = LoanApplication.objects.filter(
-                branch=branch, 
-                status='disbursed_fund_released'
-            ).select_related('customer', 'agent').prefetch_related('loan_details')
+            applications = (
+                LoanApplication.objects
+                .filter(branch=branch, status='disbursed_fund_released')
+                .select_related('customer', 'agent')
+                .prefetch_related('loan_details')
+            )
+
+            # Build a set of loans that still have unpaid EMIs
+            unpaid_refs = set(
+                LoanEMISchedule.objects
+                .filter(loan_application__in=applications, paid=False)
+                .values_list('loan_application__loan_ref_no', flat=True)
+                .distinct()
+            )
             
             # Prepare loan list with all required details
             loan_list = []
@@ -2217,8 +2231,9 @@ class EmiStatementAPIView(APIView):
                 loan_data = {
                     'loan_ref_no': app.loan_ref_no,
                     'customer_name': app.customer.full_name if app.customer else 'N/A',
-                    'disbursed_date': app.disbursed_at.strftime('%Y-%m-%d') if hasattr(app, 'disbursed_at') and app.disbursed_at else 'N/A',
-                    'loan_amount': str(loan_detail.loan_amount) if loan_detail and hasattr(loan_detail, 'loan_amount') else '0.00',
+                    'disbursed_date': app.disbursed_at.strftime('%Y-%m-%d') if getattr(app, 'disbursed_at', None) else 'N/A',
+                    'loan_amount': str(getattr(loan_detail, 'loan_amount', '0.00')) if loan_detail else '0.00',
+                    'all_emi_paid': app.loan_ref_no not in unpaid_refs,
                 }
                 
                 # Add agent details if application was created by an agent
@@ -4077,7 +4092,7 @@ class AgentDepositReceiveAPIView(APIView):
 
                         # Daily -> COA 122
                         if dep.daily_amount and dep.daily_amount > 0:
-                            desc = _desc_from_coa(122) or f"Daily EMI deposit received from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})"
+                            desc = f"Daily EMI deposit received from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})"
                             coa_daily = ChartOfAccount.objects.filter(code='122').first()
                             BranchTransaction.objects.create(
                                 branch=branch,
@@ -4094,7 +4109,7 @@ class AgentDepositReceiveAPIView(APIView):
 
                         # Weekly -> COA 123
                         if dep.weekly_amount and dep.weekly_amount > 0:
-                            desc = _desc_from_coa(123) or f"Weekly EMI deposit received from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})"
+                            desc = f"Weekly EMI deposit received from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})"
                             coa_weekly = ChartOfAccount.objects.filter(code='123').first()
                             BranchTransaction.objects.create(
                                 branch=branch,
@@ -4108,10 +4123,10 @@ class AgentDepositReceiveAPIView(APIView):
                                 description=desc,
                                 created_by=received_by,
                             )
-                        
+
                         # Saving -> COA 204
                         if dep.saving_amount and dep.saving_amount > 0:
-                            desc = _desc_from_coa(204) or f"Saving deposit received from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})"
+                            desc = f"Saving deposit received from {getattr(agent, 'full_name', 'Agent')} (Deposit ID: {dep.deposit_id})"
                             coa_saving = ChartOfAccount.objects.filter(code='204').first()
                             BranchTransaction.objects.create(
                                 branch=branch,
