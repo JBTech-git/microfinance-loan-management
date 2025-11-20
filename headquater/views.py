@@ -247,8 +247,11 @@ def add_user(request):
     })
 
 # @require_create_user_permission
-@require_permission('headquater.add_headquarteremployee')
+# @require_permission('headquater.add_headquarteremployee')
 def register_role_user(request):
+
+    roles = Role.objects.all()
+
     if request.method == 'POST':
         form = RoleUserRegistrationForm(request.POST)
         if form.is_valid():
@@ -263,7 +266,7 @@ def register_role_user(request):
                     'redirect_url': reverse_lazy('hq:user_management')
                 })
             return redirect('hq:user_management')
-        else:
+        else:        
             # If form is invalid and it's an AJAX request, return JSON response
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return JsonResponse({
@@ -272,6 +275,7 @@ def register_role_user(request):
                 })
             # For regular form submission, render the form with errors
             return render(request, 'userAuth/user_form.html', {
+                'roles': roles,
                 'form': form,
                 'title': 'Register New User'
             })
@@ -330,6 +334,58 @@ def edit_user(request, user_id):
         'roles': roles,
         'title': f'Edit User: {user.username}'
     })
+
+
+# @require_permission('headquater.change_headquarteremployee')
+def update_user(request, user_id):
+    """Update only first_name, last_name, and phone_number for the given user.
+
+    Expects POST fields: firstName, lastName, phone (from profile form).
+    """
+    user = get_object_or_404(HeadquarterEmployee, id=user_id)
+
+    if request.method == 'POST':
+        # Read fields from the simple profile form
+        first_name = request.POST.get('firstName', '').strip()
+        last_name = request.POST.get('lastName', '').strip()
+        phone = request.POST.get('phone', '').strip()
+
+        # Basic required validation (you can relax this if needed)
+        errors = {}
+        if not first_name:
+            errors['firstName'] = 'First name is required.'
+        if not last_name:
+            errors['lastName'] = 'Last name is required.'
+
+        if errors:
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'success': False, 'errors': errors})
+            # For non-AJAX, just reload profile page with a message
+            messages.error(request, 'Please fill in all required fields.')
+            return redirect('hq:profile')
+
+        # Apply updates
+        user.first_name = first_name
+        user.last_name = last_name
+        user.phone_number = phone
+        user.save()
+
+        messages.success(request, f'User {user.username} has been updated successfully.')
+
+        # Check if it's an AJAX request
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({
+                'success': True,
+                'message': f'User {user.username} has been updated successfully.',
+                'redirect_url': reverse_lazy('hq:user_management')
+            })
+
+        # For normal POST, go back to profile or user management as desired
+        return redirect('hq:profile')
+
+    # For non-POST methods, redirect to profile
+    return redirect('hq:profile')
+
 
 # @require_edit_user_permission
 # @require_permission('change_headquarteremployee')

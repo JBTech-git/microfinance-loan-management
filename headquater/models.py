@@ -65,6 +65,14 @@ class Role(models.Model):
 class HeadquarterEmployee(AbstractUser):
     email = models.EmailField(unique=True)
     phone_number = models.CharField(max_length=15, blank=True, null=True)
+    image = models.ImageField(
+        upload_to='hq/employee/profile/',
+        null=True,
+        blank=True,
+        help_text='Profile Image of Headquater Employee',
+        storage=FileSystemStorage(location=os.path.join(settings.BASE_DIR, 'static'))
+    )
+
     address = models.TextField(blank=True, null=True)
     is_headquater_admin = models.BooleanField(default=False)
     role = models.ForeignKey(

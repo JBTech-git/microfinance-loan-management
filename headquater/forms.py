@@ -77,6 +77,26 @@ class RoleUserRegistrationForm(UserCreationForm):
         # Make password fields required
         self.fields['password1'].required = True
         self.fields['password2'].required = True
+        # Add Tailwind-style classes to widgets for consistent styling
+        common_input_class = 'mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent dark:bg-boxdark dark:border-strokedark dark:text-white'
+        checkbox_class = 'mt-1 w-4 h-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500 dark:bg-boxdark dark:border-strokedark dark:text-white'
+
+        if 'username' in self.fields:
+            self.fields['username'].widget.attrs.update({'class': common_input_class})
+        if 'email' in self.fields:
+            self.fields['email'].widget.attrs.update({'class': common_input_class})
+        if 'password1' in self.fields:
+            self.fields['password1'].widget.attrs.update({'class': common_input_class})
+        if 'password2' in self.fields:
+            self.fields['password2'].widget.attrs.update({'class': common_input_class})
+        if 'phone_number' in self.fields:
+            self.fields['phone_number'].widget.attrs.update({'class': common_input_class})
+        if 'address' in self.fields:
+            self.fields['address'].widget.attrs.update({'class': common_input_class})
+        if 'role' in self.fields:
+            self.fields['role'].widget.attrs.update({'class': common_input_class})
+        if 'is_headquater_admin' in self.fields:
+            self.fields['is_headquater_admin'].widget.attrs.update({'class': checkbox_class})
 
     def save(self, commit=True):
         user = super().save(commit=False)
