@@ -2,6 +2,11 @@ from django.db import migrations
 
 def seed_chart_of_accounts(apps, schema_editor):
     ChartOfAccount = apps.get_model('loan', 'ChartOfAccount')
+
+    # First, check if the field exists in the model state
+    field_names = [f.name for f in ChartOfAccount._meta.get_fields()]
+    has_is_editable = 'is_editable' in field_names
+    
     rows = [
         ('A', 1, 'Loan disbursement - daily', '120', 'Loan disbursement for daily collection'),
         ('A', 2, 'Loan disbursement - Group', '121', 'Loan disbursement for weekly collection'),
@@ -52,16 +57,20 @@ def seed_chart_of_accounts(apps, schema_editor):
     ]
 
     for main_type, sl_no, head, code, desc in rows:
-        ChartOfAccount.objects.update_or_create(
-            code=code,
             defaults={
                 'main_type': main_type,
                 'sl_no': sl_no,
                 'head_of_account': head,
                 'description': desc or None,
-                'is_editable': False,  # seeded rows are locked
-            },
-        )
+            }
+
+            if has_is_editable:
+                defaults['is_editable'] = False
+
+            ChartOfAccount.objects.update_or_create(
+                code=code,
+                defaults=defaults,
+            )
 
 def unseed_chart_of_accounts(apps, schema_editor):
     ChartOfAccount = apps.get_model('loan', 'ChartOfAccount')
