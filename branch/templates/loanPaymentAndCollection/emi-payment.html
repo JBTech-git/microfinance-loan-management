@@ -41,8 +41,8 @@
     </div>
 
     <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-        <div class="grid grid-cols-2 gap-4 p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
-            <div>
+        <!-- <div class="grid grid-cols-2 gap-4 p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6"> -->
+            <div class="flex gap-4 p-5">
                 <div class="relative w-full max-w-md">
                     <div class="relative">
                         <input type="text" id="loanSearch" placeholder="Search by Loan No"
@@ -63,9 +63,16 @@
                         <!-- Suggestions will be populated by JavaScript -->
                     </div>
                 </div>
+                <button id="full-payment-btn" class="hidden bg-green-200 text-green-800 font-medium text-sm px-4 py-2 rounded-md 
+                border border-green-800 hover:bg-green-600 hover:text-white dark:bg-green-900 dark:text-green-300 dark:border-green-700 dark:hover:bg-green-800 dark:hover:border-green-600">
+                    Full Payment
+                </button>
+                <button id="refresh-loans-btn" class="bg-gray-200 text-gray-800 font-medium text-sm px-4 py-2 rounded-md 
+                border border-gray-400 hover:bg-gray-300 hover:text-gray-900">
+                    Refresh
+                </button>
             </div>
-            <div></div>
-        </div>
+        <!-- </div> -->
         <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
             <div class="custom-scrollbar overflow-x-auto">
 
@@ -116,8 +123,21 @@
         const searchInput = document.getElementById('loanSearch');
         const suggestionsContainer = document.getElementById('loanSuggestions');
         const actionBtn = document.getElementById('searchActionBtn');
+        const refreshLoansBtn = document.getElementById('refresh-loans-btn');
         let loansData = [];
+        let showPaidOnly = false;
         let isRefresh = false; // toggles icon state
+
+        function resetToDefaultLoans() {
+            // default mode = show unpaid loans
+            showPaidOnly = false;
+            searchInput.value = '';
+            suggestionsContainer.classList.add('hidden');
+            if (Array.isArray(loansData) && loansData.length > 0) {
+                renderLoansTable(loansData);
+            }
+            setIcon('search');
+        }
 
         // Initial load of loans
         fetchLoans();
@@ -134,15 +154,19 @@
                 searchInput.focus();
                 showAllSuggestions();
             } else {
-                // Refresh mode: clear and restore
-                searchInput.value = '';
-                if (Array.isArray(loansData) && loansData.length > 0) {
-                    renderLoansTable(loansData);
-                }
+                // Refresh mode: reset to default unpaid loans
+                resetToDefaultLoans();
                 showAllSuggestions();
-                setIcon('search');
             }
         });
+
+        // Separate Refresh button to reset to default unpaid loans
+        if (refreshLoansBtn) {
+            refreshLoansBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                resetToDefaultLoans();
+            });
+        }
 
         // Hide suggestions when clicking outside
         document.addEventListener('click', function (e) {
@@ -182,7 +206,7 @@
                 .then(data => {
                     loansData = data;
                     renderLoansTable(data);
-                    console.log('Loan data loaded:', loansData);
+                    // console.log('Loan data loaded:', loansData);
                 })
                 .catch(error => {
                     console.error('Error fetching loan data:', error);
@@ -191,7 +215,7 @@
 
         // Render loans in the table
         function renderLoansTable(loans) {
-            console.log('Loan data:', loans);
+            // console.log('Loan data:', loans);
             const tbody = document.getElementById('pending-applications-tbody');
             const noDataMessage = document.getElementById('no-applications-message');
 
@@ -203,8 +227,12 @@
 
             noDataMessage.classList.add('hidden');
 
-            tbody.innerHTML = loans.map(loan => `
-                <tr>
+            const filteredLoans = loans.filter(loan =>
+                showPaidOnly ? loan.all_emi_paid : !loan.all_emi_paid
+            );
+
+            tbody.innerHTML = filteredLoans.map(loan => `
+                <tr class="hover:bg-gray-100 ${loan.all_emi_paid ? 'bg-green-100' : ''}">
                     <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
                         ${loan.loan_ref_no}
                     </td>
@@ -225,6 +253,21 @@
                     </td>   
                 </tr>
             `).join('');
+
+            // Enable the Full Payment button only if there are any fully-paid loans
+            const paidLoan = loansData.filter(loan => loan.all_emi_paid);
+            const fullPaymentBtn = document.getElementById('full-payment-btn');
+            if (fullPaymentBtn) {
+                if (paidLoan.length > 0) {
+                    fullPaymentBtn.classList.remove('hidden');
+                    fullPaymentBtn.onclick = () => {
+                        showPaidOnly = true;
+                        renderLoansTable(loansData);
+                    };
+                } else {
+                    fullPaymentBtn.classList.add('hidden');
+                }
+            }
         }
 
         // Show loan suggestions in the search dropdown (filtered by input text)
@@ -232,7 +275,13 @@
             if (loansData.length === 0) return;
 
             const searchTerm = searchInput.value.toLowerCase();
-            const filteredLoans = loansData.filter(loan =>
+
+            // Base set respects paid/unpaid mode
+            const baseLoans = loansData.filter(loan =>
+                showPaidOnly ? loan.all_emi_paid : !loan.all_emi_paid
+            );
+
+            const filteredLoans = baseLoans.filter(loan =>
                 loan.loan_ref_no.toLowerCase().includes(searchTerm) ||
                 (loan.customer_name && loan.customer_name.toLowerCase().includes(searchTerm))
             );
@@ -256,7 +305,13 @@
         // Show ALL loans in the dropdown (used on focus/click)
         function showAllSuggestions() {
             if (loansData.length === 0) return;
-            suggestionsContainer.innerHTML = loansData.map(loan => `
+
+            // Base set respects paid/unpaid mode
+            const baseLoans = loansData.filter(loan =>
+                showPaidOnly ? loan.all_emi_paid : !loan.all_emi_paid
+            );
+
+            suggestionsContainer.innerHTML = baseLoans.map(loan => `
                 <div class="flex justify-between px-4 py-2 hover:bg-gray-100 cursor-pointer" 
                      onclick="selectLoan('${loan.loan_ref_no}')">
                     <div class="font-medium">${loan.loan_ref_no}</div>
@@ -280,37 +335,41 @@
             }
         });
 
-        // Select a loan from suggestions: filter the table to that single loan
+        // Select a loan from suggestions: show that single loan regardless of paid/unpaid mode
         window.selectLoan = function (loanRefNo) {
             searchInput.value = loanRefNo;
             suggestionsContainer.classList.add('hidden');
             if (Array.isArray(loansData) && loansData.length > 0) {
                 const selected = loansData.filter(l => String(l.loan_ref_no) === String(loanRefNo));
-                renderLoansTable(selected);
+                if (selected.length > 0) {
+                    // Ensure the paid/unpaid filter allows this row to be shown
+                    showPaidOnly = !!selected[0].all_emi_paid;
+                    renderLoansTable(selected);
+                }
             }
             setIcon('refresh');
         };
 
     });
 
-    // Fetch EMI schedules for a specific loan
-    async function fetchEmiSchedules(loanRefNo) {
-        try {
-            const response = await fetch(`{% url 'branch:api_emi_statement' %}?loan_ref_no=${loanRefNo}`);
-            const data = await response.json();
-            console.log('fetch emi data', data);
+    // // Fetch EMI schedules for a specific loan
+    // async function fetchEmiSchedules(loanRefNo) {
+    //     try {
+    //         const response = await fetch(`{% url 'branch:api_emi_statement' %}?loan_ref_no=${loanRefNo}`);
+    //         const data = await response.json();
+    //         // console.log('fetch emi data', data);
 
-            if (!data || !Array.isArray(data.schedules)) {
-                throw new Error('Invalid EMI schedule format');
-            }
+    //         if (!data || !Array.isArray(data.schedules)) {
+    //             throw new Error('Invalid EMI schedule format');
+    //         }
 
-            // renderEmiSchedules(loanRefNo, data.schedules, data.agent_list);
+    //         // renderEmiSchedules(loanRefNo, data.schedules, data.agent_list);
 
-        } catch (error) {
-            console.error('Error:', error);
-            alert('An error occurred while fetching EMI schedules');
-        }
-    }
+    //     } catch (error) {
+    //         console.error('Error:', error);
+    //         alert('An error occurred while fetching EMI schedules');
+    //     }
+    // }
 
 
     

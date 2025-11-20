@@ -41,7 +41,7 @@
             </div>
             
             <div class="flex justify-end gap-6">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2" id="bulk-agent-dropdown">
                     <select id="bulk-agent-select" class=" block w-auto min-w-[200px] px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer">
                         <option value="">Assign Agent</option>
                     </select>
@@ -1297,7 +1297,8 @@
         // Toggle Close button visibility based on conditions
         try{
                 const closeBtn = document.getElementById('close-emi-btn');
-                const removeAgentAssign = document.getElementById('bulk-agent-select');
+                // const removeAgentAssign = document.getElementById('bulk-agent-select');
+                const removeAgentAssign = document.getElementById('bulk-agent-dropdown')
                 const totalCount = Number(window.TOTAL_EMI_COUNT);
                 // console.log('total emi count', totalCount);
                 const paidCount = Number(window.PAID_TRUE_EMI_COUNT);
