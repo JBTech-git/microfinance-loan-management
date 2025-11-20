@@ -2704,9 +2704,9 @@ class HQWallet(LoginRequiredMixin, View):
                     hq_account.save(update_fields=['balance'])
                     
                     # 4. Update branch wallet balance
-                    branch.wallet_balance = (branch.wallet_balance or 0) + amount
-                    branch.wallet_updated = timezone.now()
-                    branch.save(update_fields=['wallet_balance', 'wallet_updated'])
+                    # branch.wallet_balance = (branch.wallet_balance or 0) + amount
+                    # branch.wallet_updated = timezone.now()
+                    # branch.save(update_fields=['wallet_balance', 'wallet_updated'])
 
                     # Update BranchAccount balance depending on mode and capture destination account
                     dest_account = None

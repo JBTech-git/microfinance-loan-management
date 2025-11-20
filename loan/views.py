@@ -1562,6 +1562,39 @@ class EmiCollectedAPIView(APIView):
         except LoanEMISchedule.DoesNotExist:
             return Response({'success': False, 'message': 'EMI schedule not found'}, status=status.HTTP_404_NOT_FOUND)
 
+        # Enforce sequential collection for agents: previous EMI must be verified
+        if mode == 'agent' and schedule is not None:
+            loan_app = getattr(schedule, 'loan_application', None)
+            if loan_app is not None:
+                prev_emi = (
+                    LoanEMISchedule.objects
+                    .filter(loan_application=loan_app)
+                    .filter(
+                        Q(installment_date__lt=schedule.installment_date) |
+                        Q(installment_date=schedule.installment_date, id__lt=schedule.id)
+                    )
+                    .order_by('-installment_date', '-id')
+                    .first()
+                )
+
+                if prev_emi is not None:
+                    last_prev_collection = (
+                        EmiCollectionDetail.objects
+                        .filter(emi=prev_emi)
+                        .order_by('-collected_at')
+                        .first()
+                    )
+
+                    # Previous EMI must have at least one collection and be verified
+                    if not last_prev_collection or last_prev_collection.status != 'verified':
+                        return Response(
+                            {
+                                'success': False,
+                                'message': 'Cannot collect this EMI until the previous EMI collection is verified by branch.',
+                            },
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
+
         # Amounts and payment (default to schedule/assignment values if not provided)
         def d2(val, default):
             # Coerce to Decimal with 2dp rounding; accept strings/numbers, fall back to default

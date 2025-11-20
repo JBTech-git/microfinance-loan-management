@@ -2365,17 +2365,17 @@ function updateAgentAssignmentUI(emiId, agentName) {
             }
             
             // Pre-check: if we cannot fully cover the first row, abort before any DB writes
-            const canCoverFirst = (
-              toCents(remainingForFulls)  >= toCents(emiAmount) &&
-              toCents(remainingPrincipal) >= toCents(principal_amount) &&
-              toCents(remainingInterest)  >= toCents(interest_amount)
-            );
-            if (!canCoverFirst) {
-              btn.disabled = false;
-              btn.textContent = 'Receive';
-              window.showToast && showToast('No EMI verified. Ensure the combined collected amount and any excess fully covers the EMI.', 'error');
-              return;
-            }
+            // const canCoverFirst = (
+            //   toCents(remainingForFulls)  >= toCents(emiAmount) &&
+            //   toCents(remainingPrincipal) >= toCents(principal_amount) &&
+            //   toCents(remainingInterest)  >= toCents(interest_amount)
+            // );
+            // if (!canCoverFirst) {
+            //   btn.disabled = false;
+            //   btn.textContent = 'Receive';
+            //   window.showToast && showToast('No EMI verified. Ensure the combined collected amount and any excess fully covers the EMI.', 'error');
+            //   return;
+            // }
  
              for (let i = startIndex; i < rows.length && remainingForFulls > 0; i++) {
                  const row = rows[i];
@@ -2386,7 +2386,11 @@ function updateAgentAssignmentUI(emiId, agentName) {
                  const rowInterest = toTwoDecimals(cells[3]?.textContent || 0);
 
                  // cannot fully cover this row by amount or its principal/interest composition; stop
-                 if (remainingForFulls < rowEmi || remainingPrincipal < rowPrincipal || remainingInterest < rowInterest) break;
+                //  if (remainingForFulls < rowEmi || remainingPrincipal < rowPrincipal || remainingInterest < rowInterest) break;
+                // For the first EMI in this cascade, allow verification even if the
+                // budgets do not fully cover the EMI. For subsequent EMIs, require
+                // full coverage and stop if not enough.
+                if (i !== startIndex && (remainingForFulls < rowEmi || remainingPrincipal < rowPrincipal || remainingInterest < rowInterest)) break;
  
                  const status = window.EMI_STATUS_BY_ID?.get(String(rowEmiId));
                  const isCollected = window.COLLECTED_EMI_IDS?.has(String(rowEmiId));
