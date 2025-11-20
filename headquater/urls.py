@@ -2,7 +2,7 @@ from django.urls import path
 from . import views
 from .views import (
     HQDashboardView, HQHomeView, HQLogin, HQLogoutView, ProfileView, RoleManagementView,
-    register_role_user, update_user, user_list, create_role, edit_role, 
+    register_role_user, update_user, photo_update, user_list, create_role, edit_role, 
     # role_list, 
     add_user, edit_user,
     # permission_denied_view, 
@@ -44,6 +44,7 @@ urlpatterns = [
     path('users/register/', register_role_user, name='register_role_user'),
     path('users/<int:user_id>/edit/', edit_user, name='edit_user'),
     path('users/<int:user_id>/update/', update_user, name='update_user'),
+    path('users/<int:user_id>/photo-update/', photo_update, name='photo_update'),
     # path('users/<int:user_id>/data/', get_user_data, name='get_user_data'),
     path('users/<int:user_id>/delete/', delete_user, name='delete_user'),
 

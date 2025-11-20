@@ -1,3 +1,13 @@
+function setupProfilePhotoUploader(e) {
+    const fileInput = e;
+    if (!fileInput) {
+        return;
+    }
+    const form = document.getElementById('profilePhotoForm');
+    form.submit();    
+}
+
+
 // Form submission handlers
 function handleProfileInfoSubmit(e) {
     e.preventDefault();

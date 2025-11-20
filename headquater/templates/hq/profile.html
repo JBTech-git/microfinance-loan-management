@@ -18,16 +18,22 @@
       class="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between"
     >
       <div class="flex flex-col items-center w-full gap-6 xl:flex-row">
-        <div
-          class="w-20 h-20 overflow-hidden border border-gray-200 rounded-full dark:border-gray-800"
-        >
-          <img
-            src="{% if user.image %}{{ user.image.url }}{% else %}{% static 'images/placeholder/user.webp' %}{% endif %}"
-            alt="user"
-            class="w-full h-full object-cover"
-            loading="lazy"
-          />
-        </div>
+
+        <figure class="relative group w-20 h-20 overflow-hidden border border-gray-200 rounded-full dark:border-gray-800 transition-all duration-300">
+          <img data-field="profile_img" class="rounded-base w-full h-full object-cover" data-field="photo" src="{% if user.image %}{{ user.image.url }}{% else %}{% static 'images/placeholder/user.webp' %}{% endif %}" alt="employee photo">
+          <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+            <label for="profilePhotoInput" class="cursor-pointer inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-1 text-sm font-medium text-gray-800 shadow hover:bg-white">
+              <svg class="w-4 h-4" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M5 8a4 4 0 1 1 7.796 1.263l-2.533 2.534A4 4 0 0 1 5 8Zm4.06 5H7a4 4 0 0 0-4 4v1a2 2 0 0 0 2 2h2.172a2.999 2.999 0 0 1-.114-1.588l.674-3.372a3 3 0 0 1 .82-1.533L9.06 13Zm9.032-5a2.907 2.907 0 0 0-2.056.852L9.967 14.92a1 1 0 0 0-.273.51l-.675 3.373a1 1 0 0 0 1.177 1.177l3.372-.675a1 1 0 0 0 .511-.273l6.07-6.07a2.91 2.91 0 0 0-.944-4.742A2.907 2.907 0 0 0 18.092 8Z"/>
+              </svg>
+            </label>
+          </div>
+          <form action="{% url 'hq:photo_update' user.id %}" method="post" enctype="multipart/form-data" id="profilePhotoForm">
+            {% csrf_token %}
+            <input type="file" id="profilePhotoInput" name="photo" accept="image/*" class="hidden" />
+          </form>
+        </figure>
+
         <div class="order-3 xl:order-2">
           <h4
             data-field="fullName"
@@ -186,7 +192,7 @@
       </button>
     </div>
   </div>
-  <div
+  <!-- <div
     class="p-5 border border-gray-200 rounded-2xl dark:border-gray-800 lg:p-6"
   >
     <div
@@ -283,7 +289,7 @@
       </button>
     </div>
   </div>
-</div>
+</div> -->
 
 <!-- Profile Info Modal -->
 <div
@@ -506,6 +512,11 @@
     // Error message template
     const errorMessage = document.createElement("p");
     errorMessage.className = "mt-1 text-sm text-red-600";
+
+    const profilePhotoInput = document.getElementById("profilePhotoInput");
+    profilePhotoInput.addEventListener("change", function (e) {
+        setupProfilePhotoUploader(e);
+    });
 
     // Validation functions
     const validators = {

@@ -70,7 +70,7 @@ class HeadquarterEmployee(AbstractUser):
         null=True,
         blank=True,
         help_text='Profile Image of Headquater Employee',
-        storage=FileSystemStorage(location=os.path.join(settings.BASE_DIR, 'static'))
+        storage=FileSystemStorage(location=os.path.join(settings.BASE_DIR, 'media'))
     )
 
     address = models.TextField(blank=True, null=True)

@@ -287,6 +287,39 @@ def register_role_user(request):
         'title': 'Register New User'
     })
 
+def photo_update(request, user_id):
+    if request.method != 'POST':
+        return JsonResponse({
+            'success': False,
+            'message': 'Method not allowed.'
+        }, status=405)
+
+    if not request.user.is_authenticated:
+        return JsonResponse({'success': False, 'message': 'Not logged in.'}, status=401)
+
+    employee_id = request.user.id
+
+    photo_file = request.FILES.get('photo')
+    if not photo_file:
+        return JsonResponse({'success': False, 'message': 'No photo provided.'}, status=400)
+
+    try:
+        employee = HeadquarterEmployee.objects.get(id=employee_id)
+    except HeadquarterEmployee.DoesNotExist:
+        return JsonResponse({'success': False, 'message': 'Employee not found.'}, status=404)
+
+    employee.image = photo_file
+    employee.save(update_fields=['image'])
+
+    if getattr(employee, 'image', None):
+        try:
+            photo_url = employee.image.url
+        except ValueError:
+            photo_url = None
+    else:
+        photo_url = None
+
+    return redirect('hq:profile')
 #==========================================================================================
 #                                 ROLE OPERATIONS ENDS                                    #
 #==========================================================================================
