@@ -65,11 +65,14 @@
                 </div>
                 <button id="full-payment-btn" class="hidden bg-green-200 text-green-800 font-medium text-sm px-4 py-2 rounded-md 
                 border border-green-800 hover:bg-green-600 hover:text-white dark:bg-green-900 dark:text-green-300 dark:border-green-700 dark:hover:bg-green-800 dark:hover:border-green-600">
-                    Full Payment
+                    Complete Payment
                 </button>
-                <button id="refresh-loans-btn" class="bg-gray-200 text-gray-800 font-medium text-sm px-4 py-2 rounded-md 
-                border border-gray-400 hover:bg-gray-300 hover:text-gray-900">
-                    Refresh
+                <button id="refresh-loans-btn" class="hidden bg-gray-100 text-gray-800 font-medium text-sm p-2 rounded-md 
+                border border-gray-400 hover:bg-gray-300 hover:text-gray-900" title="Refresh">
+                    <svg xmlns="http://www.w3.org/2000/svg" title="Refresh" fill="#000000" width="18px" height="18px" viewBox="0 0 512 512" data-name="Layer 1" id="Layer_1" class="h-4 w-4 transition-transform duration-500 group-hover:rotate-[180deg]">
+                        <path d="M64,256H34A222,222,0,0,1,430,118.15V85h30V190H355V160h67.27A192.21,192.21,0,0,0,256,64C150.13,64,64,150.13,64,256Zm384,0c0,105.87-86.13,192-192,192A192.21,192.21,0,0,1,89.73,352H157V322H52V427H82V393.85A222,222,0,0,0,478,256Z">
+                        </path>
+                    </svg>
                 </button>
             </div>
         <!-- </div> -->
@@ -257,15 +260,18 @@
             // Enable the Full Payment button only if there are any fully-paid loans
             const paidLoan = loansData.filter(loan => loan.all_emi_paid);
             const fullPaymentBtn = document.getElementById('full-payment-btn');
+            const refreshLoansBtn = document.getElementById('refresh-loans-btn');
             if (fullPaymentBtn) {
                 if (paidLoan.length > 0) {
                     fullPaymentBtn.classList.remove('hidden');
+                    refreshLoansBtn.classList.remove('hidden');
                     fullPaymentBtn.onclick = () => {
                         showPaidOnly = true;
                         renderLoansTable(loansData);
                     };
                 } else {
                     fullPaymentBtn.classList.add('hidden');
+                    refreshLoansBtn.classList.add('hidden');
                 }
             }
         }
@@ -351,28 +357,6 @@
         };
 
     });
-
-    // // Fetch EMI schedules for a specific loan
-    // async function fetchEmiSchedules(loanRefNo) {
-    //     try {
-    //         const response = await fetch(`{% url 'branch:api_emi_statement' %}?loan_ref_no=${loanRefNo}`);
-    //         const data = await response.json();
-    //         // console.log('fetch emi data', data);
-
-    //         if (!data || !Array.isArray(data.schedules)) {
-    //             throw new Error('Invalid EMI schedule format');
-    //         }
-
-    //         // renderEmiSchedules(loanRefNo, data.schedules, data.agent_list);
-
-    //     } catch (error) {
-    //         console.error('Error:', error);
-    //         alert('An error occurred while fetching EMI schedules');
-    //     }
-    // }
-
-
-    
 </script>
 
 {% block extra_js %}

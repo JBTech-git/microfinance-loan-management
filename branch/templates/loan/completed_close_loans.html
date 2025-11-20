@@ -70,7 +70,14 @@
     
         tbody.innerHTML = items.map(it => {
           const amount = (it.loan_amount != null) ? it.loan_amount.toLocaleString() : '-';
+          const requestId = it.request_id;
           const closedAt = it.closed_at ? new Date(it.closed_at).toLocaleString() : '-';
+          const nocAction = requestId
+            ? `<button class="inline-block px-3 py-1 mb-1 text-xs font-medium rounded bg-green-600 text-white transition" onclick="downloadNoc(this, '${requestId}')">
+                 Download NOC
+               </button>`
+            : `<span class="inline-block px-3 py-1 text-xs text-gray-400">NOC not available</span>`;
+
           return row([
             it.loan_ref_no || '-',
             it.customer_name || '-',
@@ -79,10 +86,17 @@
             it.loan_category_name || it.loan_category || '-',
             it.status == 'approved' ? 'Closed' : '-' || '-',
             closedAt,
-            `<a href="/branch/application-detail/${it.customer_id}/?dflag=details"
-               class="inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600 transition">
+            `${nocAction}
+            <br>
+            <a href="/branch/application-detail/${it.customer_id}/?dflag=details"
+               class="inline-block px-3 py-1 text-xs font-medium rounded border border-brand-500 bg-brand-500 text-white hover:bg-brand-600 transition">
                view
-            </a>`
+            </a>
+            <a href="{% url 'branch:emi_schedule' %}?loan_ref_no=${it.loan_ref_no}"
+               class="inline-block px-3 py-1 text-xs font-medium rounded border border-gray-500 bg-gray-200 text-gray-800 hover:bg-gray-600 hover:text-white transition">
+               EMI
+            </a>
+            `
           ]);
         }).join('');
       } catch (e) {
@@ -90,5 +104,17 @@
         console.error(e);
       }
     });
+    function downloadNoc(button, requestId) {
+      const originalText = button.textContent;
+      button.textContent = 'Downloading...';
+      button.disabled = true;
+
+      window.location.href = `/hq/close-requests/${encodeURIComponent(requestId)}/noc.pdf`;
+
+      setTimeout(() => {
+        button.textContent = originalText;
+        button.disabled = false;
+      }, 3000);
+    }
     </script>
 {% endblock %}

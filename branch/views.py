@@ -2208,7 +2208,7 @@ class EmiStatementAPIView(APIView):
                         status=status.HTTP_404_NOT_FOUND
                     )
             
-            # If no loan_ref_no, return all loans eligible for EMI with related data
+            # If no loan_ref_no, return loans eligible for EMI with related data
             applications = (
                 LoanApplication.objects
                 .filter(branch=branch, status='disbursed_fund_released')
@@ -2223,17 +2223,33 @@ class EmiStatementAPIView(APIView):
                 .values_list('loan_application__loan_ref_no', flat=True)
                 .distinct()
             )
+
+            # Build a set of loans that have an approved close request
+            approved_close_refs = set(
+                LoanCloseRequest.objects
+                .filter(loan_application__in=applications, status='approved')
+                .values_list('loan_application__loan_ref_no', flat=True)
+                .distinct()
+            )
             
             # Prepare loan list with all required details
             loan_list = []
             for app in applications:
+                has_unpaid = app.loan_ref_no in unpaid_refs
+                has_approved_close = app.loan_ref_no in approved_close_refs
+
+                # Exclude loans whose EMIs are fully paid AND have an approved close request
+                if (not has_unpaid) and has_approved_close:
+                    continue
+
                 loan_detail = app.loan_details.first() if hasattr(app, 'loan_details') else None
                 loan_data = {
                     'loan_ref_no': app.loan_ref_no,
                     'customer_name': app.customer.full_name if app.customer else 'N/A',
                     'disbursed_date': app.disbursed_at.strftime('%Y-%m-%d') if getattr(app, 'disbursed_at', None) else 'N/A',
                     'loan_amount': str(getattr(loan_detail, 'loan_amount', '0.00')) if loan_detail else '0.00',
-                    'all_emi_paid': app.loan_ref_no not in unpaid_refs,
+                    # True only when all EMIs are paid and there is NO approved close request
+                    'all_emi_paid': not has_unpaid,
                 }
                 
                 # Add agent details if application was created by an agent
@@ -3622,6 +3638,7 @@ class CompletedLoansAPI(APIView):
                 'status': req.status,
                 'closed_at': req.approved_at.isoformat() if req.approved_at else None,
                 'customer_id': getattr(customer, 'customer_id', ''),  # ADD THIS
+                'request_id': req.request_id,
 
             })
 
