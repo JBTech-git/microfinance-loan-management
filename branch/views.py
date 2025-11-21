@@ -3988,13 +3988,11 @@ class AgentDepositReceiveAPIView(APIView):
                                 period.save(update_fields=['remaining_balance', 'remaining_principal', 'remaining_interest'])
                             continue
 
-                        # Determine EMI rows to consider: unpaid EMIs after the latest collected EMI date
+                        # Determine EMI rows to consider: all unpaid EMIs, from earliest to latest
                         emi_qs = LoanEMISchedule.objects.filter(
                             loan_application=loan_app,
                             paid=False,
                         ).order_by('installment_date', 'id')
-                        if aggvals['max_emi_date']:
-                            emi_qs = emi_qs.filter(installment_date__gte=aggvals['max_emi_date'])
 
                         # Iterate and allocate budgets to full EMIs only
                         for row in emi_qs:
