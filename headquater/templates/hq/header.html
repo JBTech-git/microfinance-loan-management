@@ -623,7 +623,7 @@
           @click.prevent="dropdownOpen = ! dropdownOpen"
         >
           <span class="mr-3 h-11 w-11 overflow-hidden rounded-full">
-            <img src="{% static 'images/placeholder/user.webp' %}" alt="User" />
+            <img src="{% if user.image %} {{ user.image.url }} {% else %} {% static 'images/placeholder/user.webp' %} {% endif %}" alt="User" />
           </span>
 
           <span class="text-theme-sm mr-1 block font-medium full-name">
