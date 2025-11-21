@@ -106,7 +106,9 @@ class HQLogin(LoginView):
     form_class = HQAuthenticationForm
     
     def get_success_url(self):
-        return reverse_lazy('hq:dashboard')
+        # return reverse_lazy('hq:dashboard')
+        # Get the 'next' parameter from the URL, default to dashboard
+        return self.request.GET.get('next', reverse_lazy('hq:dashboard'))
     
     def get(self, request, *args, **kwargs):
         # Ensure CSRF token is available

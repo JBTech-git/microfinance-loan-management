@@ -21,7 +21,7 @@ def require_permission(permission):
         @wraps(view_func)
         def _wrapped_view(request, *args, **kwargs):
             if not request.user.is_authenticated:
-                return redirect('login')
+                return redirect('hq:login')
             
             # Allow superusers
             if getattr(request.user, 'is_superuser', False):
@@ -61,7 +61,7 @@ def require_permissions_for_class(*perms):
                 return original_dispatch(self, request, *args, **kwargs)
             
             if not request.user.is_authenticated:
-                return redirect('login')
+                return redirect('hq:login')
                 
             has_permission = (request.user.is_superuser or 
                             any(request.user.has_perm(perm) for perm in perms))
@@ -90,7 +90,7 @@ def require_role(role_name):
         @wraps(view_func)
         def _wrapped_view(request, *args, **kwargs):
             if not request.user.is_authenticated:
-                return redirect('login')
+                return redirect('hq:login')
             
             if request.user.is_headquarters_admin:
                 return view_func(request, *args, **kwargs)
