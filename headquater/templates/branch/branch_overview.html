@@ -219,7 +219,10 @@
     <div class="rounded-2xl border border-stroke bg-white px-6 pt-6 pb-4 shadow-default dark:border-gray-700 dark:bg-boxdark">
       <div class="mb-4 flex items-center justify-between">
         <h3 class="text-lg font-semibold text-blue-600 dark:text-white">Active Applications</h3>
-        <a href="{% url 'hq:hq_loan_list' %}?branch_id={{ branch.branch_id }}" class="text-sm text-brand-600 hover:text-brand-700">View all</a>
+        <div class="flex items-center gap-8">
+            <a href="{% url 'hq:disbursed_fund_release' %}?branch_id={{ branch.branch_id }}" class="text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400">Disbursed</a>
+            <a href="{% url 'hq:hq_loan_list' %}?branch_id={{ branch.branch_id }}" class="text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400">Processing</a>
+        </div>
       </div>
       <div class="w-full overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">

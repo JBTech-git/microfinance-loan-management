@@ -232,20 +232,16 @@ class AgentCreateAPIView(APIView):
     parser_classes = [MultiPartParser, FormParser]
     def post(self, request, *args, **kwargs):
         try:
-            # print('FILES:', request.FILES)
-            # print('DATA:', request.data)
             logged_user_id = request.session.get('logged_user_id')
             if not logged_user_id:
                 return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
             from branch.models import BranchEmployee
             branch_manager = BranchEmployee.objects.get(id=logged_user_id)
-            data = request.data.copy()
-            # Set branch to current branch manager's branch
-            data['branch'] = branch_manager.branch.pk
-            serializer = AgentSerializer(data=data)
+            # Use request.data directly (it already includes files); avoid deepcopying file objects
+            serializer = AgentSerializer(data=request.data)
             if serializer.is_valid():
-                agent = serializer.save()
-                # print('Agent created:', agent)
+                # Ensure the new agent is always linked to the current branch manager's branch
+                agent = serializer.save(branch=branch_manager.branch)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             # print('Serializer errors:', serializer.errors)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

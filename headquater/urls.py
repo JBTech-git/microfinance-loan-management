@@ -104,7 +104,7 @@ urlpatterns += [
     name='loan_disbursement_detail'),
     path('disbursement-on-hold/', DisbursementHold.as_view(), name='disburesement_on_hold'),
     path('disbursement-on-hold/<str:loan_ref_no>/', DisbursementHoldDetail.as_view(), name='disburesement_on_hold_detail'),
-    path('disbursed-fund-release/', DisbursedAndFundRelease.as_view(), name='disbursed_fund_release')
+    path('disbursed-fund-release/', DisbursedAndFundRelease.as_view(), name='disbursed_fund_release'),
 ]
 
 # for repayment

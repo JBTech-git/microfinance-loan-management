@@ -868,7 +868,8 @@ def branch_overview(request, branch_id):
                 'status': la.status,
                 'submitted_at': la.submitted_at.strftime('%Y-%m-%d') if la.submitted_at else ''
             }
-            for la in loans_qs.exclude(status__in=['disbursed', 'disbursed_fund_released']).order_by('-submitted_at')
+            # for la in loans_qs.exclude(status__in=['disbursed', 'disbursed_fund_released']).order_by('-submitted_at')
+            for la in loans_qs.order_by('-submitted_at')
         ],
         'top_active_agents': [
             {
@@ -2159,7 +2160,20 @@ class DisbursedAndFundRelease(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         import json
         context = super().get_context_data(**kwargs)
-        qs = LoanApplication.objects.filter(status='disbursed_fund_released').select_related('customer', 'branch', 'agent').prefetch_related('loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate')
+
+        # Optional branch filter from query params
+        request = self.request
+        selected_branch_id = request.GET.get('branch_id') or ''
+
+        # Base queryset: all disbursed loans
+        qs = LoanApplication.objects.filter(status='disbursed_fund_released') \
+            .select_related('customer', 'branch', 'agent') \
+            .prefetch_related('loan_details__loan_category', 'loan_details__tenure', 'loan_details__interest_rate')
+
+        # Apply branch filter if provided
+        if selected_branch_id:
+            qs = qs.filter(branch__branch_id=selected_branch_id)
+
         from datetime import datetime
         def serialize_qs(qs, fields):
             data = []
@@ -2265,6 +2279,7 @@ class DisbursedAndFundRelease(LoginRequiredMixin, TemplateView):
             }
             loans.append(loan_dict)
         context['disbursement_releaseFund'] = loans
+        context['selected_branch_id'] = selected_branch_id or None
         return context
 
 
