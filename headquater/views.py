@@ -747,8 +747,7 @@ def branch_overview(request, branch_id):
     due_amount = max(0, provided_to_branch - collected_from_branch)
     profit_amount = max(0, collected_from_branch - provided_to_branch)
 
-    # Alternate profit metric based on loan book vs EMI collections (absolute gap)
-    alt_profit_amount = abs(total_loan_amount - collected_amount)
+    alt_profit_amount = max(0, collected_amount - total_loan_amount)
 
     # Build Overdue Loans detail list for display/export (respect window)
     # We join via LoanEMISchedule back to LoanApplication and related customer/agent
