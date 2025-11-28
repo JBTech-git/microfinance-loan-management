@@ -1891,10 +1891,6 @@ select {
   width: 100vw;
 }
 
-.w-3\.5 {
-  width: 0.875rem;
-}
-
 .min-w-0 {
   min-width: 0px;
 }
@@ -3146,6 +3142,10 @@ select {
   padding: 0.25rem;
 }
 
+.p-1\.5 {
+  padding: 0.375rem;
+}
+
 .p-2 {
   padding: 0.5rem;
 }
@@ -3172,10 +3172,6 @@ select {
 
 .p-\[0\.1rem\] {
   padding: 0.1rem;
-}
-
-.p-1\.5 {
-  padding: 0.375rem;
 }
 
 .px-1 {
@@ -3556,10 +3552,6 @@ select {
 .text-xs {
   font-size: 0.75rem;
   line-height: 1rem;
-}
-
-.text-\[10px\] {
-  font-size: 10px;
 }
 
 .font-bold {

@@ -367,6 +367,27 @@ class LoanPeriod(models.Model):
     remaining_interest = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, default=None)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    # Track post-maturity rescheduling
+    reschedule_count = models.PositiveIntegerField(default=0)
+    original_installment_size = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Original installment size for comparison during reschedule",
+    )
+    original_frequency = models.CharField(
+        max_length=10,
+        choices=[
+            ('daily', 'Daily'),
+            ('weekly', 'Weekly'),
+            ('monthly', 'Monthly'),
+        ],
+        null=True,
+        blank=True,
+        help_text="Original frequency (daily/weekly/monthly) of this period",
+    )
+
     def __str__(self):
         return f"LoanPeriod for {self.loan_application.loan_ref_no} - {self.number_of_installments} installments"
 
@@ -528,6 +549,8 @@ class LoanEMISchedule(models.Model):
     is_overdue = models.BooleanField(default=False)  
     overdue_days = models.PositiveIntegerField(default=0)  
     late_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)  
+    # 0 = original schedule, 1 = loan has been rescheduled
+    reschedule = models.PositiveIntegerField(default=0)
 
     class Meta:
         unique_together = ('loan_application', 'installment_date')
@@ -537,6 +560,63 @@ class LoanEMISchedule(models.Model):
         return f"EMI {self.installment_date} for {self.loan_application.loan_ref_no} ({self.frequency})"
 
 
+class LoanRescheduleLog(models.Model):
+    UNIT_CHOICES = [
+        ('days', 'Days'),
+        ('weeks', 'Weeks'),
+    ]
+
+    loan_application = models.ForeignKey('LoanApplication', on_delete=models.CASCADE, related_name='reschedule_logs')
+    period = models.ForeignKey('LoanPeriod', on_delete=models.CASCADE, related_name='reschedule_logs')
+
+    reschedule_no = models.PositiveIntegerField(help_text="1..3, number of times this loan has been rescheduled")
+    old_outstanding = models.DecimalField(max_digits=12, decimal_places=2)
+    penalty_rate = models.DecimalField(max_digits=5, decimal_places=2, help_text="Penalty rate in percentage")
+    penalty_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    new_total_balance = models.DecimalField(max_digits=12, decimal_places=2)
+    new_installment_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    new_number_of_installments = models.PositiveIntegerField()
+
+    reschedule_unit = models.CharField(max_length=10, choices=UNIT_CHOICES)
+    reschedule_length = models.PositiveIntegerField(help_text="Length of reschedule period (30 days or 5 weeks)")
+
+    remarks = models.TextField(blank=True, null=True)
+    created_by = models.ForeignKey(
+        BranchEmployee,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='loan_reschedules_created',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Reschedule #{self.reschedule_no} for {self.loan_application.loan_ref_no}"
+
+
+class LoanEMIReschedule(models.Model):
+    FREQUENCY_CHOICES = [
+        ('daily', 'Daily'),
+        ('weekly', 'Weekly'),
+        ('monthly', 'Monthly'),
+    ]
+
+    loan_application = models.ForeignKey('LoanApplication', on_delete=models.CASCADE, related_name='emi_reschedules')
+    reschedule_log = models.ForeignKey('LoanRescheduleLog', on_delete=models.CASCADE, related_name='emi_reschedules')
+    installment_date = models.DateField()
+    frequency = models.CharField(max_length=10, choices=FREQUENCY_CHOICES, default='monthly')
+    installment_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    principal_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    interest_amount = models.DecimalField(max_digits=12, decimal_places=2)
+
+    class Meta:
+        ordering = ['installment_date']
+
+    def __str__(self):
+        return f"Rescheduled EMI {self.installment_date} for {self.loan_application.loan_ref_no}"
 
 class EmiAgentAssign(models.Model):
     assignment_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
