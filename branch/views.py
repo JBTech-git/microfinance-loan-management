@@ -15,7 +15,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.contrib import messages
 from .serializers import AgentSerializer
-from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview, LoanPeriod, LoanEMISchedule, EmiAgentAssign, EmiCollectionDetail, LoanCloseRequest, ChartOfAccount
+from loan.models import LoanApplication, CustomerDetail, DocumentReupload, DocumentReview, LoanPeriod, LoanEMISchedule, EmiAgentAssign, EmiCollectionDetail, LoanCloseRequest, ChartOfAccount, LoanRescheduleLog, LoanEMIReschedule
+from loan.services.reschedule import reschedule_loan_for_branch
 from loan.serializers import LoanApplicationListSerializer, CustomerLoanDetailSerializer, CustomerAddressSerializer, DocumentRequestSerializer, LoanDisbursedListSerializer, LoanEMIScheduleSerializer, CustomerAccountSerializer
 from branch.viewsapi import ChangePassword
 from rest_framework.parsers import MultiPartParser, FormParser
@@ -1721,7 +1722,6 @@ class MoneyTransferToHQAPI(APIView):
                 amount = Decimal(str(amount_raw)).quantize(Decimal('0.01'))
             except Exception:
                 return Response({'detail': 'Invalid amount.'}, status=status.HTTP_400_BAD_REQUEST)
-
             if amount <= Decimal('0.00'):
                 return Response({'detail': 'Amount must be greater than 0.'}, status=status.HTTP_400_BAD_REQUEST)
             
@@ -1787,7 +1787,7 @@ class MoneyTransferToHQAPI(APIView):
                         selected_account = bank_account
                         
                     except BranchAccount.DoesNotExist:
-                        return Response({'detail': 'Bank account not found or does not belong to this branch.'}, status=status.HTTP_400_BAD_REQUEST)
+                        return Response({'detail': 'Bank account not found or does not belong to this branch.'}, status=status.HTTP_404_NOT_FOUND)
                 else:
                     return Response({'detail': 'Invalid payment mode.'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -2186,6 +2186,7 @@ class EmiStatementAPIView(APIView):
                         loan_application=loan
                     ).order_by('installment_date')
                     serializer = LoanEMIScheduleSerializer(emi_schedules, many=True)
+                    
                     # Add agent details if loan was created by an agent
                     agent_details = None
                     if loan.agent:
@@ -2194,12 +2195,36 @@ class EmiStatementAPIView(APIView):
                     # Flag: all EMIs paid for this loan
                     all_paid = not LoanEMISchedule.objects.filter(loan_application=loan, paid=False).exists()
 
+                    # Extra metadata for reschedule logic
+                    first_emi = emi_schedules.first()
+                    last_emi = emi_schedules.last()
+                    frequency = first_emi.frequency if first_emi else None
+
+                    latest_period = LoanPeriod.objects.filter(loan_application=loan).order_by('-created_at').first()
+                    reschedule_count = latest_period.reschedule_count if latest_period else 0
+
+                    # Outstanding = unpaid EMI + unpaid late fee
+                    unpaid_qs = emi_schedules.filter(paid=False)
+                    outstanding = unpaid_qs.aggregate(
+                        total=Sum('installment_amount') + Sum('late_fee')
+                    )['total'] or Decimal('0.00')
+
+                    remaining_balance = (
+                        latest_period.remaining_balance
+                        if latest_period and latest_period.remaining_balance is not None
+                        else outstanding
+                    )
+
                     return Response({
                         'loan_ref_no': loan_ref_no,
                         'schedules': serializer.data,
                         'agent_list': agent_list,
                         'agent_details': agent_details,
                         'all_emi_paid': all_paid,
+                        'frequency': frequency,
+                        'last_installment_date': last_emi.installment_date if last_emi else None,
+                        'remaining_balance': str(remaining_balance),
+                        'reschedule_count': reschedule_count,
                     }, status=status.HTTP_200_OK)
                     
                 except LoanApplication.DoesNotExist:
@@ -2267,10 +2292,121 @@ class EmiStatementAPIView(APIView):
             )
         except Exception as e:
             return Response(
-                {'detail': str(e)}, 
-                status=status.HTTP_400_BAD_REQUEST
+                {'detail': 'An error occurred while processing your request.', 'error': str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
-            
+
+
+class LoanRescheduleAPIView(APIView):
+    def post(self, request, loan_ref_no, *args, **kwargs):
+        """Reschedule a loan from branch EMI schedule page.
+
+        Uses session.logged_user_id to identify the BranchEmployee and
+        delegates to loan.services.reschedule.reschedule_loan_for_branch.
+        """
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            branch_employee = BranchEmployee.objects.get(id=logged_user_id)
+        except BranchEmployee.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        data = request.data or {}
+        penalty_rate = data.get('penalty_rate')
+        reschedule_length = data.get('reschedule_length')
+        remarks = data.get('remarks', '')
+
+        try:
+            result = reschedule_loan_for_branch(
+                loan_ref_no=loan_ref_no,
+                branch_employee=branch_employee,
+                penalty_rate=penalty_rate,
+                reschedule_length=reschedule_length,
+                remarks=remarks,
+            )
+            return Response(result, status=status.HTTP_200_OK)
+        except LoanApplication.DoesNotExist:
+            return Response({'detail': 'Loan not found.'}, status=status.HTTP_404_NOT_FOUND)
+        except ValueError as e:
+            return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({'detail': 'Unexpected error while rescheduling loan.', 'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class LoanRescheduleEmiListAPIView(APIView):
+    """Return the latest rescheduled EMI list for a loan.
+
+    Used by branch EMI schedule page to display the new reschedule EMI table
+    without affecting the existing LoanEMISchedule-based logic.
+    """
+
+    def get(self, request, loan_ref_no, *args, **kwargs):
+        try:
+            loan = LoanApplication.objects.get(loan_ref_no=loan_ref_no)
+        except LoanApplication.DoesNotExist:
+            return Response({'detail': 'Loan not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Find the most recent reschedule log that actually has snapshot EMIs
+        logs_qs = LoanRescheduleLog.objects.filter(loan_application=loan).order_by('-created_at')
+        log = None
+        emis = LoanEMIReschedule.objects.none()
+
+        for candidate in logs_qs:
+            qs = LoanEMIReschedule.objects.filter(reschedule_log=candidate).order_by('installment_date')
+            if qs.exists():
+                log = candidate
+                emis = qs
+                break
+
+        if log is None or not emis.exists():
+            return Response({'detail': 'No reschedule data found for this loan.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Build per-EMI rows
+        results = [
+            {
+                'installment_date': emi.installment_date,
+                'frequency': emi.frequency,
+                'installment_amount': str(emi.installment_amount),
+                'principal_amount': str(emi.principal_amount),
+                'interest_amount': str(emi.interest_amount),
+            }
+            for emi in emis
+        ]
+
+        # Aggregated totals for header
+        totals = emis.aggregate(
+            total_installment_amount=Sum('installment_amount'),
+            total_principal_amount=Sum('principal_amount'),
+            total_interest_amount=Sum('interest_amount'),
+        )
+
+        total_installment_amount = totals.get('total_installment_amount') or Decimal('0.00')
+        total_principal_amount = totals.get('total_principal_amount') or Decimal('0.00')
+        total_interest_amount = totals.get('total_interest_amount') or Decimal('0.00')
+
+        return Response({
+            'loan_ref_no': loan.loan_ref_no,
+            'reschedule_no': log.reschedule_no,
+            # Snapshot summary from LoanRescheduleLog
+            'old_outstanding': str(log.old_outstanding),
+            'penalty_rate': str(log.penalty_rate),
+            'penalty_amount': str(log.penalty_amount),
+            'new_total_balance': str(log.new_total_balance),
+            'new_installment_amount': str(log.new_installment_amount),
+            'new_number_of_installments': log.new_number_of_installments,
+            'reschedule_unit': log.reschedule_unit,
+            'reschedule_length': log.reschedule_length,
+            # Aggregated totals from LoanEMIReschedule
+            'totals': {
+                'total_installment_amount': str(total_installment_amount),
+                'total_principal_amount': str(total_principal_amount),
+                'total_interest_amount': str(total_interest_amount),
+            },
+            'emis': results,
+        }, status=status.HTTP_200_OK)
+
 
 # @method_decorator(branch_manager_required, name='dispatch')
 class upcomingEMIView(TemplateView):
@@ -2547,6 +2683,10 @@ class UnassignAgentFromEMI(APIView):
 
 ## for emi data detail update after received ##
 
+def is_loan_rescheduled(loan):
+    logs_qs = LoanRescheduleLog.objects.filter(loan_application=loan)
+    return LoanEMIReschedule.objects.filter(reschedule_log__in=logs_qs).exists()
+
 class receiveEmiDetailAPI(APIView):
     def post(self, request, *args, **kwargs):
         logged_user_id = request.session.get('logged_user_id')
@@ -2570,6 +2710,13 @@ class receiveEmiDetailAPI(APIView):
         # Ensure EMI belongs to manager's branch
         if getattr(emi.loan_application, 'branch', None) != branch_manager.branch:
             return Response({'detail': 'EMI does not belong to your branch.'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Block receiving on original EMIs once the loan has been rescheduled
+        if is_loan_rescheduled(emi.loan_application):
+            return Response(
+                {'detail': 'This loan has been rescheduled. Original EMIs are inactive.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         # Get the latest collection for this EMI
         collection = (

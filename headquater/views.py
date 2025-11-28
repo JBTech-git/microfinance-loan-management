@@ -633,6 +633,7 @@ def branch_overview(request, branch_id):
 
     # EMI metrics for this branch
     from loan.models import LoanEMISchedule, DisbursementLog
+    # Window for scheduled / overdue is based on installment_date
     emi_qs = LoanEMISchedule.objects.filter(
         loan_application__in=loans_qs,
         installment_date__gte=date_from,
@@ -640,14 +641,22 @@ def branch_overview(request, branch_id):
     )
     totals = emi_qs.aggregate(
         scheduled=Sum('installment_amount'),
-        collected=Sum('installment_amount', filter=Q(paid=True)),
         outstanding=Sum('installment_amount', filter=Q(paid=False)),
     )
     total_scheduled = float(totals['scheduled'] or 0)
-    collected_amount = float(totals['collected'] or 0)
     outstanding_amount = float(totals['outstanding'] or 0)
 
-    # EMI status counts and PAR (based on window)
+    # Collections should respect paid_date within the window
+    collected_totals = LoanEMISchedule.objects.filter(
+        loan_application__in=loans_qs,
+        paid=True,
+        paid_date__isnull=False,
+        paid_date__gte=date_from,
+        paid_date__lte=date_to,
+    ).aggregate(collected=Sum('installment_amount'))
+    collected_amount = float(collected_totals['collected'] or 0)
+
+    # EMI status counts and PAR (based on installment_date window)
     upcoming_count = emi_qs.filter(paid=False, installment_date__gt=today).count()
     due_count = emi_qs.filter(paid=False, installment_date=today).count()
     overdue_qs = emi_qs.filter(paid=False, installment_date__lt=today)
@@ -680,14 +689,65 @@ def branch_overview(request, branch_id):
     growth_vs_target_pct = ((current_month_disb - prev_month_disb) / prev_month_disb) * 100 if prev_month_disb > 0 else (100.0 if current_month_disb > 0 else 0.0)
 
     # Funds movement between HQ and Branch (provided vs collected) within window
+    provided_to_branch_qs = FundTransfers.objects.filter(
+        transfer_to=str(branch.branch_id),
+        hq_transaction__isnull=False,
+        created_at__date__gte=date_from,
+        created_at__date__lte=date_to,
+    ).select_related('hq_transaction__wallet', 'branch_account')
+
     provided_to_branch = float(
-        FundTransfers.objects.filter(transfer_to=str(branch.branch_id), hq_transaction__isnull=False, created_at__date__gte=date_from, created_at__date__lte=date_to)
-        .aggregate(total=Sum('amount'))['total'] or 0
+        provided_to_branch_qs.aggregate(total=Sum('amount'))['total'] or 0
     )
+
+    hq_wallet_ids = provided_to_branch_qs.filter(
+        hq_transaction__wallet__isnull=False
+    ).values_list('hq_transaction__wallet__wallet_id', flat=True).distinct()
+    
+    # HeadquartersWallet primary key is wallet_id, so filter on wallet_id__in
+    hq_all_account = HeadquartersWallet.objects.filter(wallet_id__in=hq_wallet_ids)
+
+    branch_all_account = BranchAccount.objects.filter(
+        branch=branch,
+        transactions__transaction_type='DEBIT',
+        transactions__transfer_to_from='Headquarters',
+        transactions__transaction_date__date__gte=date_from,
+        transactions__transaction_date__date__lte=date_to,
+    ).distinct()
+
+    # Map of account.id -> list of branch->HQ transfer transactions for that account
+    from branch.models import BranchTransaction
+    branch_tx_qs = BranchTransaction.objects.filter(
+        branch=branch,
+        branch_account__in=branch_all_account,
+        transaction_type='DEBIT',
+        transfer_to_from='Headquarters',
+        transaction_date__date__gte=date_from,
+        transaction_date__date__lte=date_to,
+    ).select_related('branch_account').order_by('-transaction_date')
+
+    branch_account_tx = {}
+    for tx in branch_tx_qs:
+        acc_id = str(tx.branch_account_id) if tx.branch_account_id else None
+        if not acc_id:
+            continue
+        branch_account_tx.setdefault(acc_id, []).append({
+            'date': tx.transaction_date.strftime('%Y-%m-%d %H:%M'),
+            'amount': float(tx.amount or 0),
+            'purpose': tx.purpose or '',
+            'description': tx.description or '',
+            'mode': tx.mode or '',
+        })
+
     collected_from_branch = float(
         FundTransfers.objects.filter(branch_transaction__branch=branch, created_at__date__gte=date_from, created_at__date__lte=date_to)
         .aggregate(total=Sum('amount'))['total'] or 0
     )
+
+    due_amount = max(0, provided_to_branch - collected_from_branch)
+    profit_amount = max(0, collected_from_branch - provided_to_branch)
+
+    alt_profit_amount = max(0, collected_amount - total_loan_amount)
 
     # Build Overdue Loans detail list for display/export (respect window)
     # We join via LoanEMISchedule back to LoanApplication and related customer/agent
@@ -734,6 +794,16 @@ def branch_overview(request, branch_id):
     # Recent loans list (respect window)
     recent_loans = loans_in_window.order_by('-submitted_at')[:10]
 
+    # Agent metrics for this branch
+    total_agents = BranchEmployee.objects.filter(branch=branch).count()
+    # Agents who have at least one application for this branch in the selected window
+    active_agents = (
+        loans_in_window.exclude(agent_id__isnull=True)
+        .values('agent_id')
+        .distinct()
+        .count()
+    )
+
     # Build chart series for Disbursements vs Collections per day in window
     def date_iter(start, end):
         cur = start
@@ -746,10 +816,17 @@ def branch_overview(request, branch_id):
         d['created_at__date']: float(d['total'] or 0)
         for d in disb_qs.values('created_at__date').annotate(total=Sum('amount')).order_by('created_at__date')
     }
-    # Collections per day by installment_date within window (proxy for paid date)
+    # Collections per day by paid_date within window
+    coll_source_qs = LoanEMISchedule.objects.filter(
+        loan_application__in=loans_qs,
+        paid=True,
+        paid_date__isnull=False,
+        paid_date__gte=date_from,
+        paid_date__lte=date_to,
+    )
     coll_by_date = {
-        d['installment_date']: float(d['total'] or 0)
-        for d in emi_qs.filter(paid=True).values('installment_date').annotate(total=Sum('installment_amount')).order_by('installment_date')
+        d['paid_date']: float(d['total'] or 0)
+        for d in coll_source_qs.values('paid_date').annotate(total=Sum('installment_amount')).order_by('paid_date')
     }
     # Scheduled per day (total installment_amount scheduled for that date)
     sched_by_date = {
@@ -845,9 +922,17 @@ def branch_overview(request, branch_id):
             'prev_month_disb': prev_month_disb,
             'growth_vs_target_pct': round(growth_vs_target_pct, 2),
             'provided_to_branch': provided_to_branch,
+            'provided_to_branch_tx': provided_to_branch_qs,
+            'branch_all_account': branch_all_account,
             'collected_from_branch': collected_from_branch,
+            'hq_all_account': hq_all_account,
+            'due_amount': due_amount,
+            'profit_amount': profit_amount,
+            'alt_profit_amount': alt_profit_amount,
         },
         'recent_loans': recent_loans,
+        'total_agents': total_agents,
+        'active_agents': active_agents,
         'report_mode': report_mode,
         'date_from': date_from,
         'date_to': date_to,
@@ -855,6 +940,7 @@ def branch_overview(request, branch_id):
         'overdue_count': overdue_count,
         'par_ratio_rounded': round(par_ratio, 2),
         'charts_json': json.dumps(charts_payload, default=str),
+        'branch_account_tx_json': json.dumps(branch_account_tx, default=str),
         'kpi_series_json': json.dumps([
             total_applications,
             approved_count,
@@ -871,16 +957,18 @@ def branch_overview(request, branch_id):
             # for la in loans_qs.exclude(status__in=['disbursed', 'disbursed_fund_released']).order_by('-submitted_at')
             for la in loans_qs.order_by('-submitted_at')
         ],
+        # Agents who have EMIs for loans of this branch in the selected window
         'top_active_agents': [
             {
-                'agent_id': row['agent_id'],
-                'agent_name': row['agent__full_name'] or '',
-                'applications': row['app_count'] or 0,
+                'agent_id': row['loan_application__agent_id'],
+                'agent_name': row['loan_application__agent__full_name'] or '',
+                'applications': row['loan_count'] or 0,
             }
-            for row in loans_qs.exclude(agent_id__isnull=True)
-                                .values('agent_id', 'agent__full_name')
-                                .annotate(app_count=Count('loan_ref_no'))
-                                .order_by('-app_count')[:5]
+            for row in emi_qs
+                .exclude(loan_application__agent_id__isnull=True)
+                .values('loan_application__agent_id', 'loan_application__agent__full_name')
+                .annotate(loan_count=Count('loan_application_id', distinct=True))
+                .order_by('-loan_count')[:5]
         ],
     }
     return render(request, 'branch/branch_overview.html', context)
@@ -1266,20 +1354,10 @@ class HQLoanListView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         # Read status filter from query params: all | request | approve | reject
         status_filter = (self.request.GET.get('status') or 'all').lower()
-        # Optional branch filter (by branch.branch_id) with session persistence
-        request = self.request
-        selected_branch_id = (request.GET.get('branch_id') or '').strip()
-        if 'branch_id' in request.GET:
-            # If explicitly provided, update session (or clear when empty)
-            if selected_branch_id:
-                request.session['loan_list_branch_id'] = selected_branch_id
-            else:
-                request.session.pop('loan_list_branch_id', None)
-        else:
-            # Default to last selected branch from session (if any)
-            selected_branch_id = request.session.get('loan_list_branch_id', '')
-        
-        # Base queryset: only disbursed loans eligible for EMI servicing
+        # Optional branch filter (by branch.branch_id) - no session persistence
+        selected_branch_id = (self.request.GET.get('branch_id') or '').strip()
+
+        # Base queryset: only applications in relevant statuses
         base_qs = LoanApplication.objects.filter(
             Q(status='branch_approved') |
             Q(
@@ -1291,7 +1369,7 @@ class HQLoanListView(LoginRequiredMixin, TemplateView):
                 ever_branch_approved=True,
             )
         ).select_related('customer', 'branch', 'agent')
-        
+
         # Apply branch filter if provided
         if selected_branch_id:
             base_qs = base_qs.filter(branch__branch_id=selected_branch_id)

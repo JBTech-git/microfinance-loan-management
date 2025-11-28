@@ -71,8 +71,15 @@
         </div>
         <div class="p-5 space-y-6 border-t border-gray-100 dark:border-gray-800 sm:p-6">
             <div class="custom-scrollbar overflow-x-auto">
+                {% include "loanPaymentAndCollection/emi-rescedule.html" %}
+
                 <!-- EMI Schedules Table -->
                 <div id="emi-schedules-container" class="mb-8">
+                    <div id="original-emi-header" class="flex items-center justify-between mb-2">
+                        <h3 class="text-md font-semibold text-gray-800">Original EMI Schedule</h3>
+                        <button type="button" id="toggle-original-emi-btn" class="hidden text-xs text-blue-600 hover:underline" onclick="window.toggleOriginalEmiVisibility()">Hide</button>
+                    </div>
+                    <div id="original-emi-wrapper">
                     <div class="flex justify-between items-center mb-4">
                         <!-- <h3 class="text-lg font-semibold" id="selected-loan-header">EMI Schedules for Loan: #<span
                                 id="selected-loan-ref">Select a loan</span></h3> -->
@@ -195,6 +202,7 @@
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
                     </div>
                 </div>
             </div>
@@ -383,79 +391,6 @@
   <div id="unassign-popover-arrow" class="absolute -top-2 left-6 h-0 w-0 border-l-8 border-r-8 border-b-8 border-transparent border-b-white drop-shadow"></div>
 </div>
 
-<!-- Reschedule Loan Modal -->
-<div id="reschedule-modal" class="fixed inset-0 z-9999 hidden">
-    <div class="absolute inset-0 bg-black/50" onclick="closeRescheduleModal()"></div>
-    <div id="reschedule-panel" class="absolute w-[480px] rounded-lg bg-white p-6 shadow-xl border border-gray-200">
-      <h3 class="text-lg font-semibold text-gray-800 mb-4">Reschedule Loan</h3>
-
-      <div class="space-y-4">
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700">Outstanding Balance</label>
-            <input id="reschedule-outstanding" type="number" step="0.01" readonly
-                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700">Current Reschedule Count</label>
-            <input id="reschedule-count" type="number" readonly
-                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700">Penalty Interest Rate (%)</label>
-            <input id="reschedule-penalty-rate" type="number" step="0.01" value="6.00"
-                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700">Reschedule Period (Days)</label>
-            <input id="reschedule-period" type="number" value="30" readonly
-                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium text-gray-700">Penalty Amount</label>
-          <input id="reschedule-penalty-amount" type="number" step="0.01" readonly
-                 class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
-        </div>
-
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700">New Total Balance</label>
-            <input id="reschedule-new-balance" type="number" step="0.01" readonly
-                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700">New Installment Amount</label>
-            <input id="reschedule-new-installment" type="number" step="0.01" readonly
-                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium text-gray-700">Remarks</label>
-          <textarea id="reschedule-remarks" rows="2"
-                    class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
-                    placeholder="Optional remarks for rescheduling"></textarea>
-        </div>
-
-        <div id="reschedule-error" class="hidden text-sm text-red-600 bg-red-50 p-3 rounded"></div>
-      </div>
-
-      <div class="mt-6 flex justify-between">
-        <button type="button"
-                class="px-4 py-2 rounded border border-gray-300 text-sm text-gray-700 hover:bg-gray-50"
-                onclick="closeRescheduleModal()">Cancel</button>
-        <button id="reschedule-confirm-btn" type="button"
-                class="px-4 py-2 rounded bg-orange-600 text-sm text-white hover:bg-orange-700 disabled:opacity-50"
-                onclick="handleRescheduleConfirm()">Reschedule Loan</button>
-      </div>
-    </div>
-  </div>
-
 <!-- Loan Close Confirm Modal -->
 <div id="loan-close-confirm-modal" class="fixed inset-0 z-9999 hidden">
     <div class="absolute inset-0 bg-black/50" onclick="closeLoanCloseConfirm()"></div>
@@ -520,6 +455,98 @@
                   window.location.href = `/hq/close-requests/${encodeURIComponent(lastReq.request_id)}/noc.pdf`;
                 };
               }
+
+    // Fetch and render rescheduled EMIs (from LoanEMIReschedule)
+    window.fetchRescheduleEmis = async function (loanRefNo) {
+        const container = document.getElementById('reschedule-emi-container');
+        const tbody = document.getElementById('reschedule-emi-tbody');
+        const metaEl = document.getElementById('reschedule-meta');
+        const originalWrapper = document.getElementById('original-emi-wrapper');
+        const toggleBtn = document.getElementById('toggle-original-emi-btn');
+        if (!container || !tbody) return;
+
+        try {
+            const resp = await fetch(`{% url 'branch:api_loan_reschedule_emis' loan_ref_no='__REF__' %}`.replace('__REF__', encodeURIComponent(loanRefNo)));
+            if (!resp.ok) {
+                // No reschedule: hide reschedule section, show original table, hide toggle button
+                container.classList.add('hidden');
+                if (originalWrapper) originalWrapper.classList.remove('hidden');
+                if (toggleBtn) {
+                    toggleBtn.textContent = 'Hide';
+                    toggleBtn.classList.add('hidden');
+                }
+                return;
+            }
+            const data = await resp.json();
+            const emis = Array.isArray(data.emis) ? data.emis : [];
+            if (!emis.length) {
+                // No reschedule rows; hide container, show original table, hide toggle button
+                container.classList.add('hidden');
+                if (originalWrapper) originalWrapper.classList.remove('hidden');
+                if (toggleBtn) {
+                    toggleBtn.textContent = 'Hide';
+                    toggleBtn.classList.add('hidden');
+                }
+                return;
+            }
+
+            // Show reschedule container and meta, and hide original table by default
+            container.classList.remove('hidden');
+            if (originalWrapper) originalWrapper.classList.add('hidden');
+            if (toggleBtn) {
+                toggleBtn.classList.remove('hidden');
+                toggleBtn.textContent = 'Show';
+            }
+            if (metaEl && typeof data.reschedule_no !== 'undefined') {
+                metaEl.textContent = `Reschedule #${data.reschedule_no}`;
+            }
+
+            // Compute header totals for rescheduled EMIs
+            let totalEmi = 0;
+            let totalPrin = 0;
+            let totalInt = 0;
+            emis.forEach(emi => {
+                const toNum = v => {
+                    const n = typeof v === 'string' ? parseFloat(v) : (typeof v === 'number' ? v : 0);
+                    return Number.isFinite(n) ? n : 0;
+                };
+                totalEmi += toNum(emi.installment_amount);
+                totalPrin += toNum(emi.principal_amount);
+                totalInt += toNum(emi.interest_amount);
+            });
+
+            const fmt = (n) => `₹${Number(n).toFixed(2)}`;
+            if (totalEmiEl) totalEmiEl.textContent = fmt(totalEmi);
+            if (totalPrinEl) totalPrinEl.textContent = fmt(totalPrin);
+            if (totalIntEl) totalIntEl.textContent = fmt(totalInt);
+            tbody.innerHTML = emis.map(emi => `
+                <tr>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${formatDate(emi.installment_date)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.installment_amount)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.principal_amount)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.interest_amount)}</td>
+                </tr>
+            `).join('');
+        } catch (e) {
+            console.error('Failed to fetch reschedule emis', e);
+            container.classList.add('hidden');
+        }
+    }
+
+    // Toggle visibility of the original EMI schedule table
+    window.toggleOriginalEmiVisibility = function () {
+        const wrapper = document.getElementById('original-emi-wrapper');
+        const btn = document.getElementById('toggle-original-emi-btn');
+        if (!wrapper || !btn) return;
+        const isHidden = wrapper.classList.contains('hidden');
+        if (isHidden) {
+            wrapper.classList.remove('hidden');
+            btn.textContent = 'Hide';
+        } else {
+            wrapper.classList.add('hidden');
+            btn.textContent = 'Show';
+        }
+    }
               return; // done
             }
       
@@ -735,6 +762,60 @@
             }, 3000)
     });
 
+    function toggleOriginalEmiVisibility() {
+        const wrapper = document.getElementById('original-emi-wrapper');
+        const btn     = document.getElementById('toggle-original-emi-btn');
+        if (!wrapper || !btn) return;
+
+        const isHidden = wrapper.classList.contains('hidden');
+        if (isHidden) {
+            // Show original EMI content and set button to Hide
+            wrapper.classList.remove('hidden');
+            btn.textContent = 'Hide';
+        } else {
+            // Hide original EMI content but keep header + button visible with text Show
+            wrapper.classList.add('hidden');
+            btn.textContent = 'Show';
+        }
+    }
+
+    // Mark all original EMI rows as inactive/disabled once the loan is rescheduled
+    function markOriginalEmisAsInactive() {
+        const tbody = document.getElementById('emi-schedules-tbody');
+        if (!tbody) return;
+
+        tbody.querySelectorAll('tr[data-id]').forEach(tr => {
+            // Visually dim the row
+            tr.classList.add('opacity-60');
+
+            // Disable all buttons in the Actions column
+            const actionsCell = tr.querySelector('td:last-child');
+            if (actionsCell) {
+                actionsCell.querySelectorAll('button').forEach(btn => {
+                    btn.disabled = true;
+                    btn.classList.add('cursor-not-allowed', 'opacity-70');
+                    btn.onclick = null;
+                });
+            }
+
+            // Disable agent assignment controls in the Assign Agent column
+            const agentCell = tr.querySelector('td:nth-child(9)');
+            if (agentCell) {
+                const selectEl = agentCell.querySelector('select');
+                if (selectEl) {
+                    selectEl.disabled = true;
+                    selectEl.classList.add('bg-gray-100', 'text-gray-400', 'cursor-not-allowed');
+                }
+                const buttons = agentCell.querySelectorAll('button');
+                buttons.forEach(btn => {
+                    btn.disabled = true;
+                    btn.classList.add('opacity-70', 'cursor-not-allowed');
+                    btn.onclick = null;
+                });
+            }
+        });
+    }
+
     // Fetch EMI schedules for a specific loan
     async function fetchEmiSchedules(loanRefNo) {
         try {
@@ -809,7 +890,39 @@
                 });
             }
 
+            const schedulesArr = Array.isArray(data.schedules) ? data.schedules : [];
+            const hasUnpaid = schedulesArr.some(s => s.paid === false);
+            const computedOutstanding = schedulesArr
+                .filter(s => s.paid === false)
+                .reduce((sum, s) => {
+                    const emiAmt = Number(s.installment_amount || 0);
+                    const late = Number(s.late_fee || 0);
+                    return sum + (Number.isFinite(emiAmt) ? emiAmt : 0) + (Number.isFinite(late) ? late : 0);
+                }, 0);
+
+            const apiRemaining = Number(data.remaining_balance || 0);
+            const effectiveRemaining = computedOutstanding > 0 ? computedOutstanding : apiRemaining;
+
+            // Determine the previous (original) EMI amount from the first schedule row
+            const previousEmiAmount = schedulesArr.length > 0
+                ? Number(schedulesArr[0].installment_amount || 0)
+                : 0;
+
+            window.RESCHEDULE_META = {
+                remaining_balance: effectiveRemaining,
+                reschedule_count: Number(data.reschedule_count || 0),
+                last_installment_date: data.last_installment_date || null,
+                frequency: data.frequency || null,
+                has_unpaid: hasUnpaid,
+                outstanding_balance: effectiveRemaining,
+                previous_installment_amount: previousEmiAmount,
+            };
             
+            console.log('RESCHEDULE_META', window.RESCHEDULE_META);
+            
+            // Decidw/hide the Reschedule button
+            updateRescheduleButtonVisibility(window.RESCHEDULE_META);
+
             // ---- header total late fee, due late fee, received late fee ----//
             const totalEmiLatefee = new Map(
                 (data.schedules || [])
@@ -856,9 +969,53 @@
 
             renderEmiSchedules(loanRefNo, data.schedules, data.agent_list, data.agent_details);
 
+            // Also fetch any rescheduled EMI snapshot for this loan (latest only)
+            if (window.fetchRescheduleEmis) {
+                window.fetchRescheduleEmis(loanRefNo);
+            }
+
         } catch (error) {
             console.error('Error:', error);
             alert('An error occurred while fetching EMI schedules');
+        }
+    }
+
+    function updateRescheduleButtonVisibility(meta) {
+        const btn = document.getElementById('reschedule-btn');
+        if (!btn) return;
+
+        try {
+            console.log('updateRescheduleButtonVisibility input:', meta);
+            const remaining = Number(meta && meta.remaining_balance || 0);
+            const count = Number(meta && meta.reschedule_count || 0);
+            const lastDateStr = meta && meta.last_installment_date;
+            const hasUnpaid = !!(meta && meta.has_unpaid);
+
+            // Require at least a valid last installment date
+            if (!lastDateStr) {
+                btn.classList.add('hidden');
+                return;
+            }
+
+            const lastDate = new Date(lastDateStr);
+            const today = new Date();
+            // Normalize to date-only comparison
+            const todayDateOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+            const lastDateOnly = new Date(lastDate.getFullYear(), lastDate.getMonth(), lastDate.getDate());
+
+            const periodExpired = todayDateOnly > lastDateOnly;
+            const hasOutstanding = (remaining > 0) || hasUnpaid;
+            const underLimit = count < 3;
+
+            const canReschedule = periodExpired && hasOutstanding && underLimit;
+            if (canReschedule) {
+                btn.classList.remove('hidden');
+            } else {
+                btn.classList.add('hidden');
+            }
+        } catch (e) {
+            console.error('Failed to compute reschedule button visibility', e);
+            btn.classList.add('hidden');
         }
     }
 
@@ -3111,4 +3268,5 @@ function updateAgentAssignmentUI(emiId, agentName) {
 {% block extra_js %}
 <!-- <script src="{% static 'branch/js/emi-payment.js' %}"></script> -->
 <script src="{% static 'branch/js/emi-payment.js' %}?v=2"></script>
+<script src="{% static 'branch/js/rescedule/rescedule-submit.js' %}"></script>
 {% endblock %}

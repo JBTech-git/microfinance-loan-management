@@ -47,6 +47,8 @@ from .views import (
     ### for repayment ###
     RepaymentView,
     EmiStatementAPIView,
+    LoanRescheduleAPIView,
+    LoanRescheduleEmiListAPIView,
     EmiScheduleView,
     upcomingEMIView,
     upcomingEMIAPIView,
@@ -199,6 +201,8 @@ urlpatterns +=[
     path('emi-schedule/', EmiScheduleView.as_view(), name='emi_schedule'),
     path('api/paid-emi-scedule/', GetEmiScedulePaidDataAPI.as_view(), name='api_paid_emi_scedule'),
     path('api/emi-statement/', EmiStatementAPIView.as_view(), name='api_emi_statement'),
+    path('api/loan-reschedule/<str:loan_ref_no>/', LoanRescheduleAPIView.as_view(), name='api_loan_reschedule'),
+    path('api/loan-reschedule-emis/<str:loan_ref_no>/', LoanRescheduleEmiListAPIView.as_view(), name='api_loan_reschedule_emis'),
     path('upcoming-emi/', upcomingEMIView.as_view(), name='upcoming_emi_payment'),
     path('api/upcoming-emi/', upcomingEMIAPIView.as_view(), name='api_upcoming_emi'),
     path('api/assign-agent-to-emi/', AssignAgentToEMI.as_view(), name='assign_agent_to_emi'),

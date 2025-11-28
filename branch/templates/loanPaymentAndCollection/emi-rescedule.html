@@ -1,0 +1,309 @@
+                <!-- Rescheduled EMI Table (if any) -->
+                <div id="reschedule-emi-container" class="mb-6 hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-md font-semibold text-gray-800">Rescheduled EMI Schedule</h3>
+                        <span id="reschedule-meta" class="text-xs text-gray-500"></span>
+                    </div>
+                    <!-- Reschedule header totals (same design as original header) -->
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <div>
+                                <h3 class="text-sm text-gray-600 font-semibold">Total Amount: <span
+                                        class="text-lg text-blue-700 font-bold" id="reschedule-total-emi-amount">0.00</span></h3>
+                            </div>
+                            <div>
+                                <div class="flex gap-2">
+                                    <h3 class="text-xs text-gray-600 font-semibold">Received: <span
+                                        class="text-sm text-green-600 font-semibold" id="reschedule-collected-emi-amount"> 0.00</span></h3>
+                                    <h3 class="text-xs text-gray-600 font-semibold">Due: <span
+                                            class="text-sm text-red-600 font-semibold" id="reschedule-remaining-emi-amount"> 0.00</span></h3>
+                                    <h3 class="text-xs text-gray-600 font-semibold">Excess: <span
+                                            class="text-sm text-blue-600 font-semibold" id="reschedule-excess-emi-amount"> 0.00</span></h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div>
+                                <h3 class="text-sm text-gray-600 font-semibold">Principal Amount: <span
+                                        class="text-lg text-blue-700 font-bold" id="reschedule-total-principal-amount">0.00</span></h3>
+                            </div>
+                            <div>
+                                <div class="flex gap-2">
+                                    <h3 class="text-xs text-gray-600 font-semibold">Received: <span
+                                        class="text-sm text-green-600 font-semibold" id="reschedule-collected-principal-amount">0.00</span></h3>
+                                    <h3 class="text-xs text-gray-600 font-semibold">Due: <span
+                                            class="text-sm text-red-600 font-semibold" id="reschedule-remaining-principal-amount">0.00</span></h3>
+                                    <h3 class="text-xs text-gray-600 font-semibold">Excess: <span
+                                            class="text-sm text-blue-600 font-semibold" id="reschedule-excess-emi-principal"> 0.00</span></h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div>
+                                <h3 class="text-sm text-gray-600 font-semibold">Interest Amount: <span
+                                        class="text-lg text-blue-700 font-bold" id="reschedule-total-interest-amount">0.00</span></h3>
+                            </div>
+                            <div>
+                                <div class="flex gap-2">
+                                    <h3 class="text-xs text-gray-600 font-semibold">Received: <span
+                                        class="text-sm text-green-600 font-semibold" id="reschedule-collected-interest-amount">0.00</span></h3>
+                                    <h3 class="text-xs text-gray-600 font-semibold">Due: <span
+                                            class="text-sm text-red-600 font-semibold" id="reschedule-remaining-interest-amount">0.00</span></h3>
+                                    <h3 class="text-xs text-gray-600 font-semibold">Excess: <span
+                                            class="text-sm text-blue-600 font-semibold" id="reschedule-excess-emi-interest"> 0.00</span></h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div>
+                                <h3 class="text-sm text-gray-600 font-semibold flex items-center gap-1">Total Collected: <span
+                                        class="text-lg text-blue-700 font-bold" id="reschedule-total-collected-amount"> 0.00</span></h3>
+                            </div>
+                            <div>
+                                <div class="flex gap-2">
+                                    <h3 class="text-xs text-gray-600 font-semibold">Total Late Fee: <span
+                                        class="text-sm text-green-600 font-semibold" id="reschedule-total-late-fee-amount">0.00</span></h3>
+                                    <h3 class="text-xs text-gray-600 font-semibold">Due: <span
+                                            class="text-sm text-red-600 font-semibold" id="reschedule-due-late-fee-amount">0.00</span></h3>
+                                    <h3 class="text-xs text-gray-600 font-semibold">Received: <span
+                                            class="text-sm text-blue-600 font-semibold" id="reschedule-received-late-fee-amount">0.00</span></h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto bg-white rounded-lg shadow">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Installment Date</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">EMI Amount</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Principal</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Interest</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Overdue Days</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Late Fee</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Paid Date</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assign Agent</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reschedule-emi-tbody" class="bg-white divide-y divide-gray-200">
+                                <tr>
+                                    <td colspan="10" class="px-6 py-4 text-center text-gray-500">
+                                        No reschedule EMI data
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <hr class="my-6" />
+                </div>
+
+                <!-- Reschedule Loan Modal -->
+                <div id="reschedule-modal" class="fixed inset-0 z-9999 hidden">
+                    <div class="absolute inset-0 bg-black/50" onclick="closeRescheduleModal()"></div>
+                    <div id="reschedule-panel" class="absolute w-[480px] rounded-lg bg-white p-6 shadow-xl border border-gray-200">
+                      <h3 class="text-lg font-semibold text-gray-800 mb-4">Reschedule Loan</h3>
+
+                      <div class="space-y-4">
+                        <div class="grid grid-cols-1 gap-4">
+                          <div>
+                            <label class="block text-sm font-medium text-gray-700">Outstanding Balance</label>
+                            <input id="reschedule-outstanding" type="number" step="1" readonly
+                                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
+                          </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                          <div>
+                            <label class="block text-sm font-medium text-gray-700">Penalty Interest Rate (%)</label>
+                            <input id="reschedule-penalty-rate" type="number" step="1" value=""
+                                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                          </div>
+                          <div>
+                            <label class="block text-sm font-medium text-gray-700">Reschedule Period (Days)</label>
+                            <input id="reschedule-period" type="number" value=""
+                                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                          </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                          <div>
+                            <label class="block text-sm font-medium text-gray-700">Penalty Amount</label>
+                            <input id="reschedule-penalty-amount" type="number" step="1" readonly
+                                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
+                          </div>
+                          <div>
+                            <label class="block text-sm font-medium text-gray-700">New Installment Count</label>
+                            <input id="reschedule-emi-count" type="number" step="1" readonly
+                                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
+                          </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                          <div>
+                            <label class="block text-sm font-medium text-gray-700">New Total Balance</label>
+                            <input id="reschedule-new-balance" type="number" step="1" readonly
+                                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
+                          </div>
+                          <div>
+                            <label class="block text-sm font-medium text-gray-700">New Installment Amount</label>
+                            <input id="reschedule-new-installment" type="number" step="1" readonly
+                                   class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm bg-gray-50">
+                          </div>
+                        </div>
+
+                        <div>
+                          <label class="block text-sm font-medium text-gray-700">Remarks</label>
+                          <textarea id="reschedule-remarks" rows="2"
+                                    class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                                    placeholder="Optional remarks for rescheduling"></textarea>
+                        </div>
+
+                        <div id="reschedule-error" class="hidden text-sm text-red-600 bg-red-50 p-3 rounded"></div>
+                      </div>
+
+                      <div class="mt-6 flex justify-between">
+                        <button type="button"
+                                class="px-4 py-2 rounded border border-gray-300 text-sm text-gray-700 hover:bg-gray-50"
+                                onclick="closeRescheduleModal()">Cancel</button>
+                        <button id="reschedule-confirm-btn" type="button"
+                                class="px-4 py-2 rounded bg-orange-600 text-sm text-white hover:bg-orange-700 disabled:opacity-50"
+                                onclick="handleRescheduleConfirm()">Reschedule Loan</button>
+                      </div>
+                    </div>
+                  </div>
+
+                <script>
+                // Global helper to fetch and render rescheduled EMIs for a loan
+                async function fetchRescheduleEmis(loanRefNo) {
+                    const container = document.getElementById('reschedule-emi-container');
+                    const tbody = document.getElementById('reschedule-emi-tbody');
+                    const metaEl = document.getElementById('reschedule-meta');
+                    const originalWrapper = document.getElementById('original-emi-wrapper');
+                    const toggleBtn = document.getElementById('toggle-original-emi-btn');
+
+                    // Reschedule header elements (same layout as original header)
+                    const totalEmiEl      = document.getElementById('reschedule-total-emi-amount');
+                    const collectedEmiEl  = document.getElementById('reschedule-collected-emi-amount');
+                    const remainingEmiEl  = document.getElementById('reschedule-remaining-emi-amount');
+                    const excessEmiEl     = document.getElementById('reschedule-excess-emi-amount');
+
+                    const totalPrinEl     = document.getElementById('reschedule-total-principal-amount');
+                    const collectedPrinEl = document.getElementById('reschedule-collected-principal-amount');
+                    const remainingPrinEl = document.getElementById('reschedule-remaining-principal-amount');
+                    const excessPrinEl    = document.getElementById('reschedule-excess-emi-principal');
+
+                    const totalIntEl      = document.getElementById('reschedule-total-interest-amount');
+                    const collectedIntEl  = document.getElementById('reschedule-collected-interest-amount');
+                    const remainingIntEl  = document.getElementById('reschedule-remaining-interest-amount');
+                    const excessIntEl     = document.getElementById('reschedule-excess-emi-interest');
+
+                    const totalCollectedEl = document.getElementById('reschedule-total-collected-amount');
+                    const totalLateFeeEl   = document.getElementById('reschedule-total-late-fee-amount');
+                    const dueLateFeeEl     = document.getElementById('reschedule-due-late-fee-amount');
+                    const receivedLateFeeEl= document.getElementById('reschedule-received-late-fee-amount');
+                    if (!container || !tbody) return;
+
+                    try {
+                        const resp = await fetch(`{% url 'branch:api_loan_reschedule_emis' loan_ref_no='__REF__' %}`.replace('__REF__', encodeURIComponent(loanRefNo)));
+                        if (!resp.ok) {
+                            // No reschedule: hide reschedule section, show original table, hide toggle button
+                            container.classList.add('hidden');
+                            if (originalWrapper) originalWrapper.classList.remove('hidden');
+                            if (toggleBtn) {
+                                toggleBtn.textContent = 'Hide';
+                                toggleBtn.classList.add('hidden');
+                            }
+                            return;
+                        }
+                        const data = await resp.json();
+                        const emis = Array.isArray(data.emis) ? data.emis : [];
+                        if (!emis.length) {
+                            // No reschedule rows; hide container, show original table, hide toggle button
+                            container.classList.add('hidden');
+                            if (originalWrapper) originalWrapper.classList.remove('hidden');
+                            if (toggleBtn) {
+                                toggleBtn.textContent = 'Hide';
+                                toggleBtn.classList.add('hidden');
+                            }
+                            return;
+                        }
+
+                        // Show reschedule container and meta, and hide original table by default
+                        container.classList.remove('hidden');
+                        if (originalWrapper) originalWrapper.classList.add('hidden');
+                        if (toggleBtn) {
+                            toggleBtn.classList.remove('hidden');
+                            toggleBtn.textContent = 'Show';
+                        }
+                        if (metaEl && typeof data.reschedule_no !== 'undefined') {
+                            metaEl.textContent = `Reschedule #${data.reschedule_no}`;
+                        }
+
+                        // ---- Populate reschedule header from backend data (LoanRescheduleLog + LoanEMIReschedule) ---- //
+                        const fmt = (n) => `₹${parseFloat(n).toFixed(2)}`;
+
+                        // Totals from LoanEMIReschedule aggregate
+                        const totals = data.totals || {};
+                        const totalEmi     = parseFloat(totals.total_installment_amount || 0) || 0;
+                        const totalPrin    = parseFloat(totals.total_principal_amount || 0) || 0;
+                        const totalInt     = parseFloat(totals.total_interest_amount || 0) || 0;
+
+                        if (totalEmiEl)     totalEmiEl.textContent     = fmt(totalEmi);
+                        if (collectedEmiEl) collectedEmiEl.textContent = fmt(0);
+                        if (remainingEmiEl) remainingEmiEl.textContent = fmt(totalEmi);
+                        if (excessEmiEl)    excessEmiEl.textContent    = fmt(0);
+
+                        if (totalPrinEl)     totalPrinEl.textContent     = fmt(totalPrin);
+                        if (collectedPrinEl) collectedPrinEl.textContent = fmt(0);
+                        if (remainingPrinEl) remainingPrinEl.textContent = fmt(totalPrin);
+                        if (excessPrinEl)    excessPrinEl.textContent    = fmt(0);
+
+                        if (totalIntEl)     totalIntEl.textContent     = fmt(totalInt);
+                        if (collectedIntEl) collectedIntEl.textContent = fmt(0);
+                        if (remainingIntEl) remainingIntEl.textContent = fmt(totalInt);
+                        if (excessIntEl)    excessIntEl.textContent    = fmt(0);
+
+                        // For now, treat reschedule plan as not yet collected and without late fee
+                        if (totalCollectedEl)  totalCollectedEl.textContent  = '0.00';
+                        if (totalLateFeeEl)    totalLateFeeEl.textContent    = fmt(0);
+                        if (dueLateFeeEl)      dueLateFeeEl.textContent      = fmt(0);
+                        if (receivedLateFeeEl) receivedLateFeeEl.textContent = fmt(0);
+
+                        // ---------------------------------------------------------------------- //
+                        tbody.innerHTML = emis.map(emi => `
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${formatDate(emi.installment_date)}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.installment_amount)}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.principal_amount)}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.interest_amount)}</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-50 text-blue-800">
+                                        Planned
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">-</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">-</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">-</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">-</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-400">
+                                    <button type="button" class="px-3 py-1 text-xs rounded bg-gray-100 text-gray-400 cursor-not-allowed" disabled>
+                                        No Actions
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join('');
+
+                        // Mark all original EMI rows as inactive/disabled for this rescheduled loan
+                        if (typeof markOriginalEmisAsInactive === 'function') {
+                            markOriginalEmisAsInactive();
+                        }
+                    } catch (e) {
+                        console.error('Failed to fetch reschedule emis', e);
+                        container.classList.add('hidden');
+                        if (originalWrapper) originalWrapper.classList.remove('hidden');
+                        if (toggleBtn) toggleBtn.textContent = 'Hide';
+                    }
+                }
+                </script>
