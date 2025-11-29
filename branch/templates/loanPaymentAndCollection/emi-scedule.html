@@ -3180,67 +3180,131 @@ function updateAgentAssignmentUI(emiId, agentName) {
                 assignBtn.disabled = true;
                 assignBtn.textContent = 'Assigning...';
             }
-            
-            // Get all EMI schedules for current loan
-            const response = await fetch(`{% url 'branch:api_emi_statement' %}?loan_ref_no=${window.loanRefNo}`);
-            const data = await response.json();
-            
-            if (!data.schedules || !Array.isArray(data.schedules)) {
-                throw new Error('Invalid EMI data received');
+
+            // 1) Try to load rescheduled EMIs for this loan
+            let isRescheduled = false;
+            let rescheduleEmis = [];
+            try {
+                const resResp = await fetch(`{% url 'branch:api_loan_reschedule_emis' loan_ref_no='__REF__' %}`.replace('__REF__', encodeURIComponent(window.loanRefNo)));
+                if (resResp.ok) {
+                    const resData = await resResp.json().catch(() => ({}));
+                    if (Array.isArray(resData.emis) && resData.emis.length > 0) {
+                        isRescheduled = true;
+                        rescheduleEmis = resData.emis;
+                    }
+                }
+            } catch (e) {
+                console.warn('Failed to check rescheduled EMIs; falling back to original EMIs', e);
             }
-            
-            // Assign agent to each EMI
+
             let successCount = 0;
             let failCount = 0;
-            const totalEmis = data.schedules.length;
-            
-            for (const schedule of data.schedules) {
-                try {
-                    // Skip if EMI is already paid or collected
-                    if (schedule.paid) {
-                        continue;
-                    }
-                    
-                    // Check if EMI is collected (but not verified)
-                    const emiStatus = window.EMI_STATUS_BY_ID?.get(String(schedule.id));
-                    if (emiStatus === 'collected') {
-                        continue;
-                    }
-                    
-                    // Call existing assign API for each EMI
-                    const assignResponse = await fetch(window.EMI_PAYMENT_CONFIG.assignAgentUrl, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRFToken': getCSRFToken()
-                        },
-                        body: JSON.stringify({
-                            loan_ref_no: window.loanRefNo,
-                            schedule_id: String(schedule.id),
-                            agent_id: selectedAgentId
-                        })
-                    });
-                    
-                    if (assignResponse.ok) {
-                        successCount++;
-                    } else {
+
+            if (isRescheduled) {
+                // 2A) Bulk assign for RESCHEDULED EMIs using the dedicated API
+                const totalEmis = rescheduleEmis.length;
+
+                for (const emi of rescheduleEmis) {
+                    try {
+                        if (emi.paid) {
+                            continue;
+                        }
+
+                        if (emi.collection_status === 'collected') {
+                            continue;
+                        }
+
+                        const assignResponse = await fetch('/branch/api/assign-agent-to-reschedule-emi/', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': getCSRFToken(),
+                            },
+                            body: JSON.stringify({
+                                loan_ref_no: window.loanRefNo,
+                                reschedule_emi_id: String(emi.id),
+                                agent_id: selectedAgentId,
+                            }),
+                        });
+
+                        if (assignResponse.ok) {
+                            successCount++;
+                        } else {
+                            failCount++;
+                        }
+                    } catch (error) {
+                        console.error(`Failed to assign agent to rescheduled EMI ${emi.id}:`, error);
                         failCount++;
                     }
-                } catch (error) {
-                    console.error(`Failed to assign agent to EMI ${schedule.id}:`, error);
-                    failCount++;
                 }
-            }
-        
-            // Show results
-            if (successCount === totalEmis) {
-                const message = `Successfully assigned agent to all ${totalEmis} EMIs`;
-                window.showToast ? showToast(message, 'success') : alert(message);
-            } else if (successCount > 0) {
-                const message = `Assigned agent to ${successCount}/${totalEmis} EMIs (${failCount} failed)`;
-                window.showToast ? showToast(message, 'success') : alert(message);
+
+                if (successCount === totalEmis) {
+                    const message = `Successfully assigned agent to all ${totalEmis} rescheduled EMIs`;
+                    window.showToast ? showToast(message, 'success') : alert(message);
+                } else if (successCount > 0) {
+                    const message = `Assigned agent to ${successCount}/${totalEmis} rescheduled EMIs (${failCount} failed)`;
+                    window.showToast ? showToast(message, 'success') : alert(message);
+                } else {
+                    throw new Error('Failed to assign agent to any rescheduled EMIs');
+                }
             } else {
-                throw new Error(`Failed to assign agent to any EMIs`);
+                // 2B) No reschedule: fallback to ORIGINAL EMI bulk-assign behavior
+                const response = await fetch(`{% url 'branch:api_emi_statement' %}?loan_ref_no=${window.loanRefNo}`);
+                const data = await response.json();
+
+                if (!data.schedules || !Array.isArray(data.schedules)) {
+                    throw new Error('Invalid EMI data received');
+                }
+
+                const totalEmis = data.schedules.length;
+
+                for (const schedule of data.schedules) {
+                    try {
+                        // Skip if EMI is already paid or collected
+                        if (schedule.paid) {
+                            continue;
+                        }
+
+                        // Check if EMI is collected (but not verified)
+                        const emiStatus = window.EMI_STATUS_BY_ID?.get(String(schedule.id));
+                        if (emiStatus === 'collected') {
+                            continue;
+                        }
+
+                        // Call existing assign API for each EMI
+                        const assignResponse = await fetch(window.EMI_PAYMENT_CONFIG.assignAgentUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': getCSRFToken()
+                            },
+                            body: JSON.stringify({
+                                loan_ref_no: window.loanRefNo,
+                                schedule_id: String(schedule.id),
+                                agent_id: selectedAgentId
+                            })
+                        });
+
+                        if (assignResponse.ok) {
+                            successCount++;
+                        } else {
+                            failCount++;
+                        }
+                    } catch (error) {
+                        console.error(`Failed to assign agent to EMI ${schedule.id}:`, error);
+                        failCount++;
+                    }
+                }
+
+                if (successCount === totalEmis) {
+                    const message = `Successfully assigned agent to all ${totalEmis} EMIs`;
+                    window.showToast ? showToast(message, 'success') : alert(message);
+                } else if (successCount > 0) {
+                    const message = `Assigned agent to ${successCount}/${totalEmis} EMIs (${failCount} failed)`;
+                    window.showToast ? showToast(message, 'success') : alert(message);
+                } else {
+                    throw new Error('Failed to assign agent to any EMIs');
+                }
             }
             
             // Refresh the page to show updated assignments

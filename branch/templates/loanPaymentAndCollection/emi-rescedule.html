@@ -272,28 +272,77 @@
                         if (receivedLateFeeEl) receivedLateFeeEl.textContent = fmt(0);
 
                         // ---------------------------------------------------------------------- //
-                        tbody.innerHTML = emis.map(emi => `
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${formatDate(emi.installment_date)}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.installment_amount)}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.principal_amount)}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.interest_amount)}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-50 text-blue-800">
-                                        Planned
-                                    </span>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">-</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">-</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">-</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">-</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-400">
+                        // Determine the first unpaid rescheduled EMI index (only this one is actionable)
+                        const firstUnpaidIndex = emis.findIndex(e => !e.paid);
+
+                        tbody.innerHTML = emis.map((emi, index) => {
+                            const isPaid = !!emi.paid;
+                            const isOverdue = !!emi.is_overdue;
+                            const overdueDays = Number(emi.overdue_days || 0);
+                            const lateFee = parseFloat(emi.late_fee || 0) || 0;
+
+                            const statusBadge = isPaid
+                                ? '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-50 text-green-800">Paid</span>'
+                                : '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-50 text-yellow-800">Current</span>';
+
+                            const overdueText = isOverdue
+                                ? `${overdueDays} day(s)`
+                                : '-';
+
+                            const paidDateText = emi.paid_date ? formatDate(emi.paid_date) : '-';
+
+                            let actionsHtml = '';
+                            if (isPaid) {
+                                actionsHtml = `
                                     <button type="button" class="px-3 py-1 text-xs rounded bg-gray-100 text-gray-400 cursor-not-allowed" disabled>
-                                        No Actions
+                                        Paid
                                     </button>
-                                </td>
-                            </tr>
-                        `).join('');
+                                `;
+                            } else if (index !== firstUnpaidIndex || firstUnpaidIndex === -1) {
+                                // Future EMIs stay locked until previous one is received
+                                actionsHtml = `
+                                    <button type="button" class="px-3 py-1 text-xs rounded bg-gray-100 text-gray-400 cursor-not-allowed" disabled>
+                                        Locked
+                                    </button>
+                                `;
+                            } else {
+                                // This is the first unpaid EMI: either already collected or new
+                                if (emi.collection_status === 'collected') {
+                                    actionsHtml = `
+                                        <button
+                                            type="button"
+                                            class="px-3 py-1 text-xs rounded bg-emerald-600 text-white hover:bg-emerald-700"
+                                            onclick="receiveRescheduleEmi('${loanRefNo}', ${emi.id}, this)">
+                                            Receive
+                                        </button>
+                                    `;
+                                } else {
+                                    actionsHtml = `
+                                        <button
+                                            type="button"
+                                            class="px-3 py-1 text-xs rounded bg-blue-600 text-white hover:bg-blue-700"
+                                            onclick="recordReschedulePayment('${loanRefNo}', ${emi.id}, this)">
+                                            Collect
+                                        </button>
+                                    `;
+                                }
+                            }
+
+                            return `
+                                <tr data-res-emi-id="${emi.id}">
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${formatDate(emi.installment_date)}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.installment_amount)}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.principal_amount)}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.interest_amount)}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">${statusBadge}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${overdueText}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${lateFee ? fmt(lateFee) : '-'}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${paidDateText}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">-</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-400">${actionsHtml}</td>
+                                </tr>
+                            `;
+                        }).join('');
 
                         // Mark all original EMI rows as inactive/disabled for this rescheduled loan
                         if (typeof markOriginalEmisAsInactive === 'function') {
@@ -304,6 +353,275 @@
                         container.classList.add('hidden');
                         if (originalWrapper) originalWrapper.classList.remove('hidden');
                         if (toggleBtn) toggleBtn.textContent = 'Hide';
+                    }
+                }
+
+                // Assign an AGENT to a RESCHEDULED EMI (per-row dropdown)
+                async function assignAgentToRescheduleEmi(loanRefNo, rescheduleEmiId, selectEl) {
+                    if (!rescheduleEmiId || !selectEl) return;
+
+                    const agentId = selectEl.value;
+                    if (!agentId) {
+                        return;
+                    }
+
+                    const originalDisabled = selectEl.disabled;
+                    selectEl.disabled = true;
+
+                    try {
+                        const res = await fetch('/branch/api/assign-agent-to-reschedule-emi/', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': getCSRFToken(),
+                            },
+                            body: JSON.stringify({
+                                loan_ref_no: loanRefNo,
+                                reschedule_emi_id: String(rescheduleEmiId),
+                                agent_id: agentId,
+                            }),
+                        });
+
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            const msg = data.detail || data.message || 'Failed to assign agent to rescheduled EMI';
+                            throw new Error(msg);
+                        }
+
+                        const agentName = data.assigned_agent_name || (selectEl.options[selectEl.selectedIndex]?.textContent || 'Assigned');
+
+                        // Replace dropdown with plain text showing assigned agent
+                        const cell = selectEl.closest('td');
+                        if (cell) {
+                            cell.textContent = agentName;
+                        }
+
+                        if (window.showToast) {
+                            const toastMsg = data.message || 'Agent assigned successfully to rescheduled EMI';
+                            showToast(toastMsg, 'success');
+                        }
+                    } catch (err) {
+                        console.error('Failed to assign agent to rescheduled EMI', err);
+                        if (window.showToast) {
+                            showToast(err.message || 'Failed to assign agent to rescheduled EMI', 'error');
+                        } else {
+                            alert(err.message || 'Failed to assign agent to rescheduled EMI');
+                        }
+                        selectEl.disabled = originalDisabled;
+                    }
+                }
+
+                // Receive (verify) a collected RESCHEDULED EMI
+                async function receiveRescheduleEmi(loanRefNo, rescheduleEmiId, btn) {
+                    if (!rescheduleEmiId) return;
+
+                    const originalLabel = btn ? btn.textContent : '';
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.textContent = 'Receiving...';
+                    }
+
+                    try {
+                        const payload = {};
+                        // If the main page exposes remaining data (like original flow), forward it
+                        if (window.REMAINING_EMI_DATA) {
+                            if (window.REMAINING_EMI_DATA.remaining_balance != null) {
+                                payload.remaining_balance = window.REMAINING_EMI_DATA.remaining_balance;
+                            }
+                            if (window.REMAINING_EMI_DATA.remaining_principal != null) {
+                                payload.remaining_principal = window.REMAINING_EMI_DATA.remaining_principal;
+                            }
+                            if (window.REMAINING_EMI_DATA.remaining_interest != null) {
+                                payload.remaining_interest = window.REMAINING_EMI_DATA.remaining_interest;
+                            }
+                        }
+
+                        const res = await fetch(`/branch/api/reschedule-emi-receive/${encodeURIComponent(rescheduleEmiId)}/`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': getCSRFToken(),
+                            },
+                            body: JSON.stringify(payload),
+                        });
+
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok || !data.success) {
+                            const msg = data.message || data.detail || 'Failed to receive rescheduled EMI';
+                            throw new Error(msg);
+                        }
+
+                        // Update row UI to Paid
+                        const row = document.querySelector(`#reschedule-emi-tbody tr[data-res-emi-id="${rescheduleEmiId}"]`);
+                        if (row) {
+                            const tds = row.querySelectorAll('td');
+                            // Status badge cell
+                            if (tds[4]) {
+                                tds[4].innerHTML = '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-50 text-green-800">Paid</span>';
+                            }
+                            // Paid date cell
+                            if (tds[7]) {
+                                const paidDate = data.paid_date || null;
+                                tds[7].textContent = paidDate ? paidDate : '-';
+                            }
+                            // Actions cell -> Paid
+                            if (tds[9]) {
+                                tds[9].innerHTML = '<button type="button" class="px-3 py-1 text-xs rounded bg-gray-100 text-gray-400 cursor-not-allowed" disabled>Paid</button>';
+                            }
+                        }
+
+                        // Enable the next unpaid rescheduled EMI (sequential flow)
+                        const rows = Array.from(document.querySelectorAll('#reschedule-emi-tbody tr[data-res-emi-id]'));
+                        const currentIndex = rows.findIndex(r => r.getAttribute('data-res-emi-id') === String(rescheduleEmiId));
+                        if (currentIndex !== -1) {
+                            for (let i = currentIndex + 1; i < rows.length; i++) {
+                                const r = rows[i];
+                                const cells = r.querySelectorAll('td');
+                                const statusCell = cells[4];
+                                const actionsCell = cells[9];
+                                if (!statusCell || !actionsCell) continue;
+
+                                const isAlreadyPaid = statusCell.textContent.includes('Paid');
+                                if (isAlreadyPaid) {
+                                    continue;
+                                }
+
+                                const btnNext = actionsCell.querySelector('button');
+                                if (!btnNext) continue;
+
+                                // Turn next row's button into active Collect
+                                btnNext.disabled = false;
+                                btnNext.textContent = 'Collect';
+                                btnNext.classList.remove('bg-gray-100', 'text-gray-400', 'cursor-not-allowed');
+                                btnNext.classList.add('bg-blue-600', 'text-white', 'hover:bg-blue-700');
+
+                                const nextId = r.getAttribute('data-res-emi-id');
+                                btnNext.onclick = function () {
+                                    recordReschedulePayment(loanRefNo, Number(nextId), btnNext);
+                                };
+                                break;
+                            }
+                        }
+
+                        if (window.showToast) {
+                            showToast('Rescheduled EMI received successfully.', 'success');
+                        }
+                    } catch (err) {
+                        console.error('Failed to receive rescheduled EMI', err);
+                        if (window.showToast) {
+                            showToast(err.message || 'Failed to receive rescheduled EMI', 'error');
+                        } else {
+                            alert(err.message || 'Failed to receive rescheduled EMI');
+                        }
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.textContent = originalLabel || 'Receive';
+                        }
+                    }
+                }
+
+                // Collect a RESCHEDULED EMI from branch side
+                async function recordReschedulePayment(loanRefNo, rescheduleEmiId, btn) {
+                    if (!rescheduleEmiId) return;
+
+                    const row = document.querySelector(`#reschedule-emi-tbody tr[data-res-emi-id="${rescheduleEmiId}"]`);
+                    const tds = row ? row.querySelectorAll('td') : [];
+                    const emiAmount = parseFloat((tds[1]?.textContent || '0').replace(/[^0-9.]/g, '')) || 0;
+                    const principal = parseFloat((tds[2]?.textContent || '0').replace(/[^0-9.]/g, '')) || 0;
+                    const interest = parseFloat((tds[3]?.textContent || '0').replace(/[^0-9.]/g, '')) || 0;
+
+                    if (!emiAmount) {
+                        alert('Invalid EMI amount for this rescheduled EMI.');
+                        return;
+                    }
+
+                    const originalLabel = btn ? btn.textContent : '';
+
+                    // Ask user for collected amount
+                    const proceedWithAmount = (amountVal) => {
+                        const amount = parseFloat(amountVal);
+                        if (!Number.isFinite(amount) || amount <= 0) {
+                            window.showToast && showToast('Please enter a valid collected amount greater than 0.', 'error');
+                            return;
+                        }
+
+                        // Simple proportional split principal/interest based on schedule amounts
+                        const fullInstallments = Math.floor(amount / emiAmount);
+                        const balance = amount % emiAmount;
+                        const fullPrincipal = fullInstallments * principal;
+                        const fullInterest = fullInstallments * interest;
+                        const balancePrincipal = balance * (principal / emiAmount);
+                        const balanceInterest = balance * (interest / emiAmount);
+                        const totalPrincipal = +(fullPrincipal + balancePrincipal).toFixed(2);
+                        const totalInterest = +(fullInterest + balanceInterest).toFixed(2);
+
+                        if (btn) {
+                            btn.disabled = true;
+                            btn.textContent = 'Collecting...';
+                        }
+
+                        fetch('/branch/api/reschedule-emi-collect/', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': getCSRFToken(),
+                            },
+                            body: JSON.stringify({
+                                reschedule_emi_id: rescheduleEmiId,
+                                loan_ref_no: loanRefNo,
+                                amount_received: amount,
+                                principal_received: totalPrincipal,
+                                interest_received: totalInterest,
+                                payment_mode: 'Cash',
+                            }),
+                        })
+                        .then(async (res) => {
+                            const data = await res.json().catch(() => ({}));
+                            if (!res.ok || !data.success) {
+                                const msg = data.message || data.detail || 'Failed to collect rescheduled EMI';
+                                throw new Error(msg);
+                            }
+
+                            // Switch button to Receive state
+                            if (btn) {
+                                btn.disabled = false;
+                                btn.textContent = 'Receive';
+                                btn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                                btn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+                                btn.onclick = function() {
+                                    receiveRescheduleEmi(loanRefNo, rescheduleEmiId, btn);
+                                };
+                            }
+
+                            if (window.showToast) {
+                                showToast('Rescheduled EMI collected successfully. Please click Receive to verify.', 'success');
+                            }
+                        })
+                        .catch((err) => {
+                            console.error('Failed to collect rescheduled EMI', err);
+                            if (window.showToast) {
+                                showToast(err.message || 'Failed to collect rescheduled EMI', 'error');
+                            } else {
+                                alert(err.message || 'Failed to collect rescheduled EMI');
+                            }
+                            if (btn) {
+                                btn.disabled = false;
+                                btn.textContent = originalLabel || 'Collect';
+                            }
+                        });
+                    };
+
+                    // Prefer the shared openConfirm modal if available
+                    if (typeof openConfirm === 'function') {
+                        openConfirm('Confirm to mark this RESCHEDULED EMI as collected?', (confirmAmount) => {
+                            proceedWithAmount(confirmAmount);
+                        });
+                    } else {
+                        const input = prompt('Enter collected amount for this RESCHEDULED EMI:', emiAmount.toFixed(2));
+                        if (input === null) {
+                            return; // cancelled
+                        }
+                        proceedWithAmount(input);
                     }
                 }
                 </script>

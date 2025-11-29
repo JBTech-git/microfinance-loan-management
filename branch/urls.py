@@ -53,6 +53,7 @@ from .views import (
     upcomingEMIView,
     upcomingEMIAPIView,
     AssignAgentToEMI,
+    AssignAgentToRescheduleEMI,
     UnassignAgentFromEMI,
     DueEmiView,
     DueEmiAPIView,
@@ -60,6 +61,8 @@ from .views import (
     OverDueEmiAPIView,
     ### for EMI ###
     receiveEmiDetailAPI,
+    receiveRescheduleEmiDetailAPI,
+    RescheduleEmiCollectedAPIView,
     GetEmiScedulePaidDataAPI,
     LoanRemainingAPI,
     loanPaidEmiCollectedAPI,
@@ -206,6 +209,7 @@ urlpatterns +=[
     path('upcoming-emi/', upcomingEMIView.as_view(), name='upcoming_emi_payment'),
     path('api/upcoming-emi/', upcomingEMIAPIView.as_view(), name='api_upcoming_emi'),
     path('api/assign-agent-to-emi/', AssignAgentToEMI.as_view(), name='assign_agent_to_emi'),
+    path('api/assign-agent-to-reschedule-emi/', AssignAgentToRescheduleEMI.as_view(), name='assign_agent_to_reschedule_emi'),
     path('api/unassign-agent-from-emi/<int:emi_id>/', UnassignAgentFromEMI.as_view(), name='unassign_agent_from_emi'),
     path('due-emi/', DueEmiView.as_view(), name='due_emi_view'),
     path('api/due-emi/', DueEmiAPIView.as_view(), name='api_due_emi_view'),
@@ -218,9 +222,11 @@ urlpatterns +=[
 # emi collect detail #
 urlpatterns +=[
     path('api/emi-collect/', EmiCollectedAPIView.as_view(), name='api_emi_collect'),
+    path('api/reschedule-emi-collect/', RescheduleEmiCollectedAPIView.as_view(), name='api_reschedule_emi_collect'),
     path('api/emi-collection-reject/<int:emi_id>/', EmiCollectionRejectAPI.as_view(), name='api_collection_reject'),
     path('api/emi-re-collected/<int:emi_id>/', EmiReCollectAPI.as_view(), name='api_emi_re_collect'),
-    path('api/emi-recieve/<int:emi_id>/', receiveEmiDetailAPI.as_view(), name='api_recieve_emi_detail'),
+    path('api/emi-receive/<int:emi_id>/', receiveEmiDetailAPI.as_view(), name='api_emi_receive_detail'),
+    path('api/reschedule-emi-receive/<int:reschedule_emi_id>/', receiveRescheduleEmiDetailAPI.as_view(), name='api_reschedule_emi_receive_detail'),
     path('api/emi-collected-detail/', GetEmiCollectionDetailAPI.as_view(), name='api_emi_collected_details'),
     path('api/emi-collection-detail/<int:emi_id>/', GetEmiCollectionDetailByEmiAPI.as_view(), name='api_emi_collection_detail_by_emi'),
     path('api/loan-emi-collected/<str:loan_ref_no>/', loanPaidEmiCollectedAPI.as_view(), name='api_paid_emi_collected'),
