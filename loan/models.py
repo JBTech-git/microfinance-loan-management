@@ -612,6 +612,14 @@ class LoanEMIReschedule(models.Model):
     principal_amount = models.DecimalField(max_digits=12, decimal_places=2)
     interest_amount = models.DecimalField(max_digits=12, decimal_places=2)
 
+    # Mirror core status fields from LoanEMISchedule for rescheduled plan tracking
+    paid = models.BooleanField(default=False)
+    paid_date = models.DateField(null=True, blank=True)
+    payment_reference = models.CharField(max_length=100, blank=True, null=True)
+    is_overdue = models.BooleanField(default=False)
+    overdue_days = models.PositiveIntegerField(default=0)
+    late_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+
     class Meta:
         ordering = ['installment_date']
 
@@ -621,7 +629,8 @@ class LoanEMIReschedule(models.Model):
 class EmiAgentAssign(models.Model):
     assignment_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
     agent = models.ForeignKey(Agent, on_delete=models.CASCADE, related_name='emi_assignments')
-    emi = models.ForeignKey(LoanEMISchedule, on_delete=models.CASCADE, related_name='agent_assignments')
+    emi = models.ForeignKey(LoanEMISchedule, on_delete=models.CASCADE, related_name='agent_assignments', null=True, blank=True)
+    reschedule_emi = models.ForeignKey('LoanEMIReschedule', on_delete=models.CASCADE, related_name='agent_assignments', null=True, blank=True)
     installment_date = models.DateField()
     principal_amount = models.DecimalField(max_digits=12, decimal_places=2)
     interest_amount = models.DecimalField(max_digits=12, decimal_places=2)
@@ -632,31 +641,47 @@ class EmiAgentAssign(models.Model):
 
     class Meta:
         ordering = ['-assigned_at']
-        unique_together = ('emi', 'is_active')
+        unique_together = (
+            ('emi', 'is_active'),
+            ('reschedule_emi', 'is_active'),
+        )
 
     def save(self, *args, **kwargs):
         if not self.assignment_id:
             short_uuid = str(uuid.uuid4())[:8].upper()
             self.assignment_id = f"EMA-{short_uuid}"
             
+            # Determine source EMI (original or rescheduled)
+            source_emi = self.emi or self.reschedule_emi
+            if source_emi is None:
+                raise ValueError("EmiAgentAssign must have either emi or reschedule_emi set.")
+
             # Copy values from related EMI
-            self.installment_date = self.emi.installment_date
-            self.principal_amount = self.emi.principal_amount
-            self.interest_amount = self.emi.interest_amount
-            self.installment_amount = self.emi.installment_amount
-            
-            # Deactivate any other active assignments for this EMI
-            EmiAgentAssign.objects.filter(
-                emi=self.emi,
-                is_active=True
-            ).exclude(assignment_id=self.assignment_id).update(is_active=False)
+            self.installment_date = source_emi.installment_date
+            self.principal_amount = source_emi.principal_amount
+            self.interest_amount = source_emi.interest_amount
+            self.installment_amount = source_emi.installment_amount
+
+            # Deactivate any other active assignments for this EMI (original or rescheduled)
+            if self.emi is not None:
+                EmiAgentAssign.objects.filter(
+                    emi=self.emi,
+                    is_active=True
+                ).exclude(assignment_id=self.assignment_id).update(is_active=False)
+            if self.reschedule_emi is not None:
+                EmiAgentAssign.objects.filter(
+                    reschedule_emi=self.reschedule_emi,
+                    is_active=True
+                ).exclude(assignment_id=self.assignment_id).update(is_active=False)
             
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.agent.full_name} assigned to EMI {self.emi.id} for {self.emi.loan_application.loan_ref_no}"
-    
-
+        if self.emi is not None:
+            return f"{self.agent.full_name} assigned to EMI {self.emi.id} for {self.emi.loan_application.loan_ref_no}"
+        if self.reschedule_emi is not None:
+            return f"{self.agent.full_name} assigned to Rescheduled EMI {self.reschedule_emi.id} for {self.reschedule_emi.loan_application.loan_ref_no}"
+        return f"{self.agent.full_name} assigned to EMI (unlinked)"
 
 class EmiCollectionDetail(models.Model):
     PAYMENT_MODES = [
@@ -675,7 +700,10 @@ class EmiCollectionDetail(models.Model):
 
     collected_id = models.CharField(primary_key=True, max_length=50, editable=False, unique=True)
     assignment = models.ForeignKey('EmiAgentAssign', on_delete=models.CASCADE, related_name='collections', null=True, blank=True)
-    emi = models.ForeignKey('LoanEMISchedule', on_delete=models.CASCADE, related_name='collections')
+    # Original EMI (pre-reschedule)
+    emi = models.ForeignKey('LoanEMISchedule', on_delete=models.CASCADE, related_name='collections', null=True, blank=True)
+    # Rescheduled EMI (post-reschedule); exactly one of emi or reschedule_emi should be set
+    reschedule_emi = models.ForeignKey('LoanEMIReschedule', on_delete=models.CASCADE, related_name='collections', null=True, blank=True)
     loan_application = models.ForeignKey('LoanApplication', on_delete=models.CASCADE, related_name='emi_collections')
 
     # Either an Agent collected it, or a Branch collected it

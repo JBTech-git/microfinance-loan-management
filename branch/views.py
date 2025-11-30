@@ -2297,13 +2297,107 @@ class EmiStatementAPIView(APIView):
             )
 
 
-class LoanRescheduleAPIView(APIView):
-    def post(self, request, loan_ref_no, *args, **kwargs):
-        """Reschedule a loan from branch EMI schedule page.
+class RescheduleEmiCollectedAPIView(APIView):
+    """Branch-side collection API for RESCHEDULED EMIs.
 
-        Uses session.logged_user_id to identify the BranchEmployee and
-        delegates to loan.services.reschedule.reschedule_loan_for_branch.
-        """
+    Creates EmiCollectionDetail rows linked to LoanEMIReschedule via reschedule_emi
+    without touching the existing EmiCollectedAPIView logic for original EMIs.
+    """
+
+    def post(self, request, *args, **kwargs):
+        branch_manager_id = request.session.get('logged_user_id')
+        if not branch_manager_id:
+            return Response({'success': False, 'message': 'Branch manager authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        data = request.data or {}
+        reschedule_emi_id = data.get('reschedule_emi_id')
+        loan_ref_no = data.get('loan_ref_no')
+
+        if not reschedule_emi_id or not loan_ref_no:
+            return Response({'success': False, 'message': 'reschedule_emi_id and loan_ref_no are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            branch_manager = BranchEmployee.objects.select_related('branch').get(id=branch_manager_id)
+        except BranchEmployee.DoesNotExist:
+            return Response({'success': False, 'message': 'Branch manager not found in session'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Resolve the rescheduled EMI and ensure it belongs to this branch and loan
+        try:
+            res_emi = (
+                LoanEMIReschedule.objects
+                .select_related('loan_application__branch')
+                .get(id=reschedule_emi_id, loan_application__loan_ref_no=loan_ref_no)
+            )
+        except LoanEMIReschedule.DoesNotExist:
+            return Response({'success': False, 'message': 'Rescheduled EMI not found for this loan.'}, status=status.HTTP_404_NOT_FOUND)
+
+        if getattr(res_emi.loan_application, 'branch', None) != branch_manager.branch:
+            return Response({'success': False, 'message': 'Rescheduled EMI does not belong to your branch.'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Amounts: keep it simple and rely on client-sent values, defaulting to schedule amounts
+        def d2(val, default):
+            if val in (None, '', 'null'):
+                val = default
+            try:
+                d = Decimal(str(val))
+            except Exception:
+                d = Decimal(str(default or 0))
+            return d.quantize(Decimal('0.00'), rounding=ROUND_HALF_UP)
+
+        default_amount = getattr(res_emi, 'installment_amount', Decimal('0'))
+        default_principal = getattr(res_emi, 'principal_amount', Decimal('0'))
+        default_interest = getattr(res_emi, 'interest_amount', Decimal('0'))
+
+        amount_received = d2(data.get('amount_received'), default_amount)
+        principal_received = d2(data.get('principal_received'), default_principal)
+        interest_received = d2(data.get('interest_received'), default_interest)
+        penalty_received = d2(data.get('penalty_received'), 0)
+        payment_mode = data.get('payment_mode') or 'Cash'
+        payment_reference = data.get('payment_reference')
+        remarks = data.get('remarks')
+
+        try:
+            with transaction.atomic():
+                collected = EmiCollectionDetail(
+                    assignment=None,
+                    emi=None,
+                    reschedule_emi=res_emi,
+                    loan_application=res_emi.loan_application,
+                    amount_received=amount_received,
+                    principal_received=principal_received,
+                    interest_received=interest_received,
+                    penalty_received=penalty_received,
+                    payment_mode=payment_mode,
+                    payment_reference=payment_reference,
+                    remarks=remarks,
+                    status='collected',
+                    collected=True,
+                    collected_by_branch=branch_manager,
+                )
+                collected.save()
+
+                # Ensure only this record is marked collected=True for this rescheduled EMI
+                EmiCollectionDetail.objects.filter(reschedule_emi=res_emi).exclude(collected_id=collected.collected_id).update(collected=False)
+
+        except Exception as e:
+            return Response({'success': False, 'message': f'Failed to save rescheduled EMI collection: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response({
+            'success': True,
+            'collected_id': collected.collected_id,
+            'reschedule_emi_id': res_emi.id,
+            'status': collected.status,
+        }, status=status.HTTP_201_CREATED)
+
+
+class LoanRescheduleAPIView(APIView):
+    """Reschedule a loan from branch EMI schedule page.
+
+    Uses session.logged_user_id to identify the BranchEmployee and
+    delegates to loan.services.reschedule.reschedule_loan_for_branch.
+    """
+
+    def post(self, request, loan_ref_no, *args, **kwargs):
         logged_user_id = request.session.get('logged_user_id')
         if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
@@ -2363,17 +2457,32 @@ class LoanRescheduleEmiListAPIView(APIView):
         if log is None or not emis.exists():
             return Response({'detail': 'No reschedule data found for this loan.'}, status=status.HTTP_404_NOT_FOUND)
 
-        # Build per-EMI rows
-        results = [
-            {
+        # Build per-EMI rows (include id and status fields for frontend actions)
+        results = []
+        for emi in emis:
+            # Latest collection status for this rescheduled EMI (if any)
+            last_collection = (
+                EmiCollectionDetail.objects
+                .filter(reschedule_emi=emi)
+                .order_by('-collected_at')
+                .first()
+            )
+            collection_status = getattr(last_collection, 'status', None) if last_collection else None
+
+            results.append({
+                'id': emi.id,
                 'installment_date': emi.installment_date,
                 'frequency': emi.frequency,
                 'installment_amount': str(emi.installment_amount),
                 'principal_amount': str(emi.principal_amount),
                 'interest_amount': str(emi.interest_amount),
-            }
-            for emi in emis
-        ]
+                'paid': bool(getattr(emi, 'paid', False)),
+                'paid_date': getattr(emi, 'paid_date', None),
+                'is_overdue': bool(getattr(emi, 'is_overdue', False)),
+                'overdue_days': getattr(emi, 'overdue_days', 0),
+                'late_fee': str(getattr(emi, 'late_fee', 0) or 0),
+                'collection_status': collection_status,
+            })
 
         # Aggregated totals for header
         totals = emis.aggregate(
@@ -2427,10 +2536,12 @@ class upcomingEMIAPIView(APIView):
             
             branch_manager = BranchEmployee.objects.get(id=logged_user_id)
             branch = branch_manager.branch
-            now = timezone.now().astimezone(ZoneInfo('Asia/Kolkata'))
             
             # Calculate date ranges based on frequency
-            today = now.date()
+            today = timezone.now().astimezone(ZoneInfo('Asia/Kolkata'))
+            
+            # Calculate date ranges based on frequency
+            today = timezone.now().astimezone(ZoneInfo('Asia/Kolkata')).date()
             next_day = today + timedelta(days=1)
             week_end = today + timedelta(days=7)
             # First day of next month (acts as an exclusive upper bound)
@@ -2453,6 +2564,7 @@ class upcomingEMIAPIView(APIView):
             ).filter(
                 loan_application__branch=branch,
                 paid=False,
+                reschedule=0,
                 frequency='daily',
                 installment_date=next_day
             ).order_by('installment_date')
@@ -2464,6 +2576,7 @@ class upcomingEMIAPIView(APIView):
             ).filter(
                 loan_application__branch=branch,
                 paid=False,
+                reschedule=0,
                 frequency='weekly',
                 installment_date__gt=next_day,
                 installment_date__lte=week_end
@@ -2476,13 +2589,57 @@ class upcomingEMIAPIView(APIView):
             ).filter (
                 loan_application__branch=branch,
                 paid=False,
+                reschedule=0,
                 frequency='monthly',
                 installment_date__gt=week_end,
                 installment_date__lt=next_month_start
             ).order_by('installment_date')
             
-            # Combine all EMIs and sort by installment date
-            all_emis = list(daily_emis) + list(weekly_emis) + list(monthly_emis)
+            # Also include upcoming RESCHEDULED EMIs for loans that have been rescheduled
+            res_daily_emis = LoanEMIReschedule.objects.select_related(
+                'loan_application',
+                'loan_application__customer',
+                'loan_application__agent',
+            ).filter(
+                loan_application__branch=branch,
+                paid=False,
+                frequency='daily',
+                installment_date=next_day,
+            ).order_by('installment_date')
+
+            res_weekly_emis = LoanEMIReschedule.objects.select_related(
+                'loan_application',
+                'loan_application__customer',
+                'loan_application__agent',
+            ).filter(
+                loan_application__branch=branch,
+                paid=False,
+                frequency='weekly',
+                installment_date__gt=next_day,
+                installment_date__lte=week_end,
+            ).order_by('installment_date')
+
+            res_monthly_emis = LoanEMIReschedule.objects.select_related(
+                'loan_application',
+                'loan_application__customer',
+                'loan_application__agent',
+            ).filter(
+                loan_application__branch=branch,
+                paid=False,
+                frequency='monthly',
+                installment_date__gt=week_end,
+                installment_date__lt=next_month_start,
+            ).order_by('installment_date')
+
+            # Combine all EMIs (original + rescheduled) and sort by installment date
+            all_emis = (
+                list(daily_emis)
+                + list(weekly_emis)
+                + list(monthly_emis)
+                + list(res_daily_emis)
+                + list(res_weekly_emis)
+                + list(res_monthly_emis)
+            )
             all_emis.sort(key=lambda x: x.installment_date)
             
             # Prepare response data
@@ -2495,11 +2652,18 @@ class upcomingEMIAPIView(APIView):
                 status_val = 'Upcoming' if installment_date > today else 'Due'
                 
                 # Find active agent assignment (if any) for this EMI schedule
-                active_assignment = (
-                    EmiAgentAssign.objects.select_related('agent')
-                    .filter(emi=emi, is_active=True)
-                    .first()
-                )
+                if isinstance(emi, LoanEMISchedule):
+                    active_assignment = (
+                        EmiAgentAssign.objects.select_related('agent')
+                        .filter(emi=emi, is_active=True)
+                        .first()
+                    )
+                else:
+                    active_assignment = (
+                        EmiAgentAssign.objects.select_related('agent')
+                        .filter(reschedule_emi=emi, is_active=True)
+                        .first()
+                    )
                 assigned_agent_id = active_assignment.agent.agent_id if active_assignment and active_assignment.agent else None
                 assigned_agent_name = active_assignment.agent.full_name if active_assignment and active_assignment.agent else None
 
@@ -2585,6 +2749,16 @@ class AssignAgentToEMI(APIView):
                     status=status.HTTP_404_NOT_FOUND
                 )
 
+            # Step 4: If the loan has been rescheduled, block assigning agents on ORIGINAL EMIs.
+            # Agent assignment for rescheduled loans should be done against the new reschedule plan only.
+            if is_loan_rescheduled(emi_schedule.loan_application):
+                return Response(
+                    {
+                        'detail': 'This loan has been rescheduled. Agent assignment on original EMIs is not allowed.'
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
             # Optional guard: do not allow assignment on a paid EMI
             if getattr(emi_schedule, 'paid', False):
                 return Response({'detail': 'Cannot assign agent to a paid EMI schedule.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -2642,6 +2816,114 @@ class AssignAgentToEMI(APIView):
                 {'detail': str(e)},
                 status=status.HTTP_400_BAD_REQUEST
             )
+
+
+class AssignAgentToRescheduleEMI(APIView):
+    def post(self, request, *args, **kwargs):
+        logged_user_id = request.session.get('logged_user_id')
+        loan_ref_no = request.data.get('loan_ref_no')
+        reschedule_emi_id = request.data.get('reschedule_emi_id')
+        agent_id = request.data.get('agent_id')
+
+        if not all([logged_user_id, loan_ref_no, reschedule_emi_id, agent_id]):
+            return Response(
+                {'detail': 'Missing required parameters'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+            branch = branch_manager.branch
+
+            try:
+                res_emi_pk = int(reschedule_emi_id)
+            except (TypeError, ValueError):
+                return Response(
+                    {'detail': 'Invalid reschedule_emi_id. It must be a numeric ID.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            try:
+                res_emi = LoanEMIReschedule.objects.select_related('loan_application').get(id=res_emi_pk)
+            except LoanEMIReschedule.DoesNotExist:
+                return Response(
+                    {'detail': 'Invalid rescheduled EMI ID'},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            if getattr(res_emi.loan_application, 'loan_ref_no', None) != loan_ref_no:
+                return Response(
+                    {'detail': 'Rescheduled EMI does not belong to the specified loan'},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            if getattr(res_emi.loan_application, 'branch', None) != branch:
+                return Response(
+                    {'detail': 'Rescheduled EMI is not in your branch'},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            # Optional guard: do not allow assignment on a paid rescheduled EMI
+            if getattr(res_emi, 'paid', False):
+                return Response(
+                    {'detail': 'Cannot assign agent to a paid rescheduled EMI.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            agent = Agent.objects.get(agent_id=agent_id, branch=branch)
+
+            # Deactivate any existing active assignment for this rescheduled EMI
+            EmiAgentAssign.objects.filter(
+                reschedule_emi=res_emi,
+                is_active=True,
+            ).update(is_active=False)
+
+            # Create or update assignment
+            assignment, created = EmiAgentAssign.objects.get_or_create(
+                reschedule_emi=res_emi,
+                defaults={
+                    'agent': agent,
+                    'assigned_by': branch_manager,
+                    'is_active': True,
+                },
+            )
+
+            if not created:
+                assignment.agent = agent
+                assignment.assigned_by = branch_manager
+                assignment.is_active = True
+                assignment.save()
+
+            return Response(
+                {
+                    'status': 'success',
+                    'message': 'Agent assigned successfully to rescheduled EMI',
+                    'assigned_agent_name': agent.full_name,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        except BranchEmployee.DoesNotExist:
+            return Response(
+                {'detail': 'Branch manager not found'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except LoanEMIReschedule.DoesNotExist:
+            return Response(
+                {'detail': 'Rescheduled EMI not found'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except Agent.DoesNotExist:
+            return Response(
+                {'detail': 'Agent not found in your branch'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except Exception as e:
+            return Response(
+                {'detail': str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
 
 
 class UnassignAgentFromEMI(APIView):
@@ -2981,6 +3263,167 @@ class receiveEmiDetailAPI(APIView):
         except Exception as e:
             return Response({'detail': f'Failed to verify collection: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
+class receiveRescheduleEmiDetailAPI(APIView):
+    def post(self, request, *args, **kwargs):
+        logged_user_id = request.session.get('logged_user_id')
+        if not logged_user_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+        except BranchEmployee.DoesNotExist:
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        reschedule_emi_id = kwargs.get('reschedule_emi_id') or request.data.get('reschedule_emi_id')
+        if not reschedule_emi_id:
+            return Response({'detail': 'reschedule_emi_id is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            res_emi = LoanEMIReschedule.objects.select_related('loan_application__branch').get(id=reschedule_emi_id)
+        except LoanEMIReschedule.DoesNotExist:
+            return Response({'detail': 'Rescheduled EMI not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        # Ensure EMI belongs to manager's branch
+        if getattr(res_emi.loan_application, 'branch', None) != branch_manager.branch:
+            return Response({'detail': 'EMI does not belong to your branch.'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Get the latest collection for this rescheduled EMI
+        collection = (
+            EmiCollectionDetail.objects
+            .filter(reschedule_emi=res_emi)
+            .order_by('-collected_at')
+            .first()
+        )
+        if not collection:
+            return Response({'detail': 'No collection record found for this rescheduled EMI.'}, status=status.HTTP_404_NOT_FOUND)
+
+        period = (
+            LoanPeriod.objects
+            .filter(loan_application=res_emi.loan_application)
+            .order_by('-created_at', '-id')
+            .first()
+        )
+
+        # Try to persist remaining values on the LoanPeriod if provided
+        try:
+            remaining_updates = {}
+            rb = request.data.get('remaining_balance', None)
+            rp = request.data.get('remaining_principal', None)
+            ri = request.data.get('remaining_interest', None)
+            if rb is not None and rb != '':
+                remaining_updates['remaining_balance'] = Decimal(str(rb))
+            if rp is not None and rp != '':
+                remaining_updates['remaining_principal'] = Decimal(str(rp))
+            if ri is not None and ri != '':
+                remaining_updates['remaining_interest'] = Decimal(str(ri))
+            if remaining_updates and period:
+                for k, v in remaining_updates.items():
+                    setattr(period, k, v)
+                period.save(update_fields=list(remaining_updates.keys()))
+        except Exception as _remain_err:
+            return Response({'detail': f'Invalid remaining values: {_remain_err}'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Idempotency: if already verified and EMI marked paid, return success
+        if collection.status == 'verified' and res_emi.paid:
+            return Response({
+                'success': True,
+                'message': 'Rescheduled EMI already verified.',
+                'reschedule_emi_id': res_emi.id,
+                'paid': res_emi.paid,
+                'paid_date': res_emi.paid_date,
+                'collection_id': collection.collected_id,
+                'verified_by': branch_manager.id,
+                'verified_at': collection.verified_at,
+                'status': collection.status,
+                'remaining_balance': getattr(period, 'remaining_balance', None) if period else None,
+                'remaining_principal': getattr(period, 'remaining_principal', None) if period else None,
+                'remaining_interest': getattr(period, 'remaining_interest', None) if period else None,
+            }, status=status.HTTP_200_OK)
+
+        try:
+            with transaction.atomic():
+                # Mark rescheduled EMI as paid (if not already)
+                res_emi.paid = True
+                if not res_emi.paid_date:
+                    res_emi.paid_date = timezone.now().date()
+
+                # Update late fee if not already set and it's decided during collection
+                if not res_emi.late_fee or res_emi.late_fee == 0:
+                    res_emi.late_fee = collection.penalty_received
+
+                # Fill payment_reference from collection if available and not already set
+                if not res_emi.payment_reference and collection.payment_reference:
+                    res_emi.payment_reference = collection.payment_reference
+                res_emi.save()
+
+                # Verify the collection
+                collection.verified_by = branch_manager
+                collection.verified_at = timezone.now()
+                collection.status = 'verified'
+                collection.save()
+
+                HOA = None
+                if res_emi.frequency == 'daily':
+                    HOA = ChartOfAccount.objects.filter(code='122').first()
+                elif res_emi.frequency == 'weekly':
+                    HOA = ChartOfAccount.objects.filter(code='123').first()
+
+                branch_account = BranchAccount.objects.select_for_update().get(branch=branch_manager.branch, type='CASH')
+                if branch_account:
+                    branch_account.current_balance += (collection.amount_received + collection.penalty_received)
+                    branch_account.updated_at = timezone.now().date()
+                    branch_account.save()
+
+                total_amount = (collection.amount_received or Decimal('0')) + (collection.penalty_received or Decimal('0'))
+
+                if HOA is not None:
+                    purpose = HOA.head_of_account
+                    code = HOA.code
+                else:
+                    freq = (res_emi.frequency or '').lower()
+
+                    if freq in ('days', 'daily', 'day'):
+                        purpose = 'Installment collection daily'
+                        code = '122'
+                    elif freq in ('weekly', 'week'):
+                        purpose = 'Installment collection group'
+                        code = '123'
+                    else:
+                        purpose = 'EMI Collection'
+                        code = None
+
+                BranchTransaction.objects.create(
+                    branch=branch_manager.branch,
+                    disbursement_log=None,
+                    mode=getattr(collection, 'payment_mode', None),
+                    transaction_type='CREDIT',
+                    purpose=purpose,
+                    code=code,
+                    amount=total_amount,
+                    description=f"Rescheduled EMI received for {HOA.description if HOA else ''} {res_emi.loan_application.loan_ref_no} (Collection ID: {collection.collected_id})",
+                    created_by=branch_manager,
+                    branch_account=branch_account,
+                )
+
+                return Response({
+                    'success': True,
+                    'message': 'Rescheduled EMI collection verified and marked as paid.',
+                    'reschedule_emi_id': res_emi.id,
+                    'paid': res_emi.paid,
+                    'paid_date': res_emi.paid_date,
+                    'payment_reference': res_emi.payment_reference,
+                    'collection_id': collection.collected_id,
+                    'verified_by': branch_manager.id,
+                    'verified_at': collection.verified_at,
+                    'status': collection.status,
+                    'remaining_balance': getattr(period, 'remaining_balance', None) if period else None,
+                    'remaining_principal': getattr(period, 'remaining_principal', None) if period else None,
+                    'remaining_interest': getattr(period, 'remaining_interest', None) if period else None,
+                }, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response({'detail': f'Failed to verify rescheduled EMI collection: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
 ## get Emi scedule data ##
 class GetEmiScedulePaidDataAPI(APIView):
     def get(self, request):
@@ -3127,8 +3570,8 @@ class DueEmiAPIView(APIView):
                 .values('agent_id', 'full_name', 'phone')
             )
             
-            # Get all unpaid EMIs that are due today or overdue (installment_date <= today)
-            # This includes daily, weekly, and monthly EMIs that are due
+            # Get all unpaid EMIs that are due today (installment_date == today)
+            # Only include original schedules (reschedule=0) for LoanEMISchedule.
             all_emis = LoanEMISchedule.objects.select_related(
                 'loan_application',
                 'loan_application__customer',
@@ -3136,12 +3579,27 @@ class DueEmiAPIView(APIView):
             ).filter(
                 loan_application__branch=branch,
                 paid=False,
+                reschedule=0,
                 # Only today's EMIs
                 installment_date=today
             ).exclude(
                 # Exclude EMIs that have already been collected or verified
                 collections__status__in=['collected', 'verified']
             ).order_by('installment_date').distinct()
+            
+            # Also include RESCHEDULED EMIs that are due today for rescheduled loans
+            res_all_emis = LoanEMIReschedule.objects.select_related(
+                'loan_application',
+                'loan_application__customer',
+                'loan_application__agent'
+            ).filter(
+                loan_application__branch=branch,
+                paid=False,
+                installment_date=today,
+            ).order_by('installment_date')
+
+            # Combine original + rescheduled
+            all_emis = list(all_emis) + list(res_all_emis)
             
             # Prepare response data
             emi_data = []
@@ -3227,7 +3685,7 @@ class OverDueEmiAPIView(APIView):
             )
             
             # Get all unpaid EMIs that are overdue (installment_date < today)
-            # This includes daily, weekly, and monthly EMIs that are past due
+            # Only include original schedules (reschedule=0) for LoanEMISchedule.
             all_emis = LoanEMISchedule.objects.select_related(
                 'loan_application',
                 'loan_application__customer',
@@ -3235,11 +3693,26 @@ class OverDueEmiAPIView(APIView):
             ).filter(
                 loan_application__branch=branch,
                 paid=False,
+                reschedule=0,
                 installment_date__lt=today
             ).exclude(
                 # Exclude EMIs that have already been collected or verified
                 collections__status__in=['collected', 'verified']
             ).order_by('installment_date').distinct()
+
+            # Also include RESCHEDULED EMIs that are overdue for rescheduled loans
+            res_all_emis = LoanEMIReschedule.objects.select_related(
+                'loan_application',
+                'loan_application__customer',
+                'loan_application__agent'
+            ).filter(
+                loan_application__branch=branch,
+                paid=False,
+                installment_date__lt=today,
+            ).order_by('installment_date')
+
+            # Combine original + rescheduled
+            all_emis = list(all_emis) + list(res_all_emis)
             
             # Prepare response data
             emi_data = []
