@@ -6,7 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 from zoneinfo import ZoneInfo
 
-from loan.models import LoanEMISchedule
+from loan.models import LoanEMISchedule, LoanEMIReschedule
 
 
 class Command(BaseCommand):
@@ -86,12 +86,21 @@ class Command(BaseCommand):
             .order_by('installment_date')
         )
 
+        # Also fetch unpaid rescheduled EMIs
+        qs_res = (
+            LoanEMIReschedule.objects
+            .select_related('loan_application')
+            .filter(paid=False, installment_date__lt=today)
+            .order_by('installment_date')
+        )
+
         updated = 0
         no_change = 0
-        total = qs.count()
-        self.stdout.write(self.style.NOTICE(f"[update_overdue_emis] Processing {total} unpaid EMIs"))
+        total = qs.count() + qs_res.count()
+        self.stdout.write(self.style.NOTICE(f"[update_overdue_emis] Processing {total} unpaid EMIs (original + rescheduled)"))
 
         with transaction.atomic():
+            # Original EMIs
             for emi in qs:
                 overdue_days = (today - emi.installment_date).days
                 is_overdue = overdue_days > 0
@@ -111,6 +120,28 @@ class Command(BaseCommand):
                     updated += 1
                     if not dry_run:
                         emi.save(update_fields=['overdue_days', 'is_overdue'])
+                else:
+                    no_change += 1
+
+            # Rescheduled EMIs
+            for remi in qs_res:
+                overdue_days = (today - remi.installment_date).days
+                is_overdue = overdue_days > 0
+
+                if remi.paid:
+                    continue
+
+                changed = (
+                    (remi.overdue_days or 0) != overdue_days or
+                    bool(remi.is_overdue) != is_overdue
+                )
+
+                if changed:
+                    remi.overdue_days = overdue_days
+                    remi.is_overdue = is_overdue
+                    updated += 1
+                    if not dry_run:
+                        remi.save(update_fields=['overdue_days', 'is_overdue'])
                 else:
                     no_change += 1
 

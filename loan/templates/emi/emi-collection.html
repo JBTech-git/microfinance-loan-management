@@ -580,11 +580,11 @@
             const penaltyContainer = document.getElementById('penalty-container');
             const overdueDays = document.getElementById('overdue-days');
 
-
             // Fetch and render EMI schedules for this specific loan before proceeding
             const loanRefNo = btn.dataset.loanRefNo;
             console.log('after clic loanRefNo---', loanRefNo);
-            if (loanRefNo && typeof fetchEmiSchedules === 'function') {
+            const isReschedule = btn.dataset.isReschedule === '1';
+            if (!isReschedule && loanRefNo && typeof fetchEmiSchedules === 'function') {
                 try { 
                     fetchEmiSchedules(loanRefNo); 
                 } catch (err) { 
@@ -593,7 +593,7 @@
             }
 
             // Also refresh remaining and paid EMI aggregates for this specific loan
-            if (loanRefNo) {
+            if (!isReschedule && loanRefNo) {
 
                 // fetch emi collect only data
                 fetch(`/branch/api/emi-collect-only-data/${encodeURIComponent(loanRefNo)}/`)
@@ -699,53 +699,67 @@
 
             // Late-fee fetch and confirm message
             let confirmMsg = 'Confirm to mark this EMI as collected?';
+            let hasPenaltyInfo = false;  // track if backend explicitly marked this EMI overdue
             try {
-                const res = await fetch(`/agent/api/emi-late-fee/${encodeURIComponent(emiId)}/`);
-                if (res.ok) {
-                    const info = await res.json();
-                    const isOverdue = !!info?.is_overdue;
-                    const lateFee = Number(info?.late_fee || 0);
-                    const days = Number(info?.overdue_days || 0);
+                if (emiId) {
+                    const url = !isReschedule
+                        ? `/agent/api/emi-late-fee/${encodeURIComponent(emiId)}/`
+                        : `/agent/api/reschedule-emi-late-fee/${encodeURIComponent(emiId)}/`;
 
-                    if (isOverdue) {
-                        penaltyContainer.classList.remove('hidden');
-                        overdueDays.textContent = `for ${days} days`;
-                        if (lateFee > 0) {
-                            penaltyAmount.value = lateFee.toFixed(2);
-                            penaltyAmount.disabled = true;
-                            penaltyAmountError.classList.remove('hidden');
-                            penaltyAmountError.textContent = 'Penalty is mandatory!';
-                        } else {
-                            penaltyAmount.disabled = false;
-                            penaltyAmountError.classList.add('hidden');
-                            penaltyAmountError.textContent = '';
+                    const res = await fetch(url);
+                    if (res.ok) {
+                        const info = await res.json();
+                        const isOverdue = !!info?.is_overdue;
+                        const lateFee = Number(info?.late_fee || 0);
+                        const days = Number(info?.overdue_days || 0);
+
+                        if (isOverdue) {
+                            hasPenaltyInfo = true;
+                            penaltyContainer.classList.remove('hidden');
+                            overdueDays.textContent = `for ${days} days`;
+                            if (lateFee > 0) {
+                                penaltyAmount.value = lateFee.toFixed(2);
+                                penaltyAmount.disabled = true;
+                                penaltyAmountError.classList.remove('hidden');
+                                penaltyAmountError.textContent = 'Penalty is mandatory!';
+                            } else {
+                                penaltyAmount.disabled = false;
+                                penaltyAmountError.classList.add('hidden');
+                                penaltyAmountError.textContent = '';
+                            }
                         }
-                    }
-                    if (isOverdue && lateFee > 0) {
-                        const emiAmountNum = Number(btn.dataset.installmentAmount || '0');
-                        // const required = Number((Math.round((emiAmountNum + lateFee) * 100) / 100).toFixed(2));
-                        // confirmMsg = `This EMI is overdue${days ? ` by ${days} day(s)` : ''}. Late Fee: ₹${lateFee.toFixed(2)}.\n\nCollected amount: ₹${required.toFixed(2)}`;
-                        confirmMsg = `This EMI is overdue${days ? ` by ${days} day(s)` : ''}. Penalty: ₹${lateFee.toFixed(2)} Applied.`;
-                        
-                        // // require exact amount (EMI + Late Fee)
-                        // btn.dataset.prefillAmount = required.toFixed(2);
-                        // btn.dataset.requiredExact = '1';
-                        // btn.dataset.requiredAmount = required.toFixed(2);
-                        // if (confirmAmount) confirmAmount.value = required.toFixed(2);
+                        if (isOverdue && lateFee > 0) {
+                            const emiAmountNum = Number(btn.dataset.installmentAmount || '0');
+                            confirmMsg = `This EMI is overdue${days ? ` by ${days} day(s)` : ''}. Penalty: ₹${lateFee.toFixed(2)} Applied.`;
 
-                        btn.dataset.prefillAmount = emiAmountNum.toFixed(2);
-                        btn.dataset.requiredExact = '1';
-                        btn.dataset.requiredAmount = emiAmountNum.toFixed(2);
-                        if (confirmAmount) confirmAmount.value = emiAmountNum.toFixed(2);
+                            btn.dataset.prefillAmount = emiAmountNum.toFixed(2);
+                            btn.dataset.requiredExact = '1';
+                            btn.dataset.requiredAmount = emiAmountNum.toFixed(2);
+                            if (confirmAmount) confirmAmount.value = emiAmountNum.toFixed(2);
 
-                    } else {
-                        delete btn.dataset.prefillAmount;
-                        delete btn.dataset.requiredExact;
-                        delete btn.dataset.requiredAmount;
+                        } else {
+                            delete btn.dataset.prefillAmount;
+                            delete btn.dataset.requiredExact;
+                            delete btn.dataset.requiredAmount;
+                        }
                     }
                 }
             } catch (_) {
                 // ignore network errors
+            }
+
+            // Fallback for rescheduled EMIs:
+            // even if backend did not explicitly mark them overdue,
+            // always show penalty input so agent can enter penalty manually.
+            if (isReschedule && penaltyContainer && !hasPenaltyInfo) {
+                penaltyContainer.classList.remove('hidden');
+                overdueDays.textContent = '';
+                penaltyAmount.disabled = false;
+                if (typeof penaltyAmount.value === 'string') {
+                    penaltyAmount.value = toFixed2(penaltyAmount.value || '0');
+                }
+                penaltyAmountError.classList.add('hidden');
+                penaltyAmountError.textContent = '';
             }
 
             // Ask for confirmation via modal, then proceed (position near this button)
@@ -764,53 +778,52 @@
                 // ---- Validation rules on collected amount ----
                 const amount = toTwoDecimals(collectedAmount);
                 const amountNum = Number(amount);
-                console.log('amount-', toFixed2(amountNum));
-                const totalEmi = toTwoDecimals(window.TOTAL_EMI_AMOUNT || 0);
-                const singleInstallmentAmount = toTwoDecimals(window.PAID_EMI_SUM_BY_LOAN?.single_installment_amount || 0);
-                const totalPaid = toTwoDecimals(window.PAID_EMI_SUM_BY_LOAN?.total_installment_amount || 0);
-                const remainingBalance = toTwoDecimals(window.REMAINING_EMI_DATA?.remaining_balance || 0);
-                console.log('remainingBalance-', toFixed2(remainingBalance));
-                const totalCollected = toTwoDecimals(window.TOTAL_COLLECTED || 0);
 
-                // const dueAmount = toTwoDecimals(totalEmi - totalPaid);
-                const dueAmount = toTwoDecimals(Math.max(0, totalEmi - totalPaid));
-                console.log('dueAmount-', toFixed2(dueAmount));
-                const lastInstallmentAmount = toTwoDecimals(singleInstallmentAmount - remainingBalance || 0);
-                console.log('lastInstallmentAmount-', toFixed2(lastInstallmentAmount));
-                const paidPlusRemaining = toTwoDecimals(remainingBalance + lastInstallmentAmount);
-                console.log('paidPlusRemaining-', toFixed2(paidPlusRemaining));
-                const totalCollectedPlusRemaining = toTwoDecimals(totalEmi - totalCollected);
-
-                const maxPayable = toTwoDecimals((dueAmount - remainingBalance)); // exactly finish the loan
-                console.log('maxPayable-', toFixed2(maxPayable));
-
-                // NEW: enforce exact amount when overdue late-fee present (show in modal)
-                const requiredExact = (btn.dataset && btn.dataset.requiredExact === '1');
-                const requiredAmount = Number(btn.dataset?.requiredAmount || '0');
-                if (requiredExact) {
-                    const epsilon = 0.01;
-                    if (Math.abs(amountNum - requiredAmount) > epsilon) {
-                        // restore button state
-                        btn.disabled = false;
-                        btn.innerHTML = originalBtnHtml || 'Collect';
-                        // show error in confirm modal
-                        if (confirmAmountError) {
-                            confirmAmountError.textContent = `This EMI is overdue. You must collect ₹${toFixed2(requiredAmount)} (EMI) + Penalty.`;
-                            confirmAmountError.classList.remove('hidden');
-                        }
-                        if (confirmAmount) confirmAmount.focus();
-                        return false;
-                    }
+                // Always require a valid positive amount
+                if (!Number.isFinite(amountNum) || amountNum <= 0) {
+                    if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                    window.showToast && showToast('Please enter a valid collected amount greater than 0.', 'error');
+                    return;
                 }
-    
-                // Detect second-to-last EMI (keep lastEmiId available)
-                const rows = Array.from(document.querySelectorAll('#emi-schedules-tbody tr[data-id]'));
-                console.log('rows------', rows);
 
-                const lastEmiId = rows.at(-1)?.getAttribute('data-id') ?? null;
-                const secondLastEmiId = rows.at(-2)?.getAttribute('data-id') ?? null;
-                const isSecondLastEmi = String(emiId) === String(secondLastEmiId);
-                const isLastEmi = String(emiId) === String(lastEmiId);
+                if (!isReschedule) {
+                    // Original EMI logic: use loan-level aggregates and enforce strict rules
+                    const totalEmi = toTwoDecimals(window.TOTAL_EMI_AMOUNT || 0);
+                    const singleInstallmentAmount = toTwoDecimals(window.PAID_EMI_SUM_BY_LOAN?.single_installment_amount || 0);
+                    const totalPaid = toTwoDecimals(window.PAID_EMI_SUM_BY_LOAN?.total_installment_amount || 0);
+                    const remainingBalance = toTwoDecimals(window.REMAINING_EMI_DATA?.remaining_balance || 0);
+                    const totalCollected = toTwoDecimals(window.TOTAL_COLLECTED || 0);
+
+                    const dueAmount = toTwoDecimals(Math.max(0, totalEmi - totalPaid));
+                    const lastInstallmentAmount = toTwoDecimals(singleInstallmentAmount - remainingBalance || 0);
+                    const totalCollectedPlusRemaining = toTwoDecimals(totalEmi - totalCollected);
+                    const maxPayable = toTwoDecimals((dueAmount - remainingBalance)); // exactly finish the loan
+
+                    // Enforce exact amount when overdue late-fee present (show in modal)
+                    const requiredExact = (btn.dataset && btn.dataset.requiredExact === '1');
+                    const requiredAmount = Number(btn.dataset?.requiredAmount || '0');
+                    if (requiredExact) {
+                        const epsilon = 0.01;
+                        if (Math.abs(amountNum - requiredAmount) > epsilon) {
+                            // restore button state
+                            btn.disabled = false;
+                            btn.innerHTML = originalBtnHtml || 'Collect';
+                            // show error in confirm modal
+                            if (confirmAmountError) {
+                                confirmAmountError.textContent = `This EMI is overdue. You must collect ₹${toFixed2(requiredAmount)} (EMI) + Penalty.`;
+                                confirmAmountError.classList.remove('hidden');
+                            }
+                            if (confirmAmount) confirmAmount.focus();
+                            return false;
+                        }
+                    }
+
+                    // Detect second-to-last / last EMI
+                    const rows = Array.from(document.querySelectorAll('#emi-schedules-tbody tr[data-id]'));
+                    const lastEmiId = rows.at(-1)?.getAttribute('data-id') ?? null;
+                    const secondLastEmiId = rows.at(-2)?.getAttribute('data-id') ?? null;
+                    const isSecondLastEmi = String(emiId) === String(secondLastEmiId);
+                    const isLastEmi = String(emiId) === String(lastEmiId);
 
                 // Must be a valid positive number
                 if (!Number.isFinite(amountNum) || amountNum <= 0) {
@@ -818,49 +831,51 @@
                     window.showToast && showToast('Please enter a valid collected amount greater than 0.', 'error');
                     return;
                 }
-                // 1) Collected amount must be less than the total EMI amount
-                if (!(amountNum <= Number(totalEmi))) {
-                    if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
-                    window.showToast && showToast(`Collected amount must be less than total EMI amount (₹${toFixed2(totalEmi)}).`, 'error');
-                    return;
-                }
-                // 2) Collected amount must be less than the due amount
-                if (!(amountNum <= Number(dueAmount))) {
-                    if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
-                    window.showToast && showToast(`Collected amount must be less than Due amount.  (₹${toFixed2(dueAmount)})`, 'error');
-                    return;
-                }
-
-                // 3) Collected amount must be less than the total collected amount
-                if (amountNum > Number(totalCollectedPlusRemaining)) {
-                    if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
-                    window.showToast && showToast(`Collected amount must be less than total collected amount.  (₹${toFixed2(totalCollectedPlusRemaining)})`, 'error');
-                    return;
-                }
-
-                if (amountNum > Number(maxPayable)) {
-                    if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
-                    window.showToast && showToast(
-                        `Max you can collect now (final EMI) is ₹${toFixed2(maxPayable)}. Your existing extra collected amount ₹${toFixed2(remainingBalance)}.`,
-                        'error'
-                    );
-                    return;
-                }
-
-                // On the last EMI, amount must be EXACTLY equal to maxPayable (no less, no more)
-                if (isLastEmi) {
-                    const epsilon = 0.01; // rounding tolerance
-                    const diff = Math.abs(amountNum - Number(maxPayable));
-                    if (diff > epsilon) {
+                    // 1) Collected amount must be less than the total EMI amount
+                    if (!(amountNum <= Number(totalEmi))) {
                         if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
-                        const relation = amountNum < Number(maxPayable) ? 'less than' : 'greater than';
+                        window.showToast && showToast(`Collected amount must be less than total EMI amount (₹${toFixed2(totalEmi)}).`, 'error');
+                        return;
+                    }
+                    // 2) Collected amount must be less than the due amount
+                    if (!(amountNum <= Number(dueAmount))) {
+                        if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                        window.showToast && showToast(`Collected amount must be less than Due amount.  (₹${toFixed2(dueAmount)})`, 'error');
+                        return;
+                    }
+
+                    // 3) Collected amount must be less than the total collected amount
+                    if (amountNum > Number(totalCollectedPlusRemaining)) {
+                        if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                        window.showToast && showToast(`Collected amount must be less than total collected amount.  (₹${toFixed2(totalCollectedPlusRemaining)})`, 'error');
+                        return;
+                    }
+
+                    if (amountNum > Number(maxPayable)) {
+                        if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
                         window.showToast && showToast(
-                            `Final EMI must be exactly ₹${toFixed2(maxPayable)}. You entered ₹${toFixed2(amountNum)} (${relation} required amount).`,
+                            `Max you can collect now (final EMI) is ₹${toFixed2(maxPayable)}. Your existing extra collected amount ₹${toFixed2(remainingBalance)}.`,
                             'error'
                         );
                         return;
                     }
+
+                    // On the last EMI, amount must be EXACTLY equal to maxPayable (no less, no more)
+                    if (isLastEmi) {
+                        const epsilon = 0.01; // rounding tolerance
+                        const diff = Math.abs(amountNum - Number(maxPayable));
+                        if (diff > epsilon) {
+                            if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                            const relation = amountNum < Number(maxPayable) ? 'less than' : 'greater than';
+                            window.showToast && showToast(
+                                `Final EMI must be exactly ₹${toFixed2(maxPayable)}. You entered ₹${toFixed2(amountNum)} (${relation} required amount).`,
+                                'error'
+                            );
+                            return;
+                        }
+                    }
                 }
+                // Rescheduled EMI logic: skip loan-level validations
 
                 const installmentAmount = amountReceived;
                 const principalAmount = principalReceived;
@@ -1034,12 +1049,13 @@
                         <td class="px-6 py-2">
                             <a href="#" class="btn-collect inline-block px-3 py-1 text-sm rounded bg-brand-500 text-white hover:bg-brand-600"
                                data-assignment-id="${collectEMI.assignment_id}"
-                               data-emi-id="${collectEMI.emi}"
+                               data-emi-id="${collectEMI.emi || collectEMI.reschedule_emi}"
                                data-installment-amount="${collectEMI.installment_amount}"
                                data-principal-amount="${collectEMI.principal_amount}"
                                data-interest-amount="${collectEMI.interest_amount}"
                                data-loan-ref-no="${collectEMI.loan_ref_no}"
-                               data-can-collect="${collectEMI.can_collect ? '1' : '0'}">Collect</a>
+                               data-can-collect="${collectEMI.can_collect ? '1' : '0'}"
+                               data-is-reschedule="${collectEMI.reschedule_emi ? '1' : '0'}">Collect</a>
                         </td>
                     </tr>`
                 });

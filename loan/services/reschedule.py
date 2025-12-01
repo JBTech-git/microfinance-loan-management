@@ -96,11 +96,62 @@ def reschedule_loan_for_branch(loan_ref_no, branch_employee, penalty_rate=None, 
     if today <= last_emi.installment_date:
         raise ValueError("Reschedule is allowed only after the loan period has expired.")
 
-    unpaid_qs = loan.emi_schedules.filter(paid=False)
-    outstanding = unpaid_qs.aggregate(
-        total=models.Sum('installment_amount') + models.Sum('late_fee')
-    )['total'] or Decimal('0.00')
-    outstanding = _round_2(outstanding)
+    # ------------------------------------------------------------------
+    # Backend guard for repeated reschedules (Option A logic).
+    # If there is an existing latest reschedule snapshot (LoanEMIReschedule),
+    # we only allow a NEW reschedule when:
+    #   - the latest reschedule EMI period has expired (today > last reschedule EMI date), AND
+    #   - there are unpaid rescheduled EMIs.
+    # Otherwise, we block another reschedule even if the frontend button is
+    # somehow triggered.
+    # ------------------------------------------------------------------
+    from loan.models import LoanRescheduleLog, LoanEMIReschedule
+
+    latest_log = (
+        LoanRescheduleLog.objects
+        .filter(loan_application=loan)
+        .order_by('-created_at')
+        .first()
+    )
+
+    if latest_log is not None:
+        res_emis_qs = LoanEMIReschedule.objects.filter(reschedule_log=latest_log).order_by('installment_date')
+        if res_emis_qs.exists():
+            last_res_emi = res_emis_qs.order_by('-installment_date').first()
+            last_res_date = last_res_emi.installment_date
+
+            # If we are still within the reschedule period, disallow new reschedule
+            if today <= last_res_date:
+                raise ValueError(
+                    "Reschedule is allowed only after the current reschedule period has expired."
+                )
+
+            # Once the reschedule period has expired, require unpaid rescheduled EMIs
+            has_unpaid_res = res_emis_qs.filter(paid=False).exists()
+            if not has_unpaid_res:
+                raise ValueError("No unpaid rescheduled EMIs to reschedule again.")
+
+            # When rescheduled EMIs exist and period has expired, base outstanding
+            # on the unpaid rescheduled EMIs (installment + late_fee)
+            unpaid_res_qs = res_emis_qs.filter(paid=False)
+            outstanding = unpaid_res_qs.aggregate(
+                total=models.Sum('installment_amount') + models.Sum('late_fee')
+            )['total'] or Decimal('0.00')
+            outstanding = _round_2(outstanding)
+        else:
+            # No snapshot EMIs for this log; fall back to original schedule
+            unpaid_qs = loan.emi_schedules.filter(paid=False)
+            outstanding = unpaid_qs.aggregate(
+                total=models.Sum('installment_amount') + models.Sum('late_fee')
+            )['total'] or Decimal('0.00')
+            outstanding = _round_2(outstanding)
+    else:
+        # No previous reschedule logs; use original EMI schedule to compute outstanding
+        unpaid_qs = loan.emi_schedules.filter(paid=False)
+        outstanding = unpaid_qs.aggregate(
+            total=models.Sum('installment_amount') + models.Sum('late_fee')
+        )['total'] or Decimal('0.00')
+        outstanding = _round_2(outstanding)
 
     if outstanding <= 0:
         raise ValueError("No outstanding balance to reschedule.")
@@ -128,13 +179,43 @@ def reschedule_loan_for_branch(loan_ref_no, branch_employee, penalty_rate=None, 
         new_num_inst = q
         new_installment = _round_2(new_balance / Decimal(new_num_inst))
 
+    # ------------------------------------------------------------------
+    # Option A: integer base EMIs with a final adjusted installment.
+    # We keep new_balance fixed (outstanding + penalty),
+    # use an integer base installment for most EMIs, and allow
+    # the last EMI to be different (possibly decimal) if needed.
+    # ------------------------------------------------------------------
+    base_integer_installment = None
+    base_installments_count = None
+    last_installment_amount = None
+
+    if new_balance > 0 and new_num_inst > 0:
+        # Start from the current per-EMI value and snap to integer
+        base_integer_installment = new_installment.quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+        if base_integer_installment <= 0:
+            base_integer_installment = Decimal('1')
+
+        # How many full integer EMIs can we pay with this base amount?
+        base_installments_count = int(new_balance // base_integer_installment)
+        if base_installments_count <= 0:
+            base_installments_count = 1
+
+        used_by_base = base_integer_installment * base_installments_count
+        last_installment_amount = new_balance - used_by_base
+
+        # Total installments = base_installments_count + (1 extra if there is remainder)
+        if last_installment_amount > Decimal('0.005'):
+            new_num_inst = base_installments_count + 1
+        else:
+            last_installment_amount = Decimal('0.00')
+            new_num_inst = base_installments_count
+
+        # Store the base integer amount as the representative new_installment
+        new_installment = base_integer_installment
+
     # Start the new rescheduled EMIs from the day after today (reschedule date)
     start_date = today
     delta_days = 1 if original_freq == 'daily' else 7
-
-    # Compute principal/interest per installment based on original split ratios
-    principal_per_inst = _round_2(new_installment * principal_ratio)
-    interest_per_inst = _round_2(new_installment * interest_ratio)
 
     # Build schedule rows purely for logging/snapshot purposes.
     # We intentionally do NOT modify existing LoanEMISchedule rows here.
@@ -144,10 +225,26 @@ def reschedule_loan_for_branch(loan_ref_no, branch_employee, penalty_rate=None, 
         # Subsequent installments are spaced by delta_days (1 for daily, 7 for weekly)
         offset_days = 1 + (i - 1) * delta_days
         installment_date = start_date + timezone.timedelta(days=offset_days)
+
+        # Decide the installment amount for this row:
+        # - For the first N-1 installments, use the base integer EMI
+        # - For the last one, if there is a remainder, use last_installment_amount
+        if (
+            last_installment_amount
+            and base_integer_installment is not None
+            and i == new_num_inst
+        ):
+            inst_amount = last_installment_amount
+        else:
+            inst_amount = base_integer_installment or new_installment
+
+        principal_per_inst = _round_2(inst_amount * principal_ratio)
+        interest_per_inst = _round_2(inst_amount * interest_ratio)
+
         schedule_rows.append({
             'installment_date': installment_date,
             'frequency': original_freq,
-            'installment_amount': new_installment,
+            'installment_amount': inst_amount,
             'principal_amount': principal_per_inst,
             'interest_amount': interest_per_inst,
         })

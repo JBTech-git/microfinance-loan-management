@@ -86,8 +86,12 @@ class AssignedEmiListAPIView(APIView):
                 'emi__loan_application',
                 'emi__loan_application__customer',
                 'emi__loan_application__branch',
+                'reschedule_emi',
+                'reschedule_emi__loan_application',
+                'reschedule_emi__loan_application__customer',
+                'reschedule_emi__loan_application__branch',
                 'assigned_by',
-                'agent'
+                'agent',
             )
             .filter(agent=agent, is_active=True)
             .annotate(latest_status=Subquery(status_sq), collected_at=Subquery(collected_at_sq))
@@ -134,9 +138,15 @@ class AssignedEmiListAPIView(APIView):
             search_term = search.strip()
             if search_term:
                 qs = qs.filter(
-                    Q(assignment_id__icontains=search_term) |
-                    Q(emi__loan_application__loan_ref_no__icontains=search_term) |
+                    Q(assignment_id__icontains=search_term)
+                    |
+                    Q(emi__loan_application__loan_ref_no__icontains=search_term)
+                    |
                     Q(emi__loan_application__customer__full_name__icontains=search_term)
+                    |
+                    Q(reschedule_emi__loan_application__loan_ref_no__icontains=search_term)
+                    |
+                    Q(reschedule_emi__loan_application__customer__full_name__icontains=search_term)
                 ).distinct()
 
         # Apply pagination
@@ -146,14 +156,18 @@ class AssignedEmiListAPIView(APIView):
         # Build response
         results = []
         for a in page:
-            loan_app = getattr(a.emi, 'loan_application', None)
-            customer = getattr(loan_app, 'customer', None)
-            branch = getattr(loan_app, 'branch', None)
+            # For each assignment, prefer the original EMI and fall back to the
+            # rescheduled EMI so that both types share the same response shape.
+            emi_obj = getattr(a, 'emi', None) or getattr(a, 'reschedule_emi', None)
+            loan_app = getattr(emi_obj, 'loan_application', None) if emi_obj else None
+            customer = getattr(loan_app, 'customer', None) if loan_app else None
+            branch = getattr(loan_app, 'branch', None) if loan_app else None
+
             results.append({
                 'assignment_id': a.assignment_id,
-                'loan_ref_no': getattr(loan_app, 'loan_ref_no', None),
-                'customer_name': getattr(customer, 'full_name', None),
-                'branch_name': getattr(branch, 'branch_name', None),
+                'loan_ref_no': getattr(loan_app, 'loan_ref_no', None) if loan_app else None,
+                'customer_name': getattr(customer, 'full_name', None) if customer else None,
+                'branch_name': getattr(branch, 'branch_name', None) if branch else None,
                 'emi_amount': float(a.installment_amount) if a.installment_amount is not None else 0.0,
                 'principal_amount': float(a.principal_amount) if a.principal_amount is not None else 0.0,
                 'interest_amount': float(a.interest_amount) if a.interest_amount is not None else 0.0,
@@ -179,7 +193,8 @@ class OverdueEmiList(APIView):
 
         today = timezone.now().date()
         
-        # First get the agent's assignments with basic EMI info
+        # Get the agent's assignments with basic EMI info for both
+        # original schedules and rescheduled EMIs.
         overdue_assignments = (
             EmiAgentAssign.objects
             .select_related(
@@ -187,52 +202,63 @@ class OverdueEmiList(APIView):
                 'emi__loan_application',
                 'emi__loan_application__customer',
                 'emi__loan_application__customer__branch',
+                'reschedule_emi',
+                'reschedule_emi__loan_application',
+                'reschedule_emi__loan_application__customer',
+                'reschedule_emi__loan_application__customer__branch',
             )
             .filter(
                 agent_id=agent_id,
-                emi__paid=False,
-                emi__installment_date__lt=today,
-                is_active=True
+                is_active=True,
             )
-            .order_by('emi__installment_date')
+            .filter(
+                Q(emi__isnull=False, emi__paid=False, emi__installment_date__lt=today)
+                |
+                Q(reschedule_emi__isnull=False, reschedule_emi__paid=False, reschedule_emi__installment_date__lt=today)
+            )
+            .order_by('installment_date')
         )
 
-        # Get all EMI IDs from assignments to fetch their corresponding schedules
-        emi_ids = [assign.emi_id for assign in overdue_assignments]
-        
-        # Get only the schedules that match the EMI IDs from assignments
-        schedules = LoanEMISchedule.objects.filter(
-            id__in=emi_ids
-        ).select_related('loan_application')
-        
-        # Create a mapping of schedule IDs to their corresponding schedule objects
-        schedule_map = {schedule.id: schedule for schedule in schedules}
-        
-        # Prepare the response data
+        # Prepare the response data; for each assignment prefer the
+        # original EMI and fall back to the rescheduled EMI so the
+        # frontend receives a uniform shape regardless of type.
         data = []
         for assignment in overdue_assignments:
-            emi = assignment.emi
-            loan_app = emi.loan_application
-            customer = loan_app.customer
-            branch = emi.loan_application.customer.branch
-                        
-            # Get the specific schedule for this EMI assignment
-            schedule = schedule_map.get(emi.id)
-            
+            emi_obj = getattr(assignment, 'emi', None) or getattr(assignment, 'reschedule_emi', None)
+            if not emi_obj:
+                continue
+
+            loan_app = getattr(emi_obj, 'loan_application', None)
+            if not loan_app:
+                continue
+
+            customer = getattr(loan_app, 'customer', None)
+            # Prefer the customer.branch if present; otherwise fall back to
+            # loan_application.branch when available.
+            branch = getattr(customer, 'branch', None) or getattr(loan_app, 'branch', None)
+
+            # Flag whether this assignment points to a rescheduled EMI so the
+            # frontend can decide which late-fee API to call and how to
+            # display penalty input behavior.
+            is_reschedule = bool(getattr(assignment, 'reschedule_emi_id', None))
+
             data.append({
-                'loan_id': loan_app.loan_ref_no,
-                'branch': branch.branch_name,
-                'customer_id': customer.customer_id,
-                'customer_name': f"{customer.full_name}".strip() or "N/A",
+                'loan_id': getattr(loan_app, 'loan_ref_no', None),
+                'branch': getattr(branch, 'branch_name', None) if branch else None,
+                'customer_id': getattr(customer, 'customer_id', None) if customer else None,
+                'customer_name': (getattr(customer, 'full_name', '') or 'N/A') if customer else 'N/A',
                 'assignment_id': assignment.assignment_id,
-                'emi_id': schedule.id,  # EMI Schedule ID
+                # Use the underlying schedule / reschedule EMI id so
+                # later APIs (late-fee, collection, etc.) can resolve it.
+                'emi_id': getattr(emi_obj, 'id', None),
+                'is_reschedule': 1 if is_reschedule else 0,
                 'due_date': assignment.installment_date,
                 'installment_amount': assignment.installment_amount,
                 'principal_amount': assignment.principal_amount,
                 'interest_amount': assignment.interest_amount,
-                'assigned_date': assignment.assigned_at.strftime('%d-%m-%Y : %H:%M'),
+                'assigned_date': assignment.assigned_at.strftime('%d-%m-%Y : %H:%M') if assignment.assigned_at else None,
                 'is_active': assignment.is_active,
-                'days_overdue': (today - emi.installment_date).days,
+                'days_overdue': (today - getattr(emi_obj, 'installment_date', today)).days,
             })
 
         return Response({

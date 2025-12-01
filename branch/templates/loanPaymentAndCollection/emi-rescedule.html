@@ -241,35 +241,87 @@
                             metaEl.textContent = `Reschedule #${data.reschedule_no}`;
                         }
 
-                        // ---- Populate reschedule header from backend data (LoanRescheduleLog + LoanEMIReschedule) ---- //
-                        const fmt = (n) => `₹${parseFloat(n).toFixed(2)}`;
+                        // ---- Populate reschedule header using the same pattern as normal EMI header ---- //
+                        const fmt = (n) => {
+                            const num = Number(n) || 0;
+                            return `₹${num.toFixed(2)}`;
+                        };
 
-                        // Totals from LoanEMIReschedule aggregate
-                        const totals = data.totals || {};
-                        const totalEmi     = parseFloat(totals.total_installment_amount || 0) || 0;
-                        const totalPrin    = parseFloat(totals.total_principal_amount || 0) || 0;
-                        const totalInt     = parseFloat(totals.total_interest_amount || 0) || 0;
+                        const toNum = (v) => {
+                            const n = typeof v === 'string' ? parseFloat(v) : (typeof v === 'number' ? v : 0);
+                            return Number.isFinite(n) ? n : 0;
+                        };
 
+                        // Totals across all rescheduled EMIs
+                        let totalEmi = 0;
+                        let totalPrin = 0;
+                        let totalInt = 0;
+
+                        // Collected (paid) amounts
+                        let collectedEmi = 0;
+                        let collectedPrin = 0;
+                        let collectedInt = 0;
+
+                        // Late fee buckets
+                        let totalLateFee = 0;
+                        let collectedLateFee = 0;
+                        let dueLateFee = 0;
+
+                        emis.forEach(e => {
+                            const emiAmt  = toNum(e.installment_amount);
+                            const prinAmt = toNum(e.principal_amount);
+                            const intAmt  = toNum(e.interest_amount);
+                            const lateFee = toNum(e.late_fee);
+                            const isPaid  = !!e.paid;
+                            const isOverdue = !!e.is_overdue;
+
+                            totalEmi  += emiAmt;
+                            totalPrin += prinAmt;
+                            totalInt  += intAmt;
+
+                            if (isPaid) {
+                                collectedEmi  += emiAmt;
+                                collectedPrin += prinAmt;
+                                collectedInt  += intAmt;
+                            }
+
+                            if (isOverdue) {
+                                totalLateFee += lateFee;
+                                if (isPaid) {
+                                    collectedLateFee += lateFee;
+                                } else {
+                                    dueLateFee += lateFee;
+                                }
+                            }
+                        });
+
+                        const remainingEmi  = Math.max(totalEmi  - collectedEmi, 0);
+                        const remainingPrin = Math.max(totalPrin - collectedPrin, 0);
+                        const remainingInt  = Math.max(totalInt  - collectedInt, 0);
+
+                        // Update EMI header (Amount)
                         if (totalEmiEl)     totalEmiEl.textContent     = fmt(totalEmi);
-                        if (collectedEmiEl) collectedEmiEl.textContent = fmt(0);
-                        if (remainingEmiEl) remainingEmiEl.textContent = fmt(totalEmi);
-                        if (excessEmiEl)    excessEmiEl.textContent    = fmt(0);
+                        if (collectedEmiEl) collectedEmiEl.textContent = fmt(collectedEmi);
+                        if (remainingEmiEl) remainingEmiEl.textContent = fmt(remainingEmi);
+                        if (excessEmiEl)    excessEmiEl.textContent    = fmt(0); // no explicit excess for reschedule yet
 
+                        // Principal header
                         if (totalPrinEl)     totalPrinEl.textContent     = fmt(totalPrin);
-                        if (collectedPrinEl) collectedPrinEl.textContent = fmt(0);
-                        if (remainingPrinEl) remainingPrinEl.textContent = fmt(totalPrin);
+                        if (collectedPrinEl) collectedPrinEl.textContent = fmt(collectedPrin);
+                        if (remainingPrinEl) remainingPrinEl.textContent = fmt(remainingPrin);
                         if (excessPrinEl)    excessPrinEl.textContent    = fmt(0);
 
+                        // Interest header
                         if (totalIntEl)     totalIntEl.textContent     = fmt(totalInt);
-                        if (collectedIntEl) collectedIntEl.textContent = fmt(0);
-                        if (remainingIntEl) remainingIntEl.textContent = fmt(totalInt);
+                        if (collectedIntEl) collectedIntEl.textContent = fmt(collectedInt);
+                        if (remainingIntEl) remainingIntEl.textContent = fmt(remainingInt);
                         if (excessIntEl)    excessIntEl.textContent    = fmt(0);
 
-                        // For now, treat reschedule plan as not yet collected and without late fee
-                        if (totalCollectedEl)  totalCollectedEl.textContent  = '0.00';
-                        if (totalLateFeeEl)    totalLateFeeEl.textContent    = fmt(0);
-                        if (dueLateFeeEl)      dueLateFeeEl.textContent      = fmt(0);
-                        if (receivedLateFeeEl) receivedLateFeeEl.textContent = fmt(0);
+                        // Late fee header (Total / Due / Received)
+                        if (totalCollectedEl)  totalCollectedEl.textContent  = fmt(collectedEmi + collectedLateFee);
+                        if (totalLateFeeEl)    totalLateFeeEl.textContent    = fmt(totalLateFee);
+                        if (dueLateFeeEl)      dueLateFeeEl.textContent      = fmt(dueLateFee);
+                        if (receivedLateFeeEl) receivedLateFeeEl.textContent = fmt(collectedLateFee);
 
                         // ---------------------------------------------------------------------- //
                         // Determine the first unpaid rescheduled EMI index (only this one is actionable)
@@ -280,6 +332,7 @@
                             const isOverdue = !!emi.is_overdue;
                             const overdueDays = Number(emi.overdue_days || 0);
                             const lateFee = parseFloat(emi.late_fee || 0) || 0;
+                            const assignedAgentName = emi.assigned_agent_name || '-';
 
                             const statusBadge = isPaid
                                 ? '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-50 text-green-800">Paid</span>'
@@ -302,7 +355,7 @@
                                 // Future EMIs stay locked until previous one is received
                                 actionsHtml = `
                                     <button type="button" class="px-3 py-1 text-xs rounded bg-gray-100 text-gray-400 cursor-not-allowed" disabled>
-                                        Locked
+                                        Collect
                                     </button>
                                 `;
                             } else {
@@ -338,7 +391,7 @@
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${overdueText}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${lateFee ? fmt(lateFee) : '-'}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${paidDateText}</td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">-</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${assignedAgentName}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-400">${actionsHtml}</td>
                                 </tr>
                             `;
@@ -347,6 +400,35 @@
                         // Mark all original EMI rows as inactive/disabled for this rescheduled loan
                         if (typeof markOriginalEmisAsInactive === 'function') {
                             markOriginalEmisAsInactive();
+                        }
+
+                        // -------------------------------------------------------------
+                        // Expose a lightweight global state about this latest reschedule
+                        // so the Reschedule button visibility logic can decide whether
+                        // we are in an "active" reschedule period or can allow another
+                        // reschedule once this period has expired with unpaid EMIs.
+                        // -------------------------------------------------------------
+                        if (emis.length > 0) {
+                            const lastRes = emis[emis.length - 1];
+                            const lastResDate = lastRes.installment_date || null;
+                            const hasUnpaidRes = emis.some(e => !e.paid);
+
+                            window.RESCHEDULE_STATE = {
+                                has_reschedule: true,
+                                last_reschedule_installment_date: lastResDate,
+                                has_unpaid_reschedule: hasUnpaidRes,
+                            };
+                        } else {
+                            window.RESCHEDULE_STATE = {
+                                has_reschedule: false,
+                                last_reschedule_installment_date: null,
+                                has_unpaid_reschedule: false,
+                            };
+                        }
+
+                        // Re-evaluate the Reschedule button (if the helper exists)
+                        if (typeof updateRescheduleButtonVisibility === 'function' && window.RESCHEDULE_META) {
+                            updateRescheduleButtonVisibility(window.RESCHEDULE_META);
                         }
                     } catch (e) {
                         console.error('Failed to fetch reschedule emis', e);

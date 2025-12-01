@@ -279,14 +279,18 @@ class EMICollectSerializer(serializers.ModelSerializer):
 
     def get_loan_ref_no(self, obj):
         try:
-            return obj.emi.loan_application.loan_ref_no if obj.emi and obj.emi.loan_application else None
+            emi_obj = obj.emi or getattr(obj, 'reschedule_emi', None)
+            loan_app = getattr(emi_obj, 'loan_application', None)
+            return getattr(loan_app, 'loan_ref_no', None)
         except Exception:
             return None
 
     def get_customer_name(self, obj):
         try:
-            customer = obj.emi.loan_application.customer if obj.emi and obj.emi.loan_application else None
-            return customer.full_name if customer else None
+            emi_obj = obj.emi or getattr(obj, 'reschedule_emi', None)
+            loan_app = getattr(emi_obj, 'loan_application', None)
+            customer = getattr(loan_app, 'customer', None)
+            return getattr(customer, 'full_name', None)
         except Exception:
             return None
 
@@ -297,53 +301,96 @@ class EMICollectSerializer(serializers.ModelSerializer):
             if branch and getattr(branch, 'branch_name', None):
                 return branch.branch_name
             # Fallback to loan application's branch if assigned_by or branch is missing
-            la_branch = obj.emi.loan_application.branch if obj.emi and obj.emi.loan_application else None
-            return la_branch.branch_name if la_branch else None
+            emi_obj = obj.emi or getattr(obj, 'reschedule_emi', None)
+            loan_app = getattr(emi_obj, 'loan_application', None)
+            la_branch = getattr(loan_app, 'branch', None)
+            return getattr(la_branch, 'branch_name', None)
         except Exception:
             return None
 
     def get_can_collect(self, obj):
         """Return True only if the immediately previous EMI for this loan is verified.
 
-        Rules:
+        Rules (original EMIs):
         - First EMI for a loan (no previous schedule) can always be collected.
         - For later EMIs, look up the previous LoanEMISchedule for the same
           loan (by installment_date then id) and check its latest collection
           record. The next EMI is collectable only when that previous
           collection has status = 'verified'.
+
+        For rescheduled EMIs we apply the same rule but using
+        LoanEMIReschedule and EmiCollectionDetail.reschedule_emi so that the
+        next rescheduled EMI is only enabled after the previous one is
+        verified by branch.
         """
+
+        # 1) Handle normal (LoanEMISchedule-based) assignments
         emi = getattr(obj, 'emi', None)
-        loan_app = getattr(emi, 'loan_application', None) if emi else None
-        if not emi or not loan_app:
-            # If schedule/loan is missing, do not block collection from here.
-            return True
+        if emi is not None:
+            loan_app = getattr(emi, 'loan_application', None)
+            if not loan_app:
+                return True
 
-        # Find the immediately previous EMI for this loan
-        prev_emi = (
-            LoanEMISchedule.objects
-            .filter(loan_application=loan_app)
-            .filter(
-                Q(installment_date__lt=emi.installment_date) |
-                Q(installment_date=emi.installment_date, id__lt=emi.id)
+            prev_emi = (
+                LoanEMISchedule.objects
+                .filter(loan_application=loan_app)
+                .filter(
+                    Q(installment_date__lt=emi.installment_date) |
+                    Q(installment_date=emi.installment_date, id__lt=emi.id)
+                )
+                .order_by('-installment_date', '-id')
+                .first()
             )
-            .order_by('-installment_date', '-id')
-            .first()
-        )
 
-        if not prev_emi:
-            # No previous installment exists -> this is the first EMI
-            return True
+            if not prev_emi:
+                return True
 
-        last_prev_collection = (
-            EmiCollectionDetail.objects
-            .filter(emi=prev_emi)
-            .order_by('-collected_at')
-            .first()
-        )
+            last_prev_collection = (
+                EmiCollectionDetail.objects
+                .filter(emi=prev_emi)
+                .order_by('-collected_at')
+                .first()
+            )
 
-        if not last_prev_collection:
-            # Previous EMI has never been collected; agent should not move to
-            # next EMI yet.
-            return False
+            if not last_prev_collection:
+                return False
 
-        return last_prev_collection.status == 'verified'
+            return last_prev_collection.status == 'verified'
+
+        # 2) Handle rescheduled EMI assignments (LoanEMIReschedule)
+        res_emi = getattr(obj, 'reschedule_emi', None)
+        if res_emi is not None:
+            from .models import LoanEMIReschedule  # local import to avoid circulars
+
+            loan_app = getattr(res_emi, 'loan_application', None)
+            if not loan_app:
+                return True
+
+            prev_res_emi = (
+                LoanEMIReschedule.objects
+                .filter(loan_application=loan_app)
+                .filter(
+                    Q(installment_date__lt=res_emi.installment_date) |
+                    Q(installment_date=res_emi.installment_date, id__lt=res_emi.id)
+                )
+                .order_by('-installment_date', '-id')
+                .first()
+            )
+
+            if not prev_res_emi:
+                return True
+
+            last_prev_collection = (
+                EmiCollectionDetail.objects
+                .filter(reschedule_emi=prev_res_emi)
+                .order_by('-collected_at')
+                .first()
+            )
+
+            if not last_prev_collection:
+                return False
+
+            return last_prev_collection.status == 'verified'
+
+        # If neither emi nor reschedule_emi is present, do not block collection here.
+        return True

@@ -2457,7 +2457,7 @@ class LoanRescheduleEmiListAPIView(APIView):
         if log is None or not emis.exists():
             return Response({'detail': 'No reschedule data found for this loan.'}, status=status.HTTP_404_NOT_FOUND)
 
-        # Build per-EMI rows (include id and status fields for frontend actions)
+        # Build per-EMI rows (include id, status fields, and assigned agent for frontend)
         results = []
         for emi in emis:
             # Latest collection status for this rescheduled EMI (if any)
@@ -2468,6 +2468,23 @@ class LoanRescheduleEmiListAPIView(APIView):
                 .first()
             )
             collection_status = getattr(last_collection, 'status', None) if last_collection else None
+
+            # Currently assigned agent for this rescheduled EMI (if any)
+            active_assignment = (
+                EmiAgentAssign.objects.select_related('agent')
+                .filter(reschedule_emi=emi, is_active=True)
+                .first()
+            )
+            assigned_agent_id = (
+                active_assignment.agent.agent_id
+                if active_assignment is not None and getattr(active_assignment, 'agent', None) is not None
+                else None
+            )
+            assigned_agent_name = (
+                active_assignment.agent.full_name
+                if active_assignment is not None and getattr(active_assignment, 'agent', None) is not None
+                else None
+            )
 
             results.append({
                 'id': emi.id,
@@ -2482,6 +2499,8 @@ class LoanRescheduleEmiListAPIView(APIView):
                 'overdue_days': getattr(emi, 'overdue_days', 0),
                 'late_fee': str(getattr(emi, 'late_fee', 0) or 0),
                 'collection_status': collection_status,
+                'assigned_agent_id': assigned_agent_id,
+                'assigned_agent_name': assigned_agent_name,
             })
 
         # Aggregated totals for header
@@ -4505,24 +4524,26 @@ class AgentDepositReceiveAPIView(APIView):
                     today = timezone.localdate()
                     collections_qs = (
                         EmiCollectionDetail.objects
-                        .select_related('emi', 'loan_application')
+                        .select_related('emi', 'reschedule_emi', 'loan_application')
                         .filter(
                             collected_by_agent=agent,
                             status__in=['collected']
                         )
                     )
                     for coll in collections_qs:
-                        emi = getattr(coll, 'emi', None)
-                        if emi:
-                            emi.paid = True
+                        # Resolve the underlying schedule object: original or rescheduled EMI
+                        emi_obj = getattr(coll, 'emi', None) or getattr(coll, 'reschedule_emi', None)
+                        if emi_obj:
+                            emi_obj.paid = True
                             # use collection date if available, else today
                             paid_dt = getattr(coll, 'collected_at', None)
-                            emi.paid_date = (paid_dt.date() if paid_dt else today)
+                            emi_obj.paid_date = (paid_dt.date() if paid_dt else today)
                             # optionally persist a reference
-                            if not emi.payment_reference:
-                                emi.payment_reference = getattr(coll, 'collected_id', None) or f"DEP-{dep.deposit_id}"
-                            emi.late_fee = getattr(coll, 'penalty_received', Decimal('0.00')) or Decimal('0.00')
-                            emi.save(update_fields=['paid', 'paid_date', 'payment_reference', 'late_fee'])
+                            if not getattr(emi_obj, 'payment_reference', None):
+                                emi_obj.payment_reference = getattr(coll, 'collected_id', None) or f"DEP-{dep.deposit_id}"
+                            emi_obj.late_fee = getattr(coll, 'penalty_received', Decimal('0.00')) or Decimal('0.00')
+                            emi_obj.save(update_fields=['paid', 'paid_date', 'payment_reference', 'late_fee'])
+
                         # mark collection as verified
                         coll.status = 'verified'
                         coll.verified_by = received_by
@@ -4550,12 +4571,16 @@ class AgentDepositReceiveAPIView(APIView):
                         g['total_amount'] += (coll.amount_received or Decimal('0.00'))
                         g['total_principal'] += (coll.principal_received or Decimal('0.00'))
                         g['total_interest'] += (coll.interest_received or Decimal('0.00'))
-                        if coll.emi:
-                            g['scheduled_amount'] += (coll.emi.installment_amount or Decimal('0.00'))
-                            g['scheduled_principal'] += (coll.emi.principal_amount or Decimal('0.00'))
-                            g['scheduled_interest'] += (coll.emi.interest_amount or Decimal('0.00'))
-                            if g['max_emi_date'] is None or coll.emi.installment_date > g['max_emi_date']:
-                                g['max_emi_date'] = coll.emi.installment_date
+                        # Use the underlying EMI object (original or rescheduled) when
+                        # computing scheduled totals so that rescheduled EMIs are
+                        # treated the same as normal ones for per-loan aggregation.
+                        emi_obj = getattr(coll, 'emi', None) or getattr(coll, 'reschedule_emi', None)
+                        if emi_obj:
+                            g['scheduled_amount'] += (emi_obj.installment_amount or Decimal('0.00'))
+                            g['scheduled_principal'] += (emi_obj.principal_amount or Decimal('0.00'))
+                            g['scheduled_interest'] += (emi_obj.interest_amount or Decimal('0.00'))
+                            if g['max_emi_date'] is None or emi_obj.installment_date > g['max_emi_date']:
+                                g['max_emi_date'] = emi_obj.installment_date
 
                     for loan_ref, aggvals in loan_groups.items():
                         try:

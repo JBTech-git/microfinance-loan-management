@@ -84,7 +84,7 @@ function updateReschedulePreview() {
                 if (emiCount < 1) emiCount = 1;
                 newInstallment = newBalance / emiCount;
             } else {
-                // Use 30 fixed EMIs
+                // Use fixed EMIs based on the chosen period
                 emiCount = baseCount;
                 newInstallment = baseInstallment;
             }
@@ -95,9 +95,35 @@ function updateReschedulePreview() {
         }
     }
 
+    // Option A: integer base EMI, last EMI adjusted to match total balance
+    // We keep New Total Balance fixed (outstanding + penalty),
+    // use an integer base installment for most EMIs, and allow
+    // the last EMI to be different (possibly decimal) if needed.
+    let baseInstallmentInt = 0;
+    let totalInstallments = 0;
+    if (newBalance > 0 && emiCount > 0) {
+        // Start from the current per-EMI value and snap to integer
+        baseInstallmentInt = Math.round(newBalance / emiCount);
+        if (baseInstallmentInt < 1) {
+            baseInstallmentInt = 1;
+        }
+
+        // How many full integer EMIs can we pay with this base amount?
+        const baseCount = Math.floor(newBalance / baseInstallmentInt) || 1;
+        const usedByBase = baseInstallmentInt * baseCount;
+        const lastAmount = newBalance - usedByBase;
+
+        // Total installments = baseCount + (1 extra if there is remainder)
+        if (lastAmount > 0.005) {
+            totalInstallments = baseCount + 1;
+        } else {
+            totalInstallments = baseCount;
+        }
+    }
+
     // Update EMI count field
     const emiCountEl = document.getElementById('reschedule-emi-count');
-    if (emiCountEl) emiCountEl.value = emiCount;
+    if (emiCountEl) emiCountEl.value = totalInstallments || emiCount;
     
     // Update preview fields
     const penEl = document.getElementById('reschedule-penalty-amount');
@@ -107,7 +133,9 @@ function updateReschedulePreview() {
     if (newBalEl) newBalEl.value = newBalance.toFixed(2);
     
     const newInstEl = document.getElementById('reschedule-new-installment');
-    if (newInstEl) newInstEl.value = newInstallment.toFixed(2);
+    if (newInstEl) newInstEl.value = Number.isFinite(baseInstallmentInt) && baseInstallmentInt > 0
+        ? baseInstallmentInt
+        : (Number.isFinite(newInstallment) ? Math.round(newInstallment) : 0);
 }
 
 window.closeRescheduleModal = function () {
