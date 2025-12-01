@@ -167,9 +167,7 @@
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700"><span class="js-date" data-date="{{ r.installment_date }}">{{ r.installment_date }}</span></td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ r.penalty_received|floatformat:2 }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 flex flex-col gap-1 font-bold">₹
-                                        {% with ca=r.collected_amount|default_if_none:0 pr=r.penalty_received|default_if_none:0 %}
-                                        {{ ca|add:pr|floatformat:2 }}
-                                        {% endwith %}
+                                        {{ r.total_collected|floatformat:2 }}
                                         <span class="js-date text-xs text-gray-500 font-medium" data-date="{{ r.collected_at }}">{{ r.collected_at }}</span>
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm">

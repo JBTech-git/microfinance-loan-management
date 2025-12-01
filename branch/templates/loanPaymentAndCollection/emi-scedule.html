@@ -990,22 +990,50 @@
             const count = Number(meta && meta.reschedule_count || 0);
             const lastDateStr = meta && meta.last_installment_date;
             const hasUnpaid = !!(meta && meta.has_unpaid);
+            const underLimit = count < 3;
 
-            // Require at least a valid last installment date
+            // Helper for date-only comparison
+            const today = new Date();
+            const todayDateOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+            // If we have a reschedule snapshot, use that to control visibility first
+            const rs = window.RESCHEDULE_STATE || null;
+            if (rs && rs.has_reschedule && rs.last_reschedule_installment_date) {
+                const lastResDate = new Date(rs.last_reschedule_installment_date);
+                const lastResDateOnly = new Date(
+                    lastResDate.getFullYear(),
+                    lastResDate.getMonth(),
+                    lastResDate.getDate(),
+                );
+
+                const reschedulePeriodExpired = todayDateOnly > lastResDateOnly;
+                const hasUnpaidRes = !!rs.has_unpaid_reschedule;
+
+                // Rule:
+                // - While reschedule period is active (today <= last reschedule EMI date),
+                //   do NOT allow another reschedule.
+                // - Once reschedule period has expired and there are unpaid reschedule EMIs,
+                //   allow another reschedule (subject to max 3 limit).
+                const canRescheduleAgain = reschedulePeriodExpired && hasUnpaidRes && underLimit;
+                if (canRescheduleAgain) {
+                    btn.classList.remove('hidden');
+                } else {
+                    btn.classList.add('hidden');
+                }
+                return;
+            }
+
+            // Fallback: use original schedule info when there is no reschedule snapshot
             if (!lastDateStr) {
                 btn.classList.add('hidden');
                 return;
             }
 
             const lastDate = new Date(lastDateStr);
-            const today = new Date();
-            // Normalize to date-only comparison
-            const todayDateOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
             const lastDateOnly = new Date(lastDate.getFullYear(), lastDate.getMonth(), lastDate.getDate());
 
             const periodExpired = todayDateOnly > lastDateOnly;
             const hasOutstanding = (remaining > 0) || hasUnpaid;
-            const underLimit = count < 3;
 
             const canReschedule = periodExpired && hasOutstanding && underLimit;
             if (canReschedule) {

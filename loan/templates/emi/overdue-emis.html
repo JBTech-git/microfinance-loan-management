@@ -339,6 +339,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                             class="btn-collect text-sm font-medium bg-green-600 hover:bg-green-800 text-white px-3 py-1 rounded"
                                             data-assignment-id="${emi.assignment_id}"
                                             data-emi-id="${emi.emi_id}"
+                                            data-is-reschedule="${emi.is_reschedule || 0}"
                                             data-installment-amount="${emi.installment_amount}"
                                             data-principal-amount="${emi.principal_amount}"
                                             data-interest-amount="${emi.interest_amount}"
@@ -853,12 +854,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const loanRefNo = btn.dataset.loanRefNo;
             const emiId = btn.dataset.emiId;
+            const isReschedule = btn.dataset.isReschedule === '1';
+
             const assignmentId = btn.dataset.assignmentId;
             const amountReceived = parseFloat(btn.dataset.installmentAmount || '0');
             const principalReceived = parseFloat(btn.dataset.principalAmount || '0');
             const interestReceived = parseFloat(btn.dataset.interestAmount || '0');
 
-            if (loanRefNo) {
+            if (loanRefNo && !isReschedule) {
+
                 await fetchEmiSchedules(loanRefNo);
                 try {
                     const [onlyDataRes, remainingRes, paidRes] = await Promise.all([
@@ -904,39 +908,82 @@ document.addEventListener('DOMContentLoaded', function() {
             try {
                 const penaltyContainer = document.getElementById('penalty-container');
                 const overdueDays = document.getElementById('overdue-days');
-                const res = await fetch(`/agent/api/emi-late-fee/${encodeURIComponent(emiId)}/`);
-                if (res.ok) {
-                    const info = await res.json();
-                    const isOverdue = !!info?.is_overdue;
-                    const lateFee = Number(info?.late_fee || 0);
-                    const days = Number(info?.overdue_days || 0);
-                    if (isOverdue) {
-                        penaltyContainer && penaltyContainer.classList.remove('hidden');
-                        overdueDays && (overdueDays.textContent = `for ${days} days`);
-                        if (lateFee > 0) {
-                            if (penaltyAmount) {
-                                penaltyAmount.value = toFixed2(lateFee);
-                                penaltyAmount.disabled = true;
+
+                // For rescheduled EMIs, always treat as overdue from this list
+                // and use the dedicated reschedule late-fee API. We always show
+                // the penalty input; backend will not be called for loan-level
+                // validations that only make sense for original schedules.
+                if (isReschedule) {
+                    penaltyContainer && penaltyContainer.classList.remove('hidden');
+                    if (overdueDays) overdueDays.textContent = '';
+
+                    try {
+                        const res = await fetch(`/agent/api/reschedule-emi-late-fee/${encodeURIComponent(emiId)}/`);
+                        if (res.ok) {
+                            const info = await res.json();
+                            const lateFee = Number(info?.late_fee || 0);
+                            const days = Number(info?.overdue_days || 0);
+                            if (overdueDays && Number.isFinite(days) && days > 0) {
+                                overdueDays.textContent = `for ${days} days`;
                             }
-                            penaltyAmountError && penaltyAmountError.classList.remove('hidden');
-                            if (penaltyAmountError) penaltyAmountError.textContent = 'Penalty is mandatory!';
-                        } else {
-                            if (penaltyAmount) penaltyAmount.disabled = false;
-                            penaltyAmountError && penaltyAmountError.classList.add('hidden');
-                            if (penaltyAmountError) penaltyAmountError.textContent = '';
+                            if (penaltyAmount) {
+                                // For rescheduled EMIs we always allow editing; just prefill if > 0
+                                penaltyAmount.disabled = false;
+                                if (Number.isFinite(lateFee) && lateFee > 0) {
+                                    penaltyAmount.value = toFixed2(lateFee);
+                                }
+                            }
+                            if (penaltyAmountError) {
+                                penaltyAmountError.classList.add('hidden');
+                                penaltyAmountError.textContent = '';
+                            }
+                        }
+                    } catch (e) {
+                        // On any error, keep penalty visible but editable with no prefill
+                        if (penaltyAmount) {
+                            penaltyAmount.disabled = false;
+                        }
+                        if (penaltyAmountError) {
+                            penaltyAmountError.classList.add('hidden');
+                            penaltyAmountError.textContent = '';
                         }
                     }
-                    if (isOverdue && lateFee > 0) {
-                        const emiAmountNum = Number(btn.dataset.installmentAmount || '0');
-                        confirmMsg = `This EMI is overdue${days ? ` by ${days} day(s)` : ''}. Penalty: ₹${lateFee.toFixed(2)} Applied.`;
-                        btn.dataset.prefillAmount = emiAmountNum.toFixed(2);
-                        btn.dataset.requiredExact = '1';
-                        btn.dataset.requiredAmount = emiAmountNum.toFixed(2);
-                        if (confirmAmount) confirmAmount.value = emiAmountNum.toFixed(2);
-                    } else {
-                        delete btn.dataset.prefillAmount;
-                        delete btn.dataset.requiredExact;
-                        delete btn.dataset.requiredAmount;
+                } else {
+                    // Original EMI: use existing late-fee API and behavior
+                    const res = await fetch(`/agent/api/emi-late-fee/${encodeURIComponent(emiId)}/`);
+                    if (res.ok) {
+                        const info = await res.json();
+                        const isOverdue = !!info?.is_overdue;
+                        const lateFee = Number(info?.late_fee || 0);
+                        const days = Number(info?.overdue_days || 0);
+                        if (isOverdue) {
+                            penaltyContainer && penaltyContainer.classList.remove('hidden');
+                            overdueDays && (overdueDays.textContent = `for ${days} days`);
+                            if (lateFee > 0) {
+                                if (penaltyAmount) {
+                                    penaltyAmount.value = toFixed2(lateFee);
+                                    penaltyAmount.disabled = true;
+                                }
+                                penaltyAmountError && penaltyAmountError.classList.remove('hidden');
+                                if (penaltyAmountError) penaltyAmountError.textContent = 'Penalty is mandatory!';
+                            } else {
+                                if (penaltyAmount) penaltyAmount.disabled = false;
+                                penaltyAmountError && penaltyAmountError.classList.add('hidden');
+                                if (penaltyAmountError) penaltyAmountError.textContent = '';
+                            }
+                        }
+                        if (isOverdue && lateFee > 0) {
+                            const emiAmountNum = Number(btn.dataset.installmentAmount || '0');
+                            confirmMsg = `This EMI is overdue${days ? ` by ${days} day(s)` : ''}. Penalty: ₹${lateFee.toFixed(2)} Applied.`;
+                            btn.dataset.prefillAmount = emiAmountNum.toFixed(2);
+                            btn.dataset.requiredExact = '1';
+                            btn.dataset.requiredAmount = emiAmountNum.toFixed(2);
+                            if (confirmAmount) confirmAmount.value = emiAmountNum.toFixed(2);
+                        } else {
+                            delete btn.dataset.prefillAmount;
+                            delete btn.dataset.requiredExact;
+                            delete btn.dataset.requiredAmount;
+                        }
                     }
                 }
             } catch (_) {}

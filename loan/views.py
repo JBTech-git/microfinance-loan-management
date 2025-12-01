@@ -12,7 +12,7 @@ from headquater.models import Branch
 from branch.models import BranchEmployee
 from agent.models import Agent
 from loan.models import ( CustomerDetail, CustomerAddress, CustomerLoanDetail, CustomerDocument, DocumentRequest, 
- LoanCategory, LoanInterest, DocumentReupload, LoanApplication, LoanPeriod, LoanTenure, EmiAgentAssign, EmiCollectionDetail, LoanEMISchedule,
+ LoanCategory, LoanInterest, DocumentReupload, LoanApplication, LoanPeriod, LoanTenure, EmiAgentAssign, EmiCollectionDetail, LoanEMISchedule, LoanEMIReschedule,
  LoanCloseRequest, CustomerAccount, LoanApplicationDraft
 )
 from agent.decorators import AgentSessionRequiredMixin
@@ -1096,6 +1096,9 @@ class EmiCollectionListAPIView(APIView):
                 'emi',
                 'emi__loan_application',
                 'emi__loan_application__customer',
+                'reschedule_emi',
+                'reschedule_emi__loan_application',
+                'reschedule_emi__loan_application__customer',
                 'assigned_by',
                 'assigned_by__branch'
             )
@@ -1111,26 +1114,41 @@ class EmiCollectionListAPIView(APIView):
 
         # Build a set of EMI ids that are already collected/verified
         emi_ids = list(emi_collect_qs.values_list('emi__id', flat=True))
-        collected_emis = set(
+        res_emi_ids = list(emi_collect_qs.values_list('reschedule_emi__id', flat=True))
+
+        collected_original = set(
             EmiCollectionDetail.objects
-            .filter(emi_id__in=emi_ids)
+            .filter(emi_id__in=[eid for eid in emi_ids if eid is not None])
             .filter(Q(collected=True) | Q(status__in=['collected', 'verified']))
             .values_list('emi_id', flat=True)
+        )
+        collected_rescheduled = set(
+            EmiCollectionDetail.objects
+            .filter(reschedule_emi_id__in=[rid for rid in res_emi_ids if rid is not None])
+            .filter(Q(collected=True) | Q(status__in=['collected', 'verified']))
+            .values_list('reschedule_emi_id', flat=True)
         )
 
         # Pick first pending per loan
         first_by_loan = []
         seen_loans = set()
         for assign in emi_collect_qs:
-            loan = getattr(assign.emi.loan_application, 'loan_ref_no', None) if assign.emi and assign.emi.loan_application else None
+            emi_obj = assign.emi or getattr(assign, 'reschedule_emi', None)
+            loan_app = getattr(emi_obj, 'loan_application', None)
+            loan = getattr(loan_app, 'loan_ref_no', None)
             if not loan or loan in seen_loans:
                 continue
-            if assign.emi_id in collected_emis:
-                # skip collected ones, continue to look for first not collected within this loan
+            # Skip collected ones (original or rescheduled), continue to look for first not collected within this loan
+            is_collected = False
+            if assign.emi_id and assign.emi_id in collected_original:
+                is_collected = True
+            if getattr(assign, 'reschedule_emi_id', None) and assign.reschedule_emi_id in collected_rescheduled:
+                is_collected = True
+            if is_collected:
                 continue
             first_by_loan.append(assign)
             seen_loans.add(loan)
-        
+
         # Edge case: if all EMIs for a loan are collected, nothing for that loan is included
         serializer = EMICollectSerializer(first_by_loan, many=True)
         return Response(serializer.data)
@@ -1152,7 +1170,12 @@ class CollectedEMIView(AgentSessionRequiredMixin, TemplateView):
                 'emi__loan_application__customer',
                 'assignment',
                 'assignment__assigned_by',
-                'assignment__assigned_by__branch',
+                'collected_by_agent',
+                'collected_by_branch',
+                'reschedule_emi',
+                'reschedule_emi__loan_application',
+                'reschedule_emi__loan_application__customer',
+                'reschedule_emi__loan_application__branch',
             )
             .filter(collected_by_agent__agent_id=agent_id, status='collected')
             .order_by('-collected_at')
@@ -1160,23 +1183,37 @@ class CollectedEMIView(AgentSessionRequiredMixin, TemplateView):
 
         rows = []
         for c in collections:
-            emi = getattr(c, 'emi', None)
-            loan_app = getattr(emi, 'loan_application', None)
+            # Support both original and rescheduled EMIs.
+            emi_obj = getattr(c, 'emi', None) or getattr(c, 'reschedule_emi', None)
+            loan_app = getattr(emi_obj, 'loan_application', None)
             customer = getattr(loan_app, 'customer', None)
             assigned_by = getattr(c.assignment, 'assigned_by', None) if c.assignment else None
             branch = getattr(assigned_by, 'branch', None) if assigned_by else getattr(loan_app, 'branch', None)
+
+            # Ensure precise 2-decimal totals for display in the template
+            try:
+                amt = Decimal(str(getattr(c, 'amount_received', Decimal('0')) or 0))
+            except Exception:
+                amt = Decimal('0')
+            try:
+                pen = Decimal(str(getattr(c, 'penalty_received', Decimal('0')) or 0))
+            except Exception:
+                pen = Decimal('0')
+            row_total = (amt + pen).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
             rows.append({
                 'collected_id': getattr(c, 'collected_id', None),
                 'assignment_id': getattr(c.assignment, 'assignment_id', None),
                 'loan_ref_no': getattr(loan_app, 'loan_ref_no', None),
                 'customer_name': getattr(customer, 'full_name', None),
                 'branch_name': getattr(branch, 'branch_name', None) if branch else None,
-                'emi_amount': getattr(emi, 'installment_amount', None),
-                'principal_amount': getattr(emi, 'principal_amount', None),
-                'interest_amount': getattr(emi, 'interest_amount', None),
-                'installment_date': getattr(emi, 'installment_date', None),
+                'emi_amount': getattr(emi_obj, 'installment_amount', None),
+                'principal_amount': getattr(emi_obj, 'principal_amount', None),
+                'interest_amount': getattr(emi_obj, 'interest_amount', None),
+                'installment_date': getattr(emi_obj, 'installment_date', None),
                 'collected_amount': getattr(c, 'amount_received', None),
                 'penalty_received': getattr(c, 'penalty_received', None),
+                'total_collected': row_total,
                 'collected_at': getattr(c, 'collected_at', None),
                 'status': getattr(c, 'status', None),
             })
@@ -1224,6 +1261,10 @@ class GetEmiCollectedDetailAPI(AgentSessionRequiredMixin, APIView):
                     'assignment__assigned_by',
                     'collected_by_agent',
                     'collected_by_branch',
+                    'reschedule_emi',
+                    'reschedule_emi__loan_application',
+                    'reschedule_emi__loan_application__customer',
+                    'reschedule_emi__loan_application__branch',
                 )
                 .get(collected_id=collected_id, collected_by_agent__agent_id=agent_id)
             )
@@ -1233,11 +1274,13 @@ class GetEmiCollectedDetailAPI(AgentSessionRequiredMixin, APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        emi = coll.emi
-        loan_app = emi.loan_application if emi else None
+        # Prefer the original EMI; if not present, use rescheduled EMI so
+        # details work for both types.
+        emi_obj = getattr(coll, 'emi', None) or getattr(coll, 'reschedule_emi', None)
+        loan_app = emi_obj.loan_application if emi_obj else None
         customer = getattr(loan_app, 'customer', None)
         branch = getattr(loan_app, 'branch', None)
-        assigned_by = getattr(coll.assignment, 'assigned_by', None)
+        assigned_by = getattr(coll.assignment, 'assigned_by', None) if coll.assignment else None
 
         # Determine collector info
         collector = {}
@@ -1407,6 +1450,9 @@ class EmiCollectionListAPIView(APIView):
                 'emi',
                 'emi__loan_application',
                 'emi__loan_application__customer',
+                'reschedule_emi',
+                'reschedule_emi__loan_application',
+                'reschedule_emi__loan_application__customer',
                 'assigned_by',
                 'assigned_by__branch'
             )
@@ -1422,22 +1468,37 @@ class EmiCollectionListAPIView(APIView):
 
         # Build a set of EMI ids that are already collected/verified
         emi_ids = list(emi_collect_qs.values_list('emi__id', flat=True))
-        collected_emis = set(
+        res_emi_ids = list(emi_collect_qs.values_list('reschedule_emi__id', flat=True))
+
+        collected_original = set(
             EmiCollectionDetail.objects
-            .filter(emi_id__in=emi_ids)
+            .filter(emi_id__in=[eid for eid in emi_ids if eid is not None])
             .filter(Q(collected=True) | Q(status__in=['collected', 'verified']))
             .values_list('emi_id', flat=True)
+        )
+        collected_rescheduled = set(
+            EmiCollectionDetail.objects
+            .filter(reschedule_emi_id__in=[rid for rid in res_emi_ids if rid is not None])
+            .filter(Q(collected=True) | Q(status__in=['collected', 'verified']))
+            .values_list('reschedule_emi_id', flat=True)
         )
 
         # Pick first pending per loan
         first_by_loan = []
         seen_loans = set()
         for assign in emi_collect_qs:
-            loan = getattr(assign.emi.loan_application, 'loan_ref_no', None) if assign.emi and assign.emi.loan_application else None
+            emi_obj = assign.emi or getattr(assign, 'reschedule_emi', None)
+            loan_app = getattr(emi_obj, 'loan_application', None)
+            loan = getattr(loan_app, 'loan_ref_no', None)
             if not loan or loan in seen_loans:
                 continue
-            if assign.emi_id in collected_emis:
-                # skip collected ones, continue to look for first not collected within this loan
+            # Skip collected ones (original or rescheduled), continue to look for first not collected within this loan
+            is_collected = False
+            if assign.emi_id and assign.emi_id in collected_original:
+                is_collected = True
+            if getattr(assign, 'reschedule_emi_id', None) and assign.reschedule_emi_id in collected_rescheduled:
+                is_collected = True
+            if is_collected:
                 continue
             first_by_loan.append(assign)
             seen_loans.add(loan)
@@ -1528,13 +1589,24 @@ class EmiCollectedAPIView(APIView):
             if mode == 'agent':
                 assignment = (
                     EmiAgentAssign.objects
-                    .select_related('emi', 'emi__loan_application', 'emi__loan_application__branch', 'agent')
+                    .select_related(
+                        'emi',
+                        'emi__loan_application',
+                        'emi__loan_application__branch',
+                        'reschedule_emi',
+                        'reschedule_emi__loan_application',
+                        'reschedule_emi__loan_application__branch',
+                        'agent'
+                    )
                     .get(assignment_id=assignment_id)
                 )
                 # Ensure the assignment belongs to this agent
                 if assignment.agent and assignment.agent.agent_id != collected_by_agent.agent_id:
                     return Response({'success': False, 'message': 'Assignment does not belong to the logged-in agent'}, status=status.HTTP_403_FORBIDDEN)
-                schedule = assignment.emi
+                # Support both original and rescheduled EMIs on the assignment
+                schedule = assignment.emi or getattr(assignment, 'reschedule_emi', None)
+                if schedule is None:
+                    return Response({'success': False, 'message': 'Assignment is not linked to any EMI schedule.'}, status=status.HTTP_400_BAD_REQUEST)
             else:  # mode == 'branch'
                 schedule = (
                     LoanEMISchedule.objects
@@ -1556,14 +1628,15 @@ class EmiCollectedAPIView(APIView):
                         .filter(emi=schedule)
                         .order_by('-assigned_at')
                         .first()
-                    )
+                )
         except EmiAgentAssign.DoesNotExist:
             return Response({'success': False, 'message': 'Assignment not found'}, status=status.HTTP_404_NOT_FOUND)
         except LoanEMISchedule.DoesNotExist:
             return Response({'success': False, 'message': 'EMI schedule not found'}, status=status.HTTP_404_NOT_FOUND)
 
         # Enforce sequential collection for agents: previous EMI must be verified
-        if mode == 'agent' and schedule is not None:
+        # NOTE: This sequential rule currently applies only to original LoanEMISchedule EMIs.
+        if mode == 'agent' and schedule is not None and isinstance(schedule, LoanEMISchedule):
             loan_app = getattr(schedule, 'loan_application', None)
             if loan_app is not None:
                 prev_emi = (
@@ -1627,9 +1700,14 @@ class EmiCollectedAPIView(APIView):
 
         try:
             with transaction.atomic():
+                # Decide whether this collection is for an original EMI or a rescheduled EMI
+                emi_obj = schedule if isinstance(schedule, LoanEMISchedule) else None
+                res_emi_obj = None if emi_obj is not None else schedule
+
                 collected = EmiCollectionDetail(
                     assignment=assignment,  # may be None for branch collections
-                    emi=schedule,
+                    emi=emi_obj,
+                    reschedule_emi=res_emi_obj,
                     loan_application=schedule.loan_application,
                     amount_received=amount_received,
                     principal_received=principal_received,
@@ -1646,9 +1724,13 @@ class EmiCollectedAPIView(APIView):
                 if collected_by_branch:
                     collected.collected_by_branch = collected_by_branch
                 collected.save()
-                # Ensure only this record is marked collected=True for this EMI, but only when requested_collected is True
+                # Ensure only this record is marked collected=True for this EMI (original or rescheduled),
+                # but only when requested_collected is True
                 if requested_collected:
-                    EmiCollectionDetail.objects.filter(emi=schedule).exclude(collected_id=collected.collected_id).update(collected=False)
+                    if emi_obj is not None:
+                        EmiCollectionDetail.objects.filter(emi=emi_obj).exclude(collected_id=collected.collected_id).update(collected=False)
+                    elif res_emi_obj is not None:
+                        EmiCollectionDetail.objects.filter(reschedule_emi=res_emi_obj).exclude(collected_id=collected.collected_id).update(collected=False)
         except Exception as e:
             return Response({'success': False, 'message': f'Failed to save collection: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1940,6 +2022,48 @@ class EmiLateFeeAPIView(APIView):
             if hasattr(emi, 'status'):
                 data['status'] = getattr(emi, 'status', None)
 
+            return Response(data, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+class EmiRescheduleLateFeeAPIView(APIView):
+    """Return late fee / overdue info for a rescheduled EMI.
+
+    Mirrors EmiLateFeeAPIView but uses LoanEMIReschedule instead of LoanEMISchedule.
+    """
+
+    def get(self, request, res_emi_id):
+        try:
+            emi = LoanEMIReschedule.objects.select_related('loan_application').get(id=res_emi_id)
+        except LoanEMIReschedule.DoesNotExist:
+            return Response({'detail': 'Rescheduled EMI not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            # Some deployments may not have an explicit "is_overdue" boolean
+            # field on LoanEMIReschedule. In that case, infer overdue status
+            # from overdue_days / late_fee so the frontend can show the
+            # penalty section correctly.
+            raw_overdue_days = getattr(emi, 'overdue_days', 0) or 0
+            overdue_days = int(raw_overdue_days)
+
+            raw_late_fee = getattr(emi, 'late_fee', 0) or 0
+            late_fee = float(raw_late_fee)
+
+            if hasattr(emi, 'is_overdue'):
+                is_overdue = bool(getattr(emi, 'is_overdue', False))
+            else:
+                # Fallback: treat as overdue when we have any overdue days
+                # or a positive late fee.
+                is_overdue = bool(overdue_days > 0 or late_fee > 0)
+
+            data = {
+                'reschedule_emi_id': emi.id,
+                'loan_ref_no': getattr(emi.loan_application, 'loan_ref_no', None),
+                'late_fee': late_fee,
+                'is_overdue': is_overdue,
+                'overdue_days': overdue_days,
+                'installment_amount': float(getattr(emi, 'installment_amount', 0) or 0),
+            }
             return Response(data, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

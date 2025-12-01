@@ -22,7 +22,7 @@ class LoanConfig(AppConfig):
         from django.utils import timezone
         from zoneinfo import ZoneInfo
         from datetime import timedelta
-        from loan.models import LoanEMISchedule
+        from loan.models import LoanEMISchedule, LoanEMIReschedule
 
         def _update_once():
             try:
@@ -52,6 +52,27 @@ class LoanConfig(AppConfig):
                         emi.overdue_days = overdue_days
                         emi.is_overdue = is_overdue
                         emi.save(update_fields=['overdue_days', 'is_overdue'])
+                        updated += 1
+
+                # Also update rescheduled EMIs using the same logic
+                qs_res = (
+                    LoanEMIReschedule.objects
+                    .select_related('loan_application')
+                    .filter(paid=False, installment_date__lt=today)
+                    .order_by('installment_date')
+                )
+
+                for remi in qs_res:
+                    overdue_days = (today - remi.installment_date).days
+                    is_overdue = overdue_days > 0
+
+                    if remi.paid:
+                        continue
+
+                    if (remi.overdue_days or 0) != overdue_days or bool(remi.is_overdue) != is_overdue:
+                        remi.overdue_days = overdue_days
+                        remi.is_overdue = is_overdue
+                        remi.save(update_fields=['overdue_days', 'is_overdue'])
                         updated += 1
                 
                 if updated > 0:

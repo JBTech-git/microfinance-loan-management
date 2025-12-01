@@ -16,7 +16,7 @@ from loan.views import ( LoanApplicationView, NewLoanApplication,
  LoanRejectApplication, LoanApproveApplication, LoanDocumentRequest, LoanApplicationAPI,
 LoanDocumentRequestAPI, LoanRejectApplicationAPI, LoanApproveApplicationAPI, AgentApplicationDetailAPI, 
 ApplicationTrackingAPI, LoanCategoryListAPI, LoanTenureListAPI, OverdueEmiCollectView, EmiCollectView, CollectedEMIView, EmiCollectionListAPIView,
-EmiCollectedAPIView, GetEmiCollectionDetailAPI, EmiLateFeeAPIView, AssignedEMIView,
+EmiCollectedAPIView, GetEmiCollectionDetailAPI, EmiLateFeeAPIView, EmiRescheduleLateFeeAPIView, AssignedEMIView,
 AgentEmiStatementAPIView, AgentLoanEmiCollectedAPIView, AgentLoanRemainingAPIView,
 SaveDraftAPI, GetDraftAPI, DeleteDraftAPI, GetEmiCollectedDetailAPI, NextEmiForLoanAPIView,
 )
@@ -88,6 +88,8 @@ urlpatterns += [
     path('api/assigned-emis/', AssignedEmiListAPIView.as_view(), name='api_assigned_emis'),
     # path('api/emi-collection-reject/', AgentEmiRejectAPIView.as_view(), name='api_emi_collection_reject'),
     path('api/emi-late-fee/<int:emi_id>/', EmiLateFeeAPIView.as_view(), name='api_emi_late_fee'),
+    path('api/reschedule-emi-late-fee/<int:res_emi_id>/', EmiRescheduleLateFeeAPIView.as_view(), name='api_reschedule_emi_late_fee'),
+
     path('api/emi-statement/', AgentEmiStatementAPIView.as_view(), name='agent_api_emi_statement'),
     path('api/loan-emi-collected/<str:loan_ref_no>/', AgentLoanEmiCollectedAPIView.as_view(), name='agent_api_loan_emi_collected'),
     path('api/loan-emi-remaining/<str:loan_ref_no>/', AgentLoanRemainingAPIView.as_view(), name='agent_api_loan_emi_remaining'),
