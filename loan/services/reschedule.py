@@ -3,7 +3,14 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.db import models, transaction
 from django.utils import timezone
 
-from loan.models import LoanApplication, LoanPeriod, LoanEMISchedule, LoanRescheduleLog, LoanEMIReschedule
+from loan.models import (
+    LoanApplication,
+    LoanPeriod,
+    LoanEMISchedule,
+    LoanRescheduleLog,
+    LoanEMIReschedule,
+    EmiAgentAssign,
+)
 
 
 def _round_2(value):
@@ -127,17 +134,21 @@ def reschedule_loan_for_branch(loan_ref_no, branch_employee, penalty_rate=None, 
                 )
 
             # Once the reschedule period has expired, require unpaid rescheduled EMIs
-            has_unpaid_res = res_emis_qs.filter(paid=False).exists()
-            if not has_unpaid_res:
+            unpaid_res_qs = res_emis_qs.filter(paid=False)
+            if not unpaid_res_qs.exists():
                 raise ValueError("No unpaid rescheduled EMIs to reschedule again.")
 
             # When rescheduled EMIs exist and period has expired, base outstanding
             # on the unpaid rescheduled EMIs (installment + late_fee)
-            unpaid_res_qs = res_emis_qs.filter(paid=False)
             outstanding = unpaid_res_qs.aggregate(
                 total=models.Sum('installment_amount') + models.Sum('late_fee')
             )['total'] or Decimal('0.00')
             outstanding = _round_2(outstanding)
+
+            # Remove agent assignments only for the rescheduled EMIs that are being rescheduled again
+            EmiAgentAssign.objects.filter(
+                reschedule_emi__in=unpaid_res_qs,
+            ).delete()
         else:
             # No snapshot EMIs for this log; fall back to original schedule
             unpaid_qs = loan.emi_schedules.filter(paid=False)
@@ -145,6 +156,11 @@ def reschedule_loan_for_branch(loan_ref_no, branch_employee, penalty_rate=None, 
                 total=models.Sum('installment_amount') + models.Sum('late_fee')
             )['total'] or Decimal('0.00')
             outstanding = _round_2(outstanding)
+
+            # Remove agent assignments only for original EMIs that are being rescheduled
+            EmiAgentAssign.objects.filter(
+                emi__in=unpaid_qs,
+            ).delete()
     else:
         # No previous reschedule logs; use original EMI schedule to compute outstanding
         unpaid_qs = loan.emi_schedules.filter(paid=False)
@@ -152,6 +168,11 @@ def reschedule_loan_for_branch(loan_ref_no, branch_employee, penalty_rate=None, 
             total=models.Sum('installment_amount') + models.Sum('late_fee')
         )['total'] or Decimal('0.00')
         outstanding = _round_2(outstanding)
+
+        # Remove agent assignments only for original EMIs that are being rescheduled
+        EmiAgentAssign.objects.filter(
+            emi__in=unpaid_qs,
+        ).delete()
 
     if outstanding <= 0:
         raise ValueError("No outstanding balance to reschedule.")
@@ -249,22 +270,49 @@ def reschedule_loan_for_branch(loan_ref_no, branch_employee, penalty_rate=None, 
             'interest_amount': interest_per_inst,
         })
 
+    # Update the base period metadata and create a new LoanPeriod snapshot
+    # representing this rescheduled term. This allows us to distinguish
+    # original vs rescheduled periods for the same loan.
     period.reschedule_count += 1
     if period.original_installment_size is None:
         period.original_installment_size = original_installment
     if period.original_frequency is None:
         period.original_frequency = original_freq
-    # period.remaining_balance = new_balance
     period.save(update_fields=[
         'reschedule_count',
         'original_installment_size',
         'original_frequency',
-        'remaining_balance',
     ])
+
+    from loan.models import LoanPeriod as LoanPeriodModel
+
+    # Find the most recent period with remaining amounts by walking up the chain
+    latest_period = period
+    while latest_period.original_period and latest_period.remaining_balance is None:
+        latest_period = latest_period.original_period
+
+    # Create new period with remaining amounts from latest period that has values
+    new_period = LoanPeriodModel.objects.create(
+        loan_application=loan,
+        loan_amount=period.loan_amount,
+        rate_of_interest=period.rate_of_interest,
+        installment_size=new_installment,
+        realizable_amount=new_balance,
+        number_of_installments=new_num_inst,
+        # Carry forward remaining amounts from latest period with values
+        remaining_balance=latest_period.remaining_balance if latest_period.remaining_balance is not None else Decimal('0'),
+        remaining_principal=latest_period.remaining_principal if latest_period.remaining_principal is not None else Decimal('0'),
+        remaining_interest=latest_period.remaining_interest if latest_period.remaining_interest is not None else Decimal('0'),
+        reschedule_count=0,
+        original_installment_size=period.original_installment_size,
+        original_frequency=period.original_frequency,
+        is_reschedule=True,
+        original_period=period,
+    )
 
     log = LoanRescheduleLog.objects.create(
         loan_application=loan,
-        period=period,
+        period=new_period,
         reschedule_no=period.reschedule_count,
         old_outstanding=outstanding,
         penalty_rate=penalty_rate,

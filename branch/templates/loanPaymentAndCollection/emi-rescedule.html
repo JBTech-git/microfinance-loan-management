@@ -121,7 +121,7 @@
                                    class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
                           </div>
                           <div>
-                            <label class="block text-sm font-medium text-gray-700">Reschedule Period (Days)</label>
+                            <label id="reschedule-period-label" class="block text-sm font-medium text-gray-700">Reschedule Period (Days)</label>
                             <input id="reschedule-period" type="number" value=""
                                    class="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
                           </div>
@@ -299,29 +299,53 @@
                         const remainingPrin = Math.max(totalPrin - collectedPrin, 0);
                         const remainingInt  = Math.max(totalInt  - collectedInt, 0);
 
+                        // Backend snapshot of remaining amounts from latest reschedule period
+                        const apiRemainingBalance   = toNum(data.remaining_balance);
+                        const apiRemainingPrincipal = toNum(data.remaining_principal);
+                        const apiRemainingInterest  = toNum(data.remaining_interest);
+
                         // Update EMI header (Amount)
                         if (totalEmiEl)     totalEmiEl.textContent     = fmt(totalEmi);
                         if (collectedEmiEl) collectedEmiEl.textContent = fmt(collectedEmi);
                         if (remainingEmiEl) remainingEmiEl.textContent = fmt(remainingEmi);
-                        if (excessEmiEl)    excessEmiEl.textContent    = fmt(0); // no explicit excess for reschedule yet
+                        if (excessEmiEl)    excessEmiEl.textContent    = fmt(apiRemainingBalance);
 
                         // Principal header
                         if (totalPrinEl)     totalPrinEl.textContent     = fmt(totalPrin);
                         if (collectedPrinEl) collectedPrinEl.textContent = fmt(collectedPrin);
                         if (remainingPrinEl) remainingPrinEl.textContent = fmt(remainingPrin);
-                        if (excessPrinEl)    excessPrinEl.textContent    = fmt(0);
+                        if (excessPrinEl)    excessPrinEl.textContent    = fmt(apiRemainingPrincipal);
 
                         // Interest header
                         if (totalIntEl)     totalIntEl.textContent     = fmt(totalInt);
                         if (collectedIntEl) collectedIntEl.textContent = fmt(collectedInt);
                         if (remainingIntEl) remainingIntEl.textContent = fmt(remainingInt);
-                        if (excessIntEl)    excessIntEl.textContent    = fmt(0);
+                        if (excessIntEl)    excessIntEl.textContent    = fmt(apiRemainingInterest);
 
                         // Late fee header (Total / Due / Received)
                         if (totalCollectedEl)  totalCollectedEl.textContent  = fmt(collectedEmi + collectedLateFee);
                         if (totalLateFeeEl)    totalLateFeeEl.textContent    = fmt(totalLateFee);
                         if (dueLateFeeEl)      dueLateFeeEl.textContent      = fmt(dueLateFee);
                         if (receivedLateFeeEl) receivedLateFeeEl.textContent = fmt(collectedLateFee);
+
+                        // Automatically toggle Loan Close button when reschedule plan is fully settled
+                        const closeBtn = document.getElementById('close-emi-btn');
+                        if (closeBtn) {
+                            const nearZero = (v) => Math.abs(Number(v) || 0) < 0.01;
+
+                            const noRemainingCore = nearZero(remainingEmi) && nearZero(remainingPrin) && nearZero(remainingInt);
+                            const noBackendRemaining = nearZero(apiRemainingBalance) && nearZero(apiRemainingPrincipal) && nearZero(apiRemainingInterest);
+                            const noDueLateFee = nearZero(dueLateFee);
+
+                            const rescheduleComplete = noRemainingCore && noBackendRemaining && noDueLateFee;
+
+                            // IMPORTANT: only SHOW the button when reschedule is
+                            // fully complete. Do NOT hide it here; other logic
+                            // in emi-scedule.html decides when to hide.
+                            if (rescheduleComplete) {
+                                closeBtn.classList.remove('hidden');
+                            }
+                        }
 
                         // ---------------------------------------------------------------------- //
                         // Determine the first unpaid rescheduled EMI index (only this one is actionable)

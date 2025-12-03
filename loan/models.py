@@ -387,6 +387,19 @@ class LoanPeriod(models.Model):
         blank=True,
         help_text="Original frequency (daily/weekly/monthly) of this period",
     )
+    # Identify whether this period represents a rescheduled loan term
+    is_reschedule = models.BooleanField(
+        default=False,
+        help_text="True if this LoanPeriod was created as part of a reschedule.",
+    )
+    original_period = models.ForeignKey(
+        'self',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='rescheduled_periods',
+        help_text="Reference to the original LoanPeriod from which this reschedule was derived.",
+    )
 
     def __str__(self):
         return f"LoanPeriod for {self.loan_application.loan_ref_no} - {self.number_of_installments} installments"
