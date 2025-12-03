@@ -2514,6 +2514,12 @@ class LoanRescheduleEmiListAPIView(APIView):
         total_principal_amount = totals.get('total_principal_amount') or Decimal('0.00')
         total_interest_amount = totals.get('total_interest_amount') or Decimal('0.00')
 
+        # Remaining amounts snapshot from the LoanPeriod linked to this log (if any)
+        period = getattr(log, 'period', None)
+        remaining_balance = getattr(period, 'remaining_balance', None) or Decimal('0.00')
+        remaining_principal = getattr(period, 'remaining_principal', None) or Decimal('0.00')
+        remaining_interest = getattr(period, 'remaining_interest', None) or Decimal('0.00')
+
         return Response({
             'loan_ref_no': loan.loan_ref_no,
             'reschedule_no': log.reschedule_no,
@@ -2526,6 +2532,10 @@ class LoanRescheduleEmiListAPIView(APIView):
             'new_number_of_installments': log.new_number_of_installments,
             'reschedule_unit': log.reschedule_unit,
             'reschedule_length': log.reschedule_length,
+            # Remaining amounts for header "Excess" display
+            'remaining_balance': str(remaining_balance),
+            'remaining_principal': str(remaining_principal),
+            'remaining_interest': str(remaining_interest),
             # Aggregated totals from LoanEMIReschedule
             'totals': {
                 'total_installment_amount': str(total_installment_amount),
@@ -2536,6 +2546,7 @@ class LoanRescheduleEmiListAPIView(APIView):
         }, status=status.HTTP_200_OK)
 
 
+# ... rest of the code remains the same ...
 # @method_decorator(branch_manager_required, name='dispatch')
 class upcomingEMIView(TemplateView):
     template_name = 'loanPaymentAndCollection/upcomingEMI.html'
@@ -3323,7 +3334,6 @@ class receiveRescheduleEmiDetailAPI(APIView):
             .first()
         )
 
-        # Try to persist remaining values on the LoanPeriod if provided
         try:
             remaining_updates = {}
             rb = request.data.get('remaining_balance', None)
@@ -3335,10 +3345,62 @@ class receiveRescheduleEmiDetailAPI(APIView):
                 remaining_updates['remaining_principal'] = Decimal(str(rp))
             if ri is not None and ri != '':
                 remaining_updates['remaining_interest'] = Decimal(str(ri))
-            if remaining_updates and period:
-                for k, v in remaining_updates.items():
-                    setattr(period, k, v)
-                period.save(update_fields=list(remaining_updates.keys()))
+
+            if period:
+                # Existing carry-forward amounts before this EMI
+                prev_rb = period.remaining_balance or Decimal('0.00')
+                prev_rp = period.remaining_principal or Decimal('0.00')
+                prev_ri = period.remaining_interest or Decimal('0.00')
+
+                # Scheduled amounts for this rescheduled EMI
+                sched_inst = getattr(res_emi, 'installment_amount', Decimal('0.00')) or Decimal('0.00')
+                sched_prin = getattr(res_emi, 'principal_amount', Decimal('0.00')) or Decimal('0.00')
+                sched_int = getattr(res_emi, 'interest_amount', Decimal('0.00')) or Decimal('0.00')
+
+                # Total available to pay this EMI = previous remaining + newly collected
+                amt_rcv = collection.amount_received or Decimal('0.00')
+                total_available = prev_rb + amt_rcv
+
+                # Use total_available to cover as many full EMIs as possible;
+                # only the true remainder is carried forward as remaining_*.
+                if sched_inst > 0:
+                    full_emi_count = (total_available // sched_inst)
+                    remainder = total_available - (full_emi_count * sched_inst)
+                else:
+                    full_emi_count = 0
+                    remainder = total_available
+
+                if remainder > 0:
+                    # Split remainder into principal/interest using the EMI ratio
+                    if sched_inst > 0:
+                        prin_ratio = (sched_prin / sched_inst) if sched_inst != 0 else Decimal('0.00')
+                    else:
+                        prin_ratio = Decimal('0.00')
+
+                    extra_prin = (remainder * prin_ratio).quantize(Decimal('0.00'), rounding=ROUND_HALF_UP)
+                    extra_int = (remainder - extra_prin).quantize(Decimal('0.00'), rounding=ROUND_HALF_UP)
+
+                    current_rb = remainder
+                    current_rp = extra_prin
+                    current_ri = extra_int
+                else:
+                    # Not enough to create new excess; previous remaining is fully consumed
+                    current_rb = Decimal('0.00')
+                    current_rp = Decimal('0.00')
+                    current_ri = Decimal('0.00')
+
+                # If client sends explicit remaining_* values, they take precedence
+                if 'remaining_balance' in remaining_updates:
+                    current_rb = remaining_updates['remaining_balance']
+                if 'remaining_principal' in remaining_updates:
+                    current_rp = remaining_updates['remaining_principal']
+                if 'remaining_interest' in remaining_updates:
+                    current_ri = remaining_updates['remaining_interest']
+
+                period.remaining_balance = current_rb
+                period.remaining_principal = current_rp
+                period.remaining_interest = current_ri
+                period.save(update_fields=['remaining_balance', 'remaining_principal', 'remaining_interest'])
         except Exception as _remain_err:
             return Response({'detail': f'Invalid remaining values: {_remain_err}'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -4633,11 +4695,21 @@ class AgentDepositReceiveAPIView(APIView):
                                 period.save(update_fields=['remaining_balance', 'remaining_principal', 'remaining_interest'])
                             continue
 
-                        # Determine EMI rows to consider: all unpaid EMIs, from earliest to latest
-                        emi_qs = LoanEMISchedule.objects.filter(
-                            loan_application=loan_app,
-                            paid=False,
-                        ).order_by('installment_date', 'id')
+                        # Determine whether this loan is currently using a RESCHEDULE plan.
+                        # If any LoanEMIReschedule rows exist for this loan, cascade extras only
+                        # across unpaid LoanEMIReschedule EMIs; otherwise, use original LoanEMISchedule.
+                        using_reschedule_plan = LoanEMIReschedule.objects.filter(loan_application=loan_app).exists()
+
+                        if using_reschedule_plan:
+                            emi_qs = LoanEMIReschedule.objects.filter(
+                                loan_application=loan_app,
+                                paid=False,
+                            ).order_by('installment_date', 'id')
+                        else:
+                            emi_qs = LoanEMISchedule.objects.filter(
+                                loan_application=loan_app,
+                                paid=False,
+                            ).order_by('installment_date', 'id')
 
                         # Iterate and allocate budgets to full EMIs only
                         for row in emi_qs:
@@ -4651,18 +4723,22 @@ class AgentDepositReceiveAPIView(APIView):
 
                             # Create a branch-side verified collection for this EMI
                             # Find active assignment for this EMI (prefer the same agent)
-                            assign_qs = EmiAgentAssign.objects.filter(emi=row, is_active=True)
+                            if using_reschedule_plan:
+                                assign_qs = EmiAgentAssign.objects.filter(reschedule_emi=row, is_active=True)
+                            else:
+                                assign_qs = EmiAgentAssign.objects.filter(emi=row, is_active=True)
+
                             try:
                                 assign_obj = assign_qs.filter(agent=agent).order_by('-assigned_at').first() or assign_qs.order_by('-assigned_at').first()
                             except Exception:
                                 assign_obj = None
 
-                            new_coll = EmiCollectionDetail.objects.create(
+                            # For rescheduled loans, attach the collection to LoanEMIReschedule;
+                            # for original loans, attach to LoanEMISchedule.
+                            new_coll_kwargs = dict(
                                 assignment=assign_obj,
-                                emi=row,
                                 loan_application=loan_app,
                                 collected_by_agent=agent,
-                                # collected_by_branch intentionally left None to satisfy XOR constraint
                                 amount_received=rowEmi,
                                 principal_received=rowPrincipal,
                                 interest_received=rowInterest,
@@ -4673,13 +4749,21 @@ class AgentDepositReceiveAPIView(APIView):
                                 verified_by=received_by,
                                 verified_at=timezone.now(),
                                 status='verified',
-                                # collected=True,
                             )
+
+                            if using_reschedule_plan:
+                                new_coll_kwargs['reschedule_emi'] = row
+                                new_coll_kwargs['emi'] = None
+                            else:
+                                new_coll_kwargs['emi'] = row
+                                new_coll_kwargs['reschedule_emi'] = None
+
+                            new_coll = EmiCollectionDetail.objects.create(**new_coll_kwargs)
 
                             # Mark EMI as paid
                             row.paid = True
                             row.paid_date = today
-                            if not row.payment_reference:
+                            if not getattr(row, 'payment_reference', None):
                                 row.payment_reference = new_coll.collected_id
                             row.save(update_fields=['paid', 'paid_date', 'payment_reference'])
 
@@ -4690,8 +4774,12 @@ class AgentDepositReceiveAPIView(APIView):
 
                         # Persist the leftover to LoanPeriod for future cascades
                         if period:
-                            # If all EMIs are now paid, zero out remainders
-                            has_unpaid = LoanEMISchedule.objects.filter(loan_application=loan_app, paid=False).exists()
+                            # If all EMIs of the active plan are now paid, zero out remainders
+                            if using_reschedule_plan:
+                                has_unpaid = LoanEMIReschedule.objects.filter(loan_application=loan_app, paid=False).exists()
+                            else:
+                                has_unpaid = LoanEMISchedule.objects.filter(loan_application=loan_app, paid=False).exists()
+
                             if not has_unpaid:
                                 period.remaining_balance = Decimal('0.00')
                                 period.remaining_principal = Decimal('0.00')

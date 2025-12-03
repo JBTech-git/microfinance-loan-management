@@ -259,8 +259,85 @@
             }
         }
 
-        
+        // Fetch rescheduled EMI aggregates for a loan (branch-side API), used
+        // only for validation of reschedule EMIs on agent side.
+        async function fetchRescheduleAggregates(loanRefNo) {
+            try {
+                const url = `{% url 'branch:api_loan_reschedule_emis' loan_ref_no='__REF__' %}`.replace('__REF__', encodeURIComponent(loanRefNo));
+                const resp = await fetch(url);
+                if (!resp.ok) {
+                    throw new Error(`HTTP ${resp.status}`);
+                }
+                const data = await resp.json();
+                const emis = Array.isArray(data?.emis) ? data.emis : [];
 
+                const toNum = (v) => {
+                    const n = typeof v === 'string' ? parseFloat(v) : (typeof v === 'number' ? v : 0);
+                    return Number.isFinite(n) ? n : 0;
+                };
+
+                let totalEmi = 0;
+                let totalPaidEmi = 0;
+
+                emis.forEach(e => {
+                    const emiAmt = toNum(e.installment_amount);
+                    totalEmi += emiAmt;
+                    if (e.paid) {
+                        totalPaidEmi += emiAmt;
+                    }
+                });
+
+                const remainingBalance = toNum(data?.remaining_balance);
+                const remainingEmi = Math.max(totalEmi - totalPaidEmi, 0);
+
+                const lastEmi = emis.length ? emis[emis.length - 1] : null;
+                const lastEmiId = lastEmi ? lastEmi.id : null;
+
+                window.RES_RESCHEDULE_AGG = {
+                    loanRefNo,
+                    totalEmi,
+                    totalPaidEmi,
+                    remainingEmi,
+                    remainingBalance,
+                    // For consistency with normal validation, treat totalCollected as
+                    // the sum of paid EMI amounts within this reschedule plan.
+                    totalCollected: totalPaidEmi,
+                    lastEmiId,
+                };
+
+            } catch (err) {
+                console.error('Failed to fetch reschedule aggregates:', err);
+                window.RES_RESCHEDULE_AGG = null;
+            }
+        }
+
+        async function fetchEmiSchedules(loanRefNo) {
+            try {
+                const response = await fetch(`/agent/api/emi-statement/?loan_ref_no=${loanRefNo}`);
+                if (!response.ok) {
+                    const errText = await response.text().catch(() => '');
+                    const message = errText?.trim() ? errText.trim() : `HTTP ${response.status}`;
+                    throw new Error(message);
+                }
+        
+                const data = await response.json();
+                if (!data || !Array.isArray(data.schedules)) {
+                    throw new Error('Invalid EMI schedule format');
+                }        
+                const totalEmiAmount = data.schedules.reduce((sum, schedule) => {
+                    const val = typeof schedule.installment_amount === 'string'
+                        ? parseFloat(schedule.installment_amount)
+                        : Number(schedule.installment_amount || 0);
+                    return sum + (Number.isFinite(val) ? val : 0);
+                }, 0);
+        
+                window.TOTAL_EMI_AMOUNT = totalEmiAmount;
+            } catch (error) {
+                console.error('Failed to fetch EMI schedules:', error);
+                window.TOTAL_EMI_AMOUNT = 0;
+                alert('An error occurred while fetching EMI schedules');
+            }
+        }
 
         function getCSRFToken() {
             const name = 'csrftoken=';
@@ -593,6 +670,9 @@
             }
 
             // Also refresh remaining and paid EMI aggregates for this specific loan
+            // IMPORTANT: only for original EMIs. For reschedule EMIs, the agent
+            // endpoints may return 404, so we keep the old behavior and skip
+            // these loan-level aggregate calls.
             if (!isReschedule && loanRefNo) {
 
                 // fetch emi collect only data
@@ -611,7 +691,7 @@
                     .catch(err => {
                         console.error('Failed to fetch emi collect only data:', err);
                     });
-            
+
                 // Remaining EMI details
                 // fetch(`/branch/api/loan-emi-remaining/${encodeURIComponent(loanRefNo)}/`)
                 fetch(`/agent/api/loan-emi-remaining/${encodeURIComponent(loanRefNo)}/`)
@@ -666,6 +746,17 @@
                     .catch(err => {
                         console.error('Failed to fetch paid EMI schedule by loan_ref_no:', err);
                     });
+            }
+
+            // For rescheduled EMIs, load reschedule-specific aggregates from the
+            // branch API so we can apply the same strict rules without relying
+            // on agent loan-emi-remaining/collected endpoints.
+            if (isReschedule && loanRefNo && typeof fetchRescheduleAggregates === 'function') {
+                try {
+                    await fetchRescheduleAggregates(loanRefNo);
+                } catch (err) {
+                    console.error('Failed to fetch reschedule aggregates for loan:', loanRefNo, err);
+                }
             }
 
             const assignmentId = btn.dataset.assignmentId;
@@ -748,18 +839,17 @@
                 // ignore network errors
             }
 
-            // Fallback for rescheduled EMIs:
-            // even if backend did not explicitly mark them overdue,
-            // always show penalty input so agent can enter penalty manually.
-            if (isReschedule && penaltyContainer && !hasPenaltyInfo) {
-                penaltyContainer.classList.remove('hidden');
+            // For both original and rescheduled EMIs, only show penalty section
+            // when backend marks this EMI as overdue via the late-fee API.
+            if (!hasPenaltyInfo && penaltyContainer) {
+                penaltyContainer.classList.add('hidden');
                 overdueDays.textContent = '';
                 penaltyAmount.disabled = false;
-                if (typeof penaltyAmount.value === 'string') {
-                    penaltyAmount.value = toFixed2(penaltyAmount.value || '0');
+                penaltyAmount.value = toFixed2(0);
+                if (penaltyAmountError) {
+                    penaltyAmountError.classList.add('hidden');
+                    penaltyAmountError.textContent = '';
                 }
-                penaltyAmountError.classList.add('hidden');
-                penaltyAmountError.textContent = '';
             }
 
             // Ask for confirmation via modal, then proceed (position near this button)
@@ -825,12 +915,12 @@
                     const isSecondLastEmi = String(emiId) === String(secondLastEmiId);
                     const isLastEmi = String(emiId) === String(lastEmiId);
 
-                // Must be a valid positive number
-                if (!Number.isFinite(amountNum) || amountNum <= 0) {
-                    if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
-                    window.showToast && showToast('Please enter a valid collected amount greater than 0.', 'error');
-                    return;
-                }
+                    // Must be a valid positive number
+                    if (!Number.isFinite(amountNum) || amountNum <= 0) {
+                        if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                        window.showToast && showToast('Please enter a valid collected amount greater than 0.', 'error');
+                        return;
+                    }
                     // 1) Collected amount must be less than the total EMI amount
                     if (!(amountNum <= Number(totalEmi))) {
                         if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
@@ -874,10 +964,71 @@
                             return;
                         }
                     }
+                } else {
+                    // Rescheduled EMI logic: apply STRICT rules based on the
+                    // reschedule aggregates we fetched from the branch API.
+                    const agg = window.RES_RESCHEDULE_AGG || {};
+
+                    const totalEmi = toTwoDecimals(agg.totalEmi || 0);
+                    const totalPaid = toTwoDecimals(agg.totalPaidEmi || 0);
+                    const remainingBalance = toTwoDecimals(agg.remainingBalance || 0);
+                    const totalCollected = toTwoDecimals(agg.totalCollected || 0);
+
+                    const dueAmount = toTwoDecimals(Math.max(0, totalEmi - totalPaid));
+                    const totalCollectedPlusRemaining = toTwoDecimals(totalEmi - totalCollected);
+                    const maxPayable = toTwoDecimals((dueAmount - remainingBalance)); // exactly finish the loan
+
+                    const lastResEmiId = agg.lastEmiId != null ? String(agg.lastEmiId) : null;
+                    const isLastEmi = lastResEmiId && String(emiId) === lastResEmiId;
+
+                    // 1) Collected amount must be less than the total EMI amount
+                    if (!(amountNum <= Number(totalEmi))) {
+                        if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                        window.showToast && showToast(`Collected amount must be less than total EMI amount (₹${toFixed2(totalEmi)}).`, 'error');
+                        return;
+                    }
+                    // 2) Collected amount must be less than the due amount
+                    if (!(amountNum <= Number(dueAmount))) {
+                        if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                        window.showToast && showToast(`Collected amount must be less than Due amount.  (₹${toFixed2(dueAmount)})`, 'error');
+                        return;
+                    }
+
+                    // 3) Collected amount must be less than the total collected amount
+                    if (amountNum > Number(totalCollectedPlusRemaining)) {
+                        if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                        window.showToast && showToast(`Collected amount must be less than total collected amount.  (₹${toFixed2(totalCollectedPlusRemaining)})`, 'error');
+                        return;
+                    }
+
+                    if (amountNum > Number(maxPayable)) {
+                        if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                        window.showToast && showToast(
+                            `Max you can collect now (final EMI) is ₹${toFixed2(maxPayable)}. Your existing extra collected amount ₹${toFixed2(remainingBalance)}.`,
+                            'error'
+                        );
+                        return;
+                    }
+
+                    // On the last RESCHEDULE EMI, amount must be a WHOLE rupee
+                    // value (no paise). This overrides the exact-decimal rule
+                    // used for original EMIs.
+                    if (isLastEmi) {
+                        const rounded = Math.round(amountNum);
+                        const isInteger = Math.abs(amountNum - rounded) < 0.001;
+                        if (!isInteger) {
+                            if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml || 'Collect'; }
+                            window.showToast && showToast(
+                                `Final EMI must be a whole rupee amount without paise. You entered ₹${toFixed2(amountNum)}.`,
+                                'error'
+                            );
+                            return;
+                        }
+                    }
                 }
-                // Rescheduled EMI logic: skip loan-level validations
 
                 const installmentAmount = amountReceived;
+
                 const principalAmount = principalReceived;
                 const interestAmount = interestReceived;
 

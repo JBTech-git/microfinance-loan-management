@@ -9,6 +9,20 @@ window.openRescheduleModal = function () {
     const freq = meta.frequency || null;
     const prevEmi = Number(meta.previous_installment_amount || 0);
 
+    // Dynamically update the Reschedule Period label based on loan frequency
+    const periodLabelEl = document.getElementById('reschedule-period-label');
+    if (periodLabelEl) {
+        let unitText = 'Days';
+        if (freq === 'weekly') {
+            unitText = 'Weekly';
+        } else if (freq === 'monthly') {
+            unitText = 'Monthly';
+        } else {
+            unitText = 'Days'; // default / daily
+        }
+        periodLabelEl.textContent = `Reschedule Period (${unitText})`;
+    }
+
     // Prefill basic fields
     const outEl = document.getElementById('reschedule-outstanding');
     if (outEl) outEl.value = outstanding.toFixed(2);

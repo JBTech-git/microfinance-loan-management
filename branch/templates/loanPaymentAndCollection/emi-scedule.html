@@ -457,96 +457,96 @@
               }
 
     // Fetch and render rescheduled EMIs (from LoanEMIReschedule)
-    window.fetchRescheduleEmis = async function (loanRefNo) {
-        const container = document.getElementById('reschedule-emi-container');
-        const tbody = document.getElementById('reschedule-emi-tbody');
-        const metaEl = document.getElementById('reschedule-meta');
-        const originalWrapper = document.getElementById('original-emi-wrapper');
-        const toggleBtn = document.getElementById('toggle-original-emi-btn');
-        if (!container || !tbody) return;
+    // window.fetchRescheduleEmis = async function (loanRefNo) {
+    //     const container = document.getElementById('reschedule-emi-container');
+    //     const tbody = document.getElementById('reschedule-emi-tbody');
+    //     const metaEl = document.getElementById('reschedule-meta');
+    //     const originalWrapper = document.getElementById('original-emi-wrapper');
+    //     const toggleBtn = document.getElementById('toggle-original-emi-btn');
+    //     if (!container || !tbody) return;
 
-        try {
-            const resp = await fetch(`{% url 'branch:api_loan_reschedule_emis' loan_ref_no='__REF__' %}`.replace('__REF__', encodeURIComponent(loanRefNo)));
-            if (!resp.ok) {
-                // No reschedule: hide reschedule section, show original table, hide toggle button
-                container.classList.add('hidden');
-                if (originalWrapper) originalWrapper.classList.remove('hidden');
-                if (toggleBtn) {
-                    toggleBtn.textContent = 'Hide';
-                    toggleBtn.classList.add('hidden');
-                }
-                return;
-            }
-            const data = await resp.json();
-            const emis = Array.isArray(data.emis) ? data.emis : [];
-            if (!emis.length) {
-                // No reschedule rows; hide container, show original table, hide toggle button
-                container.classList.add('hidden');
-                if (originalWrapper) originalWrapper.classList.remove('hidden');
-                if (toggleBtn) {
-                    toggleBtn.textContent = 'Hide';
-                    toggleBtn.classList.add('hidden');
-                }
-                return;
-            }
+    //     try {
+    //         const resp = await fetch(`{% url 'branch:api_loan_reschedule_emis' loan_ref_no='__REF__' %}`.replace('__REF__', encodeURIComponent(loanRefNo)));
+    //         if (!resp.ok) {
+    //             // No reschedule: hide reschedule section, show original table, hide toggle button
+    //             container.classList.add('hidden');
+    //             if (originalWrapper) originalWrapper.classList.remove('hidden');
+    //             if (toggleBtn) {
+    //                 toggleBtn.textContent = 'Hide';
+    //                 toggleBtn.classList.add('hidden');
+    //             }
+    //             return;
+    //         }
+    //         const data = await resp.json();
+    //         const emis = Array.isArray(data.emis) ? data.emis : [];
+    //         if (!emis.length) {
+    //             // No reschedule rows; hide container, show original table, hide toggle button
+    //             container.classList.add('hidden');
+    //             if (originalWrapper) originalWrapper.classList.remove('hidden');
+    //             if (toggleBtn) {
+    //                 toggleBtn.textContent = 'Hide';
+    //                 toggleBtn.classList.add('hidden');
+    //             }
+    //             return;
+    //         }
 
-            // Show reschedule container and meta, and hide original table by default
-            container.classList.remove('hidden');
-            if (originalWrapper) originalWrapper.classList.add('hidden');
-            if (toggleBtn) {
-                toggleBtn.classList.remove('hidden');
-                toggleBtn.textContent = 'Show';
-            }
-            if (metaEl && typeof data.reschedule_no !== 'undefined') {
-                metaEl.textContent = `Reschedule #${data.reschedule_no}`;
-            }
+    //         // Show reschedule container and meta, and hide original table by default
+    //         container.classList.remove('hidden');
+    //         if (originalWrapper) originalWrapper.classList.add('hidden');
+    //         if (toggleBtn) {
+    //             toggleBtn.classList.remove('hidden');
+    //             toggleBtn.textContent = 'Show';
+    //         }
+    //         if (metaEl && typeof data.reschedule_no !== 'undefined') {
+    //             metaEl.textContent = `Reschedule #${data.reschedule_no}`;
+    //         }
 
-            // Compute header totals for rescheduled EMIs
-            let totalEmi = 0;
-            let totalPrin = 0;
-            let totalInt = 0;
-            emis.forEach(emi => {
-                const toNum = v => {
-                    const n = typeof v === 'string' ? parseFloat(v) : (typeof v === 'number' ? v : 0);
-                    return Number.isFinite(n) ? n : 0;
-                };
-                totalEmi += toNum(emi.installment_amount);
-                totalPrin += toNum(emi.principal_amount);
-                totalInt += toNum(emi.interest_amount);
-            });
+    //         // Compute header totals for rescheduled EMIs
+    //         let totalEmi = 0;
+    //         let totalPrin = 0;
+    //         let totalInt = 0;
+    //         emis.forEach(emi => {
+    //             const toNum = v => {
+    //                 const n = typeof v === 'string' ? parseFloat(v) : (typeof v === 'number' ? v : 0);
+    //                 return Number.isFinite(n) ? n : 0;
+    //             };
+    //             totalEmi += toNum(emi.installment_amount);
+    //             totalPrin += toNum(emi.principal_amount);
+    //             totalInt += toNum(emi.interest_amount);
+    //         });
 
-            const fmt = (n) => `₹${Number(n).toFixed(2)}`;
-            if (totalEmiEl) totalEmiEl.textContent = fmt(totalEmi);
-            if (totalPrinEl) totalPrinEl.textContent = fmt(totalPrin);
-            if (totalIntEl) totalIntEl.textContent = fmt(totalInt);
-            tbody.innerHTML = emis.map(emi => `
-                <tr>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${formatDate(emi.installment_date)}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.installment_amount)}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.principal_amount)}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.interest_amount)}</td>
-                </tr>
-            `).join('');
-        } catch (e) {
-            console.error('Failed to fetch reschedule emis', e);
-            container.classList.add('hidden');
-        }
-    }
+    //         const fmt = (n) => `₹${Number(n).toFixed(2)}`;
+    //         if (totalEmiEl) totalEmiEl.textContent = fmt(totalEmi);
+    //         if (totalPrinEl) totalPrinEl.textContent = fmt(totalPrin);
+    //         if (totalIntEl) totalIntEl.textContent = fmt(totalInt);
+    //         tbody.innerHTML = emis.map(emi => `
+    //             <tr>
+    //                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${formatDate(emi.installment_date)}</td>
+    //                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.installment_amount)}</td>
+    //                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.principal_amount)}</td>
+    //                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${fmt(emi.interest_amount)}</td>
+    //             </tr>
+    //         `).join('');
+    //     } catch (e) {
+    //         console.error('Failed to fetch reschedule emis', e);
+    //         container.classList.add('hidden');
+    //     }
+    // }
 
-    // Toggle visibility of the original EMI schedule table
-    window.toggleOriginalEmiVisibility = function () {
-        const wrapper = document.getElementById('original-emi-wrapper');
-        const btn = document.getElementById('toggle-original-emi-btn');
-        if (!wrapper || !btn) return;
-        const isHidden = wrapper.classList.contains('hidden');
-        if (isHidden) {
-            wrapper.classList.remove('hidden');
-            btn.textContent = 'Hide';
-        } else {
-            wrapper.classList.add('hidden');
-            btn.textContent = 'Show';
-        }
-    }
+    // // Toggle visibility of the original EMI schedule table
+    // window.toggleOriginalEmiVisibility = function () {
+    //     const wrapper = document.getElementById('original-emi-wrapper');
+    //     const btn = document.getElementById('toggle-original-emi-btn');
+    //     if (!wrapper || !btn) return;
+    //     const isHidden = wrapper.classList.contains('hidden');
+    //     if (isHidden) {
+    //         wrapper.classList.remove('hidden');
+    //         btn.textContent = 'Hide';
+    //     } else {
+    //         wrapper.classList.add('hidden');
+    //         btn.textContent = 'Show';
+    //     }
+    // }
               return; // done
             }
       
@@ -1480,26 +1480,35 @@
         } 
 
         // Toggle Close button visibility based on conditions
-        try{
-                const closeBtn = document.getElementById('close-emi-btn');
-                // const removeAgentAssign = document.getElementById('bulk-agent-select');
-                const removeAgentAssign = document.getElementById('bulk-agent-dropdown')
-                const totalCount = Number(window.TOTAL_EMI_COUNT);
-                // console.log('total emi count', totalCount);
-                const paidCount = Number(window.PAID_TRUE_EMI_COUNT);
-                // console.log('paid emi count', paidCount);
-                if (closeBtn) {
-                    if (paidCount === totalCount) {
+        try {
+            const closeBtn = document.getElementById('close-emi-btn');
+            // const removeAgentAssign = document.getElementById('bulk-agent-select');
+            const removeAgentAssign = document.getElementById('bulk-agent-dropdown');
+            const totalCount = Number(window.TOTAL_EMI_COUNT);
+            const paidCount = Number(window.PAID_TRUE_EMI_COUNT);
+
+            // When a reschedule plan exists and has NO unpaid reschedule EMIs,
+            // treat the loan as closable regardless of original EMI counts.
+            const resState = window.RESCHEDULE_STATE || null;
+            const resComplete = !!(resState && resState.has_reschedule && resState.has_unpaid_reschedule === false);
+
+            if (closeBtn) {
+                if (resComplete) {
+                    closeBtn.classList.remove('hidden');
+                    if (removeAgentAssign) removeAgentAssign.classList.add('hidden');
+                } else {
+                    if (paidCount === totalCount && totalCount > 0) {
                         closeBtn.classList.remove('hidden');
-                        removeAgentAssign.classList.add('hidden');
+                        if (removeAgentAssign) removeAgentAssign.classList.add('hidden');
                     } else {
                         closeBtn.classList.add('hidden');
-                        removeAgentAssign.classList.remove('hidden');
+                        if (removeAgentAssign) removeAgentAssign.classList.remove('hidden');
                     }
                 }
-            }catch(err){
-                console.log('error in toggle close button', err);
             }
+        } catch (err) {
+            console.log('error in toggle close button', err);
+        }
     }
 
 
