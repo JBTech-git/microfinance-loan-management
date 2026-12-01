@@ -27,6 +27,8 @@ db.sqlite3
 db.sqlite3-journal
 media/
 staticfiles/
+static/customer/
+static/hq/transaction_proof/
 
 # Virtual Environment
 myenv/
