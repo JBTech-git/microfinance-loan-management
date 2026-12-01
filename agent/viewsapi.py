@@ -24,18 +24,25 @@ logger = logging.getLogger(__name__)
 
 class ChangePassword(APIView):
     def post(self, request):
-        agent_id = request.data.get('agent_id')
+        session_agent_id = request.session.get('agent_id')
+        if not session_agent_id:
+            return Response({'message': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
 
-        if not agent_id:
-            return Response({'message': 'Agent ID Not Found!.'}, status=status.HTTP_401_UNAUTHORIZED)
+        agent_id = request.data.get('agent_id')
+        if agent_id and str(agent_id) != str(session_agent_id):
+            return Response({'message': 'Permission denied.'}, status=status.HTTP_403_FORBIDDEN)
 
         try:
-            agent = Agent.objects.get(agent_id=agent_id)
+            agent = Agent.objects.get(agent_id=session_agent_id, status='active')
         except Agent.DoesNotExist:
-            return Response({'message': 'Agent Not !Found.'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'message': 'Agent not found.'}, status=status.HTTP_404_NOT_FOUND)
 
+        old_password = request.data.get('old_password')
         new_password = request.data.get('new_password')
         confirm_password = request.data.get('confirm_password')
+
+        if not old_password or not check_password(old_password, agent.password_hash):
+            return Response({'message': 'Current password is incorrect.'}, status=status.HTTP_400_BAD_REQUEST)
 
         if not new_password or not confirm_password:
             return Response({'message': 'New Password and Confirm Password are required.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -44,6 +51,6 @@ class ChangePassword(APIView):
             return Response({'message': 'New Password and Confirm Password do not match.'}, status=status.HTTP_400_BAD_REQUEST)
 
         agent.password_hash = make_password(new_password)
-        agent.save()
+        agent.save(update_fields=['password_hash'])
 
         return Response({'message': 'Password changed successfully.'}, status=status.HTTP_200_OK)

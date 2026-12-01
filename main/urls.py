@@ -18,10 +18,13 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from .views import landing_page
+from .views import landing_page, services_page, blog_page, blog_detail
 
 urlpatterns = [
     path('', landing_page, name='landing'),
+    path('services/', services_page, name='services'),
+    path('blog/', blog_page, name='blog'),
+    path('blog/<slug:slug>/', blog_detail, name='blog_detail'),
     path('admin/', admin.site.urls),
     path('hq/', include('headquater.urls', namespace='hq')),
     path('branch/', include('branch.urls', namespace='branch')),

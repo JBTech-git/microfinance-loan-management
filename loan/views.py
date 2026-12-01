@@ -98,6 +98,17 @@ class NewLoanApplicationAPI(APIView):
 
     @method_decorator(csrf_exempt)
     def post(self, request, *args, **kwargs):
+        agent_session_id = request.session.get('agent_id')
+        branch_user_id = request.session.get('logged_user_id')
+        if not agent_session_id and not branch_user_id:
+            return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
+        if agent_session_id:
+            if not Agent.objects.filter(agent_id=agent_session_id, status='active').exists():
+                return Response({'detail': 'Inactive or invalid agent session.'}, status=status.HTTP_403_FORBIDDEN)
+        elif branch_user_id:
+            if not BranchEmployee.objects.filter(id=branch_user_id, is_active=True).exists():
+                return Response({'detail': 'Inactive or invalid branch session.'}, status=status.HTTP_403_FORBIDDEN)
+
         max_retries = 3
         retry_delay = 0.1  # seconds
         
@@ -507,7 +518,7 @@ class NewLoanApplicationAPI(APIView):
                             'purpose_flag': 'loan_application_submitted',
                         }
                         message_text = (
-                            "SUNDARAM\n"
+                            "JAYNOVIX\n"
                             "=========\n\n"
                             "A new loan application has been submitted.\n\n"
                             f"Reference No: {loan_application.loan_ref_no}\n"
@@ -2411,6 +2422,35 @@ class LoanNocPDF(View):
         response['Content-Disposition'] = f'attachment; filename="{filename}"'
         return response
 
+def _resolve_authenticated_draft_owner(request, requested_user_id=None, requested_user_type=None):
+    """
+    Resolve and verify the authenticated session owner for LoanApplicationDraft APIs.
+    Returns ((user_id, user_type), None) or (None, Response).
+    """
+    agent_id = request.session.get('agent_id')
+    logged_user_id = request.session.get('logged_user_id')
+
+    if agent_id:
+        agent = Agent.objects.filter(agent_id=agent_id, status='active').first()
+        if not agent:
+            return None, Response({'success': False, 'message': 'Inactive or invalid agent session'}, status=status.HTTP_403_FORBIDDEN)
+        owner_id, owner_type = str(agent.agent_id), 'agent'
+    elif logged_user_id:
+        emp = BranchEmployee.objects.select_related('branch').filter(id=logged_user_id, is_active=True).first()
+        if not emp or not emp.branch:
+            return None, Response({'success': False, 'message': 'Inactive or invalid branch session'}, status=status.HTTP_403_FORBIDDEN)
+        owner_id, owner_type = str(emp.branch.branch_id), 'branch'
+    else:
+        return None, Response({'success': False, 'message': 'Authentication required'}, status=status.HTTP_403_FORBIDDEN)
+
+    if requested_user_type and requested_user_type != owner_type:
+        return None, Response({'success': False, 'message': 'Forbidden: user_type mismatch'}, status=status.HTTP_403_FORBIDDEN)
+    if requested_user_id and str(requested_user_id) != owner_id:
+        return None, Response({'success': False, 'message': 'Forbidden: cannot access another user draft'}, status=status.HTTP_403_FORBIDDEN)
+
+    return (owner_id, owner_type), None
+
+
 @method_decorator(csrf_exempt, name='dispatch')
 class SaveDraftAPI(APIView):
     """API to save loan application draft data"""
@@ -2418,139 +2458,66 @@ class SaveDraftAPI(APIView):
     def post(self, request, *args, **kwargs):
         try:
             data = request.data
-            user_id = data.get('user_id')
-            user_type = data.get('user_type')  # 'agent' or 'branch'
+            req_user_id = data.get('user_id')
+            req_user_type = data.get('user_type')
             draft_data = data.get('draft_data')
 
-            if not user_id or not user_type or not draft_data:
+            owner, err_resp = _resolve_authenticated_draft_owner(request, req_user_id, req_user_type)
+            if err_resp:
+                return err_resp
+            user_id, user_type = owner
+
+            if not draft_data:
                 return Response({
                     'success': False,
-                    'message': 'user_id, user_type, and draft_data are required'
+                    'message': 'draft_data is required'
                 }, status=status.HTTP_400_BAD_REQUEST)
 
-            if user_type not in ['agent', 'branch']:
-                return Response({
-                    'success': False,
-                    'message': 'user_type must be either "agent" or "branch"'
-                }, status=status.HTTP_400_BAD_REQUEST)
-
-            # Check if user exists and is active
-            if user_type == 'agent':
-                from agent.models import Agent
-                try:
-                    agent = Agent.objects.get(agent_id=user_id)
-                    if agent.status != 'active':
-                        return Response({
-                            'success': False,
-                            'message': 'Agent is not active'
-                        }, status=status.HTTP_400_BAD_REQUEST)
-                except Agent.DoesNotExist:
-                    return Response({
-                        'success': False,
-                        'message': 'Agent not found'
-                    }, status=status.HTTP_404_NOT_FOUND)
-            else:  # branch
-                from headquater.models import Branch
-                try:
-                    branch = Branch.objects.get(branch_id=user_id)
-                except Branch.DoesNotExist:
-                    return Response({
-                        'success': False,
-                        'message': 'Branch not found'
-                    }, status=status.HTTP_404_NOT_FOUND)
-
-            # Check if draft already exists for this user
             existing_draft = LoanApplicationDraft.objects.filter(
                 user_id=user_id,
                 user_type=user_type
             ).first()
 
             if existing_draft:
-                # Update existing draft
                 existing_draft.draft_data = draft_data
                 existing_draft.save()
                 draft_id = existing_draft.draft_id
-                token = existing_draft.token
                 action = 'updated'
             else:
-                # Create new draft
                 draft = LoanApplicationDraft.objects.create(
                     user_id=user_id,
                     user_type=user_type,
                     draft_data=draft_data
                 )
                 draft_id = draft.draft_id
-                token = draft.token
                 action = 'created'
 
             return Response({
                 'success': True,
                 'message': f'Draft {action} successfully',
                 'draft_id': draft_id
-                # 'token': token
             }, status=status.HTTP_200_OK)
 
-        except Exception as e:
+        except Exception:
             return Response({
                 'success': False,
-                'message': f'Error saving draft: {str(e)}'
+                'message': 'Error saving draft'
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 class GetDraftAPI(APIView):
     """API to retrieve loan application draft data"""
 
     def get(self, request, *args, **kwargs):
         try:
-            user_id = request.GET.get('user_id')
-            user_type = request.GET.get('user_type')
-            # Normalize user_type to avoid accidental trailing slashes like 'agent/'
-            if user_type:
-                user_type = user_type.strip().rstrip('/')
-            # token = request.GET.get('token')  # Optional token for specific draft retrieval
+            req_user_id = request.GET.get('user_id')
+            req_user_type = request.GET.get('user_type')
+            if req_user_type:
+                req_user_type = req_user_type.strip().rstrip('/')
 
-            if not user_id or not user_type:
-                return Response({
-                    'success': False,
-                    'message': 'user_id and user_type are required'
-                }, status=status.HTTP_400_BAD_REQUEST)
-            if user_type not in ['agent', 'branch']:
-                return Response({
-                    'success': False,
-                    'message': 'user_type must be either "agent" or "branch"'
-                }, status=status.HTTP_400_BAD_REQUEST)
+            owner, err_resp = _resolve_authenticated_draft_owner(request, req_user_id, req_user_type)
+            if err_resp:
+                return err_resp
+            user_id, user_type = owner
 
-            # Check if user exists and is active
-            if user_type == 'agent':
-                from agent.models import Agent
-                try:
-                    agent = Agent.objects.get(agent_id=user_id)
-                    if agent.status != 'active':
-                        return Response({
-                            'success': False,
-                            'message': 'Agent is not active'
-                        }, status=status.HTTP_400_BAD_REQUEST)
-                except Agent.DoesNotExist:
-                    return Response({
-                        'success': False,
-                        'message': 'Agent not found'
-                    }, status=status.HTTP_404_NOT_FOUND)
-            else:  # branch
-                from headquater.models import Branch
-                try:
-                    branch = Branch.objects.get(branch_id=user_id)
-                except Branch.DoesNotExist:
-                    return Response({
-                        'success': False,
-                        'message': 'Branch not found'
-                    }, status=status.HTTP_404_NOT_FOUND)
-
-            # Get draft for this user - use token if provided, otherwise get latest safely
-            # if token:
-            #     draft = LoanApplicationDraft.objects.filter(
-            #         user_id=user_id,
-            #         user_type=user_type,
-            #         token=token
-            #     ).first()
-            # else:
             draft = (
                 LoanApplicationDraft.objects
                 .filter(user_id=user_id, user_type=user_type)
@@ -2565,19 +2532,17 @@ class GetDraftAPI(APIView):
                     'created_at': draft.created_at,
                     'updated_at': draft.updated_at,
                     'draft_id': draft.draft_id,
-                    # 'token': draft.token
                 }, status=status.HTTP_200_OK)
-            else:
-                return Response({
-                    'success': True,
-                    'message': 'No draft found for this user',
-                    'draft_data': None
-                }, status=status.HTTP_200_OK)
+            return Response({
+                'success': True,
+                'message': 'No draft found for this user',
+                'draft_data': None
+            }, status=status.HTTP_200_OK)
 
-        except Exception as e:
+        except Exception:
             return Response({
                 'success': False,
-                'message': f'Error retrieving draft: {str(e)}'
+                'message': 'Error retrieving draft'
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 @method_decorator(csrf_exempt, name='dispatch')
@@ -2586,22 +2551,14 @@ class DeleteDraftAPI(APIView):
 
     def delete(self, request, *args, **kwargs):
         try:
-            user_id = request.data.get('user_id')
-            user_type = request.data.get('user_type')
+            req_user_id = request.data.get('user_id')
+            req_user_type = request.data.get('user_type')
 
-            if not user_id or not user_type:
-                return Response({
-                    'success': False,
-                    'message': 'user_id and user_type are required'
-                }, status=status.HTTP_400_BAD_REQUEST)
+            owner, err_resp = _resolve_authenticated_draft_owner(request, req_user_id, req_user_type)
+            if err_resp:
+                return err_resp
+            user_id, user_type = owner
 
-            if user_type not in ['agent', 'branch']:
-                return Response({
-                    'success': False,
-                    'message': 'user_type must be either "agent" or "branch"'
-                }, status=status.HTTP_400_BAD_REQUEST)
-
-            # Delete draft for this user
             deleted_count, _ = LoanApplicationDraft.objects.filter(
                 user_id=user_id,
                 user_type=user_type
@@ -2612,14 +2569,13 @@ class DeleteDraftAPI(APIView):
                     'success': True,
                     'message': 'Draft deleted successfully'
                 }, status=status.HTTP_200_OK)
-            else:
-                return Response({
-                    'success': True,
-                    'message': 'No draft found to delete'
-                }, status=status.HTTP_200_OK)
+            return Response({
+                'success': True,
+                'message': 'No draft found to delete'
+            }, status=status.HTTP_200_OK)
 
-        except Exception as e:
+        except Exception:
             return Response({
                 'success': False,
-                'message': f'Error deleting draft: {str(e)}'
+                'message': 'Error deleting draft'
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

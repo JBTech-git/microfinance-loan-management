@@ -1,0 +1,312 @@
+/* ==========================================================================
+   Jaynovix Microfinance - Modern Fintech UI Design System
+   Non-destructive visual layer: enhances typography, surfaces, tables,
+   forms, sidebars, headers, and micro-interactions without altering logic.
+   ========================================================================== */
+
+:root {
+  --ui-font-sans: 'Plus Jakarta Sans', 'Inter', 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --ui-bg-canvas: #f8fafc;
+  --ui-bg-surface: #ffffff;
+  --ui-bg-subtle: #f1f5f9;
+  --ui-border-color: rgba(15, 23, 42, 0.08);
+  --ui-border-strong: rgba(15, 23, 42, 0.14);
+  --ui-text-primary: #0f172a;
+  --ui-text-secondary: #475569;
+  --ui-text-muted: #64748b;
+  --ui-brand: #4f46e5;
+  --ui-brand-hover: #4338ca;
+  --ui-brand-soft: rgba(79, 70, 229, 0.09);
+  --ui-brand-ring: rgba(79, 70, 229, 0.18);
+  --ui-shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  --ui-shadow-sm: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
+  --ui-shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.07), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+  --ui-shadow-lg: 0 12px 30px -6px rgba(15, 23, 42, 0.1), 0 4px 12px -4px rgba(15, 23, 42, 0.05);
+}
+
+.dark {
+  --ui-bg-canvas: #0b1120;
+  --ui-bg-surface: #111827;
+  --ui-bg-subtle: #1e293b;
+  --ui-border-color: rgba(255, 255, 255, 0.08);
+  --ui-border-strong: rgba(255, 255, 255, 0.14);
+  --ui-text-primary: #f8fafc;
+  --ui-text-secondary: #cbd5e1;
+  --ui-text-muted: #94a3b8;
+  --ui-brand: #6366f1;
+  --ui-brand-hover: #818cf8;
+  --ui-brand-soft: rgba(99, 102, 241, 0.14);
+  --ui-brand-ring: rgba(99, 102, 241, 0.28);
+}
+
+/* Base typography & smooth rendering */
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--ui-font-sans);
+  background-color: var(--ui-bg-canvas);
+  color: var(--ui-text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Tabular numbers for financial amounts, EMI tables, and KPIs */
+table td,
+table th,
+.tabular-nums,
+[x-text*="amount"],
+[x-text*="Amount"],
+[x-text*="balance"],
+[x-text*="Balance"],
+[x-text*="total"],
+[x-text*="Total"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
+
+/* Glassmorphic Sticky Header */
+header.sticky {
+  background-color: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--ui-border-color) !important;
+  box-shadow: var(--ui-shadow-xs);
+}
+
+.dark header.sticky {
+  background-color: rgba(17, 24, 39, 0.84) !important;
+  border-bottom: 1px solid var(--ui-border-color) !important;
+}
+
+/* Modern Sidebar Shell */
+aside.sidebar {
+  border-right: 1px solid var(--ui-border-color) !important;
+  box-shadow: var(--ui-shadow-xs);
+}
+
+.dark aside.sidebar {
+  background-color: #0f172a !important;
+  border-right: 1px solid var(--ui-border-color) !important;
+}
+
+/* Sidebar Menu Items */
+aside.sidebar .menu-item,
+aside.sidebar a.menu-item,
+aside.sidebar button.menu-item {
+  border-radius: 0.625rem;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+
+aside.sidebar .menu-item-active {
+  background: linear-gradient(90deg, var(--ui-brand-soft) 0%, rgba(79, 70, 229, 0.03) 100%) !important;
+  color: var(--ui-brand) !important;
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--ui-brand);
+}
+
+aside.sidebar .menu-dropdown-item-active {
+  background-color: var(--ui-brand-soft) !important;
+  color: var(--ui-brand) !important;
+  font-weight: 600;
+}
+
+/* Elevated Cards & Panels */
+main .rounded-2xl.border,
+main .rounded-xl.border,
+main .bg-white.rounded-lg.shadow,
+main .bg-white.rounded-lg.shadow-md,
+main .bg-white.rounded-xl.shadow {
+  border-color: var(--ui-border-color);
+  box-shadow: var(--ui-shadow-sm);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+main .rounded-2xl.border:hover,
+main .rounded-xl.border:hover {
+  box-shadow: var(--ui-shadow-md);
+}
+
+/* Modern Tables */
+main table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+main table thead th {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--ui-text-muted);
+  background-color: var(--ui-bg-subtle);
+  border-bottom: 1px solid var(--ui-border-color);
+}
+
+.dark main table thead th {
+  background-color: rgba(30, 41, 59, 0.75);
+  color: #94a3b8;
+}
+
+main table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+main table tbody tr:hover {
+  background-color: rgba(79, 70, 229, 0.035);
+}
+
+.dark main table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+/* Modern Form Controls */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="tel"],
+input[type="search"],
+select,
+textarea {
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="number"]:focus,
+input[type="date"]:focus,
+input[type="tel"]:focus,
+input[type="search"]:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--ui-brand) !important;
+  box-shadow: 0 0 0 3px var(--ui-brand-ring) !important;
+}
+
+/* Interactive Buttons */
+button,
+a[class*="bg-blue-"],
+a[class*="bg-indigo-"],
+a[class*="bg-brand-"],
+a[class*="bg-emerald-"],
+a[class*="bg-green-"] {
+  transition: transform 0.12s ease, box-shadow 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+/* Modern Portal Login Backdrop */
+.ui-auth-bg {
+  background-color: #f8fafc;
+  background-image:
+    radial-gradient(at 15% 15%, rgba(79, 70, 229, 0.12) 0px, transparent 50%),
+    radial-gradient(at 85% 80%, rgba(14, 165, 233, 0.11) 0px, transparent 50%),
+    radial-gradient(at 50% 50%, rgba(99, 102, 241, 0.05) 0px, transparent 60%);
+}
+
+.ui-auth-card {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: var(--ui-shadow-lg);
+}
+
+/* Flatpickr Dark Mode Polish */
+.dark .flatpickr-calendar {
+  background: #1e293b;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  box-shadow: var(--ui-shadow-lg);
+}
+
+.dark .flatpickr-day {
+  color: #e2e8f0;
+}
+
+.dark .flatpickr-day:hover {
+  background: #334155;
+  border-color: #334155;
+}
+
+/* SweetAlert2 Modern Rounding */
+.swal2-popup {
+  border-radius: 1rem !important;
+  font-family: var(--ui-font-sans) !important;
+}
+
+/* ==========================================================================
+   Explicit Utility & Component Support (ensures zero missing styles when
+   Tailwind output.css is pre-compiled without node_modules)
+   ========================================================================== */
+.bg-slate-50 { background-color: #f8fafc; }
+.bg-slate-50\/80 { background-color: rgba(248, 250, 252, 0.8); }
+.dark .dark\:bg-gray-950 { background-color: #030712; }
+.text-slate-900 { color: #0f172a; }
+.text-slate-700 { color: #334155; }
+.text-slate-600 { color: #475569; }
+.text-slate-500 { color: #64748b; }
+.text-slate-400 { color: #94a3b8; }
+.border-slate-100 { border-color: #f1f5f9; }
+.border-slate-200 { border-color: #e2e8f0; }
+.border-slate-200\/80 { border-color: rgba(226, 232, 240, 0.8); }
+.placeholder-slate-400::placeholder { color: #94a3b8; }
+
+.bg-indigo-50 { background-color: #eef2ff; }
+.text-indigo-700 { color: #4338ca; }
+.border-indigo-100 { border-color: #e0e7ff; }
+.bg-emerald-50 { background-color: #ecfdf5; }
+.text-emerald-700 { color: #047857; }
+.border-emerald-100 { border-color: #d1fae5; }
+.bg-sky-50 { background-color: #f0f9ff; }
+.text-sky-700 { color: #0369a1; }
+.border-sky-100 { border-color: #e0f2fe; }
+.bg-amber-50 { background-color: #fffbeb; }
+.text-amber-600 { color: #d97706; }
+.border-amber-100 { border-color: #fef3c7; }
+.bg-rose-50 { background-color: #fff1f2; }
+.text-rose-600 { color: #e11d48; }
+.border-rose-100 { border-color: #ffe4e6; }
+
+.rounded-xl { border-radius: 0.75rem; }
+.rounded-2xl { border-radius: 1rem; }
+.p-7 { padding: 1.75rem; }
+.mb-7 { margin-bottom: 1.75rem; }
+.mb-1\.5 { margin-bottom: 0.375rem; }
+.pr-11 { padding-right: 2.75rem; }
+.shadow-xs { box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05); }
+
+@media (min-width: 640px) {
+  .sm\:p-9 { padding: 2.25rem; }
+  .sm\:p-5 { padding: 1.25rem; }
+}
+
+.bg-gradient-to-r.from-indigo-600.to-sky-600 {
+  background-image: linear-gradient(to right, #4f46e5, #0284c7);
+}

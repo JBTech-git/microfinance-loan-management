@@ -23,10 +23,14 @@
     {% block extra_head %}{% endblock %}
 
     <!-- Custom CSS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link href="{% static 'branch/css/style.css' %}" rel="stylesheet">
     <!-- <link href="{% static 'branch/css/input.css' %}" rel="stylesheet"> -->
     <link rel="stylesheet" href="{% static 'main/css/output.css' %}" />
     <link rel="stylesheet" href="{% static 'main/css/chart-custom-css/chart-imp.css' %}" />
+    <link rel="stylesheet" href="{% static 'main/css/modern-ui.css' %}" />
 
     <meta name="csrf-token" content="{{ csrf_token }}">
 </head>
@@ -58,7 +62,7 @@
         <!-- ===== Sidebar End ===== -->
 
         <!-- ===== Content Area Start ===== -->
-        <div class="relative flex flex-col flex-1 overflow-x-hidden overflow-y-auto">
+        <div class="relative flex flex-col flex-1 overflow-x-hidden overflow-y-auto bg-slate-50/80 dark:bg-gray-950">
             <!-- Small Device Overlay Start -->
             {% include 'partials/branch-overlay.html' %}
             <!-- Small Device Overlay End -->

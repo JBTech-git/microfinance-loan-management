@@ -5,12 +5,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Branch Manager Login</title>
+    <title>Branch Manager Login | Jaynovix</title>
+    <link rel="icon" type="image/jpeg" href="{% static 'main/images/jaynovix-logo.jpg' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <!-- Load Tailwind CSS -->
     <link rel="stylesheet" href="{% static 'dist/css/tailwind.css' %}?v=1.0.0">
     <!-- Your custom styles -->
     <link rel="stylesheet" href="{% static 'branch/style.css' %}">
     <link rel="stylesheet" href="{% static 'main/css/output.css' %}" />
+    <link rel="stylesheet" href="{% static 'main/css/modern-ui.css' %}" />
     <style>
         * {
             box-sizing: border-box;
@@ -25,69 +30,94 @@
     {% endif %}
 </head>
 
-<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+<body class="ui-auth-bg flex items-center justify-center min-h-screen p-4 sm:p-6">
     {% block content %}
-    <div class="w-full max-w-md bg-white rounded-lg shadow-md p-6">
-        <h2 class="text-2xl font-bold text-center mb-6">Branch Manager Login</h2>
-
-        <!-- Display Django messages -->
-        {% if messages %}
-            {% for message in messages %}
-                <div class="mb-4 px-4 py-3 rounded text-sm text-white {% if message.tags == 'error' %}bg-red-500{% elif message.tags == 'warning' %}bg-yellow-500{% else %}bg-green-500{% endif %}">
-                    {{ message }}
+    <div class="w-full max-w-md">
+        <div class="ui-auth-card rounded-2xl p-7 sm:p-9">
+            <div class="flex flex-col items-center text-center mb-7">
+                <div class="flex items-center gap-3 mb-4">
+                    <img src="{% static 'main/images/jaynovix-logo.jpg' %}" alt="Jaynovix Logo" class="w-12 h-12 rounded-full shadow-sm object-cover ring-2 ring-indigo-500/30">
+                    <div class="text-left">
+                        <span class="block text-lg font-extrabold tracking-tight text-slate-900">JAYNOVIX</span>
+                        <span class="block text-[10px] font-semibold uppercase tracking-[0.18em] text-indigo-600">Innovate • Build • Grow</span>
+                    </div>
                 </div>
-            {% endfor %}
-        {% endif %}
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100 mb-3">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                    Branch Operations Portal
+                </span>
+                <h2 class="text-2xl font-bold tracking-tight text-slate-900">Branch Sign In</h2>
+                <p class="text-sm text-slate-500 mt-1">Access branch disbursements, EMIs &amp; agents</p>
+            </div>
 
-        <!-- Note: This will POST to the REST API and show a JSON response, not a redirect/dashboard. -->
-        <form id="loginForm" class="space-y-5">
-            {% csrf_token %}
-            <div id="login-error" class="mb-4 px-4 py-3 rounded text-sm text-white bg-red-500 hidden"></div>
-            <div>
-                <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
-                <input type="email" id="email" name="email" required
-                    class="mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-            <div>
-                <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
-                <input type="password" id="password" name="password" required
-                    class="mt-1 w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-            <button type="submit"
-                class="w-full py-2 px-4 bg-blue-600 text-white font-semibold rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400">
-                Login
-            </button>
-        </form>
-        <script>
-        document.getElementById('loginForm').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            const errorDiv = document.getElementById('login-error');
-            errorDiv.classList.add('hidden');
-            errorDiv.textContent = '';
-            try {
-                const response = await fetch('/branch/api/branch_manager/login/', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
-                    },
-                    body: JSON.stringify({ email, password })
-                });
-                const data = await response.json();
-                if (response.ok) {
-                    window.location.href = data.redirect_url || '/branch/dashboard/';
-                } else {
-                    errorDiv.textContent = data.detail || 'Login failed.';
+            <!-- Display Django messages -->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="mb-4 px-4 py-3 rounded-xl text-sm border {% if message.tags == 'error' %}bg-red-50 text-red-700 border-red-200{% elif message.tags == 'warning' %}bg-amber-50 text-amber-800 border-amber-200{% else %}bg-emerald-50 text-emerald-700 border-emerald-200{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <!-- Note: This will POST to the REST API and show a JSON response, not a redirect/dashboard. -->
+            <form id="loginForm" class="space-y-5">
+                {% csrf_token %}
+                <div id="login-error" class="mb-4 px-4 py-3 rounded-xl text-sm text-red-700 bg-red-50 border border-red-200 hidden"></div>
+                <div>
+                    <label for="email" class="block text-sm font-semibold text-slate-700 mb-1.5">Email Address</label>
+                    <input type="email" id="email" name="email" required placeholder="manager@branch.jaynovix"
+                        class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 shadow-xs">
+                </div>
+                <div>
+                    <label for="password" class="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
+                    <div class="relative">
+                        <input type="password" id="password" name="password" required placeholder="••••••••"
+                            class="w-full px-4 py-2.5 pr-11 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 shadow-xs">
+                        <button type="button" onclick="const p=document.getElementById('password'); p.type=p.type==='password'?'text':'password';" aria-label="Toggle password visibility"
+                            class="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit"
+                    class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                    Sign In to Branch Portal
+                </button>
+            </form>
+            <script>
+            document.getElementById('loginForm').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+                const errorDiv = document.getElementById('login-error');
+                errorDiv.classList.add('hidden');
+                errorDiv.textContent = '';
+                try {
+                    const response = await fetch('/branch/api/branch_manager/login/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                        },
+                        body: JSON.stringify({ email, password })
+                    });
+                    const data = await response.json();
+                    if (response.ok) {
+                        window.location.href = data.redirect_url || '/branch/dashboard/';
+                    } else {
+                        errorDiv.textContent = data.detail || 'Login failed.';
+                        errorDiv.classList.remove('hidden');
+                    }
+                } catch (err) {
+                    errorDiv.textContent = 'Network error. Please try again.';
                     errorDiv.classList.remove('hidden');
                 }
-            } catch (err) {
-                errorDiv.textContent = 'Network error. Please try again.';
-                errorDiv.classList.remove('hidden');
-            }
-        });
-        </script>
+            });
+            </script>
+        </div>
+        <p class="text-center text-xs text-slate-500 mt-5">
+            <a href="/" class="hover:text-indigo-600 font-medium">&larr; Back to Jaynovix Home</a>
+        </p>
     </div>
     {% endblock %}
 </body>

@@ -187,7 +187,14 @@ SESSION_COOKIE_AGE = 1800  # 30 minutes in seconds
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False  # Keep session active until timeout
 SESSION_SAVE_EVERY_REQUEST = True  # Update session expiry on every request
 
-# Production security settings for sessions
-SESSION_COOKIE_SECURE = True  # Only send cookies over HTTPS in production
+# Production security settings for sessions & HTTP headers
+SESSION_COOKIE_SECURE = not DEBUG  # Only send cookies over HTTPS in production
+CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_HTTPONLY = True  # Prevent XSS attacks via JavaScript
 SESSION_COOKIE_SAMESITE = 'Lax'  # CSRF protection - allows safe cross-site requests
+CSRF_COOKIE_SAMESITE = 'Lax'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
+if not DEBUG:
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True

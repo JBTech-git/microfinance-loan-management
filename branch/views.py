@@ -331,7 +331,7 @@ class DocumentReuploadBranchAPI(APIView):
             logged_user_id = request.session.get('logged_user_id')
             if not logged_user_id:
                 return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
-            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id, is_active=True)
             branch = branch_manager.branch
             data = request.data
             files = request.FILES
@@ -607,17 +607,19 @@ class ApproveApplicationAPIView(APIView):
             if not logged_user_id:
                 return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
             
-            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id, is_active=True)
+            if not branch_manager.has_branch_permission('approve_loan'):
+                return Response({'detail': 'Permission denied.'}, status=status.HTTP_403_FORBIDDEN)
             data = request.data
             customer_id = data.get('customer_id')
             if not customer_id:
                 return Response({'detail': 'customer_id is required.'}, status=status.HTTP_400_BAD_REQUEST)
             from loan.models import CustomerDetail, LoanApplication
             try:
-                customer = CustomerDetail.objects.get(customer_id=customer_id)
+                customer = CustomerDetail.objects.get(customer_id=customer_id, branch=branch_manager.branch)
             except CustomerDetail.DoesNotExist:
                 return Response({'detail': 'Customer not found.'}, status=status.HTTP_404_NOT_FOUND)
-            loan_app = LoanApplication.objects.filter(customer=customer).order_by('-submitted_at').first()
+            loan_app = LoanApplication.objects.filter(customer=customer, branch=branch_manager.branch).order_by('-submitted_at').first()
             if not loan_app:
                 return Response({'detail': 'Loan application not found for this customer.'}, status=status.HTTP_404_NOT_FOUND)
             loan_app.status = 'branch_approved'
@@ -625,11 +627,9 @@ class ApproveApplicationAPIView(APIView):
             loan_app.save()
             return Response({'success': True, 'new_status': loan_app.status}, status=status.HTTP_200_OK)
         except BranchEmployee.DoesNotExist:
-            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
-        except Exception as e:
-            import traceback
-            print('ApproveApplicationAPIView error:', traceback.format_exc())
-            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_403_FORBIDDEN)
+        except Exception:
+            return Response({'detail': 'Internal server error.'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class RejectApplicationAPIView(APIView):
     def post(self, request, *args, **kwargs):
@@ -637,7 +637,9 @@ class RejectApplicationAPIView(APIView):
             logged_user_id = request.session.get('logged_user_id')
             if not logged_user_id:
                 return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
-            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id, is_active=True)
+            if not branch_manager.has_branch_permission('reject_loan'):
+                return Response({'detail': 'Permission denied.'}, status=status.HTTP_403_FORBIDDEN)
             data = request.data
             customer_id = data.get('customer_id')
             reason = data.get('reason', '')
@@ -645,10 +647,10 @@ class RejectApplicationAPIView(APIView):
                 return Response({'detail': 'customer_id is required.'}, status=status.HTTP_400_BAD_REQUEST)
             from loan.models import CustomerDetail, LoanApplication
             try:
-                customer = CustomerDetail.objects.get(customer_id=customer_id)
+                customer = CustomerDetail.objects.get(customer_id=customer_id, branch=branch_manager.branch)
             except CustomerDetail.DoesNotExist:
                 return Response({'detail': 'Customer not found.'}, status=status.HTTP_404_NOT_FOUND)
-            loan_app = LoanApplication.objects.filter(customer=customer).order_by('-submitted_at').first()
+            loan_app = LoanApplication.objects.filter(customer=customer, branch=branch_manager.branch).order_by('-submitted_at').first()
             if not loan_app:
                 return Response({'detail': 'Loan application not found for this customer.'}, status=status.HTTP_404_NOT_FOUND)
             loan_app.status = 'rejected_by_branch'
@@ -659,9 +661,9 @@ class RejectApplicationAPIView(APIView):
             customer.save()
             return Response({'success': True, 'new_status': loan_app.status}, status=status.HTTP_200_OK)
         except BranchEmployee.DoesNotExist:
-            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_404_NOT_FOUND)
-        except Exception as e:
-            return Response({'detail': f'Internal server error: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response({'detail': 'Branch manager not found.'}, status=status.HTTP_403_FORBIDDEN)
+        except Exception:
+            return Response({'detail': 'Internal server error.'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class BranchApplicationDetailAPI(APIView):
     def get(self, request, customer_id):
@@ -826,7 +828,7 @@ class BranchApplicationRejectedViewByHQAPI(APIView):
             return Response({'detail':'Authentication required.'},
             status=status.HTTP_403_FORBIDDEN)
         try:
-            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id, is_active=True)
             branch = branch_manager.branch
             # Get all loan applications for this branch rejected by branch or HQ
             applications = LoanApplication.objects.filter(branch=branch, status__in=['rejected_by_branch', 'hq_rejected']).select_related('customer', 'agent')
@@ -845,7 +847,7 @@ class BranchApplicationApprovedViewByHQAPI(APIView):
             return Response({'details':'Authentication required.'},
             status=status.HTTP_403_FORBIDDEN)
         try:
-            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id, is_active=True)
             branch = branch_manager.branch
             applications = LoanApplication.objects.filter(branch=branch, status='hq_approved').select_related('customer', 'agent')
             serializer = LoanApplicationListSerializer(applications, many=True)
@@ -1009,7 +1011,9 @@ class DisbursementSubmitAPIView(APIView):
             if not logged_user_id:
                 return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
             
-            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id, is_active=True)
+            if not branch_manager.has_branch_permission('disburse_loan'):
+                return Response({'detail': 'Permission denied.'}, status=status.HTTP_403_FORBIDDEN)
             branch = branch_manager.branch
             
             # Note: Branch.wallet_balance removed; using account-based balances only.
@@ -1028,6 +1032,11 @@ class DisbursementSubmitAPIView(APIView):
             except (ValueError, TypeError):
                 return Response(
                     {'detail': 'Invalid amount format.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            if disbursed_amount <= Decimal('0.00') or net_amount <= Decimal('0.00') or net_amount > disbursed_amount:
+                return Response(
+                    {'detail': 'Disbursed and net amounts must be positive and net amount cannot exceed disbursed amount.'},
                     status=status.HTTP_400_BAD_REQUEST
                 )
             
@@ -1049,16 +1058,18 @@ class DisbursementSubmitAPIView(APIView):
             except BranchAccount.DoesNotExist:
                 return Response({'detail': 'Invalid source account selected.'}, status=status.HTTP_400_BAD_REQUEST)
 
-            # Get loan application
+            # Get loan application scoped to this branch
             from loan.models import LoanApplication, DisbursementLog
             try:
-                loan_application = LoanApplication.objects.get(loan_ref_no=data['loan_ref_no'])
+                loan_application = LoanApplication.objects.get(loan_ref_no=data['loan_ref_no'], branch=branch)
             except LoanApplication.DoesNotExist:
                 return Response({'detail': 'Loan application not found.'}, status=status.HTTP_404_NOT_FOUND)
             
-            # Check if loan is already disbursed
+            # Enforce HQ approval before disbursement
             if loan_application.status == 'disbursed_fund_released':
                 return Response({'detail': 'Loan is already disbursed.'}, status=status.HTTP_400_BAD_REQUEST)
+            if loan_application.status != 'hq_approved':
+                return Response({'detail': 'Only HQ-approved loans can be disbursed.'}, status=status.HTTP_400_BAD_REQUEST)
             
 
             # Calculate tax charges
@@ -1334,7 +1345,7 @@ class DisbursementSubmitAPIView(APIView):
                 
                 # Create plain text version
                 message_text = (
-                    "SUNDARAM FINANCE\n"
+                    "JAYNOVIX FINANCE\n"
                     "==================\n\n"
                     "Loan Disbursement Notification\n\n"
                     f"Reference No: {context['loan_ref_no']}\n"
@@ -1344,7 +1355,7 @@ class DisbursementSubmitAPIView(APIView):
                     f"Disbursement Mode: {context['disb_mode']}\n"
                     f"Bank Name: {context['bank_name']}\n"
                     f"Account/UPI: {context['account_number']}\n\n"
-                    "Thank you for choosing Sundaram Finance.\n"
+                    "Thank you for choosing Jaynovix Finance.\n"
                 )
                 
                 # Create HTML version
@@ -1356,7 +1367,7 @@ class DisbursementSubmitAPIView(APIView):
                     print(f"[Email Error] Error rendering HTML template: {str(template_error)}")
                 
                 # Create email
-                from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@sundaramfinance.com')
+                from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@jaynovixfinance.com')
                 print(f"[Email] Sending from: {from_email}")
                 
                 # Test connection before sending
@@ -1543,7 +1554,7 @@ class DisbursedFundReleaseAPI(APIView):
         if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         try:
-            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id, is_active=True)
             branch = branch_manager.branch
             # Fetch loans with status 'disbursed_fund_released' for this branch
             applications = LoanApplication.objects.filter(
@@ -1702,7 +1713,9 @@ class MoneyTransferToHQAPI(APIView):
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         try:
             # Fetch branch and inputs
-            branch_employee = BranchEmployee.objects.get(id=logged_user_id)
+            branch_employee = BranchEmployee.objects.get(id=logged_user_id, is_active=True)
+            if not branch_employee.has_branch_permission('manage_wallet'):
+                return Response({'detail': 'Permission denied.'}, status=status.HTTP_403_FORBIDDEN)
             branch = branch_employee.branch
             
             data = request.data if hasattr(request, 'data') else request.POST
@@ -2169,7 +2182,7 @@ class EmiStatementAPIView(APIView):
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
             
         try:
-            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id, is_active=True)
             branch = branch_manager.branch
             
             # If loan_ref_no is provided, return EMI schedules for that loan
@@ -2564,7 +2577,7 @@ class upcomingEMIAPIView(APIView):
             from django.db.models import Q
             from zoneinfo import ZoneInfo
             
-            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id, is_active=True)
             branch = branch_manager.branch
             
             # Calculate date ranges based on frequency
@@ -2744,7 +2757,7 @@ class AssignAgentToEMI(APIView):
             
         try:
             # Get branch manager
-            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id, is_active=True)
             branch = branch_manager.branch
             
             # Validate schedule_id is numeric
@@ -2862,7 +2875,7 @@ class AssignAgentToRescheduleEMI(APIView):
             )
 
         try:
-            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id, is_active=True)
             branch = branch_manager.branch
 
             try:
@@ -3215,7 +3228,7 @@ class receiveEmiDetailAPI(APIView):
                         subject = f"EMI Payment Received - Ref: {loan_application.loan_ref_no}"
 
                         message_text = (
-                            "SUNDARAM FINANCE\n"
+                            "JAYNOVIX FINANCE\n"
                             "==================\n\n"
                             "EMI Payment Receipt\n\n"
                             f"Reference No: {loan_application.loan_ref_no}\n"
@@ -3248,7 +3261,7 @@ class receiveEmiDetailAPI(APIView):
                             message_html = None
                             print(f"[Email] Could not render EMI HTML template: {_tmpl_err}")
 
-                        from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@sundaramfinance.com')
+                        from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@jaynovixfinance.com')
                         email = EmailMultiAlternatives(
                             subject=subject,
                             body=message_text,
@@ -3513,7 +3526,7 @@ class GetEmiScedulePaidDataAPI(APIView):
         if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         try:
-            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id, is_active=True)
             branch = branch_manager.branch   
             # Fetch all paid EMI schedules for this branch
             paid_emis = (
@@ -3551,7 +3564,7 @@ class loanPaidEmiCollectedAPI(APIView):
         if not logged_user_id:
             return Response({'detail': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         try:
-            branch_manager = BranchEmployee.objects.get(id=logged_user_id)
+            branch_manager = BranchEmployee.objects.get(id=logged_user_id, is_active=True)
             branch = branch_manager.branch
 
             # Ensure the loan exists in this branch

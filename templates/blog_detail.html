@@ -1,0 +1,338 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>{{ post.title }} | Jaynovix Financial Blog</title>
+
+  <link rel="icon" type="image/jpeg" href="{% static 'main/images/jaynovix-logo.jpg' %}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <style>
+    :root {
+      --jx-navy: #060b1d;
+      --jx-blue: #2563eb;
+      --jx-violet: #7c3aed;
+      --jx-indigo: #4f46e5;
+      --jx-slate-50: #f8fafc;
+      --jx-slate-100: #f1f5f9;
+      --jx-slate-200: #e2e8f0;
+      --jx-slate-400: #94a3b8;
+      --jx-slate-600: #475569;
+      --jx-slate-700: #334155;
+      --jx-slate-900: #0f172a;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--jx-slate-50);
+      color: var(--jx-slate-900);
+      line-height: 1.6;
+    }
+    a { text-decoration: none; color: inherit; }
+    img { display: block; max-width: 100%; }
+    .jx-container { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+
+    /* Header */
+    .jx-header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(6, 11, 29, 0.92); backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .jx-nav-inner { height: 74px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .jx-brand { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .jx-brand img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(129, 140, 248, 0.55); }
+    .jx-brand-title { display: block; font-size: 18px; font-weight: 800; letter-spacing: 0.04em; color: #fff; line-height: 1.1; }
+    .jx-brand-sub { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #a5b4fc; margin-top: 3px; }
+    .jx-nav-links { display: none; align-items: center; gap: 26px; font-size: 14px; font-weight: 500; color: #cbd5e1; }
+    .jx-nav-links a:hover, .jx-nav-links a.active { color: #fff; font-weight: 600; }
+    .jx-nav-actions { display: none; align-items: center; gap: 8px; }
+    .jx-btn-ghost {
+      padding: 8px 13px; border-radius: 10px; font-size: 13px; font-weight: 600; color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(255, 255, 255, 0.05); transition: all 0.18s ease;
+    }
+    .jx-btn-ghost:hover { color: #fff; background: rgba(255, 255, 255, 0.13); }
+    .jx-btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; color: #fff;
+      background: linear-gradient(135deg, var(--jx-blue), var(--jx-violet));
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35); border: none; cursor: pointer;
+    }
+    .jx-menu-btn {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); color: #fff;
+      width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .jx-mobile-menu { display: none; background: #0b132b; border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 16px 24px 22px; }
+    .jx-mobile-menu.open { display: block; }
+    .jx-mobile-menu a.m-link { display: block; padding: 10px 12px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #cbd5e1; }
+    .jx-mobile-portals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+    .jx-mobile-portals a { text-align: center; padding: 9px 8px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #fff; background: rgba(255, 255, 255, 0.1); }
+    .jx-mobile-portals a.hq { background: linear-gradient(135deg, var(--jx-blue), var(--jx-violet)); }
+
+    /* Article Hero */
+    .jx-article-hero {
+      background-color: var(--jx-navy);
+      background-image:
+        radial-gradient(circle at 18% 25%, rgba(37, 99, 235, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 85% 30%, rgba(124, 58, 237, 0.24) 0%, transparent 45%);
+      padding: 124px 0 64px;
+      color: #fff;
+    }
+    .jx-article-wrap { max-width: 820px; margin: 0 auto; }
+    .jx-breadcrumb { font-size: 13px; color: #94a3b8; margin-bottom: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .jx-breadcrumb a:hover { color: #fff; }
+    .jx-pill {
+      display: inline-block; padding: 5px 14px; border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 12px; font-weight: 600; color: #c7d2fe; margin-bottom: 16px;
+    }
+    .jx-article-title { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+    .jx-article-meta {
+      margin-top: 20px; display: flex; flex-wrap: wrap; gap: 18px;
+      font-size: 13px; color: #cbd5e1;
+    }
+
+    /* Article Content */
+    .jx-section { padding: 56px 0 72px; }
+    .jx-article-card {
+      background: #fff; border: 1px solid var(--jx-slate-200); border-radius: 24px; padding: 32px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+    }
+    .jx-article-lead {
+      font-size: 17px; font-weight: 600; color: var(--jx-slate-900); line-height: 1.7;
+      margin: 0 0 24px; padding-bottom: 22px; border-bottom: 1px solid var(--jx-slate-100);
+    }
+    .jx-article-p { margin: 0 0 20px; font-size: 15.5px; line-height: 1.8; color: var(--jx-slate-700); }
+    .jx-takeaways {
+      margin-top: 28px; background: var(--jx-slate-50); border: 1px solid var(--jx-slate-200);
+      border-left: 4px solid var(--jx-indigo); border-radius: 16px; padding: 22px 24px;
+    }
+    .jx-takeaways h3 { margin: 0 0 12px; font-size: 16px; font-weight: 700; color: var(--jx-slate-900); }
+    .jx-takeaways ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--jx-slate-700); }
+
+    /* Related Articles */
+    .jx-section-white { background: #fff; border-top: 1px solid var(--jx-slate-200); padding: 64px 0; }
+    .jx-grid-3 { display: grid; grid-template-columns: 1fr; gap: 24px; }
+    .jx-card {
+      background: var(--jx-slate-50); border: 1px solid var(--jx-slate-200); border-radius: 20px; padding: 24px;
+      display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .jx-card:hover { transform: translateY(-3px); box-shadow: 0 14px 28px rgba(15, 23, 42, 0.07); background: #fff; }
+    .jx-blog-tag { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--jx-indigo); margin-bottom: 8px; }
+    .jx-card h3 { margin: 0; font-size: 17px; font-weight: 700; color: var(--jx-slate-900); line-height: 1.35; }
+    .jx-card p { margin: 10px 0 16px; font-size: 13.5px; color: var(--jx-slate-600); line-height: 1.6; }
+
+    /* Footer */
+    .jx-footer { background: var(--jx-navy); color: #94a3b8; padding: 64px 0 30px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    .jx-footer-grid { display: grid; grid-template-columns: 1fr; gap: 40px; padding-bottom: 44px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+    .jx-footer-desc { margin: 16px 0 20px; font-size: 13.5px; line-height: 1.7; color: #94a3b8; max-width: 320px; }
+    .jx-footer-col-title { margin: 0 0 18px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #fff; }
+    .jx-footer-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 11px; font-size: 13.5px; }
+    .jx-footer-list a { color: #94a3b8; }
+    .jx-footer-list a:hover { color: #fff; }
+    .jx-footer-contact-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; color: #94a3b8; }
+    .jx-footer-contact-item i { color: #818cf8; margin-top: 4px; width: 14px; }
+    .jx-footer-bottom { padding-top: 24px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; font-size: 12.5px; color: #64748b; }
+
+    @media (min-width: 640px) {
+      .jx-article-card { padding: 44px 48px; }
+      .jx-footer-grid { grid-template-columns: repeat(2, 1fr); }
+      .jx-footer-bottom { flex-direction: row; }
+    }
+    @media (min-width: 768px) {
+      .jx-article-title { font-size: 42px; }
+      .jx-grid-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (min-width: 1024px) {
+      .jx-nav-links, .jx-nav-actions { display: flex; }
+      .jx-menu-btn { display: none; }
+      .jx-footer-grid { grid-template-columns: 1.4fr 1fr 1fr 1.1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="jx-header">
+    <div class="jx-container jx-nav-inner">
+      <a href="{% url 'landing' %}" class="jx-brand">
+        <img src="{% static 'main/images/jaynovix-logo.jpg' %}" alt="Jaynovix Logo" />
+        <div>
+          <span class="jx-brand-title">JAYNOVIX</span>
+          <span class="jx-brand-sub">Innovate • Build • Grow</span>
+        </div>
+      </a>
+
+      <nav class="jx-nav-links">
+        <a href="{% url 'landing' %}#home">Home</a>
+        <a href="{% url 'landing' %}#about-us">About Us</a>
+        <a href="{% url 'services' %}">Services</a>
+        <a href="{% url 'blog' %}" class="active">Blog</a>
+        <a href="{% url 'landing' %}#contact-us">Contact Us</a>
+      </nav>
+
+      <div class="jx-nav-actions">
+        <a href="{% url 'agent:login' %}" class="jx-btn-ghost">Agent Login</a>
+        <a href="{% url 'branch:branch_login_page' %}" class="jx-btn-ghost">Branch Login</a>
+        <a href="{% url 'hq:login' %}" class="jx-btn-primary">HQ Login</a>
+      </div>
+
+      <button id="menu-btn" class="jx-menu-btn" aria-label="Toggle Menu">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+    </div>
+
+    <div id="mobile-menu" class="jx-mobile-menu">
+      <a href="{% url 'landing' %}#home" class="m-link">Home</a>
+      <a href="{% url 'landing' %}#about-us" class="m-link">About Us</a>
+      <a href="{% url 'services' %}" class="m-link">Services</a>
+      <a href="{% url 'blog' %}" class="m-link">Blog</a>
+      <a href="{% url 'landing' %}#contact-us" class="m-link">Contact Us</a>
+      <div class="jx-mobile-portals">
+        <a href="{% url 'agent:login' %}">Agent Login</a>
+        <a href="{% url 'branch:branch_login_page' %}">Branch Login</a>
+        <a href="{% url 'hq:login' %}" class="hq">HQ Login</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Article Hero -->
+  <section class="jx-article-hero">
+    <div class="jx-container">
+      <div class="jx-article-wrap">
+        <div class="jx-breadcrumb">
+          <a href="{% url 'landing' %}">Home</a>
+          <span>/</span>
+          <a href="{% url 'blog' %}">Blog</a>
+          <span>/</span>
+          <span style="color:#c7d2fe;">{{ post.category }}</span>
+        </div>
+        <span class="jx-pill">{{ post.category }}</span>
+        <h1 class="jx-article-title">{{ post.title }}</h1>
+        <div class="jx-article-meta">
+          <span><i class="fa-regular fa-user"></i> {{ post.author }}</span>
+          <span><i class="fa-regular fa-calendar"></i> {{ post.published_at }}</span>
+          <span><i class="fa-regular fa-clock"></i> {{ post.read_time }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Article Body -->
+  <section class="jx-section">
+    <div class="jx-container">
+      <div class="jx-article-wrap">
+        <article class="jx-article-card">
+          <p class="jx-article-lead">{{ post.summary }}</p>
+
+          {% for para in post.paragraphs %}
+            <p class="jx-article-p">{{ para }}</p>
+          {% endfor %}
+
+          {% if post.key_takeaways %}
+          <div class="jx-takeaways">
+            <h3>Key Takeaways</h3>
+            <ul>
+              {% for item in post.key_takeaways %}
+                <li>{{ item }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+
+          <div style="margin-top:32px;padding-top:24px;border-top:1px solid var(--jx-slate-100);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+            <a href="{% url 'blog' %}" style="font-size:14px;font-weight:700;color:var(--jx-slate-700);">
+              <i class="fa-solid fa-arrow-left"></i> Back to All Articles
+            </a>
+            <div style="display:flex;gap:10px;">
+              <a href="{% url 'services' %}" class="jx-btn-primary">Explore Loan Products</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Related Articles -->
+  <section class="jx-section-white">
+    <div class="jx-container">
+      <h2 style="margin:0 0 28px;font-size:24px;font-weight:800;">More Financial Guides</h2>
+      <div class="jx-grid-3">
+        {% for rel in related_posts %}
+        <article class="jx-card">
+          <div>
+            <span class="jx-blog-tag">{{ rel.category }}</span>
+            <h3><a href="{% url 'blog_detail' slug=rel.slug %}">{{ rel.title }}</a></h3>
+            <p>{{ rel.summary }}</p>
+          </div>
+          <a href="{% url 'blog_detail' slug=rel.slug %}" style="font-size:13.5px;font-weight:700;color:var(--jx-indigo);">
+            Read Guide <i class="fa-solid fa-arrow-right"></i>
+          </a>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="jx-footer">
+    <div class="jx-container">
+      <div class="jx-footer-grid">
+        <div>
+          <a href="{% url 'landing' %}" class="jx-brand">
+            <img src="{% static 'main/images/jaynovix-logo.jpg' %}" alt="Jaynovix Logo" />
+            <div>
+              <span class="jx-brand-title">JAYNOVIX</span>
+              <span class="jx-brand-sub">Innovate • Build • Grow</span>
+            </div>
+          </a>
+          <p class="jx-footer-desc">Jaynovix Financial Services helps small businesses, merchants, and self-employed professionals access reliable credit with local branch support and transparent EMI plans.</p>
+        </div>
+        <div>
+          <h4 class="jx-footer-col-title">Navigation</h4>
+          <ul class="jx-footer-list">
+            <li><a href="{% url 'landing' %}#home">Home</a></li>
+            <li><a href="{% url 'landing' %}#about-us">About Us</a></li>
+            <li><a href="{% url 'services' %}">Services</a></li>
+            <li><a href="{% url 'blog' %}">Blog</a></li>
+            <li><a href="{% url 'landing' %}#contact-us">Contact Us</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="jx-footer-col-title">Portals</h4>
+          <ul class="jx-footer-list">
+            <li><a href="{% url 'hq:login' %}">HQ Admin Login</a></li>
+            <li><a href="{% url 'branch:branch_login_page' %}">Branch Operations Login</a></li>
+            <li><a href="{% url 'agent:login' %}">Field Agent Login</a></li>
+            <li><a href="{% url 'landing' %}#help-center">Help Center</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="jx-footer-col-title">Corporate Desk</h4>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="jx-footer-contact-item"><i class="fa-solid fa-envelope"></i><span>support@jaynovix.finance</span></div>
+            <div class="jx-footer-contact-item"><i class="fa-solid fa-phone"></i><span>+91 1800-123-4567</span></div>
+            <div class="jx-footer-contact-item"><i class="fa-solid fa-clock"></i><span>Mon – Sat: 9:30 AM – 6:30 PM IST</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="jx-footer-bottom">
+        <p style="margin:0;">&copy; 2026 Jaynovix Financial Services. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById("menu-btn")?.addEventListener("click", () => {
+      document.getElementById("mobile-menu")?.classList.toggle("open");
+    });
+  </script>
+</body>
+</html>

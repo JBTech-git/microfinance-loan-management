@@ -42,18 +42,25 @@ from django.db.models import Count, Sum
 
 class ChangePassword(APIView):
     def post(self, request):
-        logged_user_id = request.data.get('logged_user_id')
+        session_user_id = request.session.get('logged_user_id')
+        if not session_user_id:
+            return Response({'message': 'Authentication required.'}, status=status.HTTP_403_FORBIDDEN)
 
-        if not logged_user_id:
-            return Response({'message': 'Employee ID Not Found!.'}, status=status.HTTP_401_UNAUTHORIZED)
+        logged_user_id = request.data.get('logged_user_id')
+        if logged_user_id and str(logged_user_id) != str(session_user_id):
+            return Response({'message': 'Permission denied.'}, status=status.HTTP_403_FORBIDDEN)
 
         try:
-            employee = BranchEmployee.objects.get(id=logged_user_id)
-        except Agent.DoesNotExist:
-            return Response({'message': 'Employee Not !Found.'}, status=status.HTTP_404_NOT_FOUND)
+            employee = BranchEmployee.objects.get(id=session_user_id, is_active=True)
+        except BranchEmployee.DoesNotExist:
+            return Response({'message': 'Employee not found.'}, status=status.HTTP_404_NOT_FOUND)
 
+        old_password = request.data.get('old_password')
         new_password = request.data.get('new_password')
         confirm_password = request.data.get('confirm_password')
+
+        if not old_password or not check_password(old_password, employee.password):
+            return Response({'message': 'Current password is incorrect.'}, status=status.HTTP_400_BAD_REQUEST)
 
         if not new_password or not confirm_password:
             return Response({'message': 'New Password and Confirm Password are required.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -61,7 +68,7 @@ class ChangePassword(APIView):
         if new_password != confirm_password:
             return Response({'message': 'New Password and Confirm Password do not match.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        employee.password_hash = make_password(new_password)
-        employee.save()
+        employee.password = make_password(new_password)
+        employee.save(update_fields=['password'])
 
         return Response({'message': 'Password changed successfully.'}, status=status.HTTP_200_OK)

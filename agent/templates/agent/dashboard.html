@@ -8,11 +8,14 @@
 {% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-white dark:bg-gray-900 p-4 sm:p-6 safe-pad" x-data="dashboardData()" x-init="init()">
-  <div class="flex items-center justify-between">
-      <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200">Trends & Distribution</h2>
-      <div class="relative flex items-center gap-2 mb-2">
-        <select x-model="filterMode" @change="onFilterModeChange()" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[150px]">
+<div class="min-h-screen bg-slate-50/80 dark:bg-gray-950 p-4 sm:p-6 safe-pad" x-data="dashboardData()" x-init="init()">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div>
+        <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Trends &amp; Distribution</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Real-time overview of your applications &amp; EMI collections</p>
+      </div>
+      <div class="relative flex items-center gap-2">
+        <select x-model="filterMode" @change="onFilterModeChange()" class="px-3.5 py-2 border border-slate-200 dark:border-gray-700 rounded-xl text-sm font-medium bg-white dark:bg-gray-800 text-slate-800 dark:text-white shadow-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[155px]">
 
              <!-- inset-ring-1 inset-ring-white/5 hover:bg-white/20 -->
 
@@ -21,63 +24,68 @@
           <option value="custom">Custom range</option>
         </select>
 
-        <div x-show="filterMode === 'custom'" x-cloak class="bg-white dark:bg-gray-800 rounded-lg z-50 flex items-center gap-2 w-64">
-          <input type="text" placeholder="Select date range" class="distribution-range text-sm px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 w-full focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <button @click="applyCustomRange()" class="text-sm px-3 py-2 rounded-lg bg-indigo-600 text-white whitespace-nowrap">Apply</button>
+        <div x-show="filterMode === 'custom'" x-cloak class="bg-white dark:bg-gray-800 rounded-xl z-50 flex items-center gap-2 w-64">
+          <input type="text" placeholder="Select date range" class="distribution-range text-sm px-3 py-2 rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-slate-700 dark:text-gray-200 w-full focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button @click="applyCustomRange()" class="text-sm font-medium px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white whitespace-nowrap shadow-xs">Apply</button>
         </div>
       </div>
     </div>
     
   <!-- Stat cards -->
-  <div class="grid grid-cols-2 sm:grid-cols-2 gap-3 mb-4">
-    <div class="col-span-1 rounded-2xl p-4 flex items-center justify-between bg-indigo-50 dark:bg-transparent border border-indigo-600 dark:border-indigo-400">
+  <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="col-span-1 rounded-2xl p-4 sm:p-5 flex items-center justify-between bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 shadow-xs">
          <div>
-           <div class="text-xs text-indigo-600 dark:text-indigo-300">Applied</div>
-           <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-300" x-text="loanStats.applied">0</div>
+           <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Applied</div>
+           <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums" x-text="loanStats.applied">0</div>
          </div>
-         <button @click="openApply()" aria-label="Open Applied" class="w-8 h-8 rounded-md flex items-center justify-center bg-indigo-100 dark:bg-indigo-900">
-           <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+         <button @click="openApply()" aria-label="Open Applied" class="w-10 h-10 rounded-xl flex items-center justify-center bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900">
+           <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
          </button>
     </div>
 
-    <div class="rounded-2xl p-4 flex items-center justify-between bg-indigo-50 dark:bg-transparent border border-indigo-600 dark:border-indigo-400">
+    <div class="rounded-2xl p-4 sm:p-5 flex items-center justify-between bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 shadow-xs">
          <div>
-           <div class="text-xs text-indigo-600 dark:text-indigo-300">Pending</div>
-           <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-300" x-text="loanStats.pending">0</div>
+           <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pending</div>
+           <div class="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1 tabular-nums" x-text="loanStats.pending">0</div>
          </div>
-         <button @click="openPending()" aria-label="Open Pending" class="w-8 h-8 rounded-md flex items-center justify-center bg-indigo-100 dark:bg-indigo-900">
-           <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3"/></svg>
+         <button @click="openPending()" aria-label="Open Pending" class="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-900">
+           <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3"/></svg>
          </button>
     </div>
 
-    <div class="rounded-2xl p-4 flex items-center justify-between bg-indigo-50 dark:bg-transparent border border-indigo-600 dark:border-indigo-400">
+    <div class="rounded-2xl p-4 sm:p-5 flex items-center justify-between bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 shadow-xs">
          <div>
-           <div class="text-xs text-indigo-600 dark:text-indigo-300">Approved</div>
-           <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-300" x-text="loanStats.approved">0</div>
+           <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Approved</div>
+           <div class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums" x-text="loanStats.approved">0</div>
          </div>
-         <button @click="openApproved()" aria-label="Open Approved" class="w-8 h-8 rounded-md flex items-center justify-center bg-indigo-100 dark:bg-indigo-900">
-           <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+         <button @click="openApproved()" aria-label="Open Approved" class="w-10 h-10 rounded-xl flex items-center justify-center bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-900">
+           <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
          </button>
     </div>
 
-    <div class="rounded-2xl p-4 flex items-center justify-between bg-indigo-50 dark:bg-transparent border border-indigo-600 dark:border-indigo-400">
+    <div class="rounded-2xl p-4 sm:p-5 flex items-center justify-between bg-white dark:bg-gray-900 border border-slate-200/80 dark:border-gray-800 shadow-xs">
          <div>
-           <div class="text-xs text-indigo-600 dark:text-indigo-300">Rejected</div>
-           <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-300" x-text="loanStats.rejected">0</div>
+           <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Rejected</div>
+           <div class="text-2xl font-extrabold text-rose-600 dark:text-rose-400 mt-1 tabular-nums" x-text="loanStats.rejected">0</div>
          </div>
-         <button @click="openRejected()" aria-label="Open Rejected" class="w-8 h-8 rounded-md flex items-center justify-center bg-indigo-100 dark:bg-indigo-900">
-           <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+         <button @click="openRejected()" aria-label="Open Rejected" class="w-10 h-10 rounded-xl flex items-center justify-center bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 border border-rose-100 dark:border-rose-900">
+           <svg class="w-5 h-5 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
          </button>
     </div>
 
-    <div class="col-span-2 rounded-2xl p-4 flex items-center justify-between bg-indigo-50 dark:bg-transparent border border-indigo-600 dark:border-indigo-400">
-         <div>
-           <div class="text-xs text-indigo-600 dark:text-indigo-300">Collected EMI (count)</div>
-           <div class="text-xl font-bold text-indigo-600 dark:text-indigo-300" x-text="emi.count">0</div>
-           <div class="text-xs text-indigo-600 dark:text-indigo-300 mt-1">Collected Amount</div>
-           <div class="text-lg font-semibold mt-1 text-indigo-600 dark:text-indigo-300" x-text="formatCurrency(emi.amount)">₹0</div>
+    <div class="col-span-2 lg:col-span-4 rounded-2xl p-5 flex items-center justify-between bg-gradient-to-r from-indigo-600 to-sky-600 text-white shadow-md border border-indigo-500/20">
+         <div class="flex flex-wrap items-center gap-6 sm:gap-12">
+           <div>
+             <div class="text-xs font-semibold uppercase tracking-wider text-indigo-100">Collected EMI (Count)</div>
+             <div class="text-2xl font-extrabold mt-0.5 tabular-nums" x-text="emi.count">0</div>
+           </div>
+           <div class="h-10 w-px bg-white/20 hidden sm:block"></div>
+           <div>
+             <div class="text-xs font-semibold uppercase tracking-wider text-indigo-100">Collected Amount</div>
+             <div class="text-2xl font-extrabold mt-0.5 tabular-nums" x-text="formatCurrency(emi.amount)">₹0</div>
+           </div>
          </div>
-         <button @click="openCollect()" aria-label="Open Collect" class="w-8 h-8 rounded-md flex items-center justify-center bg-indigo-100 dark:bg-indigo-900">
+         <button @click="openCollect()" aria-label="Open Collect" class="w-11 h-11 rounded-xl flex items-center justify-center bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/20">
            <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2"/></svg>
          </button>
     </div>

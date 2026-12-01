@@ -1488,13 +1488,28 @@ class HQLoanDetailView(LoginRequiredMixin, TemplateView):
         
         return context
 
+def _has_hq_loan_review_perm(user):
+    return (
+        user.is_authenticated
+        and getattr(user, 'is_active', False)
+        and (
+            getattr(user, 'is_superuser', False)
+            or getattr(user, 'is_headquater_admin', False)
+            or user.has_perm('loan.change_loanapplication')
+        )
+    )
+
+
 @method_decorator(csrf_exempt, name='dispatch')
 class HQLoanApproveRejectView(LoginRequiredMixin, View):
     def post(self, request, loan_ref_no):
-        if not request.user.is_authenticated:
-            return HttpResponseForbidden('Authentication required')
+        if not _has_hq_loan_review_perm(request.user):
+            return JsonResponse({'success': False, 'error': 'Permission denied.'}, status=403)
         action = request.POST.get('action')
-        loan_app = LoanApplication.objects.get(loan_ref_no=loan_ref_no)
+        try:
+            loan_app = LoanApplication.objects.get(loan_ref_no=loan_ref_no)
+        except LoanApplication.DoesNotExist:
+            return JsonResponse({'success': False, 'error': 'Loan application not found.'}, status=404)
         if action == 'approve':
             loan_app.status = 'hq_approved'
             loan_app.approved_at = timezone.now()
@@ -1507,10 +1522,15 @@ class HQLoanApproveRejectView(LoginRequiredMixin, View):
         return JsonResponse({'success': False, 'error': 'Invalid action'})
 
 @method_decorator(csrf_exempt, name='dispatch')
-class HQDocumentRequestAPI(View):
+class HQDocumentRequestAPI(LoginRequiredMixin, View):
     def post(self, request, *args, **kwargs):
+        if not _has_hq_loan_review_perm(request.user):
+            return JsonResponse({'success': False, 'error': 'Permission denied.'}, status=403)
         import json
-        data = json.loads(request.body.decode('utf-8'))
+        try:
+            data = json.loads(request.body.decode('utf-8'))
+        except (ValueError, UnicodeDecodeError):
+            return JsonResponse({'success': False, 'error': 'Invalid JSON payload.'}, status=400)
         loan_ref_no = data.get('loan_ref_no')
         document_type = data.get('document_type')
         reason = data.get('reason')
@@ -1525,17 +1545,16 @@ class HQDocumentRequestAPI(View):
                 reason=reason,
                 comment=comment,
                 requested_by=None,
-                requested_by_hq=request.user if request.user.is_authenticated else None,
+                requested_by_hq=request.user,
                 branch=loan_app.branch
             )
             loan_app.status = 'document_requested_by_hq'
             loan_app.save()
-            # TODO: send notification to branch/agent if needed
             return JsonResponse({'success': True, 'new_status': 'document_requested_by_hq'})
         except LoanApplication.DoesNotExist:
             return JsonResponse({'success': False, 'error': 'Loan application not found.'}, status=404)
-        except Exception as e:
-            return JsonResponse({'success': False, 'error': str(e)}, status=500)
+        except Exception:
+            return JsonResponse({'success': False, 'error': 'An internal error occurred.'}, status=500)
 
 @login_required
 def hq_document_requests_list(request):
@@ -1553,10 +1572,10 @@ def hq_rejected_applications_list(request):
     return render(request, 'loan/rejected_applications.html', {'loan_applications': loan_applications})
 
 @method_decorator(csrf_exempt, name='dispatch')
-class HQDocumentReviewAPI(View):
+class HQDocumentReviewAPI(LoginRequiredMixin, View):
     def post(self, request):
-        if not request.user.is_authenticated:
-            return JsonResponse({'success': False, 'error': 'Authentication required.'}, status=403)
+        if not _has_hq_loan_review_perm(request.user):
+            return JsonResponse({'success': False, 'error': 'Permission denied.'}, status=403)
         import json
         data = json.loads(request.body.decode('utf-8'))
         reupload_id = data.get('reupload_id')
@@ -3252,7 +3271,7 @@ def loan_close_request_action(request, request_id):
                     f"Dear {context['customer_name']}, your loan close request "
                     f"{lcr.request_id} for {la.loan_ref_no} has been approved."
                 )
-                from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', None) or 'no-reply@sundaram.local'
+                from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', None) or 'no-reply@jaynovix.local'
                 msg = EmailMultiAlternatives(subject, text_content, from_email, [recipient])
                 msg.attach_alternative(html_content, "text/html")
 
